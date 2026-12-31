@@ -1,6 +1,32 @@
-# Sprints 1139–1182 Details
+# Sprints 1139–1183 Details
 
 > Archived from `tasks/todo.md` Active Phase on 2026-12-31.
+
+---
+
+### Sprints 1170–1179: History out of the comments (pre-launch order 31)
+**Status:** COMPLETE 2026-12-31 on `prelaunch-queue-5`, not pushed. Comments and docstrings say what the code does and why, not when it
+changed or in which sprint. One commit per area; no executable code changes, checked per file by syntax tree or token stream, with
+the full suites after every area. Report: `prelaunch/reports/31-p30-history-out-of-the-comments.md`.
+- [x] **1170** (`bf347fde`) `backend/services`: 24 files.
+- [x] **1171** (`e9022282`) `backend/shared`: 138 files.
+- [x] **1172** (`aabb743d`) `backend/routes`: 59 files; `scripts/openapi-snapshot.json` regenerated for the reworded endpoint docstrings.
+- [x] **1173** (`e86da310`) The rest of `backend` outside tests, plus wording in `backend/services` and `backend/shared` found after Sprints 1170 and 1171 ("Extracted from", "Replaces N duplicates", old fix tags such as `BUG-006`).
+- [x] **1174** (`801b4f3b`) `backend/tests`: docstrings say what a test protects. File and test names unchanged; proposed names are in the report.
+- [x] **1175** (`6b60535f`) `frontend/src/app`: 106 files.
+- [x] **1176** (`ef5436bf`) `frontend/src/components`: 215 files.
+- [x] **1177** (`d0067d0b`) The rest of `frontend`: 435 files. The `// Export sharing` comment in `transport.ts` and the test that looks for it (`test_sprint1038_share_create_flow.py`) lose the sprint number together, as the owner decided.
+- [x] **1178** (`78ec00f8`) `scripts`, with `docker-compose.yml`, `.gitignore` and `tests/qa/run_remediation_sweep.py`: 68 files.
+- [x] **1179** (`eb097986`) `.github`: 12 files. New `scripts/check_comment_history.py` fails when a comment line starts with a sprint number; it runs in the required Lint Baseline Gate job (`tests/test_check_comment_history.py`).
+
+
+---
+
+### Sprints 1180–1181: Required checks and test names (CEO 2026-12-31)
+**Status:** COMPLETE 2026-12-31 (#520; `d4488300`, `a119dec4`). **Agents:** none convened. **Complexity Score:** 3/10.
+- [x] **1180** The gate manifest in `ci.yml` lists `docker-image-boot`, `openapi-drift-check`, `accounting-policy`, `doc-consistency` and `report-standards` as required; the last four are added to branch protection on `main` with the same change.
+- [x] **1181** 243 test files (241 from the report's list, 2 found after it), the engine snapshot folder, about 40 test classes and functions and about 80 test titles are named for what they protect. Live references updated; dated records keep the old names (old → new list: `prelaunch/reports/31-p30-history-out-of-the-comments.md`). `scripts/check_comment_history.py` now refuses such names. `SPRINT819_UPDATE_SNAPSHOTS` is now `UPDATE_OUTPUT_SNAPSHOTS`. No test added or lost by the renames.
+
 
 ---
 
@@ -11,6 +37,14 @@
 - [x] Files in `public/marketing/video/` (34 MB) are cached for a year and carry a version in their names. Source, music script and stems: `D:\\Dev\\paciolus-video`, outside the repository.
 - [x] Tests: `ProductVideos.test.tsx` (every tool has its files, no early download, keyboard and focus). Production build checked in Edge at 1440 and 390 px: all videos play, no console errors.
 - [ ] CEO: voice recording for the overview, when wanted (the music has separate stems, so it can sit under a voice).
+
+
+
+---
+
+### Sprint 1183: The sprint archive script loses no section
+**Status:** COMPLETE 2026-12-31. **Source:** found while archiving. **Agents:** none convened. **Complexity Score:** 2/10.
+- [x] `scripts/archive_sprints.sh` deleted any section of the Active Phase whose heading was not `### Sprint N` (here the pre-launch queue and two combined blocks) without archiving it. One splitter now decides both files, every line must be in one of them before `todo.md` is replaced, and an existing archive is never overwritten. Tests: `test_archive_sprints_script.py`.
 
 
 ---

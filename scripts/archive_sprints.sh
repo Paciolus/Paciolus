@@ -61,49 +61,47 @@ if [ "$1" = "--check" ]; then
   exit 1
 fi
 
-# ── Identify sprint numbers to archive ────────────────────────────────
-# Pair each "### Sprint NNN" header with its status body and emit the
-# number when the block's status is COMPLETE. The previous grep pipeline
-# filtered to Status lines first, losing access to the header's number.
-SPRINT_NUMBERS=$(sed -n "${ACTIVE_START},${ACTIVE_END}p" "$TODO" | awk '
-  function emit_if_complete() {
-    if (in_sprint && block ~ /(— COMPLETE|\*\*Status:\*\* COMPLETE)/) {
-      print header_num
-    }
-  }
-  /^### Sprint [0-9]+/ {
-    emit_if_complete()
-    in_sprint = 1
-    block = $0 "\n"
-    match($0, /[0-9]+/)
-    header_num = substr($0, RSTART, RLENGTH)
-    next
-  }
-  in_sprint && /^### |^---$/ {
-    emit_if_complete()
-    if (/^### Sprint [0-9]+/) {
-      block = $0 "\n"
-      match($0, /[0-9]+/)
-      header_num = substr($0, RSTART, RLENGTH)
-    } else {
-      in_sprint = 0
-      block = ""
-      header_num = ""
-    }
-    next
-  }
-  in_sprint { block = block $0 "\n" }
-  END { emit_if_complete() }
-' | sort -n)
+# ── Split the Active Phase into sections ──────────────────────────────
+# A section starts at any "### " heading and runs to the next one. A section is archived when its
+# heading is "### Sprint N" or "### Sprints N–M" and its block says COMPLETE; every other section stays
+# in todo.md, whatever its heading. Lines before the first heading (the plan notes) stay too.
+#
+# One splitter serves both files, so a section is always in exactly one of them.
+ACTIVE_CONTENT=$(sed -n "$((ACTIVE_START + 1)),${ACTIVE_END}p" "$TODO" | tr -d '\r')
 
-if [ -z "$SPRINT_NUMBERS" ]; then
+split_sections() {  # $1: "archive", "keep" or "headings" (the headings that are archived)
+  printf '%s\n' "$ACTIVE_CONTENT" | awk -v mode="$1" '
+    function flush() {
+      if (!in_section) return
+      done_ = heading ~ /^### Sprints? [0-9]+/ && block ~ /(— COMPLETE|\*\*Status:\*\* COMPLETE)/
+      if (mode == "headings" && done_) print heading
+      if (mode == "archive" && done_) printf "%s\n---\n\n", block
+      if (mode == "keep" && !done_) printf "%s", block
+    }
+    /^### / { flush(); in_section = 1; heading = $0; block = $0 "\n"; next }
+    in_section { if (!($0 == "---" && mode == "archive")) block = block $0 "\n"; next }
+    mode == "keep" && !/^>/ && !/^[[:space:]]*$/ { print }
+    END { flush() }
+  '
+}
+
+# ── Identify sprint numbers to archive ────────────────────────────────
+HEADINGS=$(split_sections headings)
+
+if [ -z "$HEADINGS" ]; then
   echo "No completed sprint numbers found."
   exit 0
 fi
 
+SPRINT_NUMBERS=$(printf '%s\n' "$HEADINGS" | sed -E 's/^### Sprints? ([0-9]+)[a-z]?((–|-)([0-9]+))?.*/\1 \4/' | tr ' ' '\n' | grep -E '^[0-9]+$' | sort -n)
 FIRST_SPRINT=$(echo "$SPRINT_NUMBERS" | head -1)
 LAST_SPRINT=$(echo "$SPRINT_NUMBERS" | tail -1)
 ARCHIVE_FILE="$ARCHIVE_DIR/sprints-${FIRST_SPRINT}-${LAST_SPRINT}-details.md"
+
+if [ -e "$ARCHIVE_FILE" ]; then
+  echo "ERROR: $ARCHIVE_FILE already exists. Move it aside first; it is not overwritten."
+  exit 1
+fi
 
 echo "Archiving sprints $FIRST_SPRINT–$LAST_SPRINT to $ARCHIVE_FILE"
 
@@ -119,119 +117,53 @@ mkdir -p "$ARCHIVE_DIR"
   echo ""
 } > "$ARCHIVE_FILE"
 
-# Extract each completed sprint section and append to archive.
-# A sprint section starts with "### Sprint NNN" and ends at the next "### " or "---" divider.
-ACTIVE_CONTENT=$(sed -n "${ACTIVE_START},${ACTIVE_END}p" "$TODO")
-
-# Use awk to extract completed sprint blocks.
-#
-# Emit the block before resetting it. A completed sprint whose block runs straight into the next `###
-# Sprint` heading with no `---` between them would otherwise be dropped here, while Part 3 below (which
-# handles that same transition) still deletes it from todo.md. The SPRINT_NUMBERS pass above does the same.
-echo "$ACTIVE_CONTENT" | awk '
-  function emit_if_complete() {
-    if (in_sprint && block ~ /(— COMPLETE|\*\*Status:\*\* COMPLETE)/) {
-      printf "%s\n---\n\n", block
-    }
-  }
-  /^### Sprint [0-9]+/ {
-    emit_if_complete()
-    in_sprint = 1
-    block = $0 "\n"
-    next
-  }
-  in_sprint && /^### |^---$/ {
-    emit_if_complete()
-    in_sprint = 0
-    block = ""
-    next
-  }
-  in_sprint {
-    block = block $0 "\n"
-  }
-  END { emit_if_complete() }
-' >> "$ARCHIVE_FILE"
-
-# -- Integrity gate ----------------------------------------------------
-# The counting pass and the extraction pass must agree. If they do not, the
-# archive is missing records that Part 3 is about to delete from todo.md, so
-# stop before touching todo.md rather than losing them.
-EXPECTED_COUNT=$(echo "$SPRINT_NUMBERS" | grep -c .)
-ARCHIVED_COUNT=$(grep -cE '^### Sprint [0-9]+' "$ARCHIVE_FILE" 2>/dev/null || echo 0)
-
-if [ "$ARCHIVED_COUNT" -ne "$EXPECTED_COUNT" ]; then
-  echo ""
-  echo "ERROR: archive integrity check failed."
-  echo "  Completed sprints counted in Active Phase: $EXPECTED_COUNT"
-  echo "  Sprint sections written to the archive:    $ARCHIVED_COUNT"
-  echo ""
-  echo "$TODO has NOT been modified. $ARCHIVE_FILE was written and is incomplete;"
-  echo "inspect it, then delete it before retrying."
-  echo ""
-  echo "Most likely cause: a completed sprint block is not terminated by a '---'"
-  echo "line before the next '### Sprint' heading. Check the section boundaries."
-  echo ""
-  exit 1
-fi
-
-echo "Archive written: $ARCHIVE_FILE ($ARCHIVED_COUNT sprint sections, matches count)"
+split_sections archive >> "$ARCHIVE_FILE"
 
 # ── Remove completed sprint sections from todo.md ─────────────────────
 # Build a new todo.md with completed sprint sections removed from Active Phase.
 # We keep everything before Active Phase, the Active Phase header + archive notes,
-# any non-complete sprint sections, and everything after Active Phase.
+# every section that is not archived, and everything after Active Phase.
 
 TMPFILE=$(mktemp)
 
 # Part 1: Everything before and including the Active Phase header line
 head -n "$ACTIVE_START" "$TODO" > "$TMPFILE"
 
-# Part 2: Archive breadcrumb notes ("> Sprints..." lines) from Active Phase
-sed -n "$((ACTIVE_START + 1)),${ACTIVE_END}p" "$TODO" | grep '^>' >> "$TMPFILE" || true
+# Part 2: Archive breadcrumb notes ("> Sprints..." lines) that come before the first section
+printf '%s\n' "$ACTIVE_CONTENT" | awk '/^### / { exit } /^>/ { print }' >> "$TMPFILE"
 
 # Add the new archive note
 echo "> Sprints ${FIRST_SPRINT}–${LAST_SPRINT} archived to \`$ARCHIVE_FILE\`." >> "$TMPFILE"
 echo "" >> "$TMPFILE"
 
-# Part 3: Non-complete sprint sections from Active Phase
-echo "$ACTIVE_CONTENT" | awk '
-  /^>/ { next }  # Skip archive breadcrumbs (already handled)
-  /^## Active Phase/ { next }  # Skip the heading (already handled)
-  /^$/ && !in_sprint { next }  # Skip blank lines between sections when not in a sprint
-
-  /^### Sprint [0-9]+/ || /^### Pending/ {
-    if (in_sprint && block !~ /(— COMPLETE|\*\*Status:\*\* COMPLETE)/) {
-      printf "%s", block
-    }
-    in_sprint = 1
-    block = $0 "\n"
-    next
-  }
-  /^---$/ {
-    if (in_sprint) {
-      block = block $0 "\n\n"
-      if (block !~ /(— COMPLETE|\*\*Status:\*\* COMPLETE)/) {
-        printf "%s", block
-      }
-      in_sprint = 0
-      block = ""
-    }
-    next
-  }
-  in_sprint {
-    block = block $0 "\n"
-  }
-  END {
-    if (in_sprint && block !~ /(— COMPLETE|\*\*Status:\*\* COMPLETE)/) {
-      printf "%s", block
-    }
-  }
-' >> "$TMPFILE"
+# Part 3: Every section that is not archived
+split_sections keep >> "$TMPFILE"
 
 # Part 4: Everything after Active Phase
-if [ "$ACTIVE_END" -lt "$TOTAL_LINES" ]; then
+if [ -n "$NEXT_HEADING" ]; then
   tail -n "+$((ACTIVE_END + 1))" "$TODO" >> "$TMPFILE"
 fi
+
+# -- Integrity gate ----------------------------------------------------
+# Every line of the old todo.md must be in the new one or in the archive. todo.md is replaced only
+# after this passes, so nothing can be lost.
+LOST=$(awk '
+  { sub(/\r$/, "") }
+  FILENAME != old { have[$0]++; next }
+  $0 !~ /^[[:space:]]*$/ && $0 != "---" && have[$0]-- <= 0 { print }
+' old="$TODO" "$TMPFILE" "$ARCHIVE_FILE" "$TODO")
+
+if [ -n "$LOST" ]; then
+  echo ""
+  echo "ERROR: archive integrity check failed. These lines would be lost:"
+  printf '%s\n' "$LOST" | head -20
+  echo ""
+  echo "$TODO has NOT been modified."
+  rm -f "$TMPFILE" "$ARCHIVE_FILE"
+  exit 1
+fi
+
+echo "Archive written: $ARCHIVE_FILE ($(printf '%s\n' "$HEADINGS" | grep -c .) section(s); every line accounted for)"
 
 mv "$TMPFILE" "$TODO"
 
