@@ -59,6 +59,18 @@ describe('useEngagement', () => {
     expect(result.current.engagements).toEqual([mockEngagement])
   })
 
+  it('fetchEngagements loads every engagement', async () => {
+    const all = Array.from({ length: 101 }, (_, i) => ({ ...mockEngagement, id: i + 1 }))
+    mockApiGet.mockImplementation(async (url: string) => {
+      const page = Number(new URLSearchParams(url.split('?')[1]).get('page'))
+      return { ok: true, data: { items: all.slice((page - 1) * 100, page * 100), total_count: 101, page } }
+    })
+    const { result } = renderHook(() => useEngagement({ autoFetch: false }))
+    await act(async () => { await result.current.fetchEngagements(7, 'active') })
+    expect(result.current.engagements).toHaveLength(101)
+    expect(mockApiGet.mock.calls[1][0]).toBe('/engagements?page=2&page_size=100&client_id=7&status=active')
+  })
+
   it('createEngagement calls POST', async () => {
     mockApiPost.mockResolvedValue({ ok: true, data: { id: 2, ...mockEngagement } })
 

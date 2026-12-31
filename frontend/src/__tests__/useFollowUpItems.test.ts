@@ -71,7 +71,7 @@ describe('useFollowUpItems', () => {
     })
 
     expect(mockApiGet).toHaveBeenCalledWith(
-      '/engagements/10/follow-up-items',
+      '/engagements/10/follow-up-items?page=1&page_size=100',
       'test-token',
       { skipCache: true }
     )
@@ -95,6 +95,22 @@ describe('useFollowUpItems', () => {
     expect(calledUrl).toContain('severity=high')
     expect(calledUrl).toContain('disposition=open')
     expect(calledUrl).toContain('tool_source=TB+Diagnostics')
+  })
+
+  it('fetchItems loads every item, so one that blocks completion is never left out', async () => {
+    // 230 items, 100 to a page: three requests. Item 230 is the only one not reviewed.
+    const all = Array.from({ length: 230 }, (_, i) => ({
+      ...mockItem, id: i + 1, disposition: i === 229 ? 'not_reviewed' : 'immaterial',
+    }))
+    mockApiGet.mockImplementation(async (url: string) => {
+      const page = Number(new URLSearchParams(url.split('?')[1]).get('page'))
+      return { ok: true, data: { items: all.slice((page - 1) * 100, page * 100), total_count: 230 } }
+    })
+    const { result } = renderHook(() => useFollowUpItems())
+    await act(async () => { await result.current.fetchItems(10) })
+    expect(mockApiGet).toHaveBeenCalledTimes(3)
+    expect(result.current.items).toHaveLength(230)
+    expect(result.current.items.filter(i => i.disposition === 'not_reviewed')).toHaveLength(1)
   })
 
   it('fetchItems handles auth error', async () => {

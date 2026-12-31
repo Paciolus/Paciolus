@@ -7,7 +7,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext';
 import type { Client, ClientEngagementSummary } from '@/types/client';
 import { INDUSTRY_LABELS, formatFiscalYearEnd } from '@/types/client';
 import type { Engagement } from '@/types/engagement';
-import { apiGet } from '@/utils/apiClient';
+import { fetchAllPages } from '@/utils/fetchAllPages';
 import { fadeUp } from '@/lib/motion';
 
 /**
@@ -58,19 +58,13 @@ function formatPeriod(start: string, end: string): string {
   return `${s.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })} \u2013 ${e.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`;
 }
 
-interface EngagementListResponse {
-  items: Engagement[];
-  total_count: number;
-  page: number;
-  page_size: number;
-}
-
 export function ClientCard({ client, index, engagementSummary, onEdit, onDelete, onCreateWorkspace }: ClientCardProps) {
   const { token } = useAuthSession();
   const fyeStatus = getFiscalYearStatus(client.fiscal_year_end);
   const [expanded, setExpanded] = useState(false);
   const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [engagementsLoading, setEngagementsLoading] = useState(false);
+  const [engagementsFailed, setEngagementsFailed] = useState(false);
 
   const buttonVariants = {
     rest: { y: 0 },
@@ -85,12 +79,14 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
     if (!expanded || !token) return;
     let cancelled = false;
     setEngagementsLoading(true);
-    apiGet<EngagementListResponse>(`/engagements?client_id=${client.id}&page_size=20`, token)
+    fetchAllPages<Engagement>('/engagements', token, { client_id: String(client.id) })
       .then(({ data, ok }) => {
-        if (!cancelled && ok && data) setEngagements(data.items);
+        if (cancelled) return;
+        setEngagementsFailed(!ok);
+        if (ok && data) setEngagements(data.items);
       })
       .catch(() => {
-        // Silently fail — summary data still visible
+        if (!cancelled) setEngagementsFailed(true);
       })
       .finally(() => {
         if (!cancelled) setEngagementsLoading(false);
@@ -233,6 +229,10 @@ export function ClientCard({ client, index, engagementSummary, onEdit, onDelete,
                         <div key={i} className="h-10 bg-oatmeal-200/50 animate-pulse" />
                       ))}
                     </div>
+                  ) : engagementsFailed ? (
+                    <p role="alert" className="text-clay-700 text-xs font-sans text-center py-2">
+                      The workspaces could not be loaded. Close this list and open it again to retry.
+                    </p>
                   ) : engagements.length === 0 ? (
                     <p className="text-content-tertiary text-xs font-sans text-center py-2">
                       No workspaces created for this client yet.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuthSession } from '@/contexts/AuthSessionContext';
 import type { FollowUpSummary, ToolRunTrend, TrendDirection } from '@/types/engagement';
 import { apiGet } from '@/utils';
@@ -117,7 +117,11 @@ export function useWorkspaceInsights(engagementId: number | null): WorkspaceInsi
   const [toolsCovered, setToolsCovered] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
 
+  // The engagement most recently selected; answers about an earlier one are ignored.
+  const wantedIdRef = useRef<number | null>(null);
+
   const fetchInsights = useCallback(async () => {
+    wantedIdRef.current = engagementId;
     if (!isAuthenticated || !token || !engagementId) {
       setFollowUpSummary(null);
       setToolRunTrends([]);
@@ -145,6 +149,7 @@ export function useWorkspaceInsights(engagementId: number | null): WorkspaceInsi
         { skipCache: true },
       ),
     ]);
+    if (wantedIdRef.current !== engagementId) return;
 
     if (summaryRes.ok && summaryRes.data) {
       setFollowUpSummary(summaryRes.data);
