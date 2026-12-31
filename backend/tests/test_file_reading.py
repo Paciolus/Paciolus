@@ -263,10 +263,52 @@ class TestDebitAndCreditColumns:
         assert len(notes) == 1 and "“Withdrawals”" in notes[0] and "read as money out" in notes[0]
 
     def test_debits_all_written_negative_are_reversals_and_the_result_says_so(self):
-        """0 - (-60) = 60, and 100 - 0 = 100, on a bank statement headed Debit and Credit."""
+        """Revenue, credit less debit: 0 - (-60) = 60, and 100 - 0 = 100."""
         amounts, notes = self._net([("-60", ""), ("", "100")], debit_is_positive=False)
         assert amounts == [60, 100]
         assert len(notes) == 1 and "“Debit”" in notes[0] and "read as a reversal of a debit" in notes[0]
+
+    @pytest.mark.parametrize("header", ["Debit", "Withdrawals", "Paid out"])
+    def test_a_money_out_column_written_negative_matches_the_ledger(self, header):
+        """Bank: -60.00 out and 100.00 in is 100 - 60 = 40. Ledger: 100.00 debit less 60.00 credit is 40."""
+        other = {"Debit": "Credit", "Withdrawals": "Deposits", "Paid out": "Paid in"}[header]
+        columns, rows = _csv(
+            f"Date,Description,{header},{other}\n2026-01-05,Cheque,-60.00,\n2026-01-06,Deposit,0,100.00\n",
+            tool="bank_reconciliation",
+        )
+        ledger_columns, ledger_rows = _csv(
+            "Date,Description,Debit,Credit\n2026-01-05,Cheque,,60.00\n2026-01-06,Deposit,100.00,\n",
+            tool="bank_reconciliation",
+        )
+        result = reconcile_bank_statement(rows, ledger_rows, columns, ledger_columns)
+        assert float(result.summary.total_bank) == float(result.summary.total_ledger) == 40
+        assert result.summary.matched_count == 2
+        assert (
+            f"Bank statement: Every amount in “{header}” is zero or negative and no amount in “{other}” is negative, "
+            "so each negative amount there is read as money out, not as a reversal: -500.00 is 500.00 paid out."
+        ) in file_notes(result.to_dict())
+
+    @pytest.mark.parametrize(
+        ("lines", "total"),
+        [
+            # 60 out, then 20 of a withdrawal taken back: 100 - 60 + 20 = 60.
+            ("2026-01-05,Cheque,60,\n2026-01-06,Returned,-20,\n2026-01-07,Deposit,,100\n", 60),
+            # A negative credit beside it, so signs mark reversals: 60 back in, 100 back out.
+            ("2026-01-05,Returned,-60,\n2026-01-07,Reversed,,-100\n", -40),
+        ],
+    )
+    def test_other_negative_bank_debits_stay_reversals(self, lines, total):
+        columns, rows = _csv(f"Date,Description,Debit,Credit\n{lines}", tool="bank_reconciliation")
+        result = reconcile_bank_statement(rows, [], columns, ["Date", "Amount"])
+        assert float(result.summary.total_bank) == total
+        assert not any("read as money out" in n for n in file_notes(result.to_dict()))
+
+    def test_the_ledger_side_keeps_the_shared_rule(self):
+        """Debit -60 in a cash ledger is a receipt taken back: -60 + (0 - 0) = -60, with a note."""
+        columns, rows = _csv("Date,Description,Debit,Credit\n2026-01-05,Reversal,-60,\n", tool="bank_reconciliation")
+        result = reconcile_bank_statement([], rows, ["Date", "Amount"], columns)
+        assert float(result.summary.total_ledger) == -60
+        assert any("read as a reversal of a debit" in n for n in file_notes(result.to_dict()))
 
     def test_one_amount_column_is_left_alone(self):
         assert net_two_columns([], ["Amount", "Debit", "Credit"], debit_is_positive=True, result="x") is None

@@ -432,7 +432,13 @@ def _money_out_note(out_column: str, in_column: Optional[str]) -> str:
 
 
 def net_two_columns(
-    rows: list[dict], columns: Sequence[str], *, debit_is_positive: bool, result: str, one_side: bool = False
+    rows: list[dict],
+    columns: Sequence[str],
+    *,
+    debit_is_positive: bool,
+    result: str,
+    one_side: bool = False,
+    bank_statement: bool = False,
 ) -> NetAmount | None:
     """Read a Debit and a Credit column (or Withdrawals and Deposits) as one signed amount.
 
@@ -443,7 +449,8 @@ def net_two_columns(
 
     Credits all written negative are read as credits (``credits_are_written_negative``). Under headers
     that say which way the money went, the money-out column is the ledger's credit side and gets the same
-    rule. Any other negative amount is a reversal and keeps its sign.
+    rule. On a ``bank_statement`` a Debit column is money out too, so it gets that rule under its own name.
+    Any other negative amount is a reversal and keeps its sign.
     """
     if any(_is_one_amount(column) for column in columns):
         return None
@@ -470,14 +477,17 @@ def net_two_columns(
         sign_note = _money_out_note(repeating, other) if says_direction else negative_credits_note(repeating)
     size_only = repeating if sign_note else None
     if not sign_note and not says_direction and debit:
-        # The same layout on the debit side is not settled by the rule, so the result says how it was read.
         if credits_are_written_negative(
             (row.get(credit) for row in rows) if credit else (), (r.get(debit) for r in rows)
         ):
-            sign_note = (
-                f"Every amount in “{debit}” is zero or negative. Each negative amount there is read as a reversal "
-                "of a debit. If the minus sign only marks a debit, remove it and run the file again."
-            )
+            if bank_statement:
+                sign_note, size_only = _money_out_note(debit, credit), debit
+            else:
+                # The rule does not settle this side of a ledger, so the result says how it was read.
+                sign_note = (
+                    f"Every amount in “{debit}” is zero or negative. Each negative amount there is read as a reversal "
+                    "of a debit. If the minus sign only marks a debit, remove it and run the file again."
+                )
 
     def _amount(row: dict, column: Optional[str]) -> Decimal:
         amount = parse_amount(row.get(column)) if column else Decimal("0")

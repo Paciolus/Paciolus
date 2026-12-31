@@ -2328,7 +2328,12 @@ def reconcile_bank_statement(
     # 1. Detect columns for both files. A file with two amount columns is netted so that money into the
     # account is positive in both: on a bank statement that is Credit, in a cash ledger it is Debit.
     bank_net = net_two_columns(
-        bank_rows, bank_columns, debit_is_positive=False, result=MONEY_IN_IS_POSITIVE, one_side=True
+        bank_rows,
+        bank_columns,
+        debit_is_positive=False,
+        result=MONEY_IN_IS_POSITIVE,
+        one_side=True,
+        bank_statement=True,
     )
     ledger_net = net_two_columns(
         ledger_rows, ledger_columns, debit_is_positive=True, result=MONEY_IN_IS_POSITIVE, one_side=True
