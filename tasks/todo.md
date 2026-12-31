@@ -290,6 +290,11 @@
 > Sprints 979–990 archived to `tasks/archive/sprints-979-990-details.md`.
 > Sprints 1139–1183 archived to `tasks/archive/sprints-1139-1183-details.md`.
 
+### Sprint 1184: Memo covers reach the page edge; cash flow scenario cards have room
+**Status:** COMPLETE 2026-12-31. **Source:** seen while filming the demo videos. **Agents:** none convened. **Complexity Score:** 2/10.
+- [x] The dark cover background was placed from assumed margins and left a white strip of 6 to 12 points on every memo. It now takes its position from the page (`CoverBands`), measured on all 21 samples; samples rebuilt. Test: `test_report_cover_background.py`.
+- [x] The three Cash Flow Projector scenario cards had no side padding, because `ledger-panel` removes it; their text sat against the border.
+
 ### Pre-launch prompt queue (`tasks/prelaunch/`, added 2026-12-22)
 **Status:** IN PROGRESS: queue registered, orders 1–44 done (order 1 PR #501; the others on `prelaunch-queue`, not pushed). **Run order and rules:** [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md) and
 [`prelaunch/RUNNER.md`](prelaunch/RUNNER.md); the prompt text lives only in `prelaunch/prompts/`. Run one with `/prelaunch-next [order]` in a fresh
