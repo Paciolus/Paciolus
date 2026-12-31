@@ -214,12 +214,12 @@ class TestFluxValidation:
         db_session.add(user)
         db_session.commit()
 
-        async def _fake_validate(f):
+        async def _fake_validate(f, user, session_scope):
             return b"fake-bytes"
 
         with (
             patch("auth.decode_access_token") as mock_decode,
-            patch("routes.audit_flux.validate_file_size", side_effect=_fake_validate),
+            patch("routes.audit_flux.read_upload", side_effect=_fake_validate),
             patch("routes.audit_flux.run_flux_analysis", side_effect=ValueError("bad data")),
             patch("routes.audit_flux.resolve_materiality", return_value=(0.0, "default")),
             patch("routes.audit_flux.maybe_record_tool_run"),

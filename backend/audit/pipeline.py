@@ -134,6 +134,11 @@ def _out_of_balance_entry(balanced: Any, difference: Any) -> tuple[Optional[dict
     }, amount
 
 
+def _mapped_amounts(mapping: Optional[ColumnMapping]) -> tuple[str, str] | None:
+    """The (debit, credit) headers the user mapped, for the reader."""
+    return (mapping.debit_column, mapping.credit_column) if mapping else None
+
+
 @limit_parse_concurrency  # Bounded concurrent parses per process
 def audit_trial_balance_streaming(
     file_bytes: bytes,
@@ -172,7 +177,9 @@ def audit_trial_balance_streaming(
     try:
         # ── Stage 1: Ingestion ───────────────────────────────────────
         rows_read = 0
-        for chunk, rows_processed in process_tb_chunked(file_bytes, filename, chunk_size):
+        for chunk, rows_processed in process_tb_chunked(
+            file_bytes, filename, chunk_size, amount_columns=_mapped_amounts(parsed_column_mapping)
+        ):
             rows_read += len(chunk)
             enforce_tb_row_cap(rows_read)
             auditor.process_chunk(chunk, rows_processed)
@@ -444,6 +451,7 @@ def audit_trial_balance_streaming(
         unrecognized_count = sum(1 for issue in cv_dict.get("issues", []) if issue.get("issue_type") == "unclassified")
         if isinstance(result.get("data_quality"), dict):
             result["data_quality"]["unrecognized_types"] = unrecognized_count
+            result["data_quality"]["reading_notes"] = auditor.reading_notes
             # A summary totals row left out of the analysis is reported
             # (the top-level counter is not part of the response model).
             result["data_quality"]["totals_rows_excluded"] = auditor.totals_rows_excluded
@@ -711,6 +719,7 @@ def audit_trial_balance_multi_sheet(
     consolidated_totals_rows_excluded = 0
     consolidated_subtotal_rows_excluded = 0
     consolidated_subtotal_rows: list[dict[str, str]] = []
+    consolidated_reading_notes: list[str] = []
 
     rows_read = 0  # The cap counts every selected sheet
     # A legacy .xls is refused from its selected sheets' dimensions, summed, before any of their rows is
@@ -744,8 +753,10 @@ def audit_trial_balance_multi_sheet(
                 file_bytes,
                 [sheet_name],
                 chunk_size,
+                dtype=str,
                 max_rows=tb_max_rows - rows_before_sheet,
                 refuse_rows=_refuse_sheet,
+                amount_columns=_mapped_amounts(parsed_column_mapping),
             ):
                 rows_read += len(chunk)
                 enforce_tb_row_cap(rows_read)
@@ -753,6 +764,7 @@ def audit_trial_balance_multi_sheet(
                 del chunk
             auditor.finish_ingestion()  # Decide the sheet's totals row
 
+            consolidated_reading_notes += [f"Sheet “{sheet_name}”: {note}" for note in auditor.reading_notes]
             sheet_balance = auditor.get_balance_result()
             sheet_abnormals = auditor.get_abnormal_balances()
             # TrialBalanceResponse requires classification_summary; without it a multi-sheet analysis fails
@@ -1002,6 +1014,7 @@ def audit_trial_balance_multi_sheet(
             result["data_quality"]["totals_rows_excluded"] = consolidated_totals_rows_excluded
             result["data_quality"]["subtotal_rows_excluded"] = consolidated_subtotal_rows_excluded
             result["data_quality"]["subtotal_rows"] = consolidated_subtotal_rows[:SUBTOTAL_ROWS_REPORTED]
+            result["data_quality"]["reading_notes"] = consolidated_reading_notes
 
         # The validator reads one sheet's chart of accounts. The record gives the same reason.
         from shared.methodology_trial_balance import COMBINED_SHEETS

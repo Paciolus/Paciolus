@@ -31,6 +31,7 @@ from sampling_engine import _get_incremental_factors
 from security_utils import log_secure_operation
 from shared import audit_figure_registry as _registry
 from shared.drill_down import cell_text
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -602,6 +603,8 @@ def _generate_sampling_memo(
             method=method,
             resolved_framework=resolved_framework,
         )
+        build_file_notes(story, styles, design_result or {})
+        build_file_notes(story, styles, evaluation_result or {})
 
         # ─── 3. Design Parameters ────────────────────────────────
         if design_result:

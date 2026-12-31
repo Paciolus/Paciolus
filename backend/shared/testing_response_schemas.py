@@ -1382,6 +1382,8 @@ class SamplingDesignResponse(BaseModel):
     # Credit balances MUS could not select (count and value).
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: ExactMoney = Decimal("0")
+    # How the uploaded file was read, and what in it could not be.
+    reading_notes: list[str] = []
     methodology: Optional[MethodologyRecordModel] = None
 
 
@@ -1453,4 +1455,6 @@ class SamplingEvaluationResponse(BaseModel):
     # A stratified sample: only the remainder is projected; the high-value stratum enters as found.
     stratification_threshold: Optional[ExactMoney] = None
     strata: list[SamplingEvaluatedStratumResponse] = []
+    # How the uploaded file was read, and what in it could not be.
+    reading_notes: list[str] = []
     methodology: Optional[MethodologyRecordModel] = None

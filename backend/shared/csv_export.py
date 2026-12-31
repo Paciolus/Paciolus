@@ -30,6 +30,7 @@ from pydantic import BaseModel
 
 from shared.error_messages import sanitize_error
 from shared.export_helpers import csv_response, write_testing_csv_summary
+from shared.file_notes import write_file_notes_csv
 from shared.filenames import safe_csv_writer, safe_download_filename
 from shared.flag_listing import csv_listing_line, csv_representative_lines, cut_listings, representative_tests
 from shared.methodology_render import write_methodology_csv
@@ -81,6 +82,7 @@ def csv_export_handler(
     summary_writer: SummaryWriter = None,
     section_writer: Any = None,
     methodology: Optional[BaseModel] = None,
+    data_quality: Optional[dict[str, Any]] = None,
 ) -> Response:
     """Testing-tool flagged-entry CSV pipeline (header → rows → summary → encode → respond).
 
@@ -98,6 +100,7 @@ def csv_export_handler(
         section_writer: Optional writer of a section between the rows and the
             summary (e.g. reciprocal pair groups). Receives (writer, test_results).
         methodology: The analysis's methodology record, written after the summary.
+        data_quality: The analysis's data quality, whose notes on the file are written after the summary.
     """
     try:
         output = StringIO()
@@ -117,6 +120,7 @@ def csv_export_handler(
             summary_writer(writer, composite_score)
         else:
             write_testing_csv_summary(writer, composite_score, entry_label, listing_cut=listing_cut)
+        write_file_notes_csv(writer, {"data_quality": data_quality})
         write_methodology_csv(writer, methodology.model_dump() if methodology is not None else None)
 
         csv_content = output.getvalue()

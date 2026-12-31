@@ -15,11 +15,12 @@ from typing import Any, Optional
 from fastapi import BackgroundTasks, HTTPException, UploadFile
 
 from database import SessionScope
+from models import User
 from shared.error_messages import sanitize_error
 from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
-    validate_file_size,
+    read_upload,
 )
 
 logger = logging.getLogger(__name__)
@@ -37,21 +38,22 @@ async def execute_file_tool(
     background_tasks: BackgroundTasks,
     session_scope: SessionScope,
     engagement_id: Optional[int],
-    user_id: int,
+    user: User,
     error_context: str,
     composite_score_key: Optional[str] = None,
 ) -> dict[str, Any]:
     """Shared scaffold for file-tool endpoints.
 
-    Handles: validate_file_size -> asyncio.to_thread(analyze + maybe_record_tool_run) ->
+    Handles: read_upload -> asyncio.to_thread(analyze + maybe_record_tool_run) ->
     error mapping.
 
     The caller provides the tool-specific analysis function which receives
     (file_bytes, filename) and returns a dict result.
     """
+    user_id = user.id
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, user, session_scope)
             filename = file.filename or ""
 
             def _analyze_and_record() -> dict[str, Any]:

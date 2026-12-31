@@ -67,6 +67,8 @@ class FluxDataResponse(BaseModel):
 
     items: list[FluxItemResponse]
     summary: FluxSummaryResponse
+    # How each file was read, and the amounts in it that could not be.
+    reading_notes: list[str] = []
 
 
 class ReconScoreResponse(BaseModel):
@@ -1083,6 +1085,8 @@ class PreFlightReportResponse(BaseModel):
     column_count: int
     readiness_score: float
     readiness_label: Literal["Ready", "Review Recommended", "Issues Found"]
+    # How the file was read: the sheet, repeated headers, Dr/Cr marks.
+    reading_notes: list[str] = []
     columns: list[PreFlightColumnQualityResponse]
     issues: list[PreFlightIssueResponse]
     duplicates: list[PreFlightDuplicateResponse]

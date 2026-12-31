@@ -27,7 +27,7 @@ from shared.testing_response_schemas import SamplingDesignResponse, SamplingEval
 from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
-    validate_file_size,
+    read_upload,
 )
 
 logger = logging.getLogger(__name__)
@@ -80,6 +80,7 @@ def _run_design(
             "minimum_required": result.minimum_required,
             "total_row_count": result.total_row_count,
             "message": result.message,
+            "reading_notes": result.reading_notes,
         }
 
     # Convert to dict for JSON serialization
@@ -118,6 +119,7 @@ def _run_design(
         "strata_summary": result.strata_summary,
         "mus_negative_excluded_count": result.mus_negative_excluded_count,
         "mus_negative_excluded_value": result.mus_negative_excluded_value,
+        "reading_notes": result.reading_notes,
         "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
@@ -203,6 +205,7 @@ def _run_evaluation(
         "understatement_taintings_ranked": [round(t, 4) for t in result.understatement_taintings_ranked],
         "stratification_threshold": result.stratification_threshold,
         "strata": result.strata,
+        "reading_notes": result.reading_notes,
         "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
@@ -270,7 +273,7 @@ async def sampling_design(
     if confidence_level < 0.50 or confidence_level > 0.99:
         raise HTTPException(status_code=422, detail="Confidence level must be between 0.50 and 0.99")
 
-    file_bytes = await validate_file_size(file)
+    file_bytes = await read_upload(file, current_user, session_scope)
     mapping = parse_json_mapping(column_mapping, "sampling_design_mapping")
 
     try:
@@ -368,7 +371,7 @@ async def sampling_evaluate(
     if sample_size <= 0:
         raise HTTPException(status_code=422, detail="Sample size must be positive")
 
-    file_bytes = await validate_file_size(file)
+    file_bytes = await read_upload(file, current_user, session_scope)
     mapping = parse_json_mapping(column_mapping, "sampling_evaluate_mapping")
 
     try:

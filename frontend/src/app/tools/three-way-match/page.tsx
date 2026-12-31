@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, FileDropZone, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, ToolSettingsDrawer, CitationFooter, SavedSettingsNotice } from '@/components/shared'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
 import { ProofSummaryBar, ProofPanel, extractTWMProof } from '@/components/shared/proof'
 import { MatchSummaryCard, MatchResultsTable, UnmatchedDocumentsPanel, VarianceDetailCard } from '@/components/threeWayMatch'
 import { TWMRunSettings, computeTWMRunOverrides, twmBaseline, type TWMRunEdits } from '@/components/threeWayMatch/TWMRunSettings'
@@ -283,6 +284,8 @@ export default function ThreeWayMatchPage() {
 
                 {/* Saved settings that changed a threshold, or were not applied; values set for this run */}
                 <SavedSettingsNotice tool="three_way_match" applied={result.settings_applied} ignored={result.settings_ignored} runOverrides={result.settings_run_overrides} />
+
+                <FileReadingNotes notes={result.data_quality?.detected_issues} />
 
                 {/* Evidence Summary */}
                 <ProofSummaryBar proof={extractTWMProof(result)} />

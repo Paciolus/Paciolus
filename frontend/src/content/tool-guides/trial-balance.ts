@@ -24,7 +24,7 @@ export const TRIAL_BALANCE_GUIDE: ToolGuide = {
     ],
   },
   whatYouNeed: {
-    required: ['Account (number or name)', 'Debit and Credit columns'],
+    required: ['Account (number or name)', 'Debit and Credit columns, or one balance column beside a Dr/Cr column'],
     optional: [
       { column: 'Account type', usedFor: 'classification from your own column instead of name keywords, for the abnormal-balance and related checks' },
       { column: 'Account name beside an account number', usedFor: 'the checks that read account names (suspense, related-party, lease, cut-off) on files keyed by number' },
@@ -33,6 +33,8 @@ export const TRIAL_BALANCE_GUIDE: ToolGuide = {
     notes: [
       'Enter materiality before you upload. At the default of 0 there is no material or immaterial split. You can change it after the run, and the results recalculate.',
       'If Paciolus cannot tell which column is which, it asks you to map them. For a workbook with several sheets, you choose which sheets to analyse.',
+      'If every credit is written with a minus sign and no debit is negative, the credits are read as positive credits, and the results say so. Otherwise a negative amount is a reversal.',
+      'An amount that cannot be read as a number counts as zero. The results list how many there were, and anything else decided while reading the file.',
       'A totals row equal to the sum of the account rows is left out of the totals, and the results say so.',
     ],
   },

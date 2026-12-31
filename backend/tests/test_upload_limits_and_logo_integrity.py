@@ -504,7 +504,8 @@ class TestUploadFormatGateIsWiredNotMerelyImportable:
         for module_name in self.FORMAT_GATED_ENTRY_POINTS:
             module = importlib.import_module(module_name)
             source = _inspect.getsource(module)
-            if "enforce_format_access(" not in source:
+            # ``read_upload`` reads the file and checks its format against the plan.
+            if "enforce_format_access(" not in source and "read_upload(" not in source:
                 missing.append(module_name)
         assert not missing, (
             f"{missing} accept file uploads but never call enforce_format_access — "

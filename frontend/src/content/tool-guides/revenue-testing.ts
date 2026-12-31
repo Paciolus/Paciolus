@@ -1,5 +1,6 @@
 import { riskTierBands } from './riskTierBands'
 import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Revenue Testing — reviewed against `backend/services/audit/revenue_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -24,7 +25,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
     ],
   },
   whatYouNeed: {
-    required: ['Date', 'Amount', 'Account name or account number'],
+    required: ['Date', 'Amount, or Debit and Credit (read as credit less debit)', 'Account name or account number'],
     optional: [
       { column: 'Entry type (manual / system)', usedFor: 'large manual entries rated by source; without it, large entries are flagged as source unknown' },
       { column: 'Description', usedFor: 'better recognition of returns, refunds and other contra-revenue entries' },
@@ -38,6 +39,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
       'You can enter the period start and end under Run details. Otherwise the period is read from the file: it starts on the first day of the month of the earliest entry and ends on the last day of the month of the latest entry. The year-end and cut-off tests measure from those dates.',
       'The trend test (RT-07) compares with a prior-period revenue total you enter under Run details. Without one, RT-07 shows as skipped.',
       'Benford\'s Law needs at least 50 amounts spanning two orders of magnitude. That minimum is a Paciolus convention, and results on small files are less reliable.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {

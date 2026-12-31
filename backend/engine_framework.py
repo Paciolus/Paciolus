@@ -20,6 +20,8 @@ Payroll keeps its own override — its mapping keys are suffix-less
 from abc import ABC, abstractmethod
 from typing import Any, Optional
 
+from shared.file_reading import apply_reading_rules
+
 
 class AuditEngineBase(ABC):
     """Abstract base class for audit testing engines.
@@ -159,11 +161,16 @@ class AuditEngineBase(ABC):
         # Store detection for subclass access in run_tests()
         self.detection = detection
 
+        # 2b. Settle the date order and note what could not be read, before anything is parsed
+        reading_notes = apply_reading_rules(rows, detection)
+
         # 3. Parse raw data into domain objects
         entries = self.parse_data(rows, detection)
 
         # 4. Assess data quality
         data_quality = self.run_quality_checks(entries, detection)
+        if reading_notes and hasattr(data_quality, "detected_issues"):
+            data_quality.detected_issues = [*reading_notes, *data_quality.detected_issues]
 
         # 5. Optional enrichment
         enrichment = self.enrich(entries)

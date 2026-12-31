@@ -1,3 +1,4 @@
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Three-Way Match — reviewed against `backend/three_way_match_engine.py`, the tool page and METHODOLOGY_SOURCES. */
@@ -35,6 +36,7 @@ export const THREE_WAY_MATCH_GUIDE: ToolGuide = {
     ],
     notes: [
       'The variance thresholds and the fuzzy-match cut-offs are Paciolus defaults. You can change most of them in the run settings or the tool\'s saved settings, and the results say which settings were applied.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {

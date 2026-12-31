@@ -1,6 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
 import type { EvaluatedStratum, SamplingEvaluationResult } from '@/types/statisticalSampling'
 import { SAMPLING_CONCLUSION_COLORS, SAMPLING_CONCLUSION_BG } from '@/types/statisticalSampling'
 
@@ -45,6 +46,8 @@ export function SamplingResultCard({ result, onExportMemo, exporting }: Sampling
           {result.conclusion_detail}
         </p>
       </div>
+
+      <FileReadingNotes notes={result.reading_notes} />
 
       {/* Metrics Grid */}
       <div className="ledger-panel rounded-xs p-6">

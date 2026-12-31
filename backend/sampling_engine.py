@@ -27,6 +27,7 @@ from shared.column_detector import (
     DetectionResult,
     detect_columns,
 )
+from shared.file_reading import reading_notes, unreadable_amount_notes
 from shared.methodology_record import MethodologyRecord, RanTest, build_methodology_record
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
@@ -203,6 +204,7 @@ class SampleDesignResult:
     # how many and how much were outside the selection, so the memo discloses it.
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: float = 0.0
+    reading_notes: list[str] = field(default_factory=list)  # How the file was read
     methodology: Optional[MethodologyRecord] = None  # What this step applied
 
 
@@ -249,6 +251,7 @@ class SampleEvaluationResult:
     # A stratified sample: the threshold, and one row per stratum. The figures above are the totals of both.
     stratification_threshold: Optional[float] = None
     strata: list[dict] = field(default_factory=list)
+    reading_notes: list[str] = field(default_factory=list)  # How the file was read
     methodology: Optional[MethodologyRecord] = None  # What this step applied
 
 
@@ -261,6 +264,7 @@ class InsufficientPopulationResult:
     minimum_required: int = MIN_POPULATION_SIZE
     total_row_count: int = 0
     message: str = ""
+    reading_notes: list[str] = field(default_factory=list)  # How the file was read
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -855,6 +859,7 @@ def _parse_population(
     id_col = detection.get_column("item_id")
     desc_col = detection.get_column("description")
 
+    detection.detection_notes += [*reading_notes(rows), *unreadable_amount_notes(rows, [amount_col])]
     items: list[PopulationItem] = []
     skipped = 0
 
@@ -923,6 +928,7 @@ def design_sample(
                 f"total rows before filtering: {len(rows)}). "
                 f"Consider expanding the population or using alternative audit procedures."
             ),
+            reading_notes=detection.detection_notes,
         )
 
     population_value = math.fsum(abs(item.recorded_amount) for item in items)
@@ -1038,6 +1044,7 @@ def design_sample(
         strata_summary=strata_summary,
         mus_negative_excluded_count=len(mus_negative_excluded),
         mus_negative_excluded_value=_money(math.fsum(abs(i.recorded_amount) for i in mus_negative_excluded)),
+        reading_notes=detection.detection_notes,
         methodology=_methodology(config, DESIGN_STEP),
     )
 
@@ -1047,7 +1054,7 @@ def _parse_evaluation_errors(
     column_names: list[str],
     column_mapping: Optional[dict[str, str]] = None,
     strata: Optional[_Strata] = None,
-) -> tuple[list[SampleError], int, int, float]:
+) -> tuple[list[SampleError], int, int, float, list[str]]:
     """Parse completed sample file into SampleError list.
 
     Expects columns: item_id, recorded_amount, audited_amount.
@@ -1139,7 +1146,16 @@ def _parse_evaluation_errors(
             )
         )
 
-    return errors, evaluated_count, skipped_missing_audited, float(evaluated_recorded_total)
+    notes = [*reading_notes(rows), *_not_assessed_notes(rows, [recorded_col, audited_col])]
+    return errors, evaluated_count, skipped_missing_audited, float(evaluated_recorded_total), notes
+
+
+def _not_assessed_notes(rows: list[dict], columns: list[str]) -> list[str]:
+    """The unreadable amounts of a completed sample. The item is left out, not counted as zero."""
+    return [
+        note.replace("counts as zero", "was not assessed").replace("count as zero", "were not assessed")
+        for note in unreadable_amount_notes(rows, columns)
+    ]
 
 
 def _evaluate_random_sample(
@@ -1300,7 +1316,7 @@ def evaluate_sample(
     """
     column_names, rows = parse_uploaded_file(file_bytes, filename, tool="statistical_sampling")
     strata = _evaluation_strata(config, population_value, high_value_total, rows, column_names)
-    errors, evaluated_count, skipped_missing_audited, evaluated_value = _parse_evaluation_errors(
+    errors, evaluated_count, skipped_missing_audited, evaluated_value, notes = _parse_evaluation_errors(
         rows, column_names, column_mapping, strata
     )
 
@@ -1364,6 +1380,7 @@ def evaluate_sample(
             over, under = _split_by_direction(remainder)
             projected = tuple(_stringer_side(side, sampling_interval, [])[0] for side in (over, under))
             result.strata = strata.rows(errors, (projected[0], projected[1]))
+        result.reading_notes = notes
         result.methodology = _methodology(
             config,
             EVALUATION_STEP,
@@ -1386,6 +1403,7 @@ def evaluate_sample(
             missing_audited_warning=missing_audited_warning,
             strata=strata,
         )
+        result.reading_notes = notes
         result.methodology = _methodology(
             config,
             EVALUATION_STEP,

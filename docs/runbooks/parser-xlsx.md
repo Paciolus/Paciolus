@@ -1,7 +1,7 @@
 # Parser Runbook: XLSX / XLS
 
 ## Overview
-The XLSX/XLS parser handles Microsoft Excel workbook files (.xlsx, .xls) uploaded for trial balance ingestion and testing tool data imports. It uses openpyxl for .xlsx files and xlrd 2.0.2 for legacy .xls files (`backend/shared/xls_reader.py`, engine named explicitly; see `docs/compliance/DEPENDENCY_DECISIONS.md`), and supports multi-sheet workbooks with automatic sheet selection heuristics. The parser enforces cell and column limits to guard against resource exhaustion from oversized or malicious workbooks.
+The XLSX/XLS parser handles Microsoft Excel workbook files (.xlsx, .xls) uploaded for trial balance ingestion and testing tool data imports. It uses openpyxl for .xlsx files and xlrd 2.0.2 for legacy .xls files (`backend/shared/xls_reader.py`, engine named explicitly; see `docs/compliance/DEPENDENCY_DECISIONS.md`), and reads one sheet of a multi-sheet workbook: for .xlsx the sheet the workbook opens on (`backend/shared/xlsx_reader.py`), for .xls the first. The result names the sheet that was read. The trial balance page lets the user choose sheets. The parser checks the column limit on each row and counts the cells as it reads, to guard against resource exhaustion from oversized or malicious workbooks.
 
 ## Common Errors
 
@@ -19,7 +19,7 @@ The XLSX/XLS parser handles Microsoft Excel workbook files (.xlsx, .xls) uploade
 | `The Excel file could not be read. Please verify it is a valid .xls file.` | 400 | xlrd opened the workbook but could not read its first sheet (ledger tools) | Ask the user to re-save as .xlsx from Excel and upload again. |
 | `The file has more than N rows, the limit for <tool>. Please split the file into smaller files or export a shorter period.` | 400 | Ledger tools: the file's data rows are over the tool's limit (`backend/shared/row_limits.py`, served by `GET /upload/capabilities`). Refused from the sheet's recorded dimensions before any row is read, or from a read bounded to the limit + 1 rows. One message for every format and every check | The user should split the file or export a shorter period. |
 | `The file has more than N rows, the limit for a trial balance. …` | 400 | Trial balance (and the preflight, population profile, expense category, accrual completeness and flux analyses): the selected sheets' data rows together are over the trial-balance limit in `backend/shared/row_limits.py`. For .xls this is checked from the sheet dimensions before any row is read; every other format is read bounded to the limit + 1 rows and refused before any row is processed | The user should upload account balances, not a ledger, or use Journal Entry Testing. |
-| `Uploaded workbook contains no header row.` | 400 | Ledger tools: the first sheet has no cells (.xlsx and .xls) | Ask the user to check they exported the right sheet. |
+| `Uploaded workbook contains no header row.` | 400 | The sheet that was read has no cells (.xlsx and .xls) | Ask the user to check they exported the right sheet. |
 | 500 `Internal server error` on every .xls | 500 | The .xls reader is not installed or fails to import (logged as "The .xls reader could not be imported"). Never shown as an invalid-file message | Check that `xlrd` from `backend/requirements.txt` is in the image; redeploy. |
 
 ## Metrics to Watch

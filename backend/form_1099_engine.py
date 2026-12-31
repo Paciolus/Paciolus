@@ -42,6 +42,7 @@ from typing import Any
 
 from shared.methodology_record import MethodologyRecord, build_methodology_record, ran
 from shared.parsing_helpers import parse_date
+from shared.plurals import counted, pick
 from tax_tables import TABLES as TAX_TABLES
 from tax_tables import ThresholdFigure
 
@@ -491,9 +492,11 @@ class Form1099Result:
     below_threshold_payees: list[BelowThresholdPayee] = field(default_factory=list)
     methodology: MethodologyRecord | None = None  # What this run applied
 
+    date_notices: list[str] = field(default_factory=list)  # Payment dates that could not be read
+
     @property
     def notices(self) -> list[str]:
-        return list(self.thresholds.notices) if self.thresholds else []
+        return [*(self.thresholds.notices if self.thresholds else []), *self.date_notices]
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -617,6 +620,7 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
     grouped: dict[tuple[str, FormType], list[VendorPayment]] = defaultdict(list)
     excluded_dollars: dict[tuple[str, FormType], Decimal] = defaultdict(lambda: ZERO)
     payments_without_vendor: list[str] = []
+    unread_dates = 0
     payments_outside_tax_year = 0
 
     for payment in config.payments:
@@ -629,6 +633,8 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
         # of the year do not land in it. Undated payments are kept: the practitioner supplied them for this
         # year.
         paid_on = parse_date(payment.payment_date) if payment.payment_date else None
+        if paid_on is None and str(payment.payment_date or "").strip():
+            unread_dates += 1
         if paid_on is not None and paid_on.year != config.tax_year:
             payments_outside_tax_year += 1
             continue
@@ -800,6 +806,13 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
     # Deterministic output ordering — form type then vendor name.
     candidates.sort(key=lambda c: (c.form_type, c.vendor_name.lower()))
 
+    date_notices: list[str] = []
+    if unread_dates:
+        date_notices.append(
+            f"{counted(unread_dates, 'payment date')} could not be read. The {pick(unread_dates, 'payment is', 'payments are')} "
+            f"counted in {config.tax_year}, as an undated payment is. Write dates as YYYY-MM-DD."
+        )
+
     return Form1099Result(
         tax_year=config.tax_year,
         candidates=candidates,
@@ -809,4 +822,5 @@ def prepare_1099s(config: Form1099Config) -> Form1099Result:
         thresholds=schedule,
         below_threshold_payees=sorted(below_threshold, key=lambda b: (b.form_type, b.vendor_name.lower())),
         methodology=_methodology(schedule),
+        date_notices=date_notices,
     )

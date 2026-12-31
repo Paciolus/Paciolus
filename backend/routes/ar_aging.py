@@ -30,7 +30,7 @@ from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
-    validate_file_size,
+    read_upload,
 )
 
 router = APIRouter(tags=["ar_aging"])
@@ -96,13 +96,13 @@ async def audit_ar_aging(
     with memory_cleanup():
         try:
             # Read file bytes (async I/O)
-            tb_bytes = await validate_file_size(tb_file)
+            tb_bytes = await read_upload(tb_file, current_user, session_scope)
             tb_filename = tb_file.filename or ""
 
             sl_bytes: Optional[bytes] = None
             sl_filename: Optional[str] = None
             if subledger_file and subledger_file.filename:
-                sl_bytes = await validate_file_size(subledger_file)
+                sl_bytes = await read_upload(subledger_file, current_user, session_scope)
                 sl_filename = subledger_file.filename or ""
 
             # Build config from form params
@@ -115,7 +115,7 @@ async def audit_ar_aging(
             )
 
             def _analyze() -> Any:
-                tb_columns, tb_rows = parse_uploaded_file(tb_bytes, tb_filename, tool="ar_aging")
+                tb_columns, tb_rows = parse_uploaded_file(tb_bytes, tb_filename, tool="ar_aging", dr_cr_marks=True)
 
                 sl_columns_local: Optional[list[str]] = None
                 sl_rows_local: Optional[list[dict]] = None

@@ -1,5 +1,6 @@
 import { riskTierBands } from './riskTierBands'
 import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Journal Entry Testing — reviewed against `backend/services/audit/je_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -36,6 +37,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
       'Unusual account combinations needs at least 300 journal entries with an entry ID. In a smaller ledger almost every pairing is rare, so the test is not run. That minimum is a Paciolus convention.',
       'Holiday postings use US federal holidays. Before you upload, you can exclude holidays the client works and add its own closure days.',
       'With separate debit and credit columns, a negative credit is read as a reversal. If every credit in the file is zero or negative and no debit is negative, the minus sign is taken as the file\'s way of writing credits: -500.00 is read as a credit of 500.00, and the data quality notes say so.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {

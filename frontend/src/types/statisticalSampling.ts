@@ -93,6 +93,8 @@ export interface SamplingDesignResult {
   /** Credit balances MUS could not select (disclosed in the memo). */
   mus_negative_excluded_count?: number
   mus_negative_excluded_value?: number
+  /** How the file was read, and what in it could not be. */
+  reading_notes?: string[]
   /** Order 22: what this run applied. */
   methodology?: MethodologyRecord | null
 }
@@ -158,6 +160,8 @@ export interface SamplingEvaluationResult {
   incremental_allowance: number
   upper_error_limit: number
   conclusion: SamplingConclusion
+  /** How the file was read, and what in it could not be. */
+  reading_notes?: string[]
   conclusion_detail: string
   errors: SamplingError[]
   taintings_ranked: number[]
