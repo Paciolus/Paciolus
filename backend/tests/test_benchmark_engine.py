@@ -46,6 +46,9 @@ from benchmark_engine import (
     get_health_indicator,
     get_percentile_band,
     get_position_label,
+    not_meaningful_reason,
+    percentile_label,
+    ratios_not_compared,
 )
 from models import Industry
 
@@ -414,6 +417,42 @@ class TestCompareRatiosToBenchmarks:
         comparisons = compare_ratios_to_benchmarks(ratios, sample_benchmark_set)
         assert len(comparisons) == 1
         assert comparisons[0].ratio_name == "current_ratio"
+
+
+class TestValuesThatCannotBeCompared:
+    """A value outside what a percentile can describe is listed with its reason, never scored."""
+
+    RETAIL = get_benchmark_set(Industry.RETAIL)
+
+    def test_a_rate_is_a_fraction(self):
+        # 40% gross margin against a retail median of 32%: above the median, not "4,000%".
+        (comparison,) = compare_ratios_to_benchmarks({"gross_margin": 0.40}, self.RETAIL)
+        assert comparison.percentile > 50
+        assert comparison.vs_median == pytest.approx(0.25)  # (0.40 - 0.32) / 0.32
+
+    def test_negative_equity_is_not_low_leverage(self):
+        # Liabilities 550,000 / equity -400,000 = -1.38; a loss over negative equity gives a positive ROE.
+        ratios = {"debt_to_equity": -1.38, "return_on_equity": 0.5, "current_ratio": 1.5}
+        assert [c.ratio_name for c in compare_ratios_to_benchmarks(ratios, self.RETAIL)] == ["current_ratio"]
+        skipped = ratios_not_compared(ratios, self.RETAIL)
+        assert {r.ratio_name for r in skipped} <= {"debt_to_equity", "roe"}
+        assert "debt_to_equity" in {r.ratio_name for r in skipped}
+        assert all("Equity is negative" in r.reason for r in skipped)
+
+    def test_no_receivables_is_not_the_best_collection_period(self):
+        assert not_meaningful_reason("dso", 0.0, {}) is not None
+        assert not_meaningful_reason("dso", 30.0, {}) is None
+        assert not_meaningful_reason("gross_margin", 0.0, {}) is None
+
+    def test_the_ratio_engine_names_reach_their_benchmarks(self):
+        names = {c.ratio_name for c in compare_ratios_to_benchmarks({"return_on_assets": 0.05}, self.RETAIL)}
+        assert names == ({"roa"} if self.RETAIL.get_benchmark("roa") else set())
+
+    @pytest.mark.parametrize(
+        ("percentile", "label"), [(1, "1st"), (2, "2nd"), (3, "3rd"), (11, "11th"), (22, "22nd"), (75, "75th")]
+    )
+    def test_percentile_labels(self, percentile, label):
+        assert percentile_label(percentile) == f"{label} percentile"
 
 
 class TestOverallScore:
