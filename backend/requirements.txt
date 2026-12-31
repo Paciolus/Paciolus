@@ -86,7 +86,7 @@ limits>=5.8.0
 
 # Redis — shared rate-limit storage across workers/instances (optional)
 # Required only when REDIS_URL is set; in-memory fallback otherwise.
-redis>=8.2.0
+redis>=8.2.1
 
 # APM / Error Tracking. 3.x has no per-integration extras
 # (FastAPI/Starlette are auto-enabled from the base package).
