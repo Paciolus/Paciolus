@@ -1,7 +1,7 @@
 """
 Engagement analytics routes — convergence index, tool-run trends, workpaper index.
 
-Split from engagements.py (Sprint 539).
+Engagement analytics routes.
 """
 
 from datetime import UTC, datetime
@@ -171,7 +171,7 @@ def get_workpaper_index(
         return index  # type: ignore[return-value]
     except ValueError:
         # The generator raises only when the engagement is missing or out of
-        # reach; answer like every other engagement read (Sprint 853).
+        # reach; answer like every other engagement read.
         raise HTTPException(status_code=404, detail="Engagement not found")
 
 

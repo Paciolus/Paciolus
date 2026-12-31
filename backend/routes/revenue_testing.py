@@ -1,5 +1,5 @@
 """
-Paciolus API — Revenue Testing Routes (Sprint 104)
+Paciolus API — Revenue Testing Routes
 """
 
 from typing import Optional

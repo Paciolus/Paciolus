@@ -1,6 +1,5 @@
 """
-Currency Conversion Routes — Sprint 258
-Sprint 262: Migrated from in-memory dicts to DB-backed ToolSession.
+Currency Conversion Routes, backed by the DB ToolSession.
 
 Rate table upload, manual rate entry, and rate table management.
 Currency conversion is triggered during TB upload when rates are present.
@@ -47,7 +46,7 @@ router = APIRouter(tags=["currency"])
 
 
 # =============================================================================
-# DB-BACKED SESSION HELPERS (Sprint 262)
+# DB-BACKED SESSION HELPERS
 # =============================================================================
 
 
@@ -94,7 +93,7 @@ class SingleRateRequest(BaseModel):
 
 
 # =============================================================================
-# RATE TABLE READING (pre-launch order 25, 27A)
+# RATE TABLE READING
 # =============================================================================
 
 
@@ -107,8 +106,8 @@ def _read_rate_rows(file_bytes: bytes, filename: str) -> list[dict]:
     """
     nrows = MAX_RATE_TABLE_ROWS + 1
     if filename.endswith(".xlsx") or filename.endswith(".xls"):
-        # Sprint 942: a Paciolus input template is read from its data sheet,
-        # never its Instructions or Example tab. Unmarked workbooks: first sheet, as before.
+        # A Paciolus input template is read from its data sheet,
+        # never its Instructions or Example tab. Unmarked workbooks: first sheet.
         from shared.template_marker import template_data_sheet
 
         sheet = template_data_sheet(file_bytes) if filename.endswith(".xlsx") else None
@@ -160,13 +159,13 @@ async def upload_rate_table(
 
     Expected CSV columns: effective_date, from_currency, to_currency, rate
     """
-    # Sprint 986 (council C-04): the tier gate and the save run in the thread pool, each in a
+    # The tier gate and the save run in the thread pool, each in a
     # session of its own (``database.get_session_scope``).
     user_id = current_user.id
 
     def _gate() -> None:
         with session_scope() as db:
-            # Sprint 678: currency_rates is a paid tool — gate Free tier
+            # currency_rates is a paid tool — gate Free tier
             enforce_tool_access(current_user, "currency_rates", db)
 
     await asyncio.to_thread(_gate)
@@ -240,7 +239,7 @@ def add_single_rate(
     If a rate table already exists, the rate is appended.
     Otherwise, a new single-rate table is created.
 
-    Sprint 678: paid tool — Free tier is blocked.
+    Paid tool — Free tier is blocked.
     """
     enforce_tool_access(current_user, "currency_rates", db)
     try:

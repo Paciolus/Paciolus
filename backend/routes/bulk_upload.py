@@ -1,14 +1,12 @@
 """
-Bulk Upload Routes — Phase LXIX: Pricing v3 (Phase 9); Sprint 720 cross-worker.
+Bulk Upload Routes.
 
 Route group prefix: /upload/bulk
 
-Sprint 888 (CEO decision, brief 13B): bulk upload is a feature to build, not one
-that exists. The first version accepted up to five files and marked each one
-"complete" with only its name and size — no engine ran. Until it performs real
-analysis, ``POST /upload/bulk`` answers 501 and reads nothing. The status route
-stays so the response shape is ready for the real feature; no job can be created,
-so it answers 404. Build plan: ``tasks/todo.md`` (Sprint 888, "Bulk upload").
+Bulk upload is a feature to build, not one that exists: no engine runs behind it. Until it performs real
+analysis, ``POST /upload/bulk`` answers 501 and reads nothing. The status route stays so the response shape
+is ready for the real feature; no job can be created, so it answers 404. Build plan: ``tasks/todo.md``
+("Bulk upload").
 """
 
 from typing import Any

@@ -1,5 +1,5 @@
 """
-Paciolus API — Fixed Asset Testing Routes (Sprint 114)
+Paciolus API — Fixed Asset Testing Routes
 """
 
 import asyncio
@@ -36,7 +36,7 @@ async def audit_fixed_assets(
     IAS 16/ASC 360: Property, Plant and Equipment assertions.
     ISA 540: Auditing accounting estimates (depreciation, useful life, residual value).
     """
-    # Sprint 816: measure elapsed time to period end, not to the processing date.
+    # Measure elapsed time to period end, not to the processing date.
     reference_date, reference_date_source = await asyncio.to_thread(
         call_in_session, session_scope, resolve_reference_date, as_of_date, engagement_id, current_user.id
     )

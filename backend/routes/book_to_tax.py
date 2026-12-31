@@ -1,10 +1,8 @@
 """
-Book-to-Tax Adjustment Routes (Sprint 635).
+Book-to-Tax Adjustment Routes.
 
 Form-input only — zero-storage. M-1 / M-3 reconciliation, deferred tax
-rollforward, and a provision summary. CSV export is shipped in this
-sprint; PDF section rendering is deferred to the downstream section
-framework follow-up.
+rollforward, and a provision summary. CSV is the only export format.
 """
 
 from __future__ import annotations
@@ -70,12 +68,12 @@ class BookToTaxRequest(BaseModel):
     state_tax_rate: str = Field(default="0", max_length=12)
     adjustments: list[AdjustmentRequest] = Field(default_factory=list, max_length=500)
     rollforward: RollforwardRequest = Field(default_factory=RollforwardRequest)
-    # Sprint 787b: optional engagement link so a run lands in the workpaper trail.
+    # Optional engagement link so a run lands in the workpaper trail.
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
 
 
 class BookToTaxExportRequest(BookToTaxRequest, MethodologyCarrier):
-    """The analysis inputs, and the methodology record the analysis returned (Sprint 1105)."""
+    """The analysis inputs, and the methodology record the analysis returned."""
 
 
 def _build_config(payload: BookToTaxRequest) -> BookToTaxConfig:
@@ -136,9 +134,9 @@ def calculate(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> BookToTaxResponse:
-    # Sprint 689f: gate promoted tool at tier + upload-limit level;
-    # Sprint 787b: run recorded on the engagement workpaper trail (success
-    # synchronously, before the response). Sprint 819: the sequence lives in
+    # Gate promoted tool at tier + upload-limit level;
+    # the run is recorded on the engagement workpaper trail (success
+    # synchronously, before the response). The sequence lives in
     # shared/testing_route.py::run_json_tool.
     result = run_json_tool(
         db=db,
@@ -162,7 +160,7 @@ def export_book_to_tax_csv(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    # Sprint 689f: gate promoted tool (export mirrors analyze-route gating).
+    # Gate promoted tool (export mirrors analyze-route gating).
     enforce_tool_access(current_user, "book_to_tax", db)
 
     try:
@@ -170,7 +168,7 @@ def export_book_to_tax_csv(
     except BookToTaxInputError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except ArithmeticError:
-        # Sprint 827: a huge-but-finite amount ("1e400") passes parsing, then
+        # A huge-but-finite amount ("1e400") passes parsing, then
         # quantize() raises InvalidOperation — an input problem, not a 500.
         raise HTTPException(status_code=400, detail="An amount is too large to process.")
 
@@ -226,7 +224,7 @@ def export_book_to_tax_csv(
     writer.writerow(["", "Total Tax Expense", number_cell(p.total_tax_expense)])
     writer.writerow(["", "Effective Rate", number_cell(p.effective_rate)])
 
-    # Sprint 889 (14F): the limitations travel with every copy of the provision.
+    # The limitations travel with every copy of the provision.
     writer.writerow([])
     writer.writerow(["Limitations"])
     for note in p.limitations:

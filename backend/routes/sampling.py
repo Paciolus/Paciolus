@@ -1,5 +1,5 @@
 """
-Paciolus API — Statistical Sampling Routes (Sprint 268)
+Paciolus API — Statistical Sampling Routes
 
 Two-phase workflow:
   POST /audit/sampling/design — Upload population, configure params, get selected sample
@@ -35,7 +35,7 @@ router = APIRouter(tags=["sampling"])
 
 
 def _money(value: float) -> float:
-    """An amount in the response: half-up to the cent (Sprint 995).
+    """An amount in the response: half-up to the cent.
 
     round() was half-to-even on an exact binary tie (2.125 -> 2.12); the
     workpaper rule is half-up (2.13). The engine computes from unrounded values.
@@ -184,7 +184,7 @@ def _run_evaluation(
         "skipped_missing_audited": result.skipped_missing_audited,
         "evaluated_count": result.evaluated_count,
         "missing_audited_warning": result.missing_audited_warning,
-        # Sprint 825 (S6): understatement side, evaluated separately.
+        # Understatement side, evaluated separately.
         "overstatement_errors_found": result.overstatement_errors_found,
         "understatement_errors_found": result.understatement_errors_found,
         "total_overstatement": _money(result.total_overstatement),
@@ -199,7 +199,7 @@ def _run_evaluation(
 
 
 def _require_finite(**values: Optional[float]) -> None:
-    """Reject nan/inf form values (Sprint 824).
+    """Reject nan/inf form values.
 
     FastAPI accepts "nan" and "inf" for float fields. They either flowed into
     the result and broke JSON serialisation (a 500 after the handler returned)
@@ -233,7 +233,7 @@ async def sampling_design(
     Phase 1 of 2: Upload population data + configure parameters.
     Returns selected sample items for the auditor to test.
     """
-    # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    # The tier/quota gate and the run recording run in the thread
     # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
@@ -243,7 +243,7 @@ async def sampling_design(
     def _gate() -> None:
         with session_scope() as db:
             enforce_tool_access(current_user, "statistical_sampling", db)
-            # Sprint 678: count sampling uploads toward the monthly quota.
+            # Count sampling uploads toward the monthly quota.
             check_upload_limit(current_user, db)
 
     await asyncio.to_thread(_gate)
@@ -277,7 +277,7 @@ async def sampling_design(
                 mapping,
             )
 
-        # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+        # Recorded when the response is sent (shared/metered_delivery.py).
         record_run_on_delivery(session_scope, engagement_id, user_id, "statistical_sampling")
 
         return result
@@ -288,10 +288,10 @@ async def sampling_design(
             detail=sanitize_error(e, "analysis", "sampling_design_validation", allow_passthrough=True),
         )
     except ArithmeticError as e:
-        # Sprint 814: a malformed amount in the uploaded sample raises
-        # decimal.InvalidOperation, which fell through to an unhandled 500.
+        # A malformed amount in the uploaded sample raises
+        # decimal.InvalidOperation, which would otherwise be an unhandled 500.
         # Not passthrough — the decimal module's message is not user copy.
-        logger.warning("Sampling input rejected [%s]", type(e).__name__)  # Sprint 840 (S6): type only
+        logger.warning("Sampling input rejected [%s]", type(e).__name__)  # Type only
         raise HTTPException(
             status_code=422,
             detail=sanitize_error(e, "analysis", "sampling_design_validation"),
@@ -331,7 +331,7 @@ async def sampling_evaluate(
     Phase 2 of 2: Upload completed sample with audited amounts.
     Returns projected misstatement, upper error limit, and conclusion.
     """
-    # Sprint 986 (council C-04): the run recording runs in the thread pool, in a session of its own.
+    # The run recording runs in the thread pool, in a session of its own.
     user_id = current_user.id
     _require_finite(
         confidence_level=confidence_level,
@@ -387,10 +387,10 @@ async def sampling_evaluate(
             detail=sanitize_error(e, "analysis", "sampling_evaluate_validation", allow_passthrough=True),
         )
     except ArithmeticError as e:
-        # Sprint 814: a malformed amount in the uploaded sample raises
-        # decimal.InvalidOperation, which fell through to an unhandled 500.
+        # A malformed amount in the uploaded sample raises
+        # decimal.InvalidOperation, which would otherwise be an unhandled 500.
         # Not passthrough — the decimal module's message is not user copy.
-        logger.warning("Sampling input rejected [%s]", type(e).__name__)  # Sprint 840 (S6): type only
+        logger.warning("Sampling input rejected [%s]", type(e).__name__)  # Type only
         raise HTTPException(
             status_code=422,
             detail=sanitize_error(e, "analysis", "sampling_evaluate_validation"),

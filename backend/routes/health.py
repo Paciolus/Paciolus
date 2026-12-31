@@ -2,13 +2,13 @@
 Paciolus API — Health & Waitlist Routes
 
 Endpoints:
-  GET /health         — Legacy shallow/deep probe (backward compat)
-  GET /health/live    — Liveness probe: static, zero I/O (restart decisions)
-  GET /health/ready   — Readiness probe: DB + pool stats (traffic routing)
-  GET /health/redis   — Redis availability probe (Sprint 730; only meaningful
-                        when REDIS_URL is set — slowapi rate-limit storage)
-  GET /health/r2      — R2 export-share-storage probe (Sprint 730; only
-                        meaningful when R2 env vars are configured)
+  GET /health         — Combined shallow/deep probe
+GET /health/live    — Liveness probe: static, zero I/O (restart decisions)
+GET /health/ready   — Readiness probe: DB + pool stats (traffic routing)
+GET /health/redis   — Redis availability probe (only meaningful
+                      when REDIS_URL is set — slowapi rate-limit storage)
+GET /health/r2      — R2 export-share-storage probe (only
+                      meaningful when R2 env vars are configured)
   GET /health/deletion-job — Whether the account deletion job is still running
                         (freshness only; 503 when stale or failing)
   POST /waitlist      — Email waitlist signup
@@ -91,7 +91,7 @@ class DeletionJobHealthResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# GET /health — legacy (kept for backward compat)
+# GET /health
 # ---------------------------------------------------------------------------
 
 
@@ -155,11 +155,9 @@ def liveness_probe(request: Request) -> LivenessResponse:
     Static response with zero *application* I/O (no DB, no cache reads). If
     the process can serve this, it is alive and should NOT be restarted.
 
-    The handler is still rate-limited (AUDIT-07), so it touches the limiter's
-    storage. Sprint 774 made that non-fatal: a Redis outage degrades the
-    limiter to in-process counters instead of raising, so this probe keeps
-    answering 200. Before that fix, a dead Redis made liveness return 500 and
-    the orchestrator had no way to tell a wedged process from a dead cache.
+    The handler is still rate-limited, so it touches the limiter's storage. A Redis outage degrades the
+    limiter to in-process counters instead of raising, so this probe keeps answering 200. If it answered
+    500, the orchestrator could not tell a wedged process from a dead cache.
     """
     return LivenessResponse(
         status="healthy",
@@ -185,21 +183,20 @@ def readiness_probe(request: Request) -> ReadinessResponse:
 
     Dependencies reported:
       - ``database`` — hard dependency; unreachable DB returns 503.
-      - ``rate_limit_storage`` — soft dependency (Sprint 774).  Reports
+      - ``rate_limit_storage`` — soft dependency.  Reports
         "unhealthy" when the limiter has fallen back to in-process counters,
         which downgrades overall status to "degraded" but still returns 200:
         the service is serving correctly, just enforcing limits per-process.
-        This exists so a Redis outage is never silent again.
-      - ``billing`` — soft dependency, present only when Stripe is enabled
-        (Sprint 903).  "unhealthy" when the secret key's mode and the Solo
-        price's ``livemode`` disagree; downgrades to "degraded", never 503.
+        This exists so a Redis outage is never silent.
+      - ``billing`` — soft dependency, present only when Stripe is enabled.  "unhealthy" when the secret
+        key's mode and the Solo price's ``livemode`` disagree; downgrades to "degraded", never 503.
     """
     from database import SessionLocal, engine
     from shared.rate_limits import get_storage_health
 
     # --- Rate-limit storage (soft dependency; never fails the probe) ---
     rl_health = get_storage_health()
-    # Sprint 870: storage fallback, or (production) no trusted proxies, so
+    # Storage fallback, or (production) no trusted proxies, so
     # the anonymous rate-limit key is the proxy rather than the client.
     rl_degraded = bool(rl_health["degraded"]) or bool(rl_health.get("client_key_unreliable"))
     rl_dep = DependencyStatus(
@@ -208,7 +205,7 @@ def readiness_probe(request: Request) -> ReadinessResponse:
         details=rl_health,
     )
 
-    # --- Billing key/price mode (soft dependency; Sprint 903 A5) ---
+    # --- Billing key/price mode (soft dependency) ---
     # Only reported when Stripe is enabled. A live key paired with test-mode
     # price IDs (or the reverse) boots fine and fails at the first checkout;
     # this surfaces it as "degraded" rather than exiting.
@@ -288,14 +285,14 @@ def readiness_probe(request: Request) -> ReadinessResponse:
 
 
 # ---------------------------------------------------------------------------
-# GET /health/redis — Sprint 730 Redis availability probe
+# GET /health/redis — Redis availability probe
 # ---------------------------------------------------------------------------
 
 
 @router.get("/health/redis", response_model=DependencyStatus)
 @limiter.limit(RATE_LIMIT_HEALTH)
 def redis_probe(request: Request) -> DependencyStatus:
-    """Redis availability probe (Sprint 730).
+    """Redis availability probe.
 
     When REDIS_URL is set, slowapi uses Redis as its rate-limit storage and a
     Redis outage degrades the rate limiter to fail-open. This probe makes the
@@ -307,10 +304,9 @@ def redis_probe(request: Request) -> DependencyStatus:
     ``healthy`` with ``details.redis="not_configured"`` — the rate limiter is
     using its in-memory fallback and there's nothing to probe.
     """
-    # Sprint 819: config's value, not os.environ. config resolves REDIS_URL
-    # through the secrets chain; reading the environment here meant a URL
-    # supplied as a secrets file was used by the rate limiter while this probe
-    # reported "not_configured" and healthy — a check that was not looking.
+    # Config's value, not os.environ. config resolves REDIS_URL through the secrets chain; from the
+    # environment alone, a URL supplied as a secrets file would be used by the rate limiter while this probe
+    # reported "not_configured" and healthy.
     from config import REDIS_URL
 
     start = time.perf_counter()
@@ -362,14 +358,14 @@ def redis_probe(request: Request) -> DependencyStatus:
 
 
 # ---------------------------------------------------------------------------
-# GET /health/r2 — Sprint 730 R2 export-share-storage probe
+# GET /health/r2 — R2 export-share-storage probe
 # ---------------------------------------------------------------------------
 
 
 @router.get("/health/r2", response_model=DependencyStatus)
 @limiter.limit(RATE_LIMIT_HEALTH)
 def r2_probe(request: Request) -> DependencyStatus:
-    """R2 export-share-storage availability probe (Sprint 730).
+    """R2 export-share-storage availability probe.
 
     When R2 is configured (R2_EXPORTS_* env vars set), this lists the bucket
     head to verify auth + connectivity. When R2 is not configured, returns
@@ -386,8 +382,7 @@ def r2_probe(request: Request) -> DependencyStatus:
     if not export_share_storage.is_configured():
         latency_ms = (time.perf_counter() - start) * 1000
         reason = export_share_storage.unavailable_reason() or "not_configured"
-        # 2026-12-01: R2 vars set but boto3 missing read as "healthy,
-        # not_configured" for months. Only a missing configuration is healthy.
+        # R2 vars set but boto3 missing is unhealthy. Only a missing configuration is healthy.
         return DependencyStatus(
             status="healthy" if reason == "not_configured" else "unhealthy",
             latency_ms=round(latency_ms, 2),

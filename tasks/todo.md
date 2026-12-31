@@ -355,6 +355,7 @@ changed or in which sprint. One commit per area; no executable code changes, che
 the full suites after every area. Report: `prelaunch/reports/31-p30-history-out-of-the-comments.md`.
 - [x] **1170** `backend/services`: 24 files.
 - [x] **1171** `backend/shared`: 138 files.
+- [x] **1172** `backend/routes`: 59 files; `scripts/openapi-snapshot.json` regenerated for the reworded endpoint docstrings.
 
 ### Sprint 1140: Homepage hero background video ("Window light")
 **Status:** COMPLETE — MERGED + live 2026-12-29 (#514, `089fde3c`). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).

@@ -37,7 +37,7 @@ def update_profile(
     try:
         updated_user, verification_token = update_user_profile(db, current_user, profile_data)
 
-        # Sprint 203: Send verification email to new address + notification to old
+        # Send verification email to new address + notification to old
         if verification_token and updated_user.pending_email:
             background_tasks.add_task(
                 safe_background_email,

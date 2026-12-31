@@ -1,7 +1,7 @@
 """
 Paciolus API — Prometheus Metrics Endpoint
 
-Sprint 435: Exposes parser metrics at /metrics for Prometheus scraping.
+Exposes parser metrics at /metrics for Prometheus scraping.
 Excluded from OpenAPI schema.
 
 Security: Production metrics are available only to a loopback peer
@@ -41,7 +41,7 @@ def get_metrics(request: Request) -> PlainTextResponse:
     from config import ENV_MODE
 
     if ENV_MODE == "production":
-        # Sprint 851: this gate trusts request.client.host. Never set
+        # This gate trusts request.client.host. Never set
         # FORWARDED_ALLOW_IPS='*' (or gunicorn --forwarded-allow-ips='*'):
         # uvicorn would then rewrite client.host from the leftmost
         # X-Forwarded-For entry, and "X-Forwarded-For: 127.0.0.1" from anyone

@@ -67,7 +67,7 @@ async def audit_bank_reconciliation(
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> Response:
     """Reconcile bank statement against general ledger."""
-    # Sprint 986 (council C-04): the tier/quota gate and the run recording run in the thread
+    # The tier/quota gate and the run recording run in the thread
     # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
@@ -77,14 +77,13 @@ async def audit_bank_reconciliation(
     def _gate() -> None:
         with session_scope() as db:
             enforce_tool_access(current_user, "bank_reconciliation", db)
-            # Sprint 678: count bank rec uploads toward the monthly quota.
+            # Count bank rec uploads toward the monthly quota.
             check_upload_limit(current_user, db)
 
     await asyncio.to_thread(_gate)
 
-    # Sprint 839: the app now sends these. Refuse unusable values with a clear
-    # message instead of letting BankRecConfig's ValueError reach the generic
-    # sanitised 400 inside the analysis block.
+    # Refuse unusable values with a clear message instead of letting BankRecConfig's ValueError reach the
+    # generic sanitised 400 inside the analysis block.
     for label, value in (("Materiality", materiality), ("Performance materiality", performance_materiality)):
         if value is not None and (not math.isfinite(value) or value < 0):
             raise HTTPException(status_code=400, detail=f"{label} must be a dollar amount of zero or more.")
@@ -115,10 +114,9 @@ async def audit_bank_reconciliation(
             if performance_materiality is not None:
                 config_kwargs["performance_materiality"] = performance_materiality
             rec_config = BankRecConfig(**config_kwargs) if config_kwargs else None
-            # Sprint 763 (RPT-10 finish): tag the materiality source so
-            # ``BankRecResult.active_thresholds`` discloses whether the
-            # request supplied thresholds or fell back to documented
-            # defaults.  Memos / PDFs render this in the workpaper.
+            # Tag the materiality source so ``BankRecResult.active_thresholds`` discloses whether the
+            # request supplied thresholds or fell back to documented defaults.  Memos / PDFs render this in
+            # the workpaper.
             materiality_source = "caller" if config_kwargs else "default"
 
             def _analyze() -> dict[str, Any]:
@@ -136,9 +134,9 @@ async def audit_bank_reconciliation(
                     ledger_mapping=ledger_mapping_dict,
                     materiality_source=materiality_source,
                 )
-                # Sprint 1009: the parsed rows are released before the response is built.
+                # The parsed rows are released before the response is built.
                 del bank_rows, ledger_rows
-                # Sprint 839: ``materiality_source`` is "caller" when either value
+                # ``materiality_source`` is "caller" when either value
                 # was supplied; say per threshold which one this run supplied, so a
                 # run that set only one does not present the other as entered.
                 if result.active_thresholds is not None:
@@ -147,9 +145,9 @@ async def audit_bank_reconciliation(
                         "performance_materiality": "caller" if performance_materiality is not None else "default",
                     }
 
-                # Sprint 887 (OUT-20): the run's flagged-item count, for the anomaly summary.
+                # The run's flagged-item count, for the anomaly summary.
                 bank_flags = (result.composite_score or {}).get("total_flagged")
-                # Sprint 1044: recorded when the response is sent (shared/metered_delivery.py).
+                # Recorded when the response is sent (shared/metered_delivery.py).
                 record_run_on_delivery(
                     session_scope,
                     engagement_id,
@@ -161,8 +159,8 @@ async def audit_bank_reconciliation(
                 response: dict[str, Any] = result.to_dict()
                 return response
 
-            # Sprint 1009 (PERF B-01): validated and encoded in the worker thread, not on the
-            # event loop. See shared/json_response_builder.py.
+            # Validated and encoded in the worker thread, not on the event loop. See
+            # shared/json_response_builder.py.
             return await asyncio.to_thread(prebuilt_json_response, BankRecResponse, _analyze)
 
         except (ValueError, KeyError, TypeError) as e:
@@ -174,7 +172,7 @@ async def audit_bank_reconciliation(
 class BankRecExportInput(CompactExportInput, BankRecExportResult):
     """Input model for bank reconciliation CSV export.
 
-    Sprint 886 (OUT-10): the same result model as the memo, plus the match list.
+    The same result model as the memo, plus the match list.
     """
 
     compact_routes = ("/export/csv/bank-rec",)
@@ -215,9 +213,8 @@ def export_csv_bank_rec(
                     reference=lt.get("reference"),
                     row_number=lt.get("row_number", 0),
                 )
-            # Sprint 838: split matches carry their ledger pieces in
-            # ``ledger_txns`` and open bank items carry ``split_search_limited``;
-            # both were dropped here, so the CSV could not show either.
+            # Split matches carry their ledger pieces in ``ledger_txns`` and open bank items carry
+            # ``split_search_limited``; both are passed on so the CSV can show them.
             ledger_txns = [
                 LedgerTransaction(
                     date=lt.get("date"),
@@ -255,7 +252,7 @@ def export_csv_bank_rec(
         )
 
         csv_content = export_reconciliation_csv(summary)
-        # Sprint 886 (OUT-10): the tests, aging, score and thresholds of the run.
+        # The tests, aging, score and thresholds of the run.
         csv_content += export_reconciliation_results_csv(
             rec_tests=[t.model_dump() for t in export_input.rec_tests] if export_input.rec_tests is not None else None,
             outstanding_aging=(
@@ -266,7 +263,7 @@ def export_csv_bank_rec(
             composite_score=export_input.composite_score.model_dump() if export_input.composite_score else None,
             active_thresholds=export_input.active_thresholds.model_dump() if export_input.active_thresholds else None,
         )
-        # Sprint 1098: what the run applied.
+        # What the run applied.
         if export_input.methodology is not None:
             output = StringIO()
             write_methodology_csv(safe_csv_writer(output), export_input.methodology.model_dump())

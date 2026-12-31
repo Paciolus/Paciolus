@@ -93,7 +93,7 @@ def _wants_bearer_in_body(request: Request) -> bool:
 def _cookie_max_age(remember_me: bool, expires_at: datetime | None) -> int | None:
     """Persistent cookie lifetime for a "Remember me" sign-in, else None (session cookie).
 
-    Sprint 914: never longer than the refresh token itself, which never outlives
+    Never longer than the refresh token itself, which never outlives
     the sign-in's chain (``auth.refresh_session_deadline``).
     """
     if not remember_me:
@@ -213,7 +213,7 @@ def register(
             db,
             user_data=user_data,
             user_agent=request.headers.get("User-Agent"),
-            request_host=get_client_ip(request),  # Sprint 840: real client, not the proxy
+            request_host=get_client_ip(request),  # Real client, not the proxy
         )
     except RegistrationError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
@@ -253,7 +253,7 @@ def login(request: Request, credentials: UserLogin, response: Response, db: Sess
         password=credentials.password,
         client_ip=get_client_ip(request),
         user_agent=request.headers.get("User-Agent"),
-        request_host=get_client_ip(request),  # Sprint 840: real client, not the proxy
+        request_host=get_client_ip(request),  # Real client, not the proxy
         remember_me=credentials.remember_me,
     )
 
@@ -299,7 +299,7 @@ def verify_email(
 
 
 # =============================================================================
-# PASSWORD RESET (Sprint 572)
+# PASSWORD RESET
 # =============================================================================
 
 
@@ -448,7 +448,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         csrf_user_id=getattr(request.state, "csrf_user_id", None),
     )
 
-    # Sprint 914: keep the sign-in's "Remember me" choice; the chain itself ends
+    # Keep the sign-in's "Remember me" choice; the chain itself ends
     # 30 days (Remember me) or 7 days after sign-in, however often it rotates.
     _set_refresh_cookie(
         response, issuance.raw_refresh_token, issuance.remember_me, expires_at=issuance.refresh_expires_at
@@ -471,7 +471,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
     raw_token = request.cookies.get(REFRESH_COOKIE_NAME)
     if raw_token:
         revoke_session_token(db, raw_token, csrf_user_id=getattr(request.state, "csrf_user_id", None))
-        # Sprint 879d (DH-07): the owner's previewed files leave memory now, in
+        # The owner's previewed files leave memory now, in
         # this worker and (via a purge request) every other. Reached only once
         # the CSRF owner check passed, so it is the caller's own session.
         owner_id = refresh_token_owner(db, raw_token)
@@ -485,7 +485,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)) 
 
 
 # =============================================================================
-# AUDIT-02 FIX 2: Session Inventory & Revocation
+# Session Inventory & Revocation
 # =============================================================================
 
 
@@ -512,7 +512,7 @@ def list_sessions(
 ) -> SessionListResponse:
     """List all active (non-revoked) sessions for the calling user.
 
-    AUDIT-02 FIX 2: Provides session inventory visibility.
+    Provides session inventory visibility.
     Never returns the token hash.
     """
     entries = list_user_sessions(db, current_user)
@@ -540,7 +540,7 @@ def revoke_session(
 ) -> Response:
     """Revoke a single session by ID. Only the owning user can revoke.
 
-    AUDIT-02 FIX 2: Per-session revocation endpoint.
+    Per-session revocation endpoint.
     Returns 204 on success, 404 if not found or not owned by caller.
     """
     try:
@@ -559,7 +559,7 @@ def revoke_all_sessions(
 ) -> Response:
     """Revoke all active sessions for the calling user.
 
-    AUDIT-02 FIX 2: Bulk session revocation endpoint.
+    Bulk session revocation endpoint.
     Returns 204 on success.
     """
     revoke_all_user_sessions(db, current_user)
@@ -567,7 +567,7 @@ def revoke_all_sessions(
 
 
 # =============================================================================
-# Account deletion and data export (Sprint 844 — claims review Part 5)
+# Account deletion and data export
 # =============================================================================
 
 
@@ -595,14 +595,13 @@ def delete_account(
 ) -> Response:
     """Permanently delete the caller's account and everything it owns.
 
-    Promised by the Privacy Policy since launch and built in Sprint 844.
-    Refuses (409) the cases `services.account_erasure.check_erasable` names,
+    Promised by the Privacy Policy. Refuses (409) the cases `services.account_erasure.check_erasable` names,
     and aborts (503) without deleting anything if Stripe or R2 refuses.
     """
     from auth import verify_reauth_password
     from services.account_erasure import ErasureBlocked, ErasureProviderError, erase_account
 
-    # Sprint 914: counts against the sign-in lockout; a locked account answers as a wrong password.
+    # Counts against the sign-in lockout; a locked account answers as a wrong password.
     if not verify_reauth_password(db, current_user, body.password):
         raise HTTPException(status_code=400, detail="Password is incorrect.")
     try:
@@ -623,8 +622,7 @@ def delete_account(
 def export_account_data(
     request: Request,
     # Deliberately require_current_user, not require_verified_user: data-subject access
-    # (GDPR Art. 15/20) must work for an account that never verified its email.
-    # Owner decision, 2026-12-23. Don't tighten.
+    # (GDPR Art. 15/20) must work for an account that never verified its email. Don't tighten.
     current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db),
 ) -> Response:

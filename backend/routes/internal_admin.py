@@ -1,11 +1,11 @@
 """
-Internal admin routes — Sprint 590: Superadmin customer console.
+Internal admin routes: superadmin customer console.
 
 All endpoints require `is_superadmin` platform-level access.
 Customer list, detail, admin actions (plan override, trial extension,
 credit, refund, cancel, impersonation), and audit log.
 
-Sprint 1001: refunds and credits are Stripe operations or they fail (503 when
+Refunds and credits are Stripe operations or they fail (503 when
 Stripe is not configured, 502 when Stripe errors or does not confirm), with no
 audit entry on failure. Cancel and plan override change Paciolus only and say so.
 
@@ -130,11 +130,9 @@ def get_customer_detail(
 def _require_target_user(db: Session, org_id: int, target_user_id: int) -> User:
     """Resolve the customer route ID and refuse it unless it is ``target_user_id``.
 
-    The route ID is an org ID, or a user ID for a solo customer (no org). An
-    org ID that is stale or never existed used to fall back silently to the
-    user with that ID — a different customer. Sprint 840 (S3) closed this for
-    impersonation; Sprint 848 (security review L5) applies it to every admin
-    action that resolves a customer this way.
+    The route ID is an org ID, or a user ID for a solo customer (no org). An org ID that is stale or never
+    existed must not fall back silently to the user with that ID, a different customer. This applies to
+    every admin action that resolves a customer this way.
     """
     from organization_model import Organization
 
@@ -388,7 +386,7 @@ def impersonate_customer(
     from billing.admin_customers import _create_audit_entry
     from organization_model import Organization
 
-    # Sprint 840 (S3): refuse unless the resolved user is the one the admin
+    # Refuse unless the resolved user is the one the admin
     # said they meant.
     target_user = _require_target_user(db, org_id, body.target_user_id)
     org = db.query(Organization).filter(Organization.id == org_id).first()
@@ -433,7 +431,7 @@ def stop_impersonation(
     admin: Annotated[User, Depends(require_superadmin)],
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Revoke an active impersonation token (Sprint 661; reachable since Sprint 840).
+    """Revoke an active impersonation token.
 
     The admin, authenticated with their own session, POSTs the impersonation
     token they received from ``/customers/{org_id}/impersonate`` in the body.
@@ -469,7 +467,7 @@ def stop_impersonation(
     now = int(datetime.now(UTC).timestamp())
     ttl = max(60, exp - now + 60)
 
-    # Sprint 914: refuse rather than report a revocation only this worker would see.
+    # Refuse rather than report a revocation only this worker would see.
     try:
         impersonation_revocation.revoke(jti, ttl)
     except impersonation_revocation.RevocationUnavailable:
@@ -539,7 +537,7 @@ def get_audit_log(
 
 
 # ---------------------------------------------------------------------------
-# Security — Lockout Recovery (Sprint 718)
+# Security — Lockout Recovery
 # ---------------------------------------------------------------------------
 
 
@@ -552,10 +550,8 @@ def clear_throttle(
 ) -> dict[str, Any]:
     """Clear the per-IP failure throttle.
 
-    Sprint 718 lockout-recovery surface. The export-share passcode throttle
-    + auth IP failure tracker share the same backing store; if the CEO
-    locks themselves out during Phase 3 testing, this endpoint resets the
-    counter without a deploy.
+    Lockout-recovery surface. The export-share passcode throttle + auth IP failure tracker share the same
+    backing store; an operator who is locked out resets the counter here without a deploy.
 
     - When ``ip`` is provided: clears that one IP's failure history.
     - When ``ip`` is omitted: clears every IP entry. Use sparingly; this
@@ -591,7 +587,7 @@ def clear_throttle(
 
 
 # ---------------------------------------------------------------------------
-# Account erasure on request (Sprint 844)
+# Account erasure on request
 # ---------------------------------------------------------------------------
 
 
@@ -637,7 +633,7 @@ def erase_user(
 
 
 # ---------------------------------------------------------------------------
-# Account termination (Sprint 1061, pre-launch order 37B)
+# Account termination
 # ---------------------------------------------------------------------------
 
 

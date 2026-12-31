@@ -1,14 +1,12 @@
 """
-Export Sharing Routes — Phase LXIX: Pricing v3 (Phase 6).
+Export Sharing Routes.
 
 Share export results via temporary public links (tier-configurable TTL).
 Gated to Professional+ tiers.
 
-Sprint 593: Passcode protection, single-use mode, security headers,
-            anomaly logging, tier-configurable TTL (24h Pro / 48h Ent).
-2026-04-20 hardening: passcode upgraded to bcrypt KDF + per-token
-            brute-force throttle; passcode moved out of query string
-            onto a dedicated POST /download body.
+Passcode protection, single-use mode, security headers, anomaly logging, tier-configurable TTL (24h Pro /
+            48h Ent). Passcodes are hashed with a KDF, have a per-token brute-force throttle, and travel in
+            a dedicated POST /download body, never in the query string.
 
 Route group prefix: /export-sharing
 """
@@ -169,7 +167,7 @@ def _resolve_share_or_404(token: str, db: Session) -> ExportShare:
         .filter(
             ExportShare.share_token_hash == token_hash,
             ExportShare.revoked_at.is_(None),
-            ExportShare.upload_pending.is_(False),  # Sprint 880: a pending row is not a link yet
+            ExportShare.upload_pending.is_(False),  # A pending row is not a link yet
         )
         .first()
     )
@@ -181,7 +179,7 @@ def _resolve_share_or_404(token: str, db: Session) -> ExportShare:
 def _retire_share(share: ExportShare, db: Session) -> bool:
     """Delete a dead share's stored file and then its row. True when both are gone.
 
-    Sprint 880 (DH-08): the row is the only record of where the file lives, so
+    The row is the only record of where the file lives, so
     it is deleted only after storage confirms the file is gone. If the delete
     fails the row stays, already unservable, for the purge to retry.
     """
@@ -195,7 +193,7 @@ def _retire_share(share: ExportShare, db: Session) -> bool:
 def _abandon_pending_share(db: Session, share_id: int, object_key: str) -> None:
     """Clean up after a share creation that failed once its pending row was committed.
 
-    Sprint 880 (DH-09): delete the (possibly stored) file, then the pending row.
+    Delete the (possibly stored) file, then the pending row.
     If the delete is not confirmed — or the row delete cannot be committed — the
     pending row stays and the purge finishes the job after its grace period, so
     no file is ever left without a record. Logs fixed event names only.
@@ -216,7 +214,7 @@ def _abandon_pending_share(db: Session, share_id: int, object_key: str) -> None:
 def _enforce_not_expired(share: ExportShare, db: Session) -> datetime:
     """Raise 410 if the share has expired; otherwise return ``now``.
 
-    Sprint 880 (DH-08): an expired link's file is deleted when it is opened,
+    An expired link's file is deleted when it is opened,
     rather than waiting for the next purge pass.
     """
     now = datetime.now(UTC)
@@ -232,7 +230,7 @@ def _enforce_not_expired(share: ExportShare, db: Session) -> datetime:
 def _enforce_creator_standing(share: ExportShare, db: Session) -> None:
     """Raise 404 (and revoke) if the link's creator has left the firm or closed the account.
 
-    Sprint 880 (DH-08): links end when the creator is removed from the firm or
+    Links end when the creator is removed from the firm or
     the account is closed. The remove-member route and account erasure revoke
     them at the time; this check covers any other way a membership or account
     ends. A downgrade or cancellation does NOT end a link — it runs to expiry,
@@ -274,8 +272,7 @@ def _resolve_export_bytes(share: ExportShare) -> bytes:
 
     Raises 410 when the row points at R2 but the object is missing —
     rather than silently serving an empty body.  The inline-blob path
-    is retained as a fallback for rows created before the Sprint 611
-    flip and for dev/test environments without R2 configured.
+    is a fallback for older rows and for dev/test environments without R2 configured.
     """
     if share.object_key:
         data = export_share_storage.download(share.object_key)
@@ -310,8 +307,8 @@ def _build_download_response(share: ExportShare) -> Response:
         headers={
             "Content-Disposition": content_disposition(filename),
             "Cache-Control": "no-store",
-            # Council 2026-11-25 D-6: tells the recipient page this download
-            # consumed a single-use link, so it does not offer "Download again".
+            # Tells the recipient page this download consumed a single-use link, so it does not offer
+            # "Download again".
             SINGLE_USE_HEADER: "1" if share.single_use else "0",
             # X-Content-Type-Options and Referrer-Policy set by SecurityHeadersMiddleware
         },
@@ -339,13 +336,11 @@ def _verify_passcode_or_raise(
     """Enforce passcode, brute-force throttle (per-token + per-IP), and
     update counters.
 
-    Sprint 698: per-IP throttle layered on top of the per-token lockout.
-    Sprint 696 hardened single-token brute-force; an attacker cycling
-    through multiple share tokens from one IP was only bounded by the
-    slowapi 60/min generic limit. Per-IP failure tracking (same pattern
-    as auth failures — see ``record_ip_failure`` / ``check_ip_blocked``)
-    catches credential-stuffing across many share links before it
-    accumulates enough signal.
+    Per-IP throttle layered on top of the per-token lockout. The lockout stops brute force on one token; an
+    attacker cycling through multiple share tokens from one IP would otherwise be bounded only by the
+    slowapi 60/min generic limit. Per-IP failure tracking (same pattern as auth failures — see
+    ``record_ip_failure`` / ``check_ip_blocked``) catches credential-stuffing across many share links before
+    it accumulates enough signal.
 
     Raises:
         403 if passcode missing or invalid.
@@ -381,7 +376,7 @@ def _verify_passcode_or_raise(
     if not verify_passcode(passcode, share.passcode_hash or ""):
         throttle.register_failure()
         db.commit()
-        # Sprint 698: also record the failure against the IP tracker so
+        # Also record the failure against the IP tracker so
         # cross-token credential-stuffing is bounded.
         if client_ip:
             from security_middleware import record_ip_failure
@@ -391,7 +386,7 @@ def _verify_passcode_or_raise(
             "Share passcode mismatch: share_id=%s, attempts=%s, ip_hash=%s",
             share.id,
             share.passcode_failed_attempts,
-            # Sprint 852 (security review L7): never log the raw client IP.
+            # Never log the raw client IP.
             hash_ip_address(client_ip) if client_ip else "unknown",
         )
         raise HTTPException(status_code=403, detail="Invalid passcode.")
@@ -408,7 +403,7 @@ def create_share(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Create a shareable export link. Professional+ only."""
-    # AUDIT-08: pass db so subscription status is checked (not sessionless fallback)
+    # Pass db so subscription status is checked (not sessionless fallback)
     check_export_sharing_access(user, db)
 
     # Resolve tier-configurable TTL
@@ -432,12 +427,10 @@ def create_share(
     # Validate content matches declared format
     _validate_export_magic_bytes(export_bytes, body.export_format)
 
-    # Sprint 880 (OUT-03): only files Paciolus generated can be shared. The bytes
-    # must match a signed, short-lived digest the server issued to this user
-    # when it produced the export, so the stored file is byte-for-byte that
-    # export — never a client-made PDF or workbook. This supersedes Sprint 852's
-    # CSV re-write: generated CSVs are already formula-escaped, and re-writing
-    # would change their bytes.
+    # Only files Paciolus generated can be shared. The bytes must match a signed, short-lived digest the
+    # server issued to this user when it produced the export, so the stored file is byte-for-byte that
+    # export — never a client-made PDF or workbook. Generated CSVs are already formula-escaped, so they are
+    # not re-written, which would change their bytes.
     try:
         verify_export(body.export_token, user_id=user.id, export_format=body.export_format, data=export_bytes)
     except ExportProvenanceError as exc:
@@ -450,7 +443,7 @@ def create_share(
     raw_token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
 
-    # Passcode strength + KDF (2026-04-20 hardening).
+    # Passcode strength + KDF.
     passcode_hash: str | None = None
     if body.passcode:
         try:
@@ -459,10 +452,10 @@ def create_share(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         passcode_hash = hash_passcode(body.passcode)
 
-    # Sprint 611: store the bytes in R2 when configured; fall back to the
+    # Store the bytes in R2 when configured; fall back to the
     # inline DB column otherwise (dev / test).  Exactly one of
     # ``object_key`` / ``export_data`` is set on each row.
-    # Sprint 862: in production a share is stored with the storage provider or
+    # In production a share is stored with the storage provider or
     # not at all. The Subprocessor List, Security Policy and website say shared
     # reports live in Cloudflare R2 — a silent fallback to the database blob
     # would make that false. Refuse instead (and log, so the gap is noticed).
@@ -475,7 +468,7 @@ def create_share(
     use_r2 = export_share_storage.is_configured()
     object_key = export_share_storage.object_key_for(token_hash) if use_r2 else None
 
-    # Sprint 880 (DH-09): the row is committed BEFORE the bytes are stored, as a
+    # The row is committed BEFORE the bytes are stored, as a
     # pending record (``upload_pending``) naming the object key. A failure at any
     # later point — upload, commit, process crash — leaves a row the purge
     # follows to the file. Inline-blob rows are complete in this one commit.
@@ -502,7 +495,7 @@ def create_share(
         try:
             stored_key = export_share_storage.upload(token_hash, export_bytes, content_type)
         except Exception as exc:
-            # Sprint 840 (S2/S6): type only — no traceback, whose frames hold export_bytes.
+            # Type only — no traceback, whose frames hold export_bytes.
             logger.error("R2 upload failed: %s", type(exc).__name__)
             _abandon_pending_share(db, share_id, object_key)
             raise HTTPException(
@@ -548,19 +541,16 @@ def _finalize_download(share: ExportShare, request: Any, db: Session) -> Respons
     """Shared tail logic for both GET and POST download paths."""
     now = _enforce_not_expired(share, db)
 
-    # Sprint 821 (PR #217 review): one conditional UPDATE, so the counter and a
-    # single-use link's consumption are atomic. As a read-then-write, two
-    # requests could both pass the revocation check before either committed and
-    # a single-use link served its export twice — across workers always, and
-    # within one worker once download handlers left the event loop. Whichever
-    # request updates no row lost the race.
+    # One conditional UPDATE, so the counter and a single-use link's consumption are atomic. As a
+    # read-then-write, two requests could both pass the revocation check before either committed, and a
+    # single-use link would serve its export twice. Whichever request updates no row lost the race.
     values: dict[Any, Any] = {
         ExportShare.access_count: func.coalesce(ExportShare.access_count, 0) + 1,
         ExportShare.last_accessed_at: now,
     }
     query = db.query(ExportShare).filter(ExportShare.id == share.id)
     if share.single_use:
-        values[ExportShare.revoked_at] = now  # Sprint 593: revoke after serving
+        values[ExportShare.revoked_at] = now  # Revoke after serving
         query = query.filter(ExportShare.revoked_at.is_(None))
     claimed = query.update(values, synchronize_session=False)
     db.commit()
@@ -601,26 +591,20 @@ def download_share(
     Public endpoint (no auth required).  Passcode-protected shares MUST
     use the POST /{token}/download endpoint.
 
-    Sprint 718 hardening: passcode-protected shares now return 404 (not
-    a 403 with "passcode required") so the GET endpoint cannot be used
-    to enumerate which random tokens are real and worth concentrated
-    brute-force. The intended POST flow signals the passcode requirement
-    via its own response shape; clients exclusively using the GET
-    endpoint never need to discriminate "exists+passcode" from "doesn't
-    exist."
+    Passcode-protected shares return 404 (not a 403 with "passcode required") so the GET endpoint cannot be
+    used to enumerate which random tokens are real and worth concentrated brute-force. The intended POST
+    flow signals the passcode requirement via its own response shape; clients exclusively using the GET
+    endpoint never need to discriminate "exists+passcode" from "doesn't exist."
 
-    2026-04-20 hardening: the ``?passcode=`` query-string pattern has been
-    REMOVED.  Query-string secrets leak via access logs, browser history,
-    and transparent proxies.  Callers must migrate to the POST variant.
+    There is no ``?passcode=`` query parameter: query-string secrets leak via access logs, browser history,
+    and transparent proxies. Callers use the POST variant.
     """
     share = _resolve_share_or_404(token, db)
     _enforce_not_expired(share, db)
     _enforce_creator_standing(share, db)
 
     if share.passcode_hash:
-        # Sprint 718: collapse to 404 so this endpoint can't be used to
-        # enumerate which tokens are real — eliminates the existence-leak
-        # surface flagged by the 2026-04-24 security review (M-02).
+        # Collapse to 404 so this endpoint can't be used to enumerate which tokens are real.
         raise HTTPException(status_code=404, detail="Share not found")
 
     return _finalize_download(share, request, db)
@@ -646,10 +630,9 @@ def download_share_with_passcode(
     _enforce_creator_standing(share, db)
 
     if share.passcode_hash:
-        # Sprint 698: thread the client IP so per-IP throttle can fire.
-        # Sprint 840: the real client, not the proxy — behind Render every
-        # request shares the proxy's address, so the per-IP throttle was one
-        # global bucket that any one guesser could fill for everyone.
+        # Thread the client IP so per-IP throttle can fire. The real client, not the proxy — behind Render
+        # every request shares the proxy's address, so the per-IP throttle would be one global bucket that
+        # any one guesser could fill for everyone.
         client_ip = get_client_ip(request) if request is not None else None
         _verify_passcode_or_raise(share, body.passcode, db, client_ip=client_ip)
 
@@ -666,11 +649,9 @@ def revoke_share(
 ) -> dict[str, str]:
     """Revoke a share link by its ID. Creator only.
 
-    Sprint 1040 (pre-launch order 36C): the list returns share IDs and never the
-    raw token (only its hash is stored), so revoke works by ID. The token-based
-    DELETE is gone. No plan check: a downgraded user can still revoke a live
-    link. Another user's ID, a missing ID and an already-purged share all answer
-    the same 404, so the route doesn't reveal which IDs exist.
+    The list returns share IDs and never the raw token (only its hash is stored), so revoke works by ID. No
+    plan check: a downgraded user can still revoke a live link. Another user's ID, a missing ID and an
+    already-purged share all answer the same 404, so the route doesn't reveal which IDs exist.
 
     ``revoked_at`` is committed first, so the link stops at once; then the file
     is deleted and the row only once the delete is confirmed (``_retire_share``).

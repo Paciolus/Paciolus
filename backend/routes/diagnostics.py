@@ -212,7 +212,7 @@ def save_diagnostic_summary(
 
     client = db.query(Client).filter(Client.id == summary_data.client_id, Client.user_id == current_user.id).first()
 
-    # Sprint 853: the creator of a firm client who has since left the firm
+    # The creator of a firm client who has since left the firm
     # no longer reaches it (same rule as ``require_client_owner``).
     if not client or not can_access_client(db, current_user.id, client):
         raise HTTPException(status_code=404, detail="Client not found")
@@ -242,7 +242,7 @@ def save_diagnostic_summary(
         period_type=period_type,
         filename_hash=hash_filename(summary_data.filename),
         filename_display=get_filename_display(summary_data.filename),
-        # Sprint 342: quantize monetary fields before DB persist
+        # Quantize monetary fields before DB persist
         total_assets=quantize_monetary(bs.total_assets),
         current_assets=quantize_monetary(bs.current_assets),
         inventory=quantize_monetary(bs.inventory),

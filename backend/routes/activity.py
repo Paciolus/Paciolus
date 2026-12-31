@@ -1,7 +1,7 @@
 """
 Paciolus API — Activity Logging & Dashboard Routes
 
-Sprint 579: Multi-tool activity tracking, unified dashboard stats,
+Multi-tool activity tracking, unified dashboard stats,
 user tool preferences (favorites).
 """
 
@@ -83,7 +83,7 @@ class ChainVerifyResponse(BaseModel):
     records_checked: int
     first_broken_id: Optional[int] = None
     error_message: Optional[str] = None
-    unchained_records: int = 0  # Sprint 845: rows that predate chaining
+    unchained_records: int = 0  # Rows that predate chaining
 
 
 class DashboardStatsResponse(BaseModel):
@@ -91,7 +91,7 @@ class DashboardStatsResponse(BaseModel):
     assessments_today: int
     last_assessment_date: Optional[str]
     total_assessments: int
-    # Sprint 579: Multi-tool stats
+    # Multi-tool stats
     tool_runs_today: int = 0
     total_tool_runs: int = 0
     active_workspaces: int = 0
@@ -157,8 +157,8 @@ def log_activity(
         db.add(db_activity)
         db.flush()  # Assigns ID + timestamp before chain hash computation
 
-        # Sprint 461: Compute cryptographic chain hash (SOC 2 CC7.4).
-        # Sprint 845: per-user chain, the same rule verification uses.
+        # Compute cryptographic chain hash (SOC 2 CC7.4).
+        # Per-user chain, the same rule verification uses.
         db_activity.chain_hash = compute_chain_hash(previous_chain_hash(db, db_activity), db_activity)
 
     db.refresh(db_activity)
@@ -323,7 +323,7 @@ def clear_activity_history(
 def get_dashboard_stats(
     current_user: User = Depends(require_current_user), db: Session = Depends(get_db)
 ) -> DashboardStatsResponse:
-    """Get dashboard statistics — includes multi-tool activity (Sprint 579)."""
+    """Get dashboard statistics — includes multi-tool activity."""
     log_secure_operation("dashboard_stats_fetch", f"User {current_user.id} fetching dashboard stats")
 
     today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -333,7 +333,7 @@ def get_dashboard_stats(
         or 0
     )
 
-    # Legacy TB-only stats (backward compat)
+    # TB-only stats
     activity_stats = (
         db.query(
             func.count(ActivityLog.id).label("total_assessments"),
@@ -353,7 +353,7 @@ def get_dashboard_stats(
     if activity_stats and activity_stats.last_assessment_date:
         last_assessment_date = activity_stats.last_assessment_date.isoformat()
 
-    # Sprint 579: Multi-tool stats from ToolActivity
+    # Multi-tool stats from ToolActivity
     tool_stats = (
         db.query(
             func.count(ToolActivity.id).label("total_tool_runs"),
@@ -376,7 +376,7 @@ def get_dashboard_stats(
     # Active workspaces count (Engagement uses status enum, not SoftDeleteMixin)
     from engagement_model import Engagement, EngagementStatus
 
-    # Sprint 920 (PR #407 review): a deleted (archived) client's workspaces keep
+    # A deleted (archived) client's workspaces keep
     # their ACTIVE status but are out of reach, so they are not counted.
     active_workspaces = (
         db.query(func.count(Engagement.id))
@@ -402,13 +402,12 @@ def get_dashboard_stats(
 
 
 # =============================================================================
-# Sprint 579: Multi-Tool Activity Feed & User Preferences
+# Multi-Tool Activity Feed & User Preferences
 # =============================================================================
 
-# Mapping from backend tool_name to user-friendly label
-# Sprint 891 (16A): labels come from the tool registry (``short_label``); it used to be a separate
-# table that omitted the six most recently promoted tools, so the feed showed "book_to_tax".
-# Flux Analysis is recorded as a tool run but is not a registry tool: an explicit override.
+# Mapping from backend tool_name to user-friendly label. Labels come from the tool registry
+# (``short_label``). Flux Analysis is recorded as a tool run but is not a registry tool: an explicit
+# override.
 TOOL_LABEL_OVERRIDES: dict[str, str] = {"flux_analysis": "Flux Analysis"}
 TOOL_LABELS: dict[str, str] = {t.slug: t.short_label or t.display_name for t in TOOLS} | TOOL_LABEL_OVERRIDES
 
@@ -430,7 +429,7 @@ def get_tool_activity_feed(
 
     result = []
     for a in activities:
-        # Sprint 879c: a stored summary that fails the schema is not shown.
+        # A stored summary that fails the schema is not shown.
         summary = load_stored_summary(a.tool_name, a.summary_json)
 
         result.append(
@@ -448,7 +447,7 @@ def get_tool_activity_feed(
 
 
 class ToolLogRequest(BaseModel):
-    """Sprint 879c (DH-05): a typed JSON body — no values in the query string."""
+    """A typed JSON body — no values in the query string."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -477,16 +476,15 @@ def log_tool_activity(
 ) -> ToolActivityResponse:
     """Log a tool execution to the unified activity feed.
 
-    Sprint 879c: the summary must be an approved aggregate for the tool
+    The summary must be an approved aggregate for the tool
     (``shared.activity_summary``) — the same validator the internal recorder uses.
     """
     display_name = get_filename_display(data.filename) if data.filename else None
     engagement_id = data.engagement_id
 
-    # Sprint 848 (security review L1): attach the engagement only if this user
-    # can see it, as shared.tool_run_recorder does. Storing the raw ID made an
-    # unknown ID a foreign-key 500 and an existing one a 201, which told the
-    # caller which engagement IDs exist across tenants.
+    # Attach the engagement only if this user can see it, as shared.tool_run_recorder does. Storing the raw
+    # ID would make an unknown ID a foreign-key 500 and an existing one a 201, telling the caller which
+    # engagement IDs exist across tenants.
     if engagement_id is not None:
         from engagement_manager import EngagementManager
 
@@ -569,7 +567,7 @@ def update_user_preferences(
 
 
 # =============================================================================
-# Audit Chain Verification (Sprint 461 — SOC 2 CC7.4)
+# Audit Chain Verification (SOC 2 CC7.4)
 # =============================================================================
 
 
@@ -585,7 +583,7 @@ def verify_chain(
     Traverses the chain from start_id to end_id and recomputes each HMAC-SHA512
     hash to detect tampering. Requires a verified user account.
 
-    Sprint 461: Cryptographic audit log chaining (SOC 2 CC7.4).
+    Cryptographic audit log chaining (SOC 2 CC7.4).
     """
     if end_id < start_id:
         raise HTTPException(

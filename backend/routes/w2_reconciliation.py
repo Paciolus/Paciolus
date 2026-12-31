@@ -1,5 +1,5 @@
 """
-W-2 / W-3 Reconciliation Routes (Sprint 636).
+W-2 / W-3 Reconciliation Routes.
 
 Form-input only — zero-storage. Accepts payroll YTD + optional draft
 W-2 list + optional quarterly 941s; returns employee discrepancies and
@@ -87,9 +87,8 @@ class EmployeeW2DraftRequest(BaseModel):
 
 
 class Form941QuarterRequest(BaseModel):
-    # Sprint 855 (W4): an omitted figure is "not supplied" and is not compared.
-    # It used to default to "0", so a 941 file without a Medicare column drew a
-    # HIGH mismatch for a figure the return never stated.
+    # An omitted figure is "not supplied" and is not compared. A default of "0" would draw a HIGH mismatch
+    # on a 941 file without a Medicare column, for a figure the return never stated.
     quarter: int = Field(..., ge=1, le=4)
     total_federal_wages: Optional[str] = Field(default=None, max_length=24)
     total_federal_withholding: Optional[str] = Field(default=None, max_length=24)
@@ -98,21 +97,15 @@ class Form941QuarterRequest(BaseModel):
 
 
 class StatutoryLimitOverrides(BaseModel):
-    """Per-request overrides for the statutory limits (Sprint 793a).
+    """Per-request overrides for the statutory limits.
 
-    The engine has carried a field for each of these since Sprint 636, and that
-    sprint's record states the thresholds are "caller-overridable via
-    `W2ReconciliationConfig`" — true in the engine and, until now, unreachable
-    through the API. A practitioner who knew the correct figure for their filing
-    year had no way to supply it.
+    Lets a practitioner who knows the correct figures for their filing year supply them; each one maps to a
+    field on the engine's `W2ReconciliationConfig`.
 
-    Since Sprint 811 the engine selects limits from a year-keyed table and
-    refuses a year it has no table for (only 2025 today). For a tabulated year
-    an omitted field keeps that year's figure; for any other year all eleven
-    required fields must be supplied or the run is refused. The three catch-up
-    fields (Sprint 826) are optional -- a check whose figure is missing is
-    reported in ``checks_not_run`` rather than skipped silently. (Sprint 838:
-    this docstring previously described the pre-811 single fixed set.)
+    The engine selects limits from a year-keyed table and refuses a year it has no table for. For a
+    tabulated year an omitted field keeps that year's figure; for any other year all eleven required fields
+    must be supplied or the run is refused. The three catch-up fields are optional -- a check whose figure
+    is missing is reported in ``checks_not_run`` rather than skipped silently.
 
     Decimal strings rather than floats, matching every other monetary field on
     this route.
@@ -129,9 +122,8 @@ class StatutoryLimitOverrides(BaseModel):
     limit_401k_catchup_50: Optional[str] = Field(default=None, max_length=24)
     limit_401k_catchup_60_63: Optional[str] = Field(default=None, max_length=24)
     limit_simple_ira: Optional[str] = Field(default=None, max_length=24)
-    # Sprint 826 (W1/W2, option C): optional catch-up limits. Unlike the eleven
-    # above, these never cause a refusal: a run without them still works, and the
-    # check that needs one is reported in `checks_not_run` instead. Supplying the
+    # Optional catch-up limits. Unlike the eleven above, these never cause a refusal: a run without them
+    # still works, and the check that needs one is reported in `checks_not_run` instead. Supplying the
     # eleven above without these is still a full override (non-breaking).
     hsa_catchup_55: Optional[str] = Field(
         default=None, max_length=24, description="HSA age-55 catch-up, IRC §223(b)(3)(B) ($1,000, not indexed)."
@@ -152,7 +144,7 @@ class W2ReconciliationRequest(BaseModel):
     w2_drafts: list[EmployeeW2DraftRequest] = Field(default_factory=list, max_length=10000)
     form_941_quarters: list[Form941QuarterRequest] = Field(default_factory=list, max_length=4)
     tolerance: str = Field(default="1.00", max_length=12)
-    # Sprint 793a: optional per-request statutory limits. Omit for engine defaults.
+    # Optional per-request statutory limits. Omit for engine defaults.
     statutory_limits: Optional[StatutoryLimitOverrides] = Field(
         default=None,
         description=(
@@ -162,12 +154,12 @@ class W2ReconciliationRequest(BaseModel):
             "optional; a check whose limit is missing is reported in checks_not_run."
         ),
     )
-    # Sprint 787b: optional engagement link so a run lands in the workpaper trail.
+    # Optional engagement link so a run lands in the workpaper trail.
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
 
 
 class W2ExportRequest(W2ReconciliationRequest, MethodologyCarrier):
-    """The analysis inputs, and the methodology record the analysis returned (Sprint 1103)."""
+    """The analysis inputs, and the methodology record the analysis returned."""
 
 
 def _build_config(payload: W2ReconciliationRequest) -> W2ReconciliationConfig:
@@ -219,7 +211,7 @@ def _build_config(payload: W2ReconciliationRequest) -> W2ReconciliationConfig:
         )
         for q in payload.form_941_quarters
     ]
-    # Sprint 793a: forward only the limits the caller actually supplied, so an
+    # Forward only the limits the caller actually supplied, so an
     # omitted field keeps the engine's dataclass default rather than being
     # overwritten with None.
     overrides: dict[str, Decimal] = {}
@@ -240,7 +232,7 @@ def _build_config(payload: W2ReconciliationRequest) -> W2ReconciliationConfig:
 
 @router.get("/audit/w2-reconciliation/supported-years", response_model=TaxYearOptionsResponse)
 def get_supported_tax_years() -> TaxYearOptionsResponse:
-    """Tax years with a built-in statutory limit table (Sprint 839).
+    """Tax years with a built-in statutory limit table.
 
     Read-only reference data, so public like the benchmark lists. The web form
     cannot send ``statutory_limits``, so these are the only years it can run;
@@ -262,7 +254,7 @@ def get_figure_sources(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> TaxFigureSourcesResponse:
-    """Where each built-in figure for ``tax_year`` was read, and its sign-off (Sprint 860).
+    """Where each built-in figure for ``tax_year`` was read, and its sign-off.
 
     Each figure's value, citation, IRS document URL and the sentence that states
     it. Gated like the tool itself. A year with no built-in table is 400
@@ -273,7 +265,7 @@ def get_figure_sources(
 
 
 def _enforce_figures_signed_off(payload: W2ReconciliationRequest) -> None:
-    """Sprint 860: gate a run that applies built-in figures on that year's sign-off.
+    """Gate a run that applies built-in figures on that year's sign-off.
 
     A request that supplies all eleven required figures consults no table
     (the engine's full override), so the caller's own figures are not gated.
@@ -293,11 +285,11 @@ def run_reconciliation(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> W2ReconciliationResponse:
-    # Sprint 689d: gate promoted tool at tier + upload-limit level;
-    # Sprint 787b: run recorded on the engagement workpaper trail (success
-    # synchronously, before the response). Sprint 819: the sequence lives in
+    # Gate promoted tool at tier + upload-limit level;
+    # the run is recorded on the engagement workpaper trail (success
+    # synchronously, before the response). The sequence lives in
     # shared/testing_route.py::run_json_tool.
-    _enforce_figures_signed_off(payload)  # Sprint 860: per-year sign-off
+    _enforce_figures_signed_off(payload)  # Per-year sign-off
     result = run_json_tool(
         db=db,
         current_user=current_user,
@@ -320,8 +312,8 @@ def export_reconciliation_csv(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    # Sprint 689d: gate promoted tool (export mirrors analyze-route gating).
-    _enforce_figures_signed_off(payload)  # Sprint 860: per-year sign-off
+    # Gate promoted tool (export mirrors analyze-route gating).
+    _enforce_figures_signed_off(payload)  # Per-year sign-off
     enforce_tool_access(current_user, "w2_reconciliation", db)
 
     try:
@@ -329,14 +321,14 @@ def export_reconciliation_csv(
     except W2ReconciliationInputError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except ArithmeticError:
-        # Sprint 827: a huge-but-finite amount ("1e400") passes parsing, then
+        # A huge-but-finite amount ("1e400") passes parsing, then
         # quantize() raises InvalidOperation — an input problem, not a 500.
         raise HTTPException(status_code=400, detail="An amount is too large to process.")
 
     buffer = io.StringIO()
     writer = safe_csv_writer(buffer)
 
-    # Sprint 856: the export is what gets filed, so it carries the same
+    # The export is what gets filed, so it carries the same
     # tax-figures banner as the page, as its first line.
     writer.writerow([W2_TAX_FIGURES_BANNER])
     writer.writerow([])
@@ -355,9 +347,9 @@ def export_reconciliation_csv(
             "Message",
         ]
     )
-    # Sprint 838: employee IDs and names are caller-supplied, and messages
+    # Employee IDs and names are caller-supplied, and messages
     # interpolate them -- every text cell is neutralised against formula
-    # injection (CWE-1236), not just the "Checks Not Run" IDs. Amounts are
+    # injection, not just the "Checks Not Run" IDs. Amounts are
     # engine-computed Decimals and stay numeric (a leading "-" is a sign).
     for d in result.employee_discrepancies:
         writer.writerow(
@@ -394,7 +386,7 @@ def export_reconciliation_csv(
     writer.writerow(["W-3 Totals"])
     w3 = result.w3_totals
     if w3 is None:
-        # Sprint 855 (W8): no drafts, no W-3 — not a row of zeros.
+        # No drafts, no W-3 — not a row of zeros.
         writer.writerow([result.summary["w3_status"]])
     else:
         writer.writerow(["Employee Count", w3.employee_count])
@@ -405,7 +397,7 @@ def export_reconciliation_csv(
         writer.writerow(["Total Medicare Wages", number_cell(w3.total_medicare_wages)])
         writer.writerow(["Total Medicare Tax Withheld", number_cell(w3.total_medicare_tax_withheld)])
 
-    # Sprint 826 (W1/W2): the export must carry the same "not run" disclosure as
+    # The export must carry the same "not run" disclosure as
     # the screen, or a workpaper built from it would read as fully checked.
     if result.checks_not_run:
         writer.writerow([])
@@ -417,7 +409,7 @@ def export_reconciliation_csv(
             employee_ids = " ".join(sanitize_csv_value(i) for i in notice["employee_ids"])
             writer.writerow([notice["check"], notice["reason"], employee_ids, sanitize_csv_value(notice["message"])])
 
-    # Sprint 860: where each built-in figure came from, after the data.
+    # Where each built-in figure came from, after the data.
     # A figure the request supplied is marked as such, not credited to the IRS.
     supplied_fields = payload.statutory_limits.model_dump() if payload.statutory_limits is not None else {}
     field_to_key = dict(W2ReconciliationConfig._STATUTORY_FIELDS)

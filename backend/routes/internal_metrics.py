@@ -1,9 +1,8 @@
 """
-Internal metrics routes — Sprint 589: Founder Ops dashboard API.
+Internal metrics routes: founder ops dashboard API.
 
 Read-only endpoints for MRR, ARR, churn, trial funnel, and revenue history.
-All endpoints gated to platform superadmins (Sprint 840 — previously any org
-owner or paying solo user could read company-wide revenue figures).
+All endpoints gated to platform superadmins: these are company-wide revenue figures.
 
 Route group prefix: /internal/metrics
 """
@@ -105,5 +104,5 @@ def get_revenue_history(
 
     try:
         return compute_revenue_history(db, granularity=granularity, start_date=parsed_start, end_date=parsed_end)
-    except ValueError as exc:  # Sprint 821: bounded range
+    except ValueError as exc:  # Bounded range
         raise HTTPException(status_code=400, detail=str(exc))

@@ -1,5 +1,5 @@
 """
-Account Risk Heatmap Routes (Sprint 627).
+Account Risk Heatmap Routes.
 
 Aggregates per-account audit signals across multiple diagnostic engines into a
 single triage-density view. Two endpoints:

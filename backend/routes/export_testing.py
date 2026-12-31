@@ -1,8 +1,6 @@
 """
-Paciolus API — Testing CSV Export Routes (JE, AP, Payroll, TWM, Revenue, AR, FA, Inventory).
-Sprint 155: Extracted from routes/export.py.
-Sprint 539: Schema-driven CSV serializer refactor — shared csv_export_handler.
-Sprint 725: csv_export_handler promoted to backend/shared/csv_export.py for cross-module reuse.
+Paciolus API — Testing CSV Export Routes (JE, AP, Payroll, TWM, Revenue, AR, FA, Inventory). Schema-driven,
+on csv_export_handler from backend/shared/csv_export.py.
 """
 
 import logging
@@ -93,7 +91,7 @@ JE_COLUMNS: list[ColumnSpec] = _build_schema(
     ],
     _FLAG_SUFFIX,
     [
-        # Sprint 1003: a reciprocal row's partner count and pair group (blank on other tests).
+        # A reciprocal row's partner count and pair group (blank on other tests).
         ("Row", lambda _fe, e: e.get("row_number", "")),
         ("Partners", lambda fe, _e: (fe.get("details") or {}).get("partner_count", "")),
         ("Pair Group", lambda fe, _e: sanitize_csv_value((fe.get("details") or {}).get("pair_group", "") or "")),
@@ -109,7 +107,7 @@ def _je_pair_groups(test_results: list[dict]) -> list[dict]:
 
 
 def write_je_pair_groups(writer: Any, test_results: list[dict]) -> None:
-    """Sprint 1003: each reciprocal pair group once, then its rows, so every pair can be rebuilt."""
+    """Each reciprocal pair group once, then its rows, so every pair can be rebuilt."""
     groups = _je_pair_groups(test_results)
     if not groups:
         return
@@ -157,7 +155,7 @@ def _je_summary_writer(test_results: list[dict]) -> Any:
     def write(writer: Any, composite_score: dict) -> None:
         flags_label = "Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in)"
         if listing_cut:
-            # Sprint 1015 (10B): a list cut at its cap has flags with no row above.
+            # A list cut at its cap has flags with no row above.
             flags_label = (
                 "Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in; "
                 "a list cut at its cap lists only the flags shown above)"
@@ -278,7 +276,7 @@ def _ar_aging_summary_writer(writer: Any, composite_score: dict[str, Any]) -> No
     writer.writerow(["SUMMARY"])
     writer.writerow(["Composite Score", number_cell(composite_score.get("score", 0), ".1f")])
     writer.writerow(["Diagnostic Tier", composite_score.get("risk_tier", "")])
-    # Sprint 886: each count names its unit (distinct items vs one row above per flag).
+    # Each count names its unit (distinct items vs one row above per flag).
     writer.writerow(["AR Items Flagged (distinct items)", composite_score.get("total_flagged", 0)])
     writer.writerow(
         ["Flags Raised (one row above per flag)", sum((composite_score.get("flags_by_severity") or {}).values())]
@@ -307,7 +305,7 @@ def export_csv_je_testing(
         composite_score=je_input.composite_score,
         filename_raw=je_input.filename,
         filename_suffix="JETesting_Flagged",
-        entry_label="GL Lines",  # Sprint 869: total_entries counts lines, not journal entries
+        entry_label="GL Lines",  # total_entries counts lines, not journal entries
         error_log_prefix="JE",
         error_code="je_csv_export_error",
         summary_writer=_je_summary_writer(je_input.test_results),
@@ -509,7 +507,7 @@ def export_csv_three_way_match(
         writer.writerow(["Partial Matches", s.get("partial_match_count", 0)])
         writer.writerow(["Full Match Rate", number_cell(s.get("full_match_rate", 0), ".1%")])
         writer.writerow(["Net Variance", f"${s.get('net_variance', 0):,.2f}"])
-        # Sprint 886 (OUT-11): the engine's classification, worded as on screen and in the memo.
+        # The engine's classification, worded as on screen and in the memo.
         risk = s.get("risk_assessment")
         writer.writerow(["Risk Assessment", str(risk).upper() if risk else "Not available"])
 

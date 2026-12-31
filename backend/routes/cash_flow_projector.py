@@ -1,10 +1,9 @@
 """
-Cash Flow Projector Routes (Sprint 633).
+Cash Flow Projector Routes.
 
 Form-input only — zero-storage compliant. 30/60/90-day forward cash
-position forecast with base / stress / best scenarios. CSV export is
-shipped in this sprint; PDF and Excel exports are deferred to a
-follow-up alongside the downstream section framework work.
+position forecast with base / stress / best scenarios. CSV is the only
+export format.
 """
 
 from __future__ import annotations
@@ -65,12 +64,12 @@ class CashFlowProjectionRequest(BaseModel):
     ap_aging: AgingBucketsRequest = Field(default_factory=AgingBucketsRequest)
     recurring_flows: list[RecurringFlowRequest] = Field(default_factory=list, max_length=100)
     min_safe_cash: Optional[str] = Field(default=None, max_length=24)
-    # Sprint 787b: optional engagement link so a run lands in the workpaper trail.
+    # Optional engagement link so a run lands in the workpaper trail.
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
 
 
 class CashFlowExportRequest(CashFlowProjectionRequest, MethodologyCarrier):
-    """The analysis inputs, and the methodology record the analysis returned (Sprint 1106)."""
+    """The analysis inputs, and the methodology record the analysis returned."""
 
 
 def _to_aging(payload: AgingBucketsRequest) -> AgingBuckets:
@@ -110,9 +109,9 @@ def run_projection(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> CashFlowForecastResponse:
-    # Sprint 689g: gate promoted tool at tier + upload-limit level;
-    # Sprint 787b: run recorded on the engagement workpaper trail (success
-    # synchronously, before the response). Sprint 819: the sequence lives in
+    # Gate promoted tool at tier + upload-limit level;
+    # the run is recorded on the engagement workpaper trail (success
+    # synchronously, before the response). The sequence lives in
     # shared/testing_route.py::run_json_tool.
     result = run_json_tool(
         db=db,
@@ -136,7 +135,7 @@ def export_projection_csv(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    # Sprint 689g: gate promoted tool (export mirrors analyze-route gating).
+    # Gate promoted tool (export mirrors analyze-route gating).
     enforce_tool_access(current_user, "cash_flow_projector", db)
 
     try:
@@ -145,7 +144,7 @@ def export_projection_csv(
     except CashFlowInputError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except ArithmeticError:
-        # Sprint 827: a huge-but-finite amount ("1e400") passes parsing, then
+        # A huge-but-finite amount ("1e400") passes parsing, then
         # quantize() raises InvalidOperation — an input problem, not a 500.
         raise HTTPException(status_code=400, detail="An amount is too large to process.")
 
