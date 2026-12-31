@@ -1,5 +1,5 @@
 /**
- * useCompositeRisk Hook (Sprint 688)
+ * useCompositeRisk Hook
  *
  * POSTs auditor-provided risk assessments to /composite-risk/profile and
  * returns the structured ISA 315 composite risk profile.

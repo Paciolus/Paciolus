@@ -1,5 +1,5 @@
 /**
- * Per-run setting inputs — Sprint 839.
+ * Per-run setting inputs.
  *
  * Parses the optional number fields on tool pages (bank reconciliation
  * materiality, three-way match tolerances). An empty field means "not set for

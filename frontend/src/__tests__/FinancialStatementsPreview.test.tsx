@@ -1,6 +1,5 @@
 /**
- * Sprint 808 — finding D-7: the out-of-balance warning hedged about information
- * it was already holding.
+ * The out-of-balance warning states what the payload says about unclassified accounts.
  *
  * The component rendered *"Balance Sheet is out of balance by $X. This may
  * indicate unclassified accounts or mapping gaps."* while the payload it was
@@ -27,10 +26,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { FinancialStatementsPreview } from '@/components/financialStatements/FinancialStatementsPreview'
 import type { LeadSheetAccount, LeadSheetGrouping, LeadSheetSummary } from '@/types/leadSheet'
 
-// A proxy mock, so any `motion.<tag>` the subtree reaches for resolves. The
-// first draft enumerated `div` and `svg` and fell over inside `ExportButton`,
-// which uses another tag — an enumerated mock is the same
-// list-that-stops-matching shape as finding D-4.
+// A proxy mock, so any `motion.<tag>` the subtree reaches for resolves. An enumerated mock (`div`,
+// `svg`) would fail inside `ExportButton`, which uses another tag.
 jest.mock('framer-motion', () => {
   const React = require('react')
   const MOTION_PROPS = new Set([
@@ -177,7 +174,7 @@ describe('FinancialStatementsPreview — unclassified accounts (D-7)', () => {
   })
 
   it('warns even when the balance sheet foots', () => {
-    // The case the old warning could not reach. Two dropped accounts of equal
+    // The case an out-of-balance warning alone cannot reach. Two dropped accounts of equal
     // and opposite sign leave the balance sheet balanced and net income wrong.
     renderExpanded(grouping(['Salaries Expense', 'Consulting Income'], { balanced: true }))
 

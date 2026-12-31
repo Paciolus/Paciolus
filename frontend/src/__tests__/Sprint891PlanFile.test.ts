@@ -1,6 +1,5 @@
 /**
- * Sprint 891 (CEO brief 16B): the pricing page's figures come from the plan file and are the
- * figures it showed before the move (the old literals, pinned here).
+ * The pricing page's figures come from the plan file. The published figures are pinned here.
  */
 import { comparisonRows, SEAT_CONFIGS, tiers, uploadsPerMonth, seatsLabel } from '@/domain/pricing'
 
@@ -27,7 +26,7 @@ it('comparison rows are unchanged', () => {
   expect(row('Diagnostic Workspace')).toMatchObject({ free: false, solo: true, professional: true, enterprise: true })
   expect(row('Export Sharing')).toMatchObject({ free: false, solo: false, professional: true, enterprise: true })
   expect(row('Admin Dashboard')).toMatchObject({ free: false, solo: false, professional: true, enterprise: true })
-  // Team activity history is parked (owner decision 2026-12-23): no comparison row sells it.
+  // Team activity history is parked (owner decision): no comparison row sells it.
   expect(row('Activity Logs')).toBeUndefined()
   expect(row('Custom PDF Branding')).toMatchObject({ free: false, solo: false, professional: false, enterprise: true })
 })

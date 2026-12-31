@@ -1,6 +1,5 @@
 /**
- * Sprint 96.5 / Sprint 548: AP Testing page tests
- * Refactored to use shared toolPageScenarios harness.
+ * AP Testing page tests, on the shared toolPageScenarios harness.
  */
 import { act } from 'react'
 import APTestingPage from '@/app/tools/ap-testing/page'
@@ -69,7 +68,7 @@ runStandardToolPageScenarios({
   },
 })
 
-/* Sprint 924 (QE-3): a wrong type or an oversized file gets a message and is not uploaded. */
+/* A wrong type or an oversized file gets a message and is not uploaded. */
 describe('APTestingPage: refused files', () => {
   const lastUploadHandler = () =>
     (useFileUpload as jest.Mock).mock.calls.at(-1)![0] as (file: File) => Promise<void>

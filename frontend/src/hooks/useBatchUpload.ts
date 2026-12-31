@@ -1,5 +1,5 @@
 /**
- * useBatchUpload Hook - Sprint 38
+ * useBatchUpload Hook
  *
  * Convenient hook for batch file upload operations.
  * Wraps BatchUploadContext with additional helpers and derived state.

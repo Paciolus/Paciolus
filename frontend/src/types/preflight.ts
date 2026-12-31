@@ -1,5 +1,5 @@
 /**
- * Pre-Flight Report Types — Sprint 283
+ * Pre-Flight Report Types
  *
  * Mirrors backend PreFlightReportResponse schema.
  */

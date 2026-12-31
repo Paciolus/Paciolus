@@ -5,7 +5,7 @@
  * to reach and scroll it, so it takes focus (tabIndex 0) and is named as a
  * region. jsx-a11y's `no-noninteractive-tabindex` cannot tell a scroll
  * container from static content, which is why these props come from this one
- * documented helper rather than being written inline (Sprint 955).
+ * documented helper rather than being written inline.
  */
 export function scrollRegion(label: string) {
   return { tabIndex: 0, role: 'region', 'aria-label': label } as const

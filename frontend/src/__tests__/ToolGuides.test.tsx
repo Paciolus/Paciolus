@@ -1,5 +1,5 @@
 /**
- * Sprint 956 — tool reference guides and step cards.
+ * Tool reference guides and step cards.
  *
  * The guide content contract: one plain-language line per methodology rule (so a new or
  * renamed test cannot ship without its guide line), every cited code resolves to an

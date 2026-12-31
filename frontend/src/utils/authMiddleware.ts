@@ -8,7 +8,7 @@
 import { API_URL } from '@/utils/constants'
 
 // =============================================================================
-// TOKEN REFRESH CALLBACK (Sprint 198)
+// TOKEN REFRESH CALLBACK
 // =============================================================================
 
 let _tokenRefreshCallback: (() => Promise<string | null>) | null = null;
@@ -22,7 +22,7 @@ export function getTokenRefreshCallback(): (() => Promise<string | null>) | null
 }
 
 /**
- * Sprint 919: renew the session after a 401 from a request that does not go
+ * Renew the session after a 401 from a request that does not go
  * through apiFetch (uploads, file downloads). Uses the same single-flight
  * refresh as apiFetch, so parallel 401s share one /auth/refresh. Returns true
  * when the caller should retry once; a CSRF token is in place for the retry.
@@ -37,7 +37,7 @@ export async function renewSessionAfter401(): Promise<boolean> {
 }
 
 // =============================================================================
-// CSRF TOKEN MANAGEMENT (Sprint 200)
+// CSRF TOKEN MANAGEMENT
 // =============================================================================
 
 let _csrfToken: string | null = null;

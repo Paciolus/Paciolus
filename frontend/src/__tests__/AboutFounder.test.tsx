@@ -1,5 +1,5 @@
 /**
- * Sprint 948: the About page names the person behind Paciolus (launch review SC-6).
+ * The About page names the person behind Paciolus.
  */
 import React from 'react'
 import AboutPage from '@/app/(marketing)/about/page'

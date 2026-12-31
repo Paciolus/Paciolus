@@ -1,9 +1,7 @@
 /**
- * Sprint 981 (Sprint 949 finding): the Balance Sheet, Income Statement and Cash Flow
- * tables sit on a theme-aware card (`bg-surface-card`) but used fixed dark-theme text
- * colours (oatmeal-100/200/300 on oatmeal), so on the light theme the text was
- * near-invisible and subtotals faint. They now use the theme's content tokens, and
- * each amount cell carries exactly one text colour (a negative line item had two).
+ * The Balance Sheet, Income Statement and Cash Flow tables sit on a theme-aware card
+ * (`bg-surface-card`), so they use the theme's content tokens. Fixed dark-theme text colours would
+ * be near-invisible on the light theme. Each amount cell carries exactly one text colour.
  */
 import { render } from '@testing-library/react'
 import { CashFlowTable } from '@/components/financialStatements/CashFlowTable'

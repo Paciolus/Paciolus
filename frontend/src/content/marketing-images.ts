@@ -1,5 +1,5 @@
 /**
- * Product screenshots used on the marketing pages (Sprint 950, Product Stage).
+ * Product screenshots used on the marketing pages.
  *
  * Every image is a real frame from a local build run on the synthetic sample
  * trial balance. They are cropped in CSS (`ProductFrame`), never edited.
@@ -7,9 +7,8 @@
  * PDFs by `backend/generate_sample_reports.py --images`; a backend test fails when they are old.
  * Each file is served as WebP with a PNG fallback from `public/marketing/`.
  *
- * Not here on purpose: the lead-sheet frames (E2/E2b), the financial
- * statements (E3/E3b/E3c) and the PDF cover (F2) — they show display defects
- * that Sprint 949 fixes. Captions say "sample data" and name no company.
+ * Not here on purpose: the lead-sheet frames, the financial statements and the PDF cover. Captions
+ * say "sample data" and name no company.
  */
 
 export interface MarketingImage {

@@ -1,5 +1,5 @@
 /**
- * PDF Extraction Preview Types (Sprint 427)
+ * PDF Extraction Preview Types
  *
  * Types for the PDF quality gate preview flow.
  * Matches backend PdfPreviewResponse schema.

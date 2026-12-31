@@ -1,7 +1,7 @@
-# Sprint 496: Secrets scanning gate + lint-staged
-# Sprint 498: Frontend test gate — auto-runs Jest when frontend/src/ files are staged
-# Sprint 719: extended self-exclusion to config + test files that legitimately
-#             discuss / pattern-match the same prefixes the scanner looks for.
+# Secrets scanning gate + lint-staged
+# Frontend test gate: runs Jest when frontend/src/ files are staged.
+# The scanner excludes itself and the config + test files that legitimately
+# discuss / pattern-match the same prefixes the scanner looks for.
 # Reject commits containing high-entropy secrets or known secret patterns.
 
 # ── Secrets pattern check (no external dependency) ──────────────
@@ -9,14 +9,14 @@
 # This catches the most dangerous cases without requiring trufflehog locally.
 # Excludes:
 #   - .husky/ (self-matching on the pattern definition)
-#   - backend/config.py (Sprint 719 startup format guard documents the patterns)
+#   - backend/config.py (its startup format guard documents the patterns)
 #   - backend/tests/test_stripe_*.py (exercises the format-guard against examples)
 #   - reports/audit-* (security-review documentation discussing patterns)
 #   - tasks/sprint-plan-* (sprint-plan docs reference example patterns)
-#   - scripts/stripe_price_parity_preflight.py (Sprint 780: compares the
+#   - scripts/stripe_price_parity_preflight.py (compares the
 #     sk_live_ prefix to detect live vs test mode, same as backend/config.py)
 SECRETS_FOUND=0
-# Sprint 727a-archival hotfix: trailing ``|| true`` so the pipeline returns 0
+# Trailing ``|| true`` so the pipeline returns 0
 # when every staged file matches an exclusion filter (e.g. tasks/-only or
 # reports/-only commits). Without it, the final ``grep -v`` returns 1, ``sh
 # -e`` propagates the exit, and the entire hook aborts before the secrets

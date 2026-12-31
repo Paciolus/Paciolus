@@ -1,7 +1,6 @@
 /**
- * Sprint 886 (review OUT-11): three-way match shows the engine's own
- * classification, worded as the memo and CSV word it ("Risk assessment: MEDIUM"),
- * and no score.
+ * Three-way match shows the engine's own classification, worded as the memo and CSV word it ("Risk
+ * assessment: MEDIUM"), and no score.
  */
 import { MatchSummaryCard } from '@/components/threeWayMatch/MatchSummaryCard'
 import type { ThreeWayMatchSummaryData } from '@/types/threeWayMatch'

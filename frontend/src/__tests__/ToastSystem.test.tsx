@@ -1,5 +1,5 @@
 /**
- * Toast notification system tests — Sprint 582
+ * Toast notification system tests
  *
  * Tests: rendering, auto-dismiss, manual dismiss, toast types, aria attributes.
  */

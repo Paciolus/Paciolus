@@ -1,5 +1,5 @@
 /**
- * useAdminDashboard Hook Tests — Sprint 545a
+ * useAdminDashboard Hook Tests
  */
 
 import { renderHook, act } from '@testing-library/react'

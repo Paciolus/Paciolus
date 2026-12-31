@@ -360,6 +360,7 @@ the full suites after every area. Report: `prelaunch/reports/31-p30-history-out-
 - [x] **1174** `backend/tests`: docstrings say what a test protects. File and test names unchanged; proposed names are in the report.
 - [x] **1175** `frontend/src/app`: 106 files.
 - [x] **1176** `frontend/src/components`: 215 files.
+- [x] **1177** The rest of `frontend`: 435 files. The `// Export sharing` comment in `transport.ts` and the test that looks for it (`test_sprint1038_share_create_flow.py`) lose the sprint number together, as the owner decided.
 
 ### Sprint 1140: Homepage hero background video ("Window light")
 **Status:** COMPLETE — MERGED + live 2026-12-29 (#514, `089fde3c`). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).

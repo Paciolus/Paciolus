@@ -1,6 +1,5 @@
 /**
  * Auth Types
- * Phase 2 Refactor: Extracted from AuthContext.tsx
  *
  * Types for authentication state and API responses.
  */
@@ -14,7 +13,7 @@ export interface User {
   id: number;
   email: string;
   name?: string | null;
-  pending_email?: string | null;  // Sprint 203
+  pending_email?: string | null;
   is_active: boolean;
   is_verified: boolean;
   tier?: 'free' | 'solo' | 'professional' | 'enterprise';
@@ -22,17 +21,17 @@ export interface User {
 }
 
 /**
- * Profile update request (Sprint 48).
+ * Profile update request.
  */
 export interface ProfileUpdate {
   name?: string;
   email?: string;
-  /** Required by the API when the email changes (Sprint 847). */
+  /** Required by the API when the email changes. */
   current_password?: string;
 }
 
 /**
- * Password change request (Sprint 48).
+ * Password change request.
  */
 export interface PasswordChange {
   current_password: string;
@@ -73,7 +72,7 @@ export interface RegisterCredentials {
  * delivered via the HttpOnly paciolus_access cookie. Non-browser API
  * clients can opt in to a bearer token in the body via the
  * `X-Token-Response: bearer` request header.
- * csrf_token: user-bound CSRF token (Security Sprint).
+ * csrf_token: user-bound CSRF token.
  */
 export interface AuthResponse {
   access_token?: string | null;

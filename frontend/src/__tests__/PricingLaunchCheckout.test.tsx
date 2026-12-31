@@ -12,8 +12,8 @@ import { render, screen, fireEvent, waitFor } from '@/test-utils'
 
 const mockCreateCheckoutSession = jest.fn()
 type MockSubscription = { id?: number; tier: string; status: string; trial_eligible?: boolean; trial_days?: number }
-// No subscription yet: the backend answers {tier, status: 'active'} with no id, and
-// (Sprint 997) its own trial answer for the account.
+// No subscription yet: the backend answers {tier, status: 'active'} with no id, and its own trial
+// answer for the account.
 const NEW_ACCOUNT: MockSubscription = { tier: 'free', status: 'active', trial_eligible: true, trial_days: 7 }
 const mockUseBilling: { subscription: MockSubscription | null; [k: string]: unknown } = {
   subscription: NEW_ACCOUNT,
@@ -81,9 +81,8 @@ jest.mock('next/navigation', () => ({
 }))
 
 
-// Sprint 858: Professional/Enterprise are sales-only while
-// SELF_SERVE_TEAM_TIERS_ENABLED is off. The checkout-mechanics tests below run
-// with the flag "on" (as Sprint 853 will ship it); the sales-only block turns it off.
+// Professional/Enterprise are sales-only while SELF_SERVE_TEAM_TIERS_ENABLED is off. The
+// checkout-mechanics tests below run with the flag "on"; the sales-only block turns it off.
 let mockTeamTiersOn = true
 jest.mock('@/domain/pricing', () => {
   const actual = jest.requireActual('@/domain/pricing')
@@ -308,7 +307,7 @@ describe('PricingLaunchCheckout', () => {
     expect(screen.getByText(/1 seat included/)).toBeInTheDocument()
   })
 
-  // Sprint 842: trial + auto-renewal terms before the card is collected
+  // Trial + auto-renewal terms before the card is collected
   it('discloses card required, the charge amount and the charge date', () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-10-24T12:00:00Z'))
     mockSearchParams = new URLSearchParams('plan=solo&interval=monthly')
@@ -332,7 +331,7 @@ describe('PricingLaunchCheckout', () => {
     mockUseBilling.subscription = NEW_ACCOUNT
   })
 
-  // Sprint 997 (6A): one trial per account. Someone who used it, cancelled and buys
+  // One trial per account. Someone who used it, cancelled and buys
   // again is charged at once, so the screen must not promise a trial.
   it('an account that used its trial and then cancelled is not promised a trial', () => {
     mockUseBilling.subscription = { id: 4, tier: 'solo', status: 'canceled', trial_eligible: false, trial_days: 0 }

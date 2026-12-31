@@ -69,7 +69,7 @@ describe('RegisterPage', () => {
     expect(screen.getByText('Create My Account')).toBeInTheDocument()
   })
 
-  // Sprint 903 (A6): a bare /register lands on Free; only a plan link promises a trial.
+  // A bare /register lands on Free; only a plan link promises a trial.
   it('promises no trial on a bare /register', () => {
     render(<RegisterPage />)
     expect(screen.getByText(/Free plan: TB Diagnostics and Flux — no card/)).toBeInTheDocument()

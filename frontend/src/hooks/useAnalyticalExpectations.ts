@@ -1,5 +1,5 @@
 /**
- * Sprint 728b — useAnalyticalExpectations hook (ISA 520).
+ * useAnalyticalExpectations hook (ISA 520).
  *
  * Mirrors useFollowUpItems pattern — engagement-scoped list/create
  * + item-scoped update/archive.

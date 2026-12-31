@@ -1,5 +1,5 @@
 /**
- * Sprint 890 (CEO brief 15A, review ST-08): a failed save or export is reported.
+ * A failed save or export is reported.
  *
  * apiPut and apiDownload resolve `{ ok: false }` on failure; they do not throw.
  * The preferences hook only reverted in a catch block and the export hook only

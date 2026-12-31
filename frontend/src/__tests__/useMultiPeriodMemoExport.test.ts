@@ -1,5 +1,5 @@
 /**
- * Sprint 750: useMultiPeriodMemoExport hook tests.
+ * useMultiPeriodMemoExport hook tests.
  *
  * Pins the apiDownload payload shape (lead-sheet stripping, default
  * blank fields left out, blob filename) and the exporting state flag.
@@ -90,16 +90,16 @@ describe('useMultiPeriodMemoExport', () => {
         prior_total: 1000,
         current_total: 1200,
         net_change: 200,
-        // Sprint 917 (MP-4): the economic basis, when the comparison carries it.
+        // The economic basis, when the comparison carries it.
         display_net_change: null,
       },
     ])
-    // Sprint 917: MP-1 ratio trends and MP-8 period balances go to the memo.
+    // MP-1 ratio trends and MP-8 period balances go to the memo.
     expect(options.body.ratio_trends).toBeNull()
     expect(options.body.period_balances).toEqual([])
     expect(options.body.client_name).toBe('Meridian')
     expect(options.body.dormant_account_count).toBe(2)
-    // Sprint 886: the dormant names the screen lists, not only their count.
+    // The dormant names the screen lists, not only their count.
     expect(options.body.dormant_accounts).toEqual([{ account: 'X' }, { account: 'Y' }])
   })
 

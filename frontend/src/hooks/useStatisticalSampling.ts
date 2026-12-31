@@ -1,13 +1,12 @@
 /**
- * Statistical Sampling Hook — Sprint 270
- * Phase XXXVI: Tool 12
+ * Statistical Sampling Hook
  *
  * Custom hook (NOT factory-based) — two independent API calls:
  *   1. runDesign(file, config) → SamplingDesignResult
  *   2. runEvaluation(file, config) → SamplingEvaluationResult
  *
  * Each phase has independent status/result/error state.
- * Sprint 551: Unified upload handler to eliminate duplication.
+ * Unified upload handler to eliminate duplication.
  */
 
 import { useState, useCallback } from 'react'

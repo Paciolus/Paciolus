@@ -1,5 +1,5 @@
 /**
- * Intercompany Elimination — Sprint 689c.
+ * Intercompany Elimination.
  *
  * Shapes mirror backend/routes/intercompany_elimination.py Pydantic
  * contracts and backend/intercompany_elimination_engine.py dataclasses.
@@ -116,6 +116,6 @@ export interface IntercompanyEliminationResponse {
   elimination_journal_entries: EliminationJE[]
   worksheet: ConsolidationWorksheet
   summary: IntercompanyEliminationSummary
-  /** Sprint 1102: what this run applied. */
+  /** What this run applied. */
   methodology?: MethodologyRecord | null
 }

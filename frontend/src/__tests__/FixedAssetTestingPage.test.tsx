@@ -1,6 +1,5 @@
 /**
- * Sprint 129 / Sprint 548: Fixed Asset Testing page tests
- * Refactored to use shared toolPageScenarios harness.
+ * Fixed Asset Testing page tests, on the shared toolPageScenarios harness.
  */
 import FixedAssetTestingPage from '@/app/tools/fixed-assets/page'
 import { useFixedAssetTesting } from '@/hooks/useFixedAssetTesting'

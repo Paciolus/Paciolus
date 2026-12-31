@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Book-to-Tax hook — Sprint 689f.
+ * Book-to-Tax hook.
  */
 
 import { useCallback, useState } from 'react'

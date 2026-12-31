@@ -1,9 +1,8 @@
 /**
- * What each tool takes and what it gives — Sprint 866 (reports/website-review-2026-11-14.md S-04).
+ * What each tool takes and what it gives.
  *
- * Every row was established from the code on 2026-11-15, not from marketing
- * copy; the evidence comment on each row names where. When a tool's upload
- * columns, tests or exports change, change its row here.
+ * Every row comes from the code, not from marketing copy; the evidence comment on each row names
+ * where. When a tool's upload columns, tests or exports change, change its row here.
  *
  * "One file" tools accept any of the upload formats the platform supports;
  * tools marked "parsed in your browser" accept CSV/TSV/TXT only.

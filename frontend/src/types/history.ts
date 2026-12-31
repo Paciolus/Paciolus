@@ -32,8 +32,7 @@ export interface AuditActivity {
   sheetCount?: number;
 }
 
-// Backend API response for activity history
-// Sprint 544: Unified to PaginatedResponse shape (items key).
+// Backend API response for activity history: PaginatedResponse shape (items key).
 export interface ActivityHistoryResponse {
   items: ActivityLogResponse[];
   total_count: number;
@@ -80,7 +79,7 @@ export function mapActivityLogToAuditActivity(log: ActivityLogResponse): AuditAc
   };
 }
 
-// What IS stored vs NOT stored (Sprint 841: matches the activity_logs columns)
+// What IS stored vs NOT stored (matches the activity_logs columns)
 export const STORED_METADATA = [
   'Timestamp of audit',
   'A SHA-256 hash of the filename and its first characters (up to 12)',

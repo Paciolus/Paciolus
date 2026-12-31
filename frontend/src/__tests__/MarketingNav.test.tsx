@@ -1,7 +1,7 @@
 /**
  * MarketingNav component tests
  *
- * Tests: rendering nav, logo, links, CTA button, skip link (Sprint 856).
+ * Tests: rendering nav, logo, links, CTA button, skip link.
  */
 import fs from 'fs'
 import path from 'path'

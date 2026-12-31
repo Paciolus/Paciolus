@@ -1,5 +1,5 @@
 /**
- * Bank Reconciliation Types (Sprint 78)
+ * Bank Reconciliation Types
  *
  * Mirrors backend BankRecResult.to_dict() shape exactly.
  */
@@ -57,15 +57,13 @@ export interface LedgerTransactionData {
 // MATCH DATA
 // =============================================================================
 
-/** Discriminated union by match_type — Sprint 226
+/** Discriminated union by match_type
  *  - 'matched': both transactions present
  *  - 'bank_only': bank transaction only (outstanding item)
  *  - 'ledger_only': ledger transaction only (in-transit item)
- *  - 'split': one bank transaction matched to 2–4 ledger transactions
- *    (Sprint 639; surfaced by the API from Sprint 833). `ledger_txn` is the
- *    first piece, `ledger_txns` all of them.
- *  `split_search_limited` (Sprint 833) marks a bank_only item whose split
- *  search hit the candidate cap — it stays an open reconciling item.
+ *  - 'split': one bank transaction matched to 2–4 ledger transactions . `ledger_txn` is the first
+ *    piece, `ledger_txns` all of them. `split_search_limited` marks a bank_only item whose split
+ *    search hit the candidate cap — it stays an open reconciling item.
  */
 export type ReconciliationMatchData =
   | { match_type: 'matched'; bank_txn: BankTransactionData; ledger_txn: LedgerTransactionData; match_confidence: number; ledger_txns?: null; split_search_limited?: null }
@@ -110,7 +108,7 @@ export interface BankColumnDetectionData {
 // TOP-LEVEL RESULT
 // =============================================================================
 
-/** Sprint 833: bounds the split-match search ran under (a Paciolus convention). */
+/** Bounds the split-match search ran under (a Paciolus convention). */
 export interface SplitSearchDisclosure {
   date_window_days: number
   max_candidates: number
@@ -121,8 +119,7 @@ export interface SplitSearchDisclosure {
 }
 
 /**
- * Sprint 838: a proposed JE for an unmatched bank-only item (engine since
- * Sprint 639; returned by the API since Sprint 838). Generic accounts --
+ * A proposed JE for an unmatched bank-only item (returned by the API). Generic accounts --
  * the practitioner maps and posts. No UI renders these yet.
  */
 export interface SuggestedJournalEntry {
@@ -139,8 +136,8 @@ export interface SuggestedJournalEntry {
 export type ThresholdSource = 'caller' | 'default'
 
 /**
- * Sprint 763 / 839: the thresholds the engine applied. Monetary values are
- * strings (Decimal precision). `threshold_sources` (Sprint 839) says per
+ * The thresholds the engine applied. Monetary values are
+ * strings (Decimal precision). `threshold_sources` says per
  * threshold whether this run supplied it; `materiality_source` is 'caller'
  * when either was supplied.
  */
@@ -150,9 +147,9 @@ export interface BankRecActiveThresholds {
   amount_tolerance: string
   date_tolerance_days: number
   split_match_max_candidates?: number
-  /** Sprint 999: same-day transfer pairs — each side at or above this amount. */
+  /** Same-day transfer pairs — each side at or above this amount. */
   interbank_transfer_threshold?: string
-  /** Sprint 999: the two amounts of a transfer pair agree within this. */
+  /** The two amounts of a transfer pair agree within this. */
   interbank_pair_tolerance?: string
   materiality_source: ThresholdSource
   threshold_sources?: {
@@ -161,7 +158,7 @@ export interface BankRecActiveThresholds {
   }
 }
 
-/** Sprint 1004: one transaction of a same-day transfer pair group. */
+/** One transaction of a same-day transfer pair group. */
 export interface BankRecPairGroupMember {
   source: 'bank' | 'ledger'
   row_number: number
@@ -171,7 +168,7 @@ export interface BankRecPairGroupMember {
 }
 
 /**
- * Sprint 1004: transactions of one date whose amounts can pair, listed once.
+ * Transactions of one date whose amounts can pair, listed once.
  * Every pair follows from `members` and `rule` (a debit and a credit pair when
  * their amounts agree within `tolerance`).
  */
@@ -187,21 +184,21 @@ export interface BankRecPairGroup {
   pair_count: number
 }
 
-/** Sprint 886 (OUT-10): one reconciliation test of the run. */
+/** One reconciliation test of the run. */
 export interface BankRecTest {
   test_name: string
-  /** Sprint 887: the identifier the memo's procedure library is keyed by. */
+  /** The identifier the memo's procedure library is keyed by. */
   test_key?: string
-  /** Sprint 1004: for the same-day transfer test, the number of pairs. */
+  /** For the same-day transfer test, the number of pairs. */
   flagged_count: number
   severity: string
   flagged_items?: Array<Record<string, unknown>>
-  /** Sprint 1004: the same-day transfer test's pair groups (each transaction once). */
+  /** The same-day transfer test's pair groups (each transaction once). */
   pair_groups?: BankRecPairGroup[] | null
   pair_flags_by_severity?: { high: number; medium: number; low: number } | null
 }
 
-/** Sprint 886 (OUT-10): aging of one category of unmatched items, to the statement's closing date. */
+/** Aging of one category of unmatched items, to the statement's closing date. */
 export interface BankRecOutstandingAging {
   category: 'bank_only' | 'ledger_only'
   total_count: number
@@ -212,7 +209,7 @@ export interface BankRecOutstandingAging {
   oldest_item_amount: number | null
 }
 
-/** Sprint 886 (OUT-10): the composite diagnostic score of the run. */
+/** The composite diagnostic score of the run. */
 export interface BankRecCompositeScore {
   score: number
   risk_tier: 'low' | 'moderate' | 'elevated' | 'high'
@@ -234,14 +231,14 @@ export interface BankRecResult {
   rec_tests?: BankRecTest[] | null
   outstanding_aging?: BankRecOutstandingAging[] | null
   composite_score?: BankRecCompositeScore | null
-  /** Sprint 1098: what this run applied. */
+  /** What this run applied. */
   methodology?: MethodologyRecord | null
 }
 
 /**
- * Sprint 886 (OUT-10): the body of both bank rec exports — every result of the
+ * The body of both bank rec exports — every result of the
  * run, so the memo and CSV show what the screen shows. The memo omits the
- * match list (the CSV lists every item). Sprint 1011: the CSV carries the match
+ * match list (the CSV lists every item). The CSV carries the match
  * list once, in `matches`; `summary` holds the totals only (it carried the list
  * a second time).
  */

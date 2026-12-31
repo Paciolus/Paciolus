@@ -1,5 +1,5 @@
 /**
- * Workspace detail page — tab semantics (Sprint 973, council D-15).
+ * Workspace detail page — tab semantics.
  *
  * The tab strip must be a WAI-ARIA tablist: role="tab" + aria-selected +
  * aria-controls on each tab, role="tabpanel" + aria-labelledby on the panel,

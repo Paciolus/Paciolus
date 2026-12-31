@@ -1,5 +1,5 @@
 /**
- * Sprint 729b — useUncorrectedMisstatements hook tests.
+ * useUncorrectedMisstatements hook tests.
  */
 import { renderHook, act } from '@testing-library/react';
 import { useAuthSession } from '@/contexts/AuthSessionContext';

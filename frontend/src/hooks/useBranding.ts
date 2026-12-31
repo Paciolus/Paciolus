@@ -1,5 +1,5 @@
 /**
- * Branding Hook — Sprint 545b
+ * Branding Hook
  *
  * CRUD operations for PDF branding configuration (Enterprise tier).
  */

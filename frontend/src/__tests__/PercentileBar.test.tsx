@@ -1,5 +1,5 @@
 /**
- * PercentileBar component tests — Sprint 277
+ * PercentileBar component tests
  *
  * Tests: percentile position, quartile labels, label visibility,
  * size variants, health indicator color.

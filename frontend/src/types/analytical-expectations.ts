@@ -1,5 +1,5 @@
 /**
- * Sprint 728b — Analytical Expectations (ISA 520) types.
+ * Analytical Expectations (ISA 520) types.
  *
  * Frontend mirror of backend/schemas/analytical_expectation_schemas.py.
  */
@@ -96,14 +96,14 @@ export const EXPECTATION_STATUS_LABELS: Record<ExpectationResultStatus, string> 
 };
 
 export const EXPECTATION_STATUS_COLORS: Record<ExpectationResultStatus, string> = {
-  // Sprint 973 (E2): outline + text only; sage-700 = no flag, clay-700 = flagged.
+  // Outline + text only; sage-700 = no flag, clay-700 = flagged.
   not_evaluated: 'text-content-secondary border-oatmeal-400',
   within_threshold: 'font-bold text-sage-700 border-sage-700',
   exceeds_threshold: 'font-bold text-clay-700 border-clay-700',
 };
 
 /**
- * Sprint 879b (DH-04): an analysis run proposes actuals; nothing is saved until
+ * An analysis run proposes actuals; nothing is saved until
  * the auditor captures one (or every proposal from the run).
  */
 export interface ProposedActual {

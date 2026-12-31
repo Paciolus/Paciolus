@@ -1,6 +1,5 @@
 /**
- * Sprint 96.5 / Sprint 548: Journal Entry Testing page tests
- * Refactored to use shared toolPageScenarios harness.
+ * Journal Entry Testing page tests, on the shared toolPageScenarios harness.
  */
 import { act } from 'react'
 import JournalEntryTestingPage from '@/app/tools/journal-entry-testing/page'
@@ -43,9 +42,8 @@ jest.mock('@/components/jeTesting', () => ({
   HolidayCalendarPanel: () => <div data-testid="holiday-calendar-panel">Holiday calendar</div>,
 }))
 
-// Sprint 772a: page.tsx now imports BenfordChart via next/dynamic from
-// the direct path, bypassing the barrel mock above. Re-mock the direct
-// path so the chart still renders as a stub under jsdom.
+// page.tsx imports BenfordChart via next/dynamic from the direct path, bypassing the barrel mock
+// above. Mock the direct path too so the chart still renders as a stub under jsdom.
 jest.mock('@/components/jeTesting/BenfordChart', () => ({
   BenfordChart: () => <div data-testid="benford-chart">Benford</div>,
 }))
@@ -71,12 +69,12 @@ runStandardToolPageScenarios({
   loadingTextPattern: /Running 19-test battery/,
   successTestIds: ['je-score-card', 'test-result-grid', 'flagged-table'],
   infoCardLabels: ['Structural Tests', 'Statistical Tests', 'Advanced Tests'],
-  // Sprint 889 (14D): a body valid against JETestingResponse (checked by
+  // A body valid against JETestingResponse (checked by
   // backend/tests/test_sprint_889_frontend_fixtures_match_schemas.py), not empty objects.
   mockSuccessResult: jeTestingResponse,
 })
 
-/* Sprint 924 (QE-3): a wrong type or an oversized file gets a message and is not uploaded. */
+/* A wrong type or an oversized file gets a message and is not uploaded. */
 describe('JournalEntryTestingPage: refused files', () => {
   const lastUploadHandler = () =>
     (useFileUpload as jest.Mock).mock.calls.at(-1)![0] as (file: File) => Promise<void>

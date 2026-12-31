@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 /**
- * Sprint 1053 (pre-launch order 28, item 26A): the server Sentry setup.
+ * The server Sentry setup.
  *
  * src/instrumentation.ts is the file Next.js calls on server start. Its register() must load
  * sentry.server.config.ts, and its onRequestError must report a thrown server error. The real SDK

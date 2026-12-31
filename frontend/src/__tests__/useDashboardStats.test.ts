@@ -1,5 +1,5 @@
 /**
- * Sprint 751: useDashboardStats hook tests.
+ * useDashboardStats hook tests.
  */
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { useDashboardStats } from '@/hooks/useDashboardStats'

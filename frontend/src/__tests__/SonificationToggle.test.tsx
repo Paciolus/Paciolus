@@ -1,5 +1,5 @@
 /**
- * SonificationToggle Tests — Sprint 407: Phase LVII
+ * SonificationToggle Tests
  */
 
 import React from 'react'

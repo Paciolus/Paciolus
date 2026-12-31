@@ -1,6 +1,5 @@
 /**
  * Settings Types
- * Sprint 21: Customization & Practice Settings
  *
  * Type definitions for practice and client settings.
  */
@@ -18,7 +17,7 @@ export interface MaterialityFormula {
   max_threshold?: number | null;
 }
 
-// Sprint 32: Account type weights for weighted materiality
+// Account type weights for weighted materiality
 export type AccountCategory = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense' | 'unknown';
 
 export interface WeightedMaterialityConfig {
@@ -65,15 +64,15 @@ export interface PracticeSettings {
   theme_preference: string;
   default_export_format: string;
   auto_save_summaries: boolean;
-  // Sprint 32: Weighted materiality configuration
+  // Weighted materiality configuration
   weighted_materiality?: WeightedMaterialityConfig;
-  // Sprint 68: JE Testing thresholds
+  // JE Testing thresholds
   je_testing_config?: JETestingConfig;
-  // Sprint 76: AP Testing thresholds
+  // AP Testing thresholds
   ap_testing_config?: APTestingConfig;
-  // Sprint 88: Payroll Testing thresholds
+  // Payroll Testing thresholds
   payroll_testing_config?: PayrollTestingConfig;
-  // Sprint 94: Three-Way Match thresholds
+  // Three-Way Match thresholds
   three_way_match_config?: ThreeWayMatchConfig;
 }
 
@@ -122,7 +121,7 @@ export const DEFAULT_MATERIALITY_FORMULA: MaterialityFormula = {
   max_threshold: null,
 };
 
-// Sprint 32: Default weighted materiality config
+// Default weighted materiality config
 export const DEFAULT_WEIGHTED_MATERIALITY: WeightedMaterialityConfig = {
   account_weights: DEFAULT_ACCOUNT_WEIGHTS,
   balance_sheet_weight: 1.0,
@@ -130,7 +129,7 @@ export const DEFAULT_WEIGHTED_MATERIALITY: WeightedMaterialityConfig = {
   enabled: false,
 };
 
-// Sprint 32: Weighted preview response
+// Weighted preview response
 export interface WeightedMaterialityPreview {
   base_threshold: number;
   weighted_enabled: boolean;
@@ -139,7 +138,7 @@ export interface WeightedMaterialityPreview {
   weighted_config: WeightedMaterialityConfig | null;
 }
 
-// Sprint 68: JE Testing Config
+// JE Testing Config
 export type JETestingPreset = 'conservative' | 'standard' | 'permissive' | 'custom';
 
 export interface JETestingConfig {
@@ -214,8 +213,8 @@ export const DEFAULT_JE_TESTING_CONFIG: JETestingConfig = {
   round_amount_max_flags: 50,
   unusual_amount_stddev: 3.0,
   unusual_amount_min_entries: 5,
-  // Sprint 836: matches the engine (JETestingConfig, Sprint 686). Was 500,
-  // which every JE save quietly sent to the backend.
+  // Matches the engine (JETestingConfig). A different value here would be sent to the backend with
+  // every JE save.
   benford_min_entries: 300,
   weekend_posting_enabled: true,
   weekend_large_amount_threshold: 10000,
@@ -249,7 +248,7 @@ export const JE_PRESET_DESCRIPTIONS: Record<JETestingPreset, string> = {
   custom: 'Individually configured thresholds',
 };
 
-// Sprint 76: AP Testing Config
+// AP Testing Config
 export type APTestingPreset = 'conservative' | 'standard' | 'permissive' | 'custom';
 
 export interface APTestingConfig {
@@ -336,11 +335,11 @@ export const AP_PRESET_DESCRIPTIONS: Record<APTestingPreset, string> = {
   custom: 'Individually configured thresholds',
 };
 
-// Sprint 88: Payroll Testing Config
+// Payroll Testing Config
 export type PayrollTestingPreset = 'conservative' | 'standard' | 'permissive' | 'custom';
 
 export interface PayrollTestingConfig {
-  // Sprint 836: key names are the engine's PayrollTestingConfig field names.
+  // Key names are the engine's PayrollTestingConfig field names.
   // PR-T3: Round Salary Amounts
   round_amount_threshold: number;
   // PR-T5: Check Number Gaps
@@ -364,8 +363,8 @@ export interface PayrollTestingConfig {
 }
 
 /**
- * Sprint 836: payroll toggles were saved under names the engine never read.
- * Map them to the engine names so a re-save keeps the user's choice.
+ * Saved settings may hold payroll toggles under names the engine does not read. Map them to the
+ * engine names so a re-save keeps the user's choice.
  */
 const LEGACY_PAYROLL_KEYS: Record<string, keyof PayrollTestingConfig> = {
   check_gap_enabled: 'check_number_gap_enabled',
@@ -422,7 +421,7 @@ export const DEFAULT_PAYROLL_TESTING_CONFIG: PayrollTestingConfig = {
   enable_benford: true,
   benford_min_entries: 500,
   enable_ghost: true,
-  // Sprint 836: matches the engine (PayrollTestingConfig). Was 2.
+  // Matches the engine (PayrollTestingConfig).
   ghost_min_indicators: 1,
   enable_duplicates: true,
   address_similarity_threshold: 0.90,
@@ -443,7 +442,7 @@ export const PAYROLL_PRESET_DESCRIPTIONS: Record<PayrollTestingPreset, string> =
   custom: 'Individually configured thresholds',
 };
 
-// Sprint 94: Three-Way Match Config
+// Three-Way Match Config
 export type ThreeWayMatchPreset = 'tight' | 'standard' | 'loose' | 'custom';
 
 export interface ThreeWayMatchConfig {
@@ -453,7 +452,7 @@ export interface ThreeWayMatchConfig {
   fuzzy_vendor_threshold: number;
   price_variance_threshold: number;
   enable_fuzzy_matching: boolean;
-  /** Sprint 839: minimum composite score for a fuzzy match (engine field; settable per run). */
+  /** Minimum composite score for a fuzzy match (engine field; settable per run). */
   fuzzy_composite_threshold: number;
 }
 
@@ -481,7 +480,7 @@ export const THREE_WAY_MATCH_PRESETS: Record<Exclude<ThreeWayMatchPreset, 'custo
   },
 };
 
-/** Sprint 839: the per-run override form fields the three-way-match route accepts, in a stable order. */
+/** The per-run override form fields the three-way-match route accepts, in a stable order. */
 export const TWM_RUN_OVERRIDE_KEYS = [
   'amount_tolerance',
   'quantity_tolerance',

@@ -1,5 +1,5 @@
 /**
- * Sprint 890 (CEO brief 15D): every converted figure is shown with its rate, the rate's date and
+ * Every converted figure is shown with its rate, the rate's date and
  * its source, under a label that says it is a convenience conversion.
  */
 import { CurrencyConversionSection } from '@/components/trialBalance/CurrencyConversionSection'

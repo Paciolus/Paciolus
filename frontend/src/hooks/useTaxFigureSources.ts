@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Sources of a tool's built-in statutory figures for one tax year — Sprint 860.
+ * Sources of a tool's built-in statutory figures for one tax year.
  *
  * Reads `GET /audit/<tool>/sources`. `taxYear` null asks for the latest
  * year a run can use.

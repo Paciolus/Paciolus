@@ -1,8 +1,8 @@
 /**
- * Sprint 952 — About page in the Product Stage look.
+ * About page in the Product Stage look.
  *
  * The cut sections stay cut, the merged "How it fits your work" block carries
- * the live sentences, the founder block (Sprint 948) is untouched, and the
+ * the live sentences, the founder block is untouched, and the
  * uploads-not-kept message appears once.
  */
 import React from 'react'

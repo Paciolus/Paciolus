@@ -1,5 +1,5 @@
 /**
- * Tax-figures banners — Sprint 856, per-year sign-off from Sprint 860.
+ * Tax-figures banners, with per-year sign-off.
  *
  * Shown, non-dismissible, on each tool that applies built-in statutory
  * figures, and printed as the first line of that tool's CSV export. Each banner

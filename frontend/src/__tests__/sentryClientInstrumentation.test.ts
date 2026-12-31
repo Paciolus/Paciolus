@@ -1,5 +1,5 @@
 /**
- * Sprint 1053 (pre-launch order 28, item 26A): the browser Sentry setup in src/instrumentation-client.ts.
+ * The browser Sentry setup in src/instrumentation-client.ts.
  *
  * The real SDK and the real configuration file run here. The only change is the transport: Sentry.init
  * is wrapped so the SDK sends its envelopes to an in-memory list instead of the network, which lets the

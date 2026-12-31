@@ -1,5 +1,5 @@
 /**
- * Batch Upload Types - Sprint 38
+ * Batch Upload Types
  *
  * Type definitions for multi-file batch upload infrastructure.
  *
@@ -80,8 +80,8 @@ export const SUPPORTED_FILE_TYPES = {
 /**
  * File size limits
  */
-// Sprint 890 (15B): the backend's limits (100 MiB per file, 5 files per bulk upload), not separate
-// figures. Bulk upload itself is not available yet (Sprint 888); this unmounted UI keeps the shape.
+// The backend's limits (100 MiB per file, 5 files per bulk upload), not separate
+// figures. Bulk upload itself is not available yet; this unmounted UI keeps the shape.
 export const FILE_SIZE_LIMITS = {
   MAX_FILE_SIZE: DEFAULT_UPLOAD_CAPABILITIES.max_file_size_bytes,
   MAX_BATCH_SIZE: DEFAULT_UPLOAD_CAPABILITIES.max_file_size_bytes * DEFAULT_UPLOAD_CAPABILITIES.bulk_max_files,

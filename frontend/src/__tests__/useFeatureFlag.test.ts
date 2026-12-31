@@ -1,5 +1,5 @@
 /**
- * Sprint 652: useFeatureFlag hook test — verifies the thin wrapper
+ * useFeatureFlag hook test — verifies the thin wrapper
  * around the static FLAG_REGISTRY. Registry defaults are load-bearing
  * for the premium UI gate, so drift here ships hidden features.
  */
@@ -14,7 +14,6 @@ describe('useFeatureFlag', () => {
   })
 
   it('returns false for a name that is not in the registry', () => {
-    // Sprint 891: the off-by-default FORMAT_ODS flag was removed (formats come from the backend).
     const { result } = renderHook(() => useFeatureFlag('NOT_A_FLAG' as never))
     expect(result.current).toBe(false)
   })

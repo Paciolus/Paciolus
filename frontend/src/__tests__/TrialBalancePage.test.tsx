@@ -1,5 +1,5 @@
 /**
- * Sprint 129 / Sprint 482: Trial Balance Diagnostics page tests
+ * Trial Balance Diagnostics page tests
  *
  * Rewritten to match the current page implementation which uses
  * useTrialBalanceAudit hook, GuestCTA, MaterialityControl, and
@@ -139,7 +139,7 @@ describe('TrialBalancePage', () => {
     expect(screen.getByText(/Drag and drop your trial balance/)).toBeInTheDocument()
   })
 
-  // Sprint 924 (QE-11, WCAG 2.4.7): the focus target is an invisible file input, so the drop
+  // WCAG 2.4.7: the focus target is an invisible file input, so the drop
   // zone draws the ring when that input has keyboard focus, and the input has a name.
   it('shows keyboard focus on the drop zone and names the file input', () => {
     render(<TrialBalancePage />)

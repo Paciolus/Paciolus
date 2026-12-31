@@ -1,5 +1,5 @@
 /**
- * Impersonation state — in memory only (Sprint 872, AZ-13).
+ * Impersonation state — in memory only.
  *
  * The impersonation access token and the customer's email are never written
  * to browser storage (session or local), where any script on the origin could read

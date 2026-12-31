@@ -1,9 +1,9 @@
 /**
- * Sprint 919: the mobile menu opened at 0px tall on every phone.
+ * The mobile menu opened at 0px tall on every phone.
  *
  * The toolbar <nav> has backdrop-blur (backdrop-filter), which makes it the
  * containing block for `position: fixed` descendants. With the drawer inside
- * it, `top: 56px; bottom: 0` resolved against the 56px bar. jsdom does no
+ * it, `top: 56px; bottom: 0` would resolve against the 56px bar. jsdom does no
  * layout, so the guard is structural: the drawer must not sit inside any
  * element that carries a backdrop-filter, transform or filter class.
  */

@@ -1,4 +1,4 @@
-/** Sprint 906 (UX-4): support is reachable from inside the app. */
+/** Support is reachable from inside the app. */
 import { ACCOUNT_NAV } from '@/components/shared/UnifiedToolbar/toolbarConfig'
 import { COMMAND_HREFS } from '@/lib/commandRegistry'
 

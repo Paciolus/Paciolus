@@ -6,36 +6,28 @@
  * The theme is a property of the route, not a user preference, so there is no
  * toggle.
  *
- * Sprint 809 (findings D-1 and D-4) moved this out of `ThemeProvider` for two
- * reasons.
+ * Kept out of `ThemeProvider` for two reasons.
  *
- * **D-1 — the flash.** `layout.tsx` server-rendered `data-theme="dark"`
- * unconditionally and `ThemeProvider` resolved the real theme in a
- * `useEffect`. 49 of the 62 routes are light — every tool, engagement and
- * settings page — so all of them were served dark, painted dark, and flipped
- * to light after hydration. `await headers()` in the root layout forces dynamic
- * rendering for CSP nonces, so no static prerender softened it. The resolution
- * now happens on the server (the proxy puts the pathname in a request header)
- * *and* on the client for subsequent navigations, both through this one
- * function, so the two cannot disagree.
+ * **No flash.** Resolving the theme in a `useEffect` alone would serve every
+ * light route — every tool, engagement and settings page — dark, paint it dark,
+ * and flip it to light after hydration. `await headers()` in the root layout
+ * forces dynamic rendering for CSP nonces, so no static prerender would soften
+ * it. The resolution happens on the server (the proxy puts the pathname in a
+ * request header) *and* on the client for subsequent navigations, both through
+ * this one function, so the two cannot disagree.
  *
- * **D-4 — the list that stopped matching.** The previous `DARK_ROUTES` array
- * was compared with `.includes(pathname)` and was missing four shipped routes:
- * `/forgot-password`, `/reset-password`, `/checkout` and `/checkout/success`.
- * The `(auth)` layout paints `bg-gradient-obsidian` itself, which masked the
- * omission for the two password routes. **`/checkout` did not benefit:** it
- * paints its own `bg-surface-page` / `bg-surface-card` and uses 33 semantic
- * tokens, so it resolved the *light* palette and rendered as a light page
- * inside the dark auth shell — on the page where customers pay.
+ * **A list that cannot stop matching.** A dark route missing from the set
+ * resolves the *light* palette and renders as a light page inside the dark auth
+ * shell. `/checkout`, which paints its own `bg-surface-page` /
+ * `bg-surface-card`, would show it — on the page where customers pay.
  *
  * A URL does not carry its route group (`(marketing)/about` is served at
  * `/about`), so this cannot be derived from the pathname at runtime and the set
- * below is necessarily data. What changed is that it is no longer *merely*
- * hand-maintained: `theme-routes.test.ts` walks `src/app` for every `page.tsx`,
+ * below is necessarily data. It is not *merely* hand-maintained:
+ * `theme-routes.test.ts` walks `src/app` for every `page.tsx`,
  * derives each route's URL and its route group, and asserts that this set is
  * exactly the pages under `(marketing)` and `(auth)`. Adding a route to either
- * group without adding it here fails the suite. That is the difference between
- * a list that can silently stop matching and one that cannot.
+ * group without adding it here fails the suite.
  */
 
 export type Theme = 'dark' | 'light'

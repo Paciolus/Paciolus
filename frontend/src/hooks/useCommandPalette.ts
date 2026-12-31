@@ -1,5 +1,5 @@
 /**
- * useCommandPalette — Sprint 396: Phase LV
+ * useCommandPalette
  *
  * Consumer hook for the command palette. Provides open/close controls
  * without exposing full context internals.

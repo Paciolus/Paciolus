@@ -2,7 +2,6 @@
 
 /**
  * useTrialBalanceBenchmarks — Industry benchmark sidecar
- * Sprint 519 Phase 2: Extracted from useTrialBalanceAudit
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react'

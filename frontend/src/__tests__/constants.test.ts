@@ -1,5 +1,5 @@
 /**
- * Sprint 232: constants.ts utility tests
+ * constants.ts utility tests
  */
 import {
   API_URL,

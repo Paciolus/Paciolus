@@ -1,5 +1,5 @@
 /**
- * Sprint 277: GuestCTA component tests
+ * GuestCTA component tests
  *
  * Tests the shared sign-in prompt displayed on tool pages for unauthenticated visitors.
  * Covers: heading, description, Sign In link, Create Account link.
@@ -40,7 +40,7 @@ jest.mock('framer-motion', () => {
   }
 })
 
-// Sprint 918: undefined = no provider (the default for the tests above).
+// Undefined = no provider (the default for the tests above).
 let mockAuthLoading: boolean | undefined = undefined
 jest.mock('@/contexts/AuthSessionContext', () => ({
   useAuthSessionOptional: () => (mockAuthLoading === undefined ? undefined : { isLoading: mockAuthLoading }),

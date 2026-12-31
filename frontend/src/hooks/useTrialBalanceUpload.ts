@@ -2,7 +2,6 @@
 
 /**
  * useTrialBalanceUpload — Core upload lifecycle, progress, materiality, debounced recalc
- * Sprint 519 Phase 2: Extracted from useTrialBalanceAudit
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react'
@@ -28,13 +27,13 @@ export interface UseTrialBalanceUploadReturn {
   auditStatus: UploadStatus
   auditResult: AuditResult | null
   auditError: string
-  /** Sprint 872: the last run was refused as an identical re-run within 5 minutes. */
+  /** The last run was refused as an identical re-run within 5 minutes. */
   isDuplicate: boolean
-  /** Sprint 903 (A8): the last run hit a plan limit that an upgrade lifts. */
+  /** The last run hit a plan limit that an upgrade lifts. */
   showPlansLink: boolean
   selectedFile: File | null
   isRecalculating: boolean
-  /** Sprint 906 (UX-3): whole seconds since the run started — real time, not an invented row count. */
+  /** Whole seconds since the run started — real time, not an invented row count. */
   elapsedSeconds: number
   // Materiality
   materialityThreshold: number
@@ -44,7 +43,7 @@ export interface UseTrialBalanceUploadReturn {
   // Actions
   resetAudit: () => void
   handleRerunAudit: () => void
-  /** Sprint 872: re-run the refused request anyway (sends force_resubmit). */
+  /** Re-run the refused request anyway (sends force_resubmit). */
   forceRerunAudit: () => void
   /** Set when the last upload needs the user to map its columns; the page shows the mapping modal. */
   mappingRequired: ColumnDetectionInfo | null
@@ -107,7 +106,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   const [showPlansLink, setShowPlansLink] = useState(false)
   const [mappingRequired, setMappingRequired] = useState<ColumnDetectionInfo | null>(null)
   const clearMappingRequired = useCallback(() => setMappingRequired(null), [])
-  // Sprint 872: the arguments of the last run, so a refused duplicate can be re-run as-is.
+  // The arguments of the last run, so a refused duplicate can be re-run as-is.
   const lastRunRef = useRef<{
     file: File
     threshold: number
@@ -120,7 +119,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
 
   // Materiality threshold state
   const [materialityThreshold, setThresholdValue] = useState(500)
-  // Sprint 886 (OUT-16): how the threshold was set, so exports can name its origin.
+  // How the threshold was set, so exports can name its origin.
   const materialityOriginRef = useRef<MaterialityOrigin>('default')
   /** The user's own entry. Pre-fills below set the value without changing the origin. */
   const setMaterialityThreshold = useCallback((v: number) => {
@@ -164,7 +163,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
     }
   }, [practiceSettings, thresholdInitialized, settingsLoading])
 
-  // Sprint 310: Pre-fill materiality from engagement cascade
+  // Pre-fill materiality from engagement cascade
   useEffect(() => {
     const pm = engagement?.materiality?.performance_materiality
     if (pm && pm > 0) {
@@ -179,9 +178,8 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   }, [])
 
   const startProgressIndicator = useCallback(() => {
-    // Sprint 906 (UX-3): this used to show "Scanning rows: 14,327" from a random
-    // setInterval. The browser cannot see the server's progress, so it shows
-    // honest elapsed time instead.
+    // The browser cannot see the server's progress, so it shows honest elapsed time instead of an
+    // invented row count.
     setElapsedSeconds(0)
     const startedAt = Date.now()
     progressIntervalRef.current = setInterval(() => {
@@ -249,8 +247,8 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
       )
 
       if (outcome.kind === 'mapping_required') {
-        // Sprint 519 moved the modal out of this hook but nothing opened it again,
-        // so the mapping step was unreachable from 2026-03-09 to 2026-11-25.
+        // This opens the mapping modal. Nothing else does, so without it the mapping step is
+        // unreachable.
         setMappingRequired(outcome.detection)
         setAuditStatus('idle')
         return
@@ -292,9 +290,8 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
           is_consolidated: success.is_consolidated || false,
           sheet_count: success.sheet_count || null,
         }).catch(err => {
-          // Sprint 693: telemetry is best-effort — don't break the
-          // upload flow if it fails. Logging surfaces regressions in
-          // the telemetry pipeline without blocking the user.
+          // Telemetry is best-effort — don't break the upload flow if it fails. Logging surfaces
+          // regressions in the telemetry pipeline without blocking the user.
           console.warn('[trial-balance] telemetry post failed', err)
         })
       }
@@ -310,11 +307,10 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   // Debounced recalculation effect
   useEffect(() => {
     if (!selectedFile || auditStatus === 'loading') return
-    // Sprint 979: only re-run a file that has already been run. Picking a file starts
-    // pre-flight; without this, a materiality default applied before the pick (firm
-    // setting or engagement) read as a threshold change and started the audit 300 ms
-    // later, racing pre-flight. runAudit records the inputs it ran with, so the first
-    // change after a run is still compared against that run.
+    // Only re-run a file that has already been run. Picking a file starts pre-flight; without this,
+    // a materiality default applied before the pick (firm setting or engagement) would read as a
+    // threshold change and start the audit 300 ms later, racing pre-flight. runAudit records the
+    // inputs it ran with, so the first change after a run is still compared against that run.
     if (lastRunRef.current?.file !== selectedFile) return
 
     const currentHash = computeAuditInputHash(materialityThreshold, userColumnMapping, selectedSheets)

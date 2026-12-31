@@ -48,7 +48,7 @@ export function useMappings(): MappingContextValue {
 }
 
 /**
- * Sprint 945: the mappings when a provider is mounted, else null. The tools layout mounts
+ * The mappings when a provider is mounted, else null. The tools layout mounts
  * one, so the Account Type mappings made on the trial balance tool also apply to the
  * multi-period comparison's period uploads (React state only — never stored).
  */
@@ -61,7 +61,7 @@ interface MappingProviderProps {
 }
 
 export function MappingProvider({ children }: MappingProviderProps): React.ReactElement {
-  // Sprint 945: a provider inside another one (the trial balance page inside the tools
+  // A provider inside another one (the trial balance page inside the tools
   // layout) shares the outer mappings instead of starting an empty set.
   const parent = useContext(MappingContext);
   if (parent) {

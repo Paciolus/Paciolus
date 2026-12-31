@@ -1,5 +1,5 @@
 /**
- * useBranding Hook Tests — Sprint 545b
+ * useBranding Hook Tests
  */
 
 import { renderHook, act } from '@testing-library/react'

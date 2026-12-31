@@ -1,5 +1,5 @@
 /**
- * Canonical Entrance Motion Tokens — Sprint 476
+ * Canonical Entrance Motion Tokens
  *
  * Single source of truth for entrance animations across
  * marketing, workspace, and tool pages. Replaces fragmented
@@ -80,14 +80,11 @@ export const fadeUp: Variants = {
   },
 }
 
-// Sprint 820: the marketing pages kept five local `fadeUp` copies with a
-// larger lift and a plain 0.5s easeOut. They live here now, values unchanged.
-// Plain objects (no function variants), so server components can pass them
-// to client motion components.
+// The marketing pages' `fadeUp` variants, with a larger lift and a plain 0.5s easeOut. Plain
+// objects (no function variants), so server components can pass them to client motion components.
 
 /** Marketing entrance — 24px lift, 0.5s easeOut (trust, about, approach). */
-// Sprint 864 (reports/website-review-2026-11-14.md G-06): marketing motion must not delay
-// content — a short fade, a small lift, no long staggers.
+// Marketing motion must not delay content — a short fade, a small lift, no long staggers.
 export const marketingFadeUp = {
   hidden: { opacity: 0, y: 6 },
   visible: {

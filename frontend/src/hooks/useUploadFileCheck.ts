@@ -1,10 +1,8 @@
 'use client'
 
 /**
- * Sprint 924 (QE-3): checks a picked or dropped file before it is uploaded and keeps the
- * reason it was refused, so the page can say so. Before this, eight tools ignored a file of
- * the wrong type without a word, and a file over the size limit was sent in full before the
- * server answered 413.
+ * Checks a picked or dropped file before it is uploaded and keeps the
+ * reason it was refused, so the page can say so.
  */
 import { useCallback, useState } from 'react'
 import { getUploadCapabilities, uploadFileProblem } from '@/utils/fileFormats'

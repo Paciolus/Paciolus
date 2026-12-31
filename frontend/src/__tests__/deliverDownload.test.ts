@@ -1,7 +1,5 @@
 /**
- * Sprint 893: exports that fail say so (apiDownload resolves ok: false; it does not throw).
- * Before, the trial balance, bank rec, workspace and convergence exports reset the button
- * and showed nothing.
+ * Exports that fail say so (apiDownload resolves ok: false; it does not throw).
  */
 import { renderHook, act } from '@testing-library/react'
 import { useTrialBalanceExports } from '@/hooks/useTrialBalanceExports'

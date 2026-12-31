@@ -16,13 +16,12 @@ import { useEngagement } from '@/hooks/useEngagement';
 import type { Engagement, ToolRun, MaterialityCascade } from '@/types/engagement';
 
 /**
- * EngagementContext — Sprint 98
+ * EngagementContext
  *
  * Manages the "active engagement" state for the engagements page.
  * Reads ?engagement=X from URL on mount, syncs to URL on change.
  *
  * Scoped to the engagements page only (not in global providers.tsx).
- * Tool page integration deferred to Sprint 100+.
  */
 
 interface EngagementContextType {
@@ -170,19 +169,19 @@ export function useEngagementContext(): EngagementContextType {
   return context;
 }
 
-/** Flattened engagement context for tool pages — Sprint 226 */
+/** Flattened engagement context for tool pages */
 export type OptionalEngagementContext = EngagementContextType & {
   engagementId: number | null;
 };
 
 /**
- * Safe engagement context accessor — Sprint 103
+ * Safe engagement context accessor
  *
  * Returns null when no EngagementProvider is present (instead of throwing).
  * Critical for useAuditUpload backward compatibility — tools work standalone
  * when no engagement context wraps them.
  *
- * Sprint 226: Exposes `engagementId` directly to eliminate triple-chain
+ * Exposes `engagementId` directly to eliminate triple-chain
  * `engagement?.activeEngagement?.id` across consumer files.
  */
 export function useOptionalEngagementContext(): OptionalEngagementContext | null {

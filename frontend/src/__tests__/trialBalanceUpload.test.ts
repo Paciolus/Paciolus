@@ -121,7 +121,7 @@ describe('classifyTrialBalanceFailure', () => {
     if (r.kind === 'transport') expect(r.message).toContain('400')
   })
 
-  // Sprint 924 (QE-4): these used to read "Failed to analyze file (500)" or the raw server text.
+  // The user sees these messages, not "Failed to analyze file (500)" or the raw server text.
   it.each([
     [413, 'Request Entity Too Large', /File is too large\. Maximum upload size is 100 MB/],
     [415, 'Unsupported Media Type', /Unsupported file format\. Please upload a/],
@@ -196,7 +196,7 @@ describe('uploadTrialBalance', () => {
   })
 })
 
-// Sprint 872: a refused identical re-run is its own outcome, in plain English.
+// A refused identical re-run is its own outcome, in plain English.
 describe('duplicate submissions', () => {
   it('sends force_resubmit only when asked', () => {
     expect(buildTrialBalanceFormData({ file: makeFile(), materialityThreshold: 0 }).get('force_resubmit')).toBeNull()

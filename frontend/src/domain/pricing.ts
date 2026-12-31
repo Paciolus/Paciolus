@@ -11,11 +11,10 @@ import { DEFAULT_UPLOAD_CAPABILITIES, uploadLimitsSummary } from '@/utils/fileFo
 export const TRIAL_DAYS = 7
 
 /**
- * Sprint 858: self-serve purchase of Professional and Enterprise. Launch sells
- * Solo only; those tiers show "Contact us" until Sprint 853 (firm-owned client
- * data) ships and flips this. Mirrors `SELF_SERVE_TEAM_TIERS_ENABLED` in
- * backend/billing/price_config.py (pinned by tests/test_pricing_copy_consistency.py),
- * which refuses the checkout session and seat add-ons while it is off.
+ * Self-serve purchase of Professional and Enterprise. Launch sells Solo only; those tiers show
+ * "Contact us" while this is off. Mirrors `SELF_SERVE_TEAM_TIERS_ENABLED` in
+ * backend/billing/price_config.py (pinned by tests/test_pricing_copy_consistency.py), which refuses
+ * the checkout session and seat add-ons while it is off.
  */
 export const SELF_SERVE_TEAM_TIERS_ENABLED = false
 
@@ -32,7 +31,7 @@ export function isSelfServePlan(id: string): boolean {
   return SELF_SERVE_TEAM_TIERS_ENABLED || !SALES_ONLY_TIER_IDS.has(id)
 }
 
-/** The date the first charge lands when a trial of `days` starts on `start` (Sprint 842). */
+/** The date the first charge lands when a trial of `days` starts on `start`. */
 export function trialChargeDate(start: Date, days: number = TRIAL_DAYS): Date {
   const d = new Date(start.getTime())
   d.setDate(d.getDate() + days)
@@ -121,7 +120,7 @@ export function getRecommendedTier(uploads: Uploads, features: Features, teamSiz
 }
 
 /* ────────────────────────────────────────────────
-   Plan facts — Sprint 891 (16B): from backend/shared/plans.json through the generated
+   Plan facts, from backend/shared/plans.json through the generated
    content/plans.generated.ts. Prices are stored in cents there.
    ──────────────────────────────────────────────── */
 
@@ -147,7 +146,7 @@ export function seatsLabel(tier: PlanTier): string {
 }
 
 /**
- * Hours a share link lasts on `tier`, from the plan file (Sprint 997, 6D);
+ * Hours a share link lasts on `tier`, from the plan file;
  * 0 when the plan has no export sharing.
  */
 export function shareLinkHours(tier: string): number {
@@ -256,7 +255,7 @@ export const tiers: Tier[] = [
       { text: 'Export sharing' },
       { text: 'Admin dashboard' },
       { text: 'Email support (we aim to reply within 1–2 business days)' },
-      // Sprint 858: no self-serve trial while the plan is sales-only.
+      // No self-serve trial while the plan is sales-only.
       ...(isSelfServePlan('professional') ? [{ text: '7-day free trial' }] : []),
     ],
     cta: isSelfServePlan('professional') ? 'Start Free Trial' : SALES_CONTACT_LABEL,
@@ -313,7 +312,7 @@ export const comparisonRows: ComparisonRow[] = [
     feature: 'Free Trial',
     free: false,
     solo: '7 days',
-    // Sprint 858: sales-only plans have no self-serve trial.
+    // Sales-only plans have no self-serve trial.
     professional: isSelfServePlan('professional') ? '7 days' : SALES_CONTACT_LABEL,
     enterprise: isSelfServePlan('enterprise') ? '7 days' : SALES_CONTACT_LABEL,
   },
@@ -337,7 +336,7 @@ export const faqItems: FaqItem[] = [
     question: 'How does the 7-day free trial work?',
     answer: `${SELF_SERVE_TEAM_TIERS_ENABLED ? 'Every paid plan' : 'The Solo plan'} starts with a ${TRIAL_DAYS}-day free trial with full feature access. A card is required when you start the trial, but you are not charged during it. On day ${TRIAL_DAYS + 1} we charge the plan price you chose, and then charge it again every month or year until you cancel. Cancel before the trial ends and you will not be charged. Checkout shows the exact amount and date before you enter your card.`,
   },
-  // Sprint 858: while Professional and Enterprise are sales-only, say how to get them.
+  // While Professional and Enterprise are sales-only, say how to get them.
   ...(SELF_SERVE_TEAM_TIERS_ENABLED
     ? []
     : [{
@@ -349,7 +348,7 @@ export const faqItems: FaqItem[] = [
     answer: 'When the trial ends, your subscription continues on the plan you chose and the card on file is charged. If that charge fails, the rules for a failed payment below apply.',
   },
   {
-    // QP-1 (CEO 2026-12-01): paid access continues while Stripe retries the card.
+    // Paid access continues while Stripe retries the card.
     question: 'What happens if a payment fails?',
     answer: 'Your paid features stay on after a failed payment while the card is retried over the following days, and we email you. If the payment still has not gone through, the subscription is canceled 7 days after the third failed attempt and your account continues on the Free plan. Your client list, analysis summaries and engagement entries remain readable throughout.',
   },
@@ -362,7 +361,7 @@ export const faqItems: FaqItem[] = [
     answer: 'New Solo subscribers can take 20% off the first 3 months of Solo monthly with code MONTHLY20, or an extra 10% off the first year of Solo annual with code ANNUAL10. Enter the code at checkout. Only one introductory discount applies per subscription.',
   },
   {
-    // Sprint 903 (A3): worded from Terms §8.2–8.3.
+    // Worded from Terms §8.2–8.3.
     question: 'Can I get a refund?',
     answer: 'We offer a 30-day money-back guarantee for first-time paid subscribers. To request a refund, email support@paciolus.com. Subscriptions renew automatically until you cancel, and you can cancel at any time with no penalty. See the Terms of Service, section 8.',
   },
@@ -388,12 +387,12 @@ export const faqItems: FaqItem[] = [
   },
   {
     question: 'Are there file size or row limits?',
-    // Pre-launch order 20: the limits are written from the backend's upload capabilities.
+    // The limits are written from the backend's upload capabilities.
     answer: `${uploadLimitsSummary(DEFAULT_UPLOAD_CAPABILITIES)} The platform reads these file types: CSV, TSV, TXT, Excel (.xlsx, .xls), Word (.docx, tables), QBO, OFX, IIF and PDF (tables). The Free plan accepts CSV, TSV, TXT and Excel.`,
   },
   {
-    // Pre-launch order 26 (16A, decision 8): says what the product does today. The app
-    // offers cancellation, not a scheduled downgrade; other plan changes go through us.
+    // Says what the product does today. The app offers cancellation, not a scheduled downgrade;
+    // other plan changes go through us.
     question: 'Can I downgrade my plan?',
     answer: `To move from Solo to Free, cancel in Settings → Billing. Solo stays on until the end of the period you have paid for, then your account moves to Free. You can undo the cancellation before then. To switch between monthly and annual billing, to move to or between Professional and Enterprise, or to add seats, contact us. When a firm's plan ends, its members move to Free unless they pay for a plan of their own. Your client list, analysis summaries and engagement entries stay in your account. On Free you can use TB Diagnostics and Flux Analysis with up to ${uploadsPerMonth('free')} uploads a month; you cannot add clients beyond ${clientsLimit('free')} or export. Exports are sent to your browser and not saved by Paciolus (except a report you share by link, which is deleted after 24 or 48 hours), so keep the ones you downloaded.`,
   },
@@ -438,10 +437,8 @@ export function getSeatCalculatorDescription(): string {
 }
 
 /* ────────────────────────────────────────────────
-   Id-keyed lookups (Sprint 818)
-   Checkout and the upgrade modal key plans by backend id ('solo',
-   'professional', 'enterprise'). They used to hard-code prices, base seats,
-   seat limits and per-seat rates; they now read them from here.
+   Id-keyed lookups Checkout and the upgrade modal key plans by backend id ('solo', 'professional',
+   'enterprise'). They read prices, base seats, seat limits and per-seat rates from here.
    ──────────────────────────────────────────────── */
 
 export function getTier(id: string): Tier | undefined {

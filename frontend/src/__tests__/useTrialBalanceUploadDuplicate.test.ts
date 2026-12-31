@@ -1,5 +1,5 @@
 /**
- * Sprint 872: a refused identical re-run can be run again as-is.
+ * A refused identical re-run can be run again as-is.
  *
  * POST /audit/trial-balance answers 409 when the same file is sent with the same
  * settings within 5 minutes. The hook marks that as a duplicate and

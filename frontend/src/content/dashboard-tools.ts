@@ -1,5 +1,5 @@
 /**
- * Dashboard tool catalog (Sprint 751 — Phase 4 dashboard decomposition).
+ * Dashboard tool catalog.
  *
  * Single source of truth for the dashboard's view of the tool catalog:
  * label, href, description and category. Decoupled from
@@ -10,7 +10,7 @@
  * a short label for the Quick Launch list, a one-line description and a
  * category bucket.
  *
- * Sprint 891: tools come from the registry; add a tool there (with `dashboard_description`)
+ * Tools come from the registry; add a tool there (with `dashboard_description`)
  * and regenerate with `python scripts/generate_tool_catalog_ts.py`.
  */
 
@@ -31,9 +31,8 @@ export interface DashboardToolDef {
 }
 
 /**
- * Sprint 891 (16A): derived from the tool registry (backend/tools_registry.py, via the generated
- * content/tool-catalog.generated.ts) — every tool with dashboard details, in registry order. The
- * list used to be kept by hand and was missing the six most recently promoted tools.
+ * Derived from the tool registry (backend/tools_registry.py, via the generated
+ * content/tool-catalog.generated.ts) — every tool with dashboard details, in registry order.
  */
 const FROM_CATALOG: DashboardToolDef[] = TOOL_CATALOG.filter(t => t.dashboard && t.href).map(t => ({
   key: t.slug,

@@ -1,5 +1,5 @@
 /**
- * Sprint 953 (Product Stage): Pricing, Contact and Demo.
+ * Pricing, Contact and Demo.
  *
  * - Pricing: the monthly/annual switch is an accessible radiogroup and swaps
  *   every plan price, the subtitle and the intro offer from the single source
@@ -95,7 +95,7 @@ describe('Pricing page (Sprint 953)', () => {
     expect(container.querySelectorAll('.ps-pricing-faq > div')).toHaveLength(2)
   })
 
-  // Pre-launch order 26 (16A): the app has no scheduled downgrade, so the answer must
+  // The app has no scheduled downgrade, so the answer must
   // not promise one; cancellation is the way to Free, and the Free limits come from the plan file.
   it('the downgrade answer names cancellation as the way to Free and promises no end-of-period plan change', () => {
     const item = faqItems.find(f => f.question === 'Can I downgrade my plan?')!

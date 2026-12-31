@@ -1,5 +1,5 @@
 /**
- * Sprint 728b — AnalyticalExpectationsPanel component tests.
+ * AnalyticalExpectationsPanel component tests.
  */
 import userEvent from '@testing-library/user-event';
 import { AnalyticalExpectationsPanel } from '@/components/engagement/AnalyticalExpectationsPanel';

@@ -1,5 +1,5 @@
 /**
- * Sprint 893 (follow-up to CEO brief 15A): `apiDownload` resolves `{ ok: false }` on failure;
+ * `apiDownload` resolves `{ ok: false }` on failure;
  * it does not throw. Callers that only handled success left the user with a button that reset
  * and no file. `deliverDownload` saves the file on success and shows an error toast otherwise.
  */
@@ -13,7 +13,7 @@ export interface DownloadResult {
   error?: string
 }
 
-/** Message for an export that came back without a file (Sprint 890). */
+/** Message for an export that came back without a file. */
 export function exportFailureMessage(ok: boolean, error: string | undefined, what: string): string {
   if (!ok) return error || `Unable to generate ${what}. Please try again.`
   return `The server returned no file for the ${what}. Please try again.`

@@ -1,5 +1,5 @@
 /**
- * Sprint 309: Pre-Flight Column Passthrough Tests
+ * Pre-Flight Column Passthrough Tests
  *
  * Tests the column mapping extraction logic used by useTrialBalanceAudit
  * to pass pre-flight detected columns directly to TB audit.

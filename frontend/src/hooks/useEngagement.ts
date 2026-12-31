@@ -1,6 +1,5 @@
 /**
  * Paciolus useEngagement Hook
- * Sprint 98: Engagement Workspace
  *
  * CRUD hook for engagement management, following useClients pattern.
  *
@@ -294,7 +293,7 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
       { method: 'POST' },
     );
 
-    // Sprint 893: a failed download says so.
+    // A failed download says so.
     deliverDownload(result, `convergence_index_${id}.csv`, 'convergence CSV', toast);
   }, [isAuthenticated, token, toast]);
 

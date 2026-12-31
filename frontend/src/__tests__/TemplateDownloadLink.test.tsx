@@ -1,5 +1,5 @@
 /**
- * Sprint 941: "Download the Excel template" beside the upload box.
+ * "Download the Excel template" beside the upload box.
  */
 import { TemplateDownloadLink, templateUrl } from '@/components/shared/TemplateDownloadLink'
 import { render, screen } from '@/test-utils'

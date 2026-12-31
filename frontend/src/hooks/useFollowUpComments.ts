@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * useFollowUpComments Hook — Sprint 113
+ * useFollowUpComments Hook
  *
  * CRUD operations for follow-up item comments.
  * Narrative-only, data-handling compliant.

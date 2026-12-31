@@ -1,6 +1,5 @@
 /**
- * Sprint 129 / Sprint 548: Revenue Testing page tests
- * Refactored to use shared toolPageScenarios harness.
+ * Revenue Testing page tests, on the shared toolPageScenarios harness.
  */
 import { act } from 'react'
 import RevenueTestingPage from '@/app/tools/revenue-testing/page'
@@ -63,7 +62,7 @@ runStandardToolPageScenarios({
   mockSuccessResult: { composite_score: {}, test_results: [], data_quality: {}, column_detection: {} },
 })
 
-/* Sprint 924 (QE-3): a wrong type or an oversized file gets a message and is not uploaded. */
+/* A wrong type or an oversized file gets a message and is not uploaded. */
 describe('RevenueTestingPage: refused files', () => {
   const lastUploadHandler = () =>
     (useFileUpload as jest.Mock).mock.calls.at(-1)![0] as (file: File) => Promise<void>
@@ -106,7 +105,7 @@ describe('RevenueTestingPage: refused files', () => {
   })
 })
 
-/* Sprint 977: the route accepted a prior-period total and period dates; the page now sends them. */
+/* The route accepts a prior-period total and period dates; the page sends them. */
 describe('RevenueTestingPage: run details', () => {
   const lastUploadHandler = () =>
     (useFileUpload as jest.Mock).mock.calls.at(-1)![0] as (file: File) => Promise<void>

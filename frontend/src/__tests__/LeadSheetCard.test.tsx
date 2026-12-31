@@ -1,9 +1,7 @@
 /**
- * Sprint 982 (Sprint 949 finding, found with the Northwind Supply sample file):
- * lead-sheet cards were all grey, abbreviated their totals ($1.2M) and clipped the
- * expanded account list at a fixed height. Cards are now coloured by section,
- * amounts show in full, and the expanded list grows with its accounts. The section
- * filter now matches the backend's category text ("Current Assets", "Cost of Sales").
+ * Lead-sheet cards are coloured by section, show amounts in full (an abbreviated $1.2M cannot be
+ * tied to the trial balance), and the expanded list grows with its accounts. The section filter
+ * matches the backend's category text ("Current Assets", "Cost of Sales").
  */
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { LeadSheetCard } from '@/components/leadSheet/LeadSheetCard'

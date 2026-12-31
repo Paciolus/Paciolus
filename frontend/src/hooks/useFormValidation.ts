@@ -1,19 +1,16 @@
 /**
  * useFormValidation — React adapter over the pure validation engine.
  *
- * Sprint 752: split into `lib/validation/engine.ts` (pure functions +
- * types) + `lib/validation/validators.ts` (commonValidators) + this
- * adapter (`useState` + `useCallback` + `useMemo` glue).
+ * Built from `lib/validation/engine.ts` (pure functions + types) + `lib/validation/validators.ts`
+ * (commonValidators) + this adapter (`useState` + `useCallback` + `useMemo` glue).
  *
  * The adapter owns React-only concerns:
  *   - state slots (values, errors, touched, isSubmitting, isSubmitted)
  *   - event handlers (handleChange, handleBlur, handleSubmit)
  *   - render-stable convenience getters (getFieldProps, getFieldState)
  *
- * Re-exports types + commonValidators from the engine + validators
- * modules for backward compatibility — existing call sites
- * (`import { useFormValidation, commonValidators } from '@/hooks'`)
- * continue to work without churn.
+ * Re-exports types + commonValidators from the engine + validators modules, so call sites can use
+ * `import { useFormValidation, commonValidators } from '@/hooks'`.
  *
  * @example
  * const { values, errors, handleSubmit, isValid } = useFormValidation({
@@ -151,8 +148,7 @@ export function useFormValidation<T extends FormValues>(
         const next = { ...prev, [field]: value }
         if (validateOnChange) {
           // Validate against the post-update values so the closure stays
-          // consistent. Updating errors inside the setter callback avoids
-          // the stale-closure bug the legacy hook hid behind a setTimeout.
+          // consistent. Updating errors inside the setter callback avoids a stale closure.
           const error = validateFieldValue(field, next, validationRules)
           setErrors(prevErrors => ({ ...prevErrors, [field]: error }))
         }

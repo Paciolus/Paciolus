@@ -1,5 +1,5 @@
 /**
- * Sprint 392: ProofSummaryBar component tests
+ * ProofSummaryBar component tests
  *
  * Tests the horizontal proof metric strip displayed on all 9 tool pages.
  * Covers: renders all 4 metrics, color mapping per level, narrative display,
@@ -104,7 +104,7 @@ describe('ProofSummaryBar', () => {
 // =============================================================================
 
 describe('ProofSummaryBar level styling', () => {
-  // Sprint 964 (E2): a ruled strip; the level is carried by data-level and the rule colour.
+  // A ruled strip; the level is carried by data-level and the rule colour.
   it('marks the strong level on an obsidian rule', () => {
     const { container } = render(<ProofSummaryBar proof={makeProof({ overallLevel: 'strong' })} />)
     const region = container.firstChild as HTMLElement

@@ -1,6 +1,6 @@
 /**
- * Sprint 734: Playwright E2E coverage for the mapping-required handoff in the Trial Balance
- * upload flow. Sprint 900: runs against the real backend.
+ * Playwright E2E coverage for the mapping-required handoff in the Trial Balance upload flow,
+ * against the real backend.
  *
  * Why this spec exists:
  * - When the backend cannot identify the Debit and Credit columns it answers with
@@ -17,12 +17,9 @@
  *   4. After submission the upload runs exactly once more (no debounce duplicates)
  *   5. The modal closes and the page shows results, not an error
  *
- * Network strategy (Sprint 900):
+ * Network strategy:
  * - Every request reaches the real backend. POST /audit/trial-balance is only counted and
- *   inspected. The 2026-04 version mocked it with responses that had drifted from the real
- *   contract; it skipped in CI until Sprint 889 seeded an account, and the real responses
- *   then showed that the modal had not opened since Sprint 519 and that pre-flight and
- *   out-of-balance trial balances answered 500.
+ *   inspected. Mocked responses can drift from the real contract and hide a modal that never opens.
  * - A third upload would be a regression: it is answered 500 so the test fails clearly.
  */
 import { test as base, expect, type Page, type Route } from '@playwright/test'
@@ -32,7 +29,7 @@ const SMOKE_PASS = process.env.SMOKE_PASS ?? ''
 
 /**
  * Generic headers the backend cannot match, so it asks for a mapping. The unique account name
- * keeps a retry from being refused as an identical upload within 5 minutes (Sprint 872).
+ * keeps a retry from being refused as an identical upload within 5 minutes.
  */
 function genericHeaderCsv(rows: string[]): Buffer {
   const unique = `Suspense ${Date.now()}-${Math.random().toString(36).slice(2, 8)},0,0`
@@ -48,10 +45,10 @@ async function login(page: Page) {
 }
 
 /**
- * Log in once per worker and run every test in that one signed-in page. Login is limited to
- * 5 a minute per IP and the smoke spec logs in too, so one login per test (plus retries) went
- * over the limit in CI. Saved cookies cannot be shared between pages instead: the refresh
- * token rotates on use, so a second page starts with a revoked one (2026-11-25).
+ * Log in once per worker and run every test in that one signed-in page. Login is limited to 5 a
+ * minute per IP and the smoke spec logs in too, so one login per test (plus retries) would go over
+ * the limit in CI. Saved cookies cannot be shared between pages instead: the refresh token rotates
+ * on use, so a second page starts with a revoked one.
  */
 const test = base.extend<{ page: Page }, { signedInPage: Page }>({
   signedInPage: [
@@ -71,7 +68,7 @@ const test = base.extend<{ page: Page }, { signedInPage: Page }>({
 })
 
 /**
- * Every upload runs the pre-flight check first (Sprint 283); the audit upload starts when
+ * Every upload runs the pre-flight check first; the audit upload starts when
  * the user proceeds from the pre-flight summary.
  */
 async function proceedPastPreflight(page: Page) {

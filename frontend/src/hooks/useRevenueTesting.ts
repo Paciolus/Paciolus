@@ -1,12 +1,12 @@
 /**
- * useRevenueTesting Hook (Sprint 106, factory Sprint 161; Sprint 977 run options)
+ * useRevenueTesting Hook
  *
  * Revenue GL extract upload for Revenue Testing.
  * data-handling: file processed on backend, results ephemeral.
  *
- * Sprint 977: the route has always accepted a prior-period revenue total (RT-07 trend
- * variance) and the period dates (cut-off tests), but the page never sent them, so RT-07
- * never ran from the page. The run now carries them when the user enters them.
+ * The route accepts a prior-period revenue total (RT-07 trend variance) and the period dates
+ * (cut-off tests). The run carries them when the user enters them; without the total, RT-07 does
+ * not run.
  */
 
 import { useCallback, useMemo, useRef } from 'react'

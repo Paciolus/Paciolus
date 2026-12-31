@@ -1,5 +1,5 @@
 /**
- * The tax years a page offers and the one it starts on (Sprint 1134).
+ * The tax years a page offers and the one it starts on.
  */
 
 /** Mirrors `TaxYearOptionsResponse` (`backend/shared/tax_figure_sources_schema.py`). */

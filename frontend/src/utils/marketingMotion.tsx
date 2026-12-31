@@ -1,11 +1,10 @@
 'use client'
 
 /**
- * Marketing Motion Presets — Sprint 337
+ * Marketing Motion Presets
  *
  * Centralized animation vocabulary for marketing components.
- * Replaces 6 different Y-offsets, 5+ spring configs, 4 viewport margins,
- * and 3 duplicate CountUp implementations with semantic presets.
+ * Semantic presets for Y-offsets, springs, viewport margins and CountUp.
  *
  * All springs reference SPRING from themeUtils.ts.
  *
@@ -23,7 +22,7 @@ import type { Variants, Transition } from 'framer-motion'
 // VIEWPORT CONFIGS
 // =============================================================================
 
-/** Viewport intersection margins (consolidates 4 → 2) */
+/** Viewport intersection margins */
 export const VIEWPORT = {
   /** Most sections */
   default: { once: true, margin: '-80px' as const },
@@ -113,7 +112,6 @@ export const AXIS = {
 /**
  * CountUp — Animated number counter.
  *
- * Consolidates 3 duplicate implementations across marketing components.
  * Uses `useInView` + `setInterval` (40 frames, 30ms ≈ 33fps).
  * Respects `prefers-reduced-motion` by showing final value immediately.
  */
@@ -126,7 +124,7 @@ export function CountUp({
   target: number
   suffix?: string
   pad?: number
-  /** Sprint 886: fixed decimals (scores show one, as in the memo and CSV) */
+  /** Fixed decimals (scores show one, as in the memo and CSV) */
   decimals?: number
 }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -169,7 +167,7 @@ export function CountUp({
 /**
  * ParallaxSection — Subtle scroll-linked parallax wrapper.
  *
- * Phase LXVII: Visual Polish — C1.
+ * Visual Polish — C1.
  * Translates children along the Y-axis as the section scrolls into view.
  * Offset range is intentionally small (±20px) for elegance.
  * Respects `prefers-reduced-motion` by disabling transform.

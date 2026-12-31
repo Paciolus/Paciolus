@@ -1,5 +1,5 @@
 /**
- * Admin Dashboard Hook — Sprint 545a
+ * Admin Dashboard Hook
  *
  * Fetches team overview, activity, and usage data for the admin dashboard.
  * Professional+ tier only (gated by FeatureGate on the page level).
@@ -42,7 +42,7 @@ export function useAdminDashboard() {
     return null
   }, [token])
 
-  // Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+  // Parked, not offered at launch: no route or screen uses this (owner decision). Kept on purpose; don't delete as unused.
   const fetchTeamActivity = useCallback(async (
     days?: number,
     tool?: string,
@@ -76,7 +76,7 @@ export function useAdminDashboard() {
     return null
   }, [token])
 
-  // Parked, not offered at launch: no route or screen uses this (owner decision, 2026-12-23). Kept on purpose; don't delete as unused.
+  // Parked, not offered at launch: no route or screen uses this (owner decision). Kept on purpose; don't delete as unused.
   const exportActivityCsv = useCallback(async () => {
     const { blob, filename, ok } = await apiDownload('/admin/export-activity-csv', token)
     if (ok && blob) {

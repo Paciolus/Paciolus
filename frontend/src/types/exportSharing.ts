@@ -1,13 +1,11 @@
 /**
- * Export Sharing Types — Sprint 545c
+ * Export Sharing Types
  *
  * Interfaces for export share links (Professional+ tier).
  *
- * Sprint 1039 (pre-launch order 36B): ExportShareInfo is the backend's
- * ExportShareResponse field for field (list and create). The cross-language
- * check backend/tests/test_sprint_890_frontend_wire_types.py fails when a field
- * exists on one side only. The raw share token is never listed: the server
- * stores only its hash.
+ * ExportShareInfo is the backend's ExportShareResponse field for field (list and create). The
+ * cross-language check backend/tests/test_sprint_890_frontend_wire_types.py fails when a field
+ * exists on one side only. The raw share token is never listed: the server stores only its hash.
  */
 
 export interface ExportShareInfo {
@@ -27,9 +25,8 @@ export interface ExportShareInfo {
 export type ShareFormat = 'pdf' | 'xlsx' | 'csv'
 
 /**
- * Sprint 1038 (pre-launch order 36A): the body of POST /export-sharing/create,
- * key for key the backend's CreateShareRequest. A frontend contract test
- * compares these keys with the OpenAPI snapshot.
+ * The body of POST /export-sharing/create, key for key the backend's CreateShareRequest. A frontend
+ * contract test compares these keys with the OpenAPI snapshot.
  */
 export interface CreateShareRequestBody {
   tool_name: string

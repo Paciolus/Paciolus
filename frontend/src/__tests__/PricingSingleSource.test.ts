@@ -1,5 +1,5 @@
 /**
- * Pricing single source of truth — Sprint 818.
+ * Pricing single source of truth.
  *
  * The pricing page, checkout and the upgrade modal each re-declared prices,
  * seat counts and seat rates, and the copies had drifted (the pricing page's
@@ -27,7 +27,7 @@ const read = (...parts: string[]) => fs.readFileSync(path.join(SRC, ...parts), '
 describe('domain/pricing id-keyed lookups', () => {
   it('resolve every paid tier by backend id', () => {
     expect(tiers.map(t => t.internalId)).toEqual(['solo', 'professional', 'enterprise'])
-    expect(getTier('professional')?.badge).toBeUndefined() // Sprint 842: no "Most Popular" claim
+    expect(getTier('professional')?.badge).toBeUndefined() // No "Most Popular" claim
     expect(getTier('free')).toBeUndefined()
   })
 

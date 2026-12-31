@@ -1,6 +1,5 @@
 /**
  * KeyMetricsSection Component Tests
- * Sprint 55: Frontend Test Foundation
  *
  * Tests for the KeyMetricsSection component that displays financial ratios dashboard.
  */

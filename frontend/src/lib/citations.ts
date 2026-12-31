@@ -24,7 +24,7 @@ type CitationLinks = Pick<CitationData, 'officialUrl' | 'officialNote' | 'freeUr
 
 /**
  * The IAASB's page for the current handbook, for a standard with no page of its own there.
- * The ifac.org/system/files PDFs this list used before Sprint 1131 all answer 404.
+ * The ifac.org/system/files PDFs all answer 404.
  */
 const IAASB_HANDBOOK =
   'https://www.iaasb.org/publications/2025-handbook-international-quality-management-auditing-review-other-assurance-and-related-services'

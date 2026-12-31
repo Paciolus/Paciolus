@@ -1,5 +1,5 @@
 /**
- * Sprint 950 — Product Stage shared components.
+ * Product Stage shared components.
  *
  * The proof band's numbers are derived from the catalog constants, never
  * typed; the frames crop real screenshots (WebP + PNG fallback, with width
@@ -30,7 +30,7 @@ describe('ProofBand', () => {
       String(METHODOLOGY_RULE_COUNT),
       String(STANDARD_SETTERS.length),
     ])
-    // The figures the CEO signed off on; if the catalog changes, this fails and the copy is re-checked.
+    // The approved figures; if the catalog changes, this fails and the copy is re-checked.
     expect(values).toEqual(['97', '18', '220', '6'])
   })
 

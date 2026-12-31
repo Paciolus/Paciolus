@@ -1,6 +1,6 @@
 /**
- * Sprint 906 (UX-2 / A1 interim): a session that ends without the user signing
- * out says so once; a refresh refused right after sign-in reads as a blocked cookie.
+ * A session that ends without the user signing out says so once; a refresh refused right after
+ * sign-in reads as a blocked cookie.
  */
 import { render, screen } from '@testing-library/react'
 import { SessionEndNoticeBanner } from '@/components/shared/SessionEndNoticeBanner'

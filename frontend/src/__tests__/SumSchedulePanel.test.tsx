@@ -1,5 +1,5 @@
 /**
- * Sprint 729b — SumSchedulePanel component tests.
+ * SumSchedulePanel component tests.
  */
 import userEvent from '@testing-library/user-event';
 import { SumSchedulePanel } from '@/components/engagement/SumSchedulePanel';

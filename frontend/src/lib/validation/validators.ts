@@ -1,5 +1,5 @@
 /**
- * Reusable validation rule builders (Sprint 752).
+ * Reusable validation rule builders.
  *
  * Pure factories — call each one to get a `ValidationRule` you can plug
  * into `ValidationRules<T>`. Decoupled from the React hook so they can

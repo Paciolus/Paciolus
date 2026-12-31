@@ -1,5 +1,5 @@
 /**
- * Sprint 1082 (pre-launch order 38, 38E): the Team Dashboard shows a seeded firm's real numbers.
+ * The Team Dashboard shows a seeded firm's real numbers.
  *
  * scripts/seed_e2e_user.py seeds the firm when E2E_FIRM_USER is set: a Professional owner with
  * three runs (two AP Testing, one of them failed, and one trial balance) and a member with one.

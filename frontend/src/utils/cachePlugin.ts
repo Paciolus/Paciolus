@@ -4,7 +4,7 @@
  * Owns: in-memory LRU cache, stale-while-revalidate, in-flight deduplication,
  * cache telemetry, periodic sweep.
  *
- * Sprint 872 (DH-01): every key is prefixed with the signed-in account
+ * Every key is prefixed with the signed-in account
  * (`sessionScope`), both stores are emptied when a signed-in session ends,
  * and a response may only be cached by the session generation that asked
  * for it.
@@ -173,7 +173,7 @@ export function invalidateCache(pattern?: string): void {
 }
 
 /**
- * Sprint 918: reads cached under another path that a mutation also changes. Creating a
+ * Reads cached under another path that a mutation also changes. Creating a
  * workspace (POST /engagements) left the portfolio card's summary
  * (/clients/with-engagement-summary, 10-minute TTL) saying "No workspaces yet".
  */

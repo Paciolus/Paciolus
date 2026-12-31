@@ -1,5 +1,5 @@
 /**
- * Sprint 689f: BookToTaxPage gating + happy-path render tests.
+ * BookToTaxPage gating + happy-path render tests.
  */
 import BookToTaxPage from '@/app/tools/book-to-tax/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

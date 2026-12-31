@@ -1,5 +1,5 @@
 /**
- * Sprint 237: useFetchData hook tests
+ * useFetchData hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

@@ -256,7 +256,7 @@ describe('AuditResultsPanel', () => {
   })
 
   it('formats headline amounts as currency with cents and a leading minus (QA-7)', () => {
-    // Before Sprint 910 these printed via toLocaleString(): "$1,412,330.8" and "$-12.5".
+    // toLocaleString() would print these as "$1,412,330.8" and "$-12.5".
     const result = {
       ...unbalancedResult,
       total_debits: 1412330.8,
@@ -325,7 +325,7 @@ describe('AuditResultsPanel', () => {
     expect(screen.getByTestId('lead-sheet')).toBeInTheDocument()
   })
 
-  // Sprint 924 (QE-2): the report download sat below the lead sheets and the FS preview.
+  // The report download sat below the lead sheets and the FS preview.
   it('puts the report download right under the totals, above the lead sheets and statements', () => {
     render(<AuditResultsPanel {...defaultProps} result={resultWithLeadSheet} />)
     const download = screen.getByTestId('tb-report-download')

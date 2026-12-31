@@ -1,5 +1,5 @@
 /**
- * Sprint 625: Loan Amortization page tests.
+ * Loan Amortization page tests.
  */
 import LoanAmortizationPage from '@/app/tools/loan-amortization/page'
 import { apiPost } from '@/utils/apiClient'

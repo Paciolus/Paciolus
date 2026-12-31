@@ -1,7 +1,6 @@
 /**
- * Sprint 969 (council 2026-12-15, D-11 / D-12): every app overlay is a real
- * modal dialog — role, accessible name, Escape, focus kept inside — and the two
- * TB modals use only shades that pass 4.5:1 on the light page.
+ * Every app overlay is a real modal dialog — role, accessible name, Escape, focus kept inside — and
+ * the two TB modals use only shades that pass 4.5:1 on the light page.
  */
 import userEvent from '@testing-library/user-event'
 import { ColumnMappingModal } from '@/components/mapping/ColumnMappingModal'

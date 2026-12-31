@@ -1,5 +1,5 @@
 /**
- * Sprint 942 guard: the CSV input templates are read cleanly by the browser parsers.
+ * The CSV input templates are read cleanly by the browser parsers.
  *
  * SoD, Intercompany, W-2/W-3 and 1099 parse their uploads in the browser with
  * CSV-only parsers. Their templates are defined once, in the backend

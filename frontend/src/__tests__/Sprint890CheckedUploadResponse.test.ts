@@ -1,5 +1,5 @@
 /**
- * Sprint 890 (CEO brief 15C): a testing-tool response missing a required key is reported as an
+ * A testing-tool response missing a required key is reported as an
  * error, not cast to its type and rendered.
  */
 import { act, renderHook } from '@testing-library/react'

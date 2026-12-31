@@ -1,5 +1,5 @@
 /**
- * Sprint 652: useExportSharing hook tests — happy + error paths for
+ * useExportSharing hook tests — happy + error paths for
  * list / create / revoke, plus the token-pass-through invariant.
  *
  * Export sharing is a Professional+ feature that delivers user data via
@@ -24,7 +24,7 @@ jest.mock('@/utils/apiClient', () => ({
   apiDelete: (...args: unknown[]) => mockApiDelete(...args),
 }))
 
-// Sprint 1039: the list API's real row shape (ExportShareResponse).
+// The list API's real row shape (ExportShareResponse).
 const shareA = {
   id: 1,
   tool_name: 'tb',

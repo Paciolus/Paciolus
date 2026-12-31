@@ -1,5 +1,5 @@
 /**
- * Sprint 652: useInternalAdmin hook tests — covers the admin surface
+ * useInternalAdmin hook tests — covers the admin surface
  * (superadmin customer console). Happy + error paths for each major
  * action since these write paths have real-world consequences
  * (plan overrides, refunds, revocations).
@@ -137,8 +137,8 @@ describe('useInternalAdmin', () => {
     await expect(result.current.revokeSessions(42, 7)).rejects.toThrow('already offline')
   })
 
-  // Sprint 848 (security review L5): the server refuses an action whose route
-  // ID resolves to a different customer, so every action names its target.
+  // The server refuses an action whose route ID resolves to a different customer, so every action
+  // names its target.
   it('revokeSessions: names the target user', async () => {
     mockApiPost.mockResolvedValue({ ok: true, data: { success: true, message: 'ok' } })
     const { result } = renderHook(() => useInternalAdmin())

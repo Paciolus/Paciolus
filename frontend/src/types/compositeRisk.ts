@@ -1,5 +1,5 @@
 /**
- * Composite Risk Scoring Types (Sprint 688)
+ * Composite Risk Scoring Types
  *
  * Mirrors backend `routes/composite_risk.py` schemas. ISA 315 (Revised 2019):
  * auditor-provided inherent/control/fraud risk assessments per account/assertion,

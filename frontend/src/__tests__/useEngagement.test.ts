@@ -1,5 +1,5 @@
 /**
- * Sprint 236: useEngagement hook tests
+ * useEngagement hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

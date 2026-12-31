@@ -1,5 +1,5 @@
 /**
- * SavedSettingsNotice + payroll key normalisation (Sprint 836)
+ * SavedSettingsNotice + payroll key normalisation
  *
  * Saved testing settings now reach the engines; the results view must say
  * which thresholds differed from the Paciolus defaults and which saved
@@ -70,7 +70,6 @@ describe('normalizePayrollTestingConfig', () => {
     expect('duplicate_tax_enabled' in merged).toBe(false)
   })
 
-  // Sprint 839
   it('lists values set for this run only, separately from saved settings', () => {
     render(
       <SavedSettingsNotice

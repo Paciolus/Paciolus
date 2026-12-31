@@ -1,5 +1,5 @@
 /**
- * ConvergenceTable component tests — Sprint 288
+ * ConvergenceTable component tests
  *
  * Tests: empty state, table rendering, convergence count badges,
  * tool name labels, disclaimer, export button.

@@ -1,5 +1,5 @@
 /**
- * SODResults — Sprint 827 (D2): permissions no rule recognises are surfaced,
+ * SODResults: permissions no rule recognises are surfaced,
  * so a clean result built from unmatched spellings does not read as clean.
  */
 import { render, screen } from '@testing-library/react'

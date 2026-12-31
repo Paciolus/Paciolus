@@ -1,5 +1,5 @@
 /**
- * Book-to-Tax — Sprint 689f.
+ * Book-to-Tax.
  *
  * Shapes mirror backend/routes/book_to_tax.py Pydantic contracts.
  * All monetary values are Decimal strings on the wire.
@@ -84,9 +84,9 @@ export interface TaxProvision {
   deferred_tax_expense: string
   total_tax_expense: string
   effective_rate: string
-  /** Sprint 889: false for a loss year — no NOL asset or valuation allowance computed. */
+  /** False for a loss year — no NOL asset or valuation allowance computed. */
   is_complete: boolean
-  /** Sprint 889: plain-language limits on the provision, shown with it. */
+  /** Plain-language limits on the provision, shown with it. */
   limitations: string[]
 }
 
@@ -97,7 +97,7 @@ export interface BookToTaxResponse {
   schedule_m3: ScheduleM3
   deferred_tax: DeferredTaxRollforward
   tax_provision: TaxProvision
-  /** Sprint 1105: what this run applied. */
+  /** What this run applied. */
   methodology?: MethodologyRecord | null
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * useTrialBalanceAudit — Thin composite hook (Sprint 519 Phase 2)
+ * useTrialBalanceAudit — Thin composite hook
  *
  * Wires together 4 focused hooks for the trial-balance page which
  * genuinely needs the combined surface. Individual consumers should
@@ -18,11 +18,11 @@ import { useTrialBalanceExports } from './useTrialBalanceExports'
 import { useTrialBalancePreflight } from './useTrialBalancePreflight'
 import { useTrialBalanceUpload } from './useTrialBalanceUpload'
 
-// Sprint 225: AuditResult relocated to types/diagnostic.ts (single source of truth)
+// AuditResult lives in types/diagnostic.ts (single source of truth)
 export type { AuditResult } from '@/types/diagnostic'
 
 interface UseTrialBalanceAuditOptions {
-  /** Sprint 983: the page's Engagement Details, for the memo PDF covers. */
+  /** The page's Engagement Details, for the memo PDF covers. */
   engagementMetadata?: EngagementMetadata | null
 }
 
@@ -50,7 +50,7 @@ export function useTrialBalanceAudit({ engagementMetadata = null }: UseTrialBala
     isAuthenticated: upload.isAuthenticated,
     token: upload.token,
     isVerified: upload.isVerified,
-    // Pre-flight (Sprint 283)
+    // Pre-flight
     preflightStatus: preflight.preflightStatus,
     preflightReport: preflight.preflightReport,
     preflightError: preflight.preflightError,
@@ -58,16 +58,16 @@ export function useTrialBalanceAudit({ engagementMetadata = null }: UseTrialBala
     handlePreflightProceed: preflight.handlePreflightProceed,
     handlePreflightExportPDF: exports.handlePreflightExportPDF,
     handlePreflightExportCSV: exports.handlePreflightExportCSV,
-    // Population Profile (Sprint 287)
+    // Population Profile
     handlePopulationProfileExportPDF: exports.handlePopulationProfileExportPDF,
     handlePopulationProfileExportCSV: exports.handlePopulationProfileExportCSV,
-    // Expense Category (Sprint 289)
+    // Expense Category
     handleExpenseCategoryExportPDF: exports.handleExpenseCategoryExportPDF,
     handleExpenseCategoryExportCSV: exports.handleExpenseCategoryExportCSV,
-    // Accrual Completeness (Sprint 290)
+    // Accrual Completeness
     handleAccrualCompletenessExportPDF: exports.handleAccrualCompletenessExportPDF,
     handleAccrualCompletenessExportCSV: exports.handleAccrualCompletenessExportCSV,
-    // Sprint 1038: the Share link control's export runner
+    // The Share link control's export runner
     shareTbExport: exports.shareExport,
     // Audit state
     auditStatus: upload.auditStatus,
@@ -95,7 +95,7 @@ export function useTrialBalanceAudit({ engagementMetadata = null }: UseTrialBala
     pendingWorkbookInfo: preflight.pendingWorkbookInfo,
     handleWorkbookInspectorConfirm: preflight.handleWorkbookInspectorConfirm,
     handleWorkbookInspectorClose: preflight.handleWorkbookInspectorClose,
-    // PDF preview (Sprint 427)
+    // PDF preview
     showPdfPreview: preflight.showPdfPreview,
     pendingPdfPreview: preflight.pendingPdfPreview,
     handlePdfPreviewConfirm: preflight.handlePdfPreviewConfirm,

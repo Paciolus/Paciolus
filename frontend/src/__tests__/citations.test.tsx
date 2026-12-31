@@ -1,5 +1,5 @@
 /**
- * Sprint 1121 (pre-launch order 45): citations print the registry's title, edition and note.
+ * Citations print the registry's title, edition and note.
  * `backend/tests/test_citation_consistency.py` checks the generated module against the registry.
  */
 import { render, screen } from '@testing-library/react'
@@ -32,7 +32,7 @@ describe('citations', () => {
     expect(notes[0]!.closest('li')).toHaveTextContent('ISA 240 (Revised, July 2025)')
   })
 
-  // Sprint 1131: ifac.org moved its PDFs to private storage, so every /system/files link answers 404.
+  // ifac.org keeps its PDFs in private storage, so every /system/files link answers 404.
   it('links to no ifac.org file, and to the IAASB for every ISA it links', () => {
     const urls = Object.keys(STANDARDS).flatMap(code => {
       const citation = getCitation(code)

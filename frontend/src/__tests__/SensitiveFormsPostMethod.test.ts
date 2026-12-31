@@ -1,13 +1,11 @@
 /**
- * Sprint 923: a form holding a password, passcode or reset token must declare
+ * A form holding a password, passcode or reset token must declare
  * method="post".
  *
  * A <form> without a method submits as GET when it is sent before React has
  * hydrated (a slow connection, a fast click). The browser then puts every field
  * in the address bar: the password ends up in browser history, server and
- * proxy logs, and any Referer header. Found in the 2026-12-08 checkout
- * rehearsal, where /login?email=…&password=… appeared after a click on a page
- * that had not finished loading.
+ * proxy logs, and any Referer header.
  */
 import { readdirSync, readFileSync, statSync } from 'fs'
 import { join, relative } from 'path'

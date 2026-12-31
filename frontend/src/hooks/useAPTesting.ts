@@ -1,5 +1,5 @@
 /**
- * useAPTesting Hook (Sprint 75, refactored Sprint 82, factory Sprint 161)
+ * useAPTesting Hook
  *
  * Thin wrapper around createTestingHook for AP Payment Testing.
  * data-handling: file processed on backend, results ephemeral.

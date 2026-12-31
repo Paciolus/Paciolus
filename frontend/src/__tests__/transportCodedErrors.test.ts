@@ -1,5 +1,5 @@
 /**
- * PR #254 review: account-deletion refusals carry counts and specifics an
+ * Account-deletion refusals carry counts and specifics an
  * exact-string allowlist cannot match, so the backend sends a stable
  * `detail.code` and the transport maps it to frontend-owned text.
  */

@@ -1,5 +1,5 @@
 /**
- * Period file uploads hook (Sprint 750 — Phase 4 tool-page template).
+ * Period file uploads hook.
  *
  * Owns the upload state machine for the multi-period comparison tool:
  * three independent `PeriodState` slots (prior / current / optional budget),
@@ -58,7 +58,7 @@ export function usePeriodUploads(options: UsePeriodUploadsOptions): UsePeriodUpl
   const [current, setCurrent] = useState<PeriodState>(INITIAL_PERIOD)
   const [budget, setBudget] = useState<PeriodState>(INITIAL_PERIOD)
   const [showBudget, setShowBudget] = useState(false)
-  // Sprint 945 (CEO 2026-12-13): the TB tool's Account Type mappings apply to every period.
+  // The TB tool's Account Type mappings apply to every period.
   const getOverrides = useOptionalMappings()?.getOverridesForApi
 
   const auditFile = useCallback(

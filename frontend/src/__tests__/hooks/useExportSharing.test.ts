@@ -1,11 +1,9 @@
 /**
- * useExportSharing Hook Tests — Sprint 545c / Sprint 593
+ * useExportSharing Hook Tests
  *
- * Sprint 1038–1040 (pre-launch order 36): rewritten against the real API.
- * The old tests mocked the hook's own wrong body ({ tool, format, data }) and
- * passed while every real create answered 422. The contract test below compares
- * the keys createShare sends with CreateShareRequest in the OpenAPI snapshot, so
- * the two can't drift again.
+ * Tested against the real API contract: mocking the hook's own body would pass even when every real
+ * create answers 422. The contract test below compares the keys createShare sends with
+ * CreateShareRequest in the OpenAPI snapshot, so the two can't drift again.
  */
 
 import fs from 'fs'

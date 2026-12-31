@@ -1,5 +1,5 @@
 /**
- * Sprint 837: the results view shows the threshold notice, the payees below the
+ * The results view shows the threshold notice, the payees below the
  * year's threshold, and the thresholds applied with their basis.
  */
 import { Form1099Results } from '@/components/form1099/Form1099Results'

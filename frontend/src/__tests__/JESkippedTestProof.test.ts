@@ -1,6 +1,5 @@
 /**
- * Sprint 998 (pre-launch prompt 7, item 7A): a JE test that did not run is not
- * counted as run and clear by the proof panel.
+ * A JE test that did not run is not counted as run and clear by the proof panel.
  *
  * T18 Unusual Account Combinations needs 300 distinct journal IDs. At 299 the
  * API now returns it with `skipped: true` and a reason, and `tests_run` counts

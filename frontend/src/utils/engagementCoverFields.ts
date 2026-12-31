@@ -1,7 +1,6 @@
 /**
- * Sprint 983: the TB page's Engagement Details (EngagementDetailsPanel) as the
- * fields each export request names them. Before this, the panel's values never
- * left the page, so every PDF cover read "—".
+ * The TB page's Engagement Details (EngagementDetailsPanel) as the
+ * fields each export request names them.
  *
  * Blank values are left out, so the cover prints "—" for them. Values are trimmed.
  */

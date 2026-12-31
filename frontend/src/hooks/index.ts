@@ -2,7 +2,7 @@
  * Paciolus Hooks
  * Centralized exports for custom React hooks.
  *
- * Phase 2 Refactor: Named exports only (no default exports)
+ * Named exports only (no default exports)
  */
 
 export { useClients } from './useClients';

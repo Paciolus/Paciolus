@@ -1,5 +1,5 @@
 /**
- * Sprint 917: multi-period display fixes from the Sprint 823 discovery register.
+ * Multi-period display rules.
  *
  * MP-4  credit-normal changes on the economic basis (Product Revenue Cr 8.2M → Cr 9.1M
  *       reads +$900.0K / +11.0%, sage, beside "Increase")

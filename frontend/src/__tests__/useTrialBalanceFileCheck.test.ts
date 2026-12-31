@@ -1,7 +1,6 @@
 /**
- * Sprint 924 (QE-3): the trial balance drop zone refuses a wrong type or an oversized file
- * before pre-flight sends it, and says why. Before, the file was uploaded in full and the
- * server's 413/415 came back as "Pre-flight check failed".
+ * The trial balance drop zone refuses a wrong type or an oversized file
+ * before pre-flight sends it, and says why.
  */
 import { act, renderHook } from '@testing-library/react'
 import { useTrialBalancePreflight } from '@/hooks/useTrialBalancePreflight'

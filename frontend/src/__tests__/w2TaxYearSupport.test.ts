@@ -1,5 +1,5 @@
 /**
- * Sprint 839: the backend's unsupported-tax-year refusal becomes a message a
+ * The backend's unsupported-tax-year refusal becomes a message a
  * preparer can act on; other errors pass through unchanged.
  */
 import { describeW2Error, unsupportedTaxYearMessage } from '@/components/w2Reconciliation/taxYearSupport'

@@ -1,5 +1,5 @@
 /**
- * Council 2026-11-25 D-2: /checkout/success says the plan is active only after
+ * /checkout/success says the plan is active only after
  * /billing/subscription confirms it (the tier arrives by Stripe webhook).
  */
 import React from 'react'

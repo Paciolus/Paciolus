@@ -1,8 +1,6 @@
 /**
- * Sprint 872 (AZ-14): the frontend parses the single backend error shape
- * `{code, message, request_id, detail}` for every status — including the
- * bodies the CSRF, body-size and rate-limit layers used to send in other
- * shapes (`{"detail": ...}`, `{"error": ...}`).
+ * The frontend parses the single backend error shape `{code, message, request_id, detail}` for
+ * every status, and still reads the other shapes (`{"detail": ...}`, `{"error": ...}`).
  */
 import { parseErrorResponse, performFetch } from '@/utils/transport'
 

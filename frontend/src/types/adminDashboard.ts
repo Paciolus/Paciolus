@@ -1,5 +1,5 @@
 /**
- * Admin Dashboard Types — Sprint 545a
+ * Admin Dashboard Types
  *
  * Interfaces for the team admin dashboard (Professional+ tier).
  */

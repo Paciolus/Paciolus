@@ -1,5 +1,5 @@
 /**
- * Sprint 652: useCommandPalette hook test — verifies the thin context
+ * useCommandPalette hook test — verifies the thin context
  * passthrough (isOpen, openPalette, closePalette) and the error when
  * consumed outside the provider.
  */

@@ -41,9 +41,8 @@ export interface MethodologyRule {
   /** Codes from backend/standards_registry.py. For a `convention`, empty or the standard that frames it. */
   sources: string[]
   /**
-   * True when a user can change the threshold for a run in the app today:
-   * per run, or (Sprint 836) through the tool's saved settings, which the
-   * engine now applies and the results and memo disclose.
+   * True when a user can change the threshold for a run in the app today: per run, or through the
+   * tool's saved settings, which the engine applies and the results and memo disclose.
    */
   configurable?: boolean
   /** Which numbers are Paciolus defaults, and any caveat about the citation. */
@@ -1905,7 +1904,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
   },
 ]
 
-/** Rules listed on the Sources page — derived, never typed (Sprint 950: shared by the proof band and Sources). */
+/** Rules listed on the Sources page — derived, never typed (shared by the proof band and Sources). */
 export const METHODOLOGY_RULE_COUNT = METHODOLOGY_SOURCES.reduce((n, tool) => n + tool.rules.length, 0)
 
 /** How many rules rest on each kind of basis (Sources proportion bar). */

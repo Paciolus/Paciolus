@@ -1,5 +1,5 @@
 /**
- * Sprint 839: per-run inputs send the right form fields, and empty inputs
+ * Per-run inputs send the right form fields, and empty inputs
  * send nothing (so the saved setting or Paciolus default applies).
  */
 import { validateBankRecThresholds } from '@/components/bankRec/BankRecRunSettings'

@@ -1,5 +1,5 @@
 /**
- * Tool reference guides — Sprint 956 (CEO 2026-12-15).
+ * Tool reference guides.
  *
  * One guide per marketing audit tool: what it does, why it matters in an audit,
  * what the user needs, every check in plain words, how to read the results,

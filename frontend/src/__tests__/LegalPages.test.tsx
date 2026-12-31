@@ -1,5 +1,5 @@
 /**
- * Legal pages — Sprint 954. Privacy, Terms, Security Policy, Data Handling and
+ * Legal pages. Privacy, Terms, Security Policy, Data Handling and
  * Subprocessors share one layout (components/marketing/legal). These tests pin
  * what the layout may and may not do with a document: its contents list is the
  * document's real headings and every entry lands on one; "In brief" holds only
@@ -81,7 +81,7 @@ describe('Privacy Policy', () => {
   it('"In brief" is the policy\'s own four commitments, word for word, and nothing added', () => {
     const { container } = render(<PrivacyPage />)
     const items = Array.from(container.querySelectorAll('[data-legal-brief-item]')).map(li => squash(li.textContent))
-    // The lines the live policy has opened with since before Sprint 954.
+    // The lines the live policy opens with.
     expect(items).toEqual([
       'We do not keep your uploaded files',
       'We collect only what\'s necessary',

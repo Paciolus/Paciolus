@@ -1,9 +1,8 @@
 /**
- * Sprint 983: the TB page's Engagement Details reach the export requests.
+ * The TB page's Engagement Details reach the export requests.
  *
- * The panel's values lived in page state and were never sent, so every PDF cover
- * read "—". Each TB-page PDF request now carries them (blank values left out, so
- * the cover still prints "—" for those).
+ * Each TB-page PDF request carries the panel's values (blank values left out, so
+ * the cover prints "—" for those).
  */
 import React from 'react'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
@@ -39,7 +38,7 @@ jest.mock('framer-motion', () => {
 })
 
 const mockApiDownload = jest.fn()
-// Sprint 1038: the button now sits beside the Share link control, which reads the plan
+// The button sits beside the Share link control, which reads the plan
 // (Free here, so the control renders nothing).
 jest.mock('@/contexts/AuthSessionContext', () => ({
   useAuthSession: () => ({ user: { tier: 'free' }, token: 'tok', isAuthenticated: true, isLoading: false }),

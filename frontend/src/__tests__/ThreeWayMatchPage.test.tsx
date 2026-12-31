@@ -1,5 +1,5 @@
 /**
- * Sprint 96.5: Three-Way Match page tests (10 tests)
+ * Three-Way Match page tests (10 tests)
  */
 import ThreeWayMatchPage from '@/app/tools/three-way-match/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -153,7 +153,7 @@ describe('ThreeWayMatchPage', () => {
     expect(screen.getByText('Receipts / GRN')).toBeInTheDocument()
   })
 
-  // Sprint 839: per-run tolerances, prefilled from saved settings
+  // Per-run tolerances, prefilled from saved settings
   describe('run settings', () => {
     const openPanel = () => fireEvent.click(screen.getByRole('button', { name: /Run settings/ }))
 

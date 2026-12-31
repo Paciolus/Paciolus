@@ -1,7 +1,7 @@
 /**
  * Authorities Paciolus cites — who publishes each source and where to read it.
  *
- * Sprint 835. Every code in `METHODOLOGY_SOURCES` resolves to exactly one
+ * Every code in `METHODOLOGY_SOURCES` resolves to exactly one
  * authority here by prefix (`authorityForCode`); `test_methodology_sources.py`
  * checks that, so a newly cited source cannot appear on the Sources page
  * without an issuer and a place to read it.
@@ -23,7 +23,7 @@ export interface Authority {
   prefixes: string[]
   /**
    * Short name when the authority is a standard-setter counted on the
-   * marketing pages ("6 standard-setters cited"). Sprint 950: the count is
+   * marketing pages ("6 standard-setters cited"). The count is
    * derived from these flags; `test_pricing_copy_consistency.py` ties the set
    * to the bodies in `backend/standards_registry.py`.
    */

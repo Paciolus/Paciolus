@@ -1,5 +1,5 @@
 /**
- * Sprint 276: useMultiPeriodComparison hook tests
+ * useMultiPeriodComparison hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useMultiPeriodComparison } from '@/hooks/useMultiPeriodComparison'
@@ -323,7 +323,7 @@ describe('useMultiPeriodComparison', () => {
     expect(result.current.isComparing).toBe(false)
   })
 
-  // Sprint 945: the file's subtype decides current / non-current, as on the statements.
+  // The file's subtype decides current / non-current, as on the statements.
   it('extractAccounts sends each account subtype the file supplied', async () => {
     mockApiPost.mockResolvedValue({ ok: true, data: mockComparisonResponse })
     const withSubtypes = {

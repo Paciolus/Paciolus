@@ -1,5 +1,5 @@
 /**
- * Sprint 688: useCompositeRisk hook tests.
+ * useCompositeRisk hook tests.
  *
  * Pins the POST /composite-risk/profile contract: request body is forwarded
  * as-is, success hydrates `result`, error paths surface an error string.

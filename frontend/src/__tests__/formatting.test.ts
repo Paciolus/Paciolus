@@ -1,5 +1,5 @@
 /**
- * Sprint 232: formatting.ts utility tests
+ * formatting.ts utility tests
  */
 import {
   formatCurrency,

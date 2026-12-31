@@ -1,5 +1,5 @@
 /**
- * Sprint 527 F-005: Unit tests for uploadTransport.ts
+ * Unit tests for uploadTransport.ts
  *
  * Covers: successful upload, 401/403/500 error paths, network failure,
  * and header injection (Authorization + X-CSRF-Token).

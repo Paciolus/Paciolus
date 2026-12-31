@@ -1,5 +1,5 @@
 /**
- * Sprint 649 — export filename context.
+ * Export filename context.
  *
  * Builds `Paciolus_<Tool>[_<Client>]_<YYYYMMDD>.<ext>` so CPAs who run
  * multiple engagements in a day don't end up with ten identical

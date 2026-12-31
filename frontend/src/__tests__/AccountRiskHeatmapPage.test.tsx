@@ -1,5 +1,5 @@
 /**
- * Sprint 688: AccountRiskHeatmapPage happy-path render test.
+ * AccountRiskHeatmapPage happy-path render test.
  */
 import AccountRiskHeatmapPage from '@/app/tools/account-risk-heatmap/page'
 import { render, screen, fireEvent, waitFor } from '@/test-utils'

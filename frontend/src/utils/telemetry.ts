@@ -1,5 +1,5 @@
 /**
- * Telemetry — Sprint 375.
+ * Telemetry.
  *
  * Lightweight event tracking for billing and pricing analytics.
  * No-ops when no analytics backend is configured.

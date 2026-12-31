@@ -34,7 +34,7 @@ export interface ApiRequestOptions {
   /** Request body (will be JSON stringified). Accepts any typed object or FormData. */
   body?: object | FormData;
   /**
-   * Sprint 1012: a body already serialized to JSON (sent as it is, with a JSON content
+   * A body already serialized to JSON (sent as it is, with a JSON content
    * type). Exports serialize once to check the size, then send that text. apiDownload only.
    */
   jsonBody?: string;
@@ -104,7 +104,7 @@ export function isValidationError(status: number): boolean {
 }
 
 // =============================================================================
-// UNIFIED ERROR PARSING (AUDIT-11-F004)
+// UNIFIED ERROR PARSING
 // =============================================================================
 
 /**
@@ -171,9 +171,9 @@ const SAFE_PASSTHROUGH = [
   'Cannot remove the organization owner.',
   // General
   'Access denied.',
-  // Rate limit (Sprint 872: the 429 now arrives in the common error shape)
+  // Rate limit (the 429 arrives in the common error shape)
   'Too many requests. Please try again later.',
-  // Export sharing (Sprint 1038): the server's refusals of a share it won't create.
+  // Export sharing: the server's refusals of a share it won't create.
   'Passcode must be at least 10 characters long.',
   'Passcode must not exceed 128 characters.',
   'Passcode must include at least 3 of: lowercase, uppercase, digit, symbol.',
@@ -196,7 +196,7 @@ export function normalizeApiError(raw: string): string {
  * Safe text for errors the backend identifies by a stable code in
  * `detail.code`. Used where the backend message carries specifics (counts) an
  * exact-string allowlist cannot match — the code picks frontend-owned text, so
- * no backend string reaches the UI. Account deletion: PR #254 review.
+ * no backend string reaches the UI. Used by account deletion.
  */
 export const SAFE_CODE_MESSAGES: Record<string, string> = {
   ERASURE_SUPERADMIN: 'Superadmin accounts cannot be deleted from the app.',
@@ -210,7 +210,7 @@ export const SAFE_CODE_MESSAGES: Record<string, string> = {
     'We could not reach our payment or storage provider. Nothing was deleted; please try again.',
   ERASURE_PARTIAL_CLEANUP:
     'Some of your shared report links were already removed. Your account and other data were not deleted; please try again.',
-  // Sprint 860: the tax tools refuse a year whose built-in figures are missing or not signed off.
+  // The tax tools refuse a year whose built-in figures are missing or not signed off.
   TAX_YEAR_NOT_SIGNED_OFF:
     'This tax year is unavailable until a practitioner signs off its built-in figures. The banner above lists the signed-off years.',
   TAX_YEAR_NOT_AVAILABLE:
@@ -219,7 +219,7 @@ export const SAFE_CODE_MESSAGES: Record<string, string> = {
 
 /** Mapped text for a coded error `detail`, or null when the code is unknown. */
 export function codedErrorMessage(detail: unknown): string | null {
-  // Sprint 903 (A8): plan limits read as what they are, not "Access denied".
+  // Plan limits read as what they are, not "Access denied".
   const tierLimit = tierLimitNotice(detail);
   if (tierLimit) return tierLimit.message;
   if (detail && typeof detail === 'object' && 'code' in detail) {

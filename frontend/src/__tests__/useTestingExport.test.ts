@@ -1,5 +1,5 @@
 /**
- * Sprint 235: useTestingExport hook tests
+ * useTestingExport hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

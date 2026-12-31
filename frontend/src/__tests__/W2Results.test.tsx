@@ -1,5 +1,5 @@
 /**
- * Sprint 826 (W1/W2): the W-2 results view must show catch-up checks that
+ * The W-2 results view must show catch-up checks that
  * could not run — never a silent skip.
  */
 import { W2Results } from '@/components/w2Reconciliation/W2Results'

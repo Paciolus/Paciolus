@@ -1,7 +1,5 @@
 /**
  * Paciolus useClients Hook
- * Sprint 16: Client Core Infrastructure
- * Phase 1 Refactor: Using shared API client utilities
  *
  * React hook for fetching and managing the client list.
  *
@@ -48,7 +46,7 @@ interface UseClientsReturn {
   industries: IndustryOption[];
   /** Fetch clients (with optional search) */
   fetchClients: (search?: string, page?: number) => Promise<void>;
-  /** Fetch clients with engagement summary data (Sprint 580) */
+  /** Fetch clients with engagement summary data */
   fetchClientsWithSummary: (page?: number) => Promise<ClientWithSummary[]>;
   /** Create a new client */
   createClient: (data: ClientCreateInput) => Promise<Client | null>;
@@ -276,7 +274,7 @@ export function useClients(options: UseClientsOptions = {}): UseClientsReturn {
   }, [isAuthenticated, token]);
 
   /**
-   * Fetch clients with engagement summary data (Sprint 580).
+   * Fetch clients with engagement summary data.
    * Returns ClientWithSummary[] for the unified portfolio view.
    */
   const fetchClientsWithSummary = useCallback(async (newPage: number = 1): Promise<ClientWithSummary[]> => {

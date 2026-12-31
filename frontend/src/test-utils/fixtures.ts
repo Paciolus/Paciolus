@@ -1,6 +1,5 @@
 /**
  * Test Fixtures for Paciolus Frontend
- * Sprint 55: Frontend Test Foundation
  *
  * Sample data for testing components that display audit results,
  * ratios, anomalies, and other diagnostic information.

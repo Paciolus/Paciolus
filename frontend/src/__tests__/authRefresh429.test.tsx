@@ -1,5 +1,5 @@
 /**
- * Sprint 976: a 429 from /auth/refresh is "too many refreshes for now", not "session over".
+ * A 429 from /auth/refresh is "too many refreshes for now", not "session over".
  * The provider waits and tries once more; a second 429 never ends the session.
  */
 import { ReactNode } from 'react'

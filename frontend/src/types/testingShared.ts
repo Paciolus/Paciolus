@@ -1,5 +1,5 @@
 /**
- * Shared Testing Types (Sprint 137)
+ * Shared Testing Types
  *
  * Common type definitions and color constants used across all 7 testing tools.
  * Domain-specific types extend these bases.
@@ -11,7 +11,7 @@ import type { Severity } from './shared'
 
 export type TestingRiskTier = 'low' | 'elevated' | 'moderate' | 'high'
 export type TestingTestTier = 'structural' | 'statistical' | 'advanced' | 'contract'
-/** Domain alias for the canonical Severity type (Sprint 225). */
+/** Domain alias for the canonical Severity type. */
 export type TestingSeverity = Severity
 
 // ─── Base Interfaces ───────────────────────────────────────────────────────────
@@ -28,7 +28,7 @@ export interface BaseFlaggedEntry<TEntry> {
   details: Record<string, unknown> | null
 }
 
-/** Sprint 1015: how many flags a capped list shows of how many the test flagged. */
+/** How many flags a capped list shows of how many the test flagged. */
 export interface FlagListing {
   /** Flags in the list. */
   shown: number
@@ -38,11 +38,11 @@ export interface FlagListing {
   cap: number
   /** How the listed flags were chosen. */
   selection: string
-  /** Sprint 1018: every flag of the test by severity, listed or not. */
+  /** Every flag of the test by severity, listed or not. */
   by_severity?: { high: number; medium: number; low: number } | null
 }
 
-/** Sprint 1019: a group of which a test flags only the largest few entries. */
+/** A group of which a test flags only the largest few entries. */
 export interface RepresentativeGroup {
   group: string
   shown: number
@@ -62,12 +62,12 @@ export interface BaseTestResult<TFlagged> {
   severity: TestingSeverity
   description: string
   flagged_entries: TFlagged[]
-  /** Sprint 998 (JE, AP, payroll, revenue, AR) and Sprint 1032 (fixed assets, inventory): the test did not run (disabled, a needed column absent, population below its minimum). It is not in the composite score. */
+  /** The test did not run (disabled, a needed column absent, population below its minimum). It is not in the composite score. */
   skipped?: boolean
   skip_reason?: string | null
-  /** Sprint 1015: present when the flagged list was cut at its cap ("50 of 812 shown"). */
+  /** Present when the flagged list was cut at its cap ("50 of 812 shown"). */
   listing?: FlagListing | null
-  /** Sprint 1019: groups of which only the largest few entries are flagged. */
+  /** Groups of which only the largest few entries are flagged. */
   representative?: RepresentativeGroup[] | null
 }
 
@@ -79,9 +79,9 @@ export interface BaseCompositeScore<TFinding = string> {
   total_flagged: number
   flags_by_severity: { high: number; medium: number; low: number }
   top_findings: TFinding[]
-  /** Sprint 887: the listed flags with explicit tool and test identifiers (the memo's procedure keys). */
+  /** The listed flags with explicit tool and test identifiers (the memo's procedure keys). */
   top_flags?: { tool: string; test_key: string; text: string }[]
-  /** Sprint 831: reasons a severity floor raised the score (empty when none applied). */
+  /** Reasons a severity floor raised the score (empty when none applied). */
   score_basis?: string[]
 }
 
@@ -128,7 +128,7 @@ export const TESTING_SEVERITY_COLORS: Record<TestingSeverity, string> = {
   informational: 'text-content-tertiary',
 }
 
-// ─── Saved Settings Disclosure (Sprint 836) ────────────────────────────────────
+// ─── Saved Settings Disclosure ────────────────────────────────────
 
 /** A saved testing threshold value as the backend applied it. */
 export type SavedSettingValue = number | boolean | number[]
@@ -149,7 +149,7 @@ export interface SavedSettingsDisclosure {
   settings_ignored?: SavedSettingIgnored[]
 }
 
-/** Sprint 1088: one effective setting or fixed rule (`adjustable: false`) of a run. */
+/** One effective setting or fixed rule (`adjustable: false`) of a run. */
 export interface MethodologyParameter {
   key: string
   test_key: string
@@ -162,7 +162,7 @@ export interface MethodologyParameter {
 }
 
 /**
- * Sprint 1088: what a run applied, built once by the engine. The page sends it back
+ * What a run applied, built once by the engine. The page sends it back
  * unchanged with each export; the memo and the CSV print it.
  */
 export interface MethodologyRecord {

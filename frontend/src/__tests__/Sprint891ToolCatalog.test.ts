@@ -1,5 +1,5 @@
 /**
- * Sprint 891 (CEO brief 16A): the dashboard and the workspace count come from the tool registry.
+ * The dashboard and the workspace count come from the tool registry.
  */
 import { DASHBOARD_TOOLS } from '@/content/dashboard-tools'
 import { MARKETING_AUDIT_TOOL_COUNT, MARKETING_AUDIT_TOOL_SLUGS } from '@/content/tool-catalog.generated'

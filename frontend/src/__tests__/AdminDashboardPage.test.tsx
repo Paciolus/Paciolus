@@ -1,11 +1,9 @@
 /**
- * Team Dashboard page: team activity history is parked (owner decision
- * 2026-12-23) because nothing records team activity yet. The page keeps
- * Total Members, Uploads and the member usage table, and shows no Team
- * Activity section, no Export CSV button and no "Active (30d)" or "Top Tool"
- * overview cards.
+ * Team Dashboard page: team activity history is parked (owner decision) because nothing records
+ * team activity yet. The page keeps Total Members, Uploads and the member usage table, and shows no
+ * Team Activity section, no Export CSV button and no "Active (30d)" or "Top Tool" overview cards.
  *
- * Sprint 1079: the page runs with the real useAdminDashboard hook; only the API client is
+ * The page runs with the real useAdminDashboard hook; only the API client is
  * mocked, with the bodies the /admin routes send.
  */
 import AdminDashboardPage from '@/app/settings/admin-dashboard/page'

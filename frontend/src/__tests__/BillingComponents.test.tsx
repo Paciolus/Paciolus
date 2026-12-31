@@ -1,5 +1,5 @@
 /**
- * Billing Component Tests — Phase LIX billing refresh.
+ * Billing Component Tests
  *
  * Tests PlanCard, CancelModal, UpgradeModal rendering by tier/status/interval,
  * trial messaging, cancel-at-period-end copy, and upgrade CTA destinations.
@@ -349,9 +349,8 @@ describe('CancelModal', () => {
 // ── UpgradeModal ──────────────────────────────────────────────────
 
 
-// Sprint 858: Professional/Enterprise are sales-only while
-// SELF_SERVE_TEAM_TIERS_ENABLED is off. The checkout-mechanics tests below run
-// with the flag "on" (as Sprint 853 will ship it); the sales-only block turns it off.
+// Professional/Enterprise are sales-only while SELF_SERVE_TEAM_TIERS_ENABLED is off. The
+// checkout-mechanics tests below run with the flag "on"; the sales-only block turns it off.
 let mockTeamTiersOn = true
 jest.mock('@/domain/pricing', () => {
   const actual = jest.requireActual('@/domain/pricing')
@@ -394,7 +393,7 @@ describe('UpgradeModal', () => {
     expect(trialLinks.length).toBe(3) // Solo, Professional, Enterprise
   })
 
-  // ── Sprint 997 (6A): the trial promise follows the server ──
+  // ── The trial promise follows the server ──
 
   it('promises no trial to an account that used its trial and cancelled', () => {
     render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible={false} trialDays={0} />)

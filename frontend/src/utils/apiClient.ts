@@ -4,7 +4,7 @@
  * Composes transport, auth middleware, cache plugin, and download adapter.
  * All call sites continue to work via re-exports from this module.
  *
- * Architecture (Sprint 539):
+ * Architecture:
  *   transport.ts      — base fetch, timeout, retry policy, error helpers
  *   authMiddleware.ts — CSRF state, token refresh callback, header injection
  *   cachePlugin.ts    — stale-while-revalidate, in-flight deduplication

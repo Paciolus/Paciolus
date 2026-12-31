@@ -4,8 +4,7 @@
  * Tests client portfolio: CRUD modals, client grid, empty state,
  * delete confirmation, loading state.
  *
- * Sprint 385: Updated to use WorkspaceContext (Phase LII refactor).
- * Auth redirect now handled by (workspace)/layout.tsx, not the page.
+ * Uses WorkspaceContext. The auth redirect is handled by (workspace)/layout.tsx, not the page.
  */
 import userEvent from '@testing-library/user-event'
 import PortfolioPage from '@/app/(workspace)/portfolio/page'

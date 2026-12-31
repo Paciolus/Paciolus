@@ -96,7 +96,7 @@ describe('PricingLaunchBillingHook', () => {
   // ── fetchUsage ────────────────────────────────────────────
 
   it('fetchUsage returns usage data on success', async () => {
-    // Sprint 888 (13D): the body UsageResponse sends for a Solo subscriber
+    // The body UsageResponse sends for a Solo subscriber
     // (backend/schemas/billing_schemas.py; limits from shared/entitlements.py).
     mockApiGet.mockResolvedValueOnce({
       data: {

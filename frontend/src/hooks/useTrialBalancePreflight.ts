@@ -2,7 +2,6 @@
 
 /**
  * useTrialBalancePreflight — Preflight orchestration, inspection gates, workbook/PDF/column mapping
- * Sprint 519 Phase 2: Extracted from useTrialBalanceAudit
  */
 
 import { useState, useCallback } from 'react'
@@ -65,7 +64,7 @@ export interface UseTrialBalancePreflightReturn {
   handleDragOver: (e: React.DragEvent) => void
   handleDragLeave: (e: React.DragEvent) => void
   handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void
-  /** Sprint 924 (QE-3): why the last picked file was not uploaded (wrong type, too large), or null. */
+  /** Why the last picked file was not uploaded (wrong type, too large), or null. */
   fileProblem: string | null
   // Reset (augmented — clears preflight state too)
   resetAll: () => void
@@ -98,7 +97,7 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
       upload.setAuditStatus('error')
       return
     }
-    // Sprint 924 (QE-3): refuse a wrong type or an oversized file before sending it.
+    // Refuse a wrong type or an oversized file before sending it.
     if (!checkFile(file)) return
 
     upload.setSelectedFile(file)
@@ -106,7 +105,7 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
     setColumnMappingSource(null)
     upload.setSelectedSheets(null)
 
-    // Sprint 283: Run pre-flight check first
+    // Run pre-flight check first
     setShowPreflight(false)
     await preflight.runPreflight(file)
     setShowPreflight(true)
@@ -120,7 +119,7 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
       return
     }
 
-    // Sprint 309: Extract column mappings from pre-flight
+    // Extract column mappings from pre-flight
     let preflightMapping: ColumnMapping | null = null
     if (preflight.report?.columns) {
       const cols = preflight.report.columns
@@ -260,7 +259,7 @@ export function useTrialBalancePreflight(upload: UploadControls): UseTrialBalanc
     upload.setUserColumnMapping(mapping)
     setColumnMappingSource('manual')
     upload.clearMappingRequired()
-    // Sprint 922: the pre-flight report was built before this mapping (it
+    // The pre-flight report was built before this mapping (it
     // reads "Debit: Not found" and offers its own "Proceed"). Once the user
     // has mapped the columns it is stale — drop it so only the results show.
     setShowPreflight(false)

@@ -1,6 +1,5 @@
 /**
  * Test Utilities for Paciolus Frontend
- * Sprint 55: Frontend Test Foundation
  *
  * Provides common test utilities, custom render functions,
  * and fixtures for consistent testing patterns.

@@ -1,5 +1,5 @@
 /**
- * Sprint 689d: W2ReconciliationPage gating + happy-path render tests.
+ * W2ReconciliationPage gating + happy-path render tests.
  */
 import W2ReconciliationPage from '@/app/tools/w2-reconciliation/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -16,7 +16,7 @@ jest.mock('@/hooks/useW2Reconciliation', () => ({
   useW2Reconciliation: jest.fn(),
 }))
 
-// Sprint 1134: the tax years come from the backend; the page tests set them.
+// The tax years come from the backend; the page tests set them.
 jest.mock('@/hooks/useTaxYear', () => ({
   useBuiltInTaxYear: jest.fn(() => ({
     status: 'ready',
@@ -32,7 +32,7 @@ jest.mock('@/hooks/useTaxYear', () => ({
   })),
 }))
 
-// Sprint 860: the Sources panel reads its own endpoint.
+// The Sources panel reads its own endpoint.
 jest.mock('@/hooks/useTaxFigureSources', () => ({
   useTaxFigureSources: jest.fn(() => ({ sources: null, error: '', loading: true })),
 }))
@@ -100,7 +100,7 @@ describe('W2ReconciliationPage', () => {
     expect(screen.getByText(/candidates for review before filing W-2/i)).toBeInTheDocument()
   })
 
-  // Sprint 856 (793b): the tax-figures banner is shown and cannot be dismissed.
+  // The tax-figures banner is shown and cannot be dismissed.
   it('shows the non-dismissible tax-figures banner for paid tiers', () => {
     mockUseAuthSession.mockReturnValue({
       user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
@@ -111,7 +111,7 @@ describe('W2ReconciliationPage', () => {
     expect(banner.querySelector('button')).toBeNull()
   })
 
-  // Sprint 860: each figure's source is on the page, for the selected tax year.
+  // Each figure's source is on the page, for the selected tax year.
   it('shows the Sources panel for paid tiers', () => {
     mockUseAuthSession.mockReturnValue({
       user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',

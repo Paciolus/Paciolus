@@ -1,5 +1,5 @@
 /**
- * Inventory Testing Types (Sprint 119)
+ * Inventory Testing Types
  *
  * TypeScript interfaces matching the backend InvTestingResult.to_dict() shape.
  * IAS 2: Inventories / ISA 540: Accounting Estimates.

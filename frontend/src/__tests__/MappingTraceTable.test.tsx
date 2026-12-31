@@ -1,5 +1,5 @@
 /**
- * Sprint 284: MappingTraceTable component tests
+ * MappingTraceTable component tests
  *
  * Tests the account-to-statement mapping trace table.
  * Covers: group headers, line items, tied/untied badges, expand/collapse, summary.

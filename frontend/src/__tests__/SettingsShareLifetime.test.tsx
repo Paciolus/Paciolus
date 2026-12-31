@@ -1,5 +1,5 @@
 /**
- * Sprint 997 (pre-launch 6D): the settings landing page states the share-link
+ * The settings landing page states the share-link
  * lifetime of the signed-in user's plan, from the generated plan data
  * (backend/shared/plans.json share_ttl_hours), not a fixed "48h" for everyone.
  */
@@ -17,7 +17,7 @@ jest.mock('@/contexts/AuthSessionContext', () => ({
   useAuthSession: jest.fn(),
 }))
 
-// Sprint 1041 (36D): a plan without sharing sees the card only with a live link.
+// A plan without sharing sees the card only with a live link.
 const mockApiGet = jest.fn()
 jest.mock('@/utils/apiClient', () => ({
   apiGet: (...args: unknown[]) => mockApiGet(...args),

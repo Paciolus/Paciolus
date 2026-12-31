@@ -1,5 +1,5 @@
 /**
- * Sprint 887 (review comparison table): the screen shows the expense change band the CSV and PDF show.
+ * The screen shows the expense change band the CSV and PDF show.
  *
  * The PDF computed its own % changes and HIGH/MODERATE/LOW labels from 10% / 20%
  * thresholds that the screen never showed. The engine now sends `pct_change`,

@@ -1,5 +1,5 @@
 /**
- * Sprint 235: createTestingHook factory tests
+ * createTestingHook factory tests
  */
 import { renderHook } from '@testing-library/react'
 import { createTestingHook } from '@/hooks/createTestingHook'

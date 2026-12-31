@@ -1,5 +1,5 @@
 /**
- * Account Risk Heatmap Types (Sprint 688)
+ * Account Risk Heatmap Types
  *
  * Mirrors backend `routes/account_risk_heatmap.py`. Aggregates per-account
  * audit signals across diagnostic engines into a triage-density view.

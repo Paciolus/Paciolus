@@ -1,6 +1,6 @@
 /**
  * Paciolus Formatting Utilities
- * Phase 1 Refactor: Shared formatting functions
+ * Shared formatting functions
  *
  * PERFORMANCE: Intl.NumberFormat and Intl.DateTimeFormat instances are
  * expensive to create. We memoize them at module level for reuse.
@@ -98,7 +98,7 @@ export function formatCurrency(
 }
 
 /**
- * Sprint 918: a credit-side line with no balance arrives as -0 (or a float residue that
+ * A credit-side line with no balance arrives as -0 (or a float residue that
  * rounds to zero), which Intl prints as "-$0.00". Anything that rounds to zero prints as zero.
  */
 function noNegativeZero(amount: number, halfUnit: number): number {

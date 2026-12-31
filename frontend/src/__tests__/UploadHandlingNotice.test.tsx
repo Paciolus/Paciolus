@@ -1,5 +1,5 @@
 /**
- * Sprint 277: UploadHandlingNotice component tests
+ * UploadHandlingNotice component tests
  *
  * Tests the shared zero-storage reassurance notice displayed below upload zones.
  * Covers: text content, lock icon SVG, custom className.

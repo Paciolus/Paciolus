@@ -1,4 +1,4 @@
-"""Sprint 1038 (pre-launch order 36A): share an export end to end through the real routes.
+"""Share an export end to end through the real routes.
 
 The browser flow the Share link control runs: export (a memo and a CSV), read the
 X-Paciolus-Export-Token header from that response, send the bytes and the token to
@@ -6,7 +6,7 @@ POST /export-sharing/create with the backend's field names, then open the link
 (GET, or POST for a passcode) and get back the export byte for byte.
 
 Real Bearer auth (only ``get_db`` is overridden), so the token is issued by the
-same middleware path production uses. R2 is the dict-backed fake from Sprint 880.
+same middleware path production uses. R2 is a dict-backed fake.
 """
 
 from __future__ import annotations
@@ -121,7 +121,7 @@ async def test_plans_without_sharing_are_refused(api, make_user, fake_r2: _FakeR
 def test_share_refusals_the_frontend_lets_through_are_real_backend_messages():
     """Each export-sharing entry in the frontend's safe-message list is a message the backend sends."""
     transport = (REPO / "frontend" / "src" / "utils" / "transport.ts").read_text(encoding="utf-8")
-    block = transport.split("// Export sharing (Sprint 1038)", 1)[1].split("\n", 1)[1].split("];", 1)[0]
+    block = transport.split("// Export sharing", 1)[1].split("\n", 1)[1].split("];", 1)[0]
     messages = re.findall(r"'([^']+)'", block)
     assert messages
     backend = "".join(

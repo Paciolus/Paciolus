@@ -1,5 +1,5 @@
 /**
- * Sprint 887 (review OUT-30): result components use the approved vocabulary.
+ * Result components use the approved vocabulary.
  *
  * Paciolus reports what its tests flagged; a test with nothing flagged is
  * "no exceptions flagged" — never clean, passed or verified — and software

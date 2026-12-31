@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Sprint 890 (CEO brief 15B): the backend's effective upload limits and enabled
+ * The backend's effective upload limits and enabled
  * formats, fetched once per page load from `GET /upload/capabilities`.
  * Until the response arrives the backend's defaults apply.
  */
@@ -46,7 +46,7 @@ export interface UseUploadCapabilitiesReturn {
   sizeLabel: string
   tooLargeMessage: string
   isTooLarge: (file: File) => boolean
-  /** Pre-launch order 20: the row limit the backend serves for `tool`, e.g. "N rows" */
+  /** The row limit the backend serves for `tool`, e.g. "N rows" */
   rowLimitLabel: (tool: string) => string
 }
 

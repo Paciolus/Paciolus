@@ -1,10 +1,10 @@
 /**
- * useMultiPeriodComparison Hook - Sprint 62 / Sprint 63
+ * useMultiPeriodComparison Hook
  *
  * Manages the dual-file or three-file upload and comparison flow for the
  * Multi-Period Comparison tool.
  *
- * Sprint 63: Three-way comparison (Prior + Current + Budget/Forecast)
+ * Three-way comparison (Prior + Current + Budget/Forecast)
  * and CSV export support.
  *
  * DATA HANDLING:
@@ -30,7 +30,7 @@ export interface BudgetVariance {
   variance_amount: number
   variance_percent: number | null
   variance_significance: string
-  // Sprint 917 (MP-9): counted and coloured by this, not by the raw sign.
+  // Counted and coloured by this, not by the raw sign.
   variance_direction?: BudgetVarianceDirection
   commentary_prompt?: string | null
 }
@@ -48,12 +48,12 @@ export interface AccountMovement {
   lead_sheet_name: string
   lead_sheet_category: string
   is_dormant: boolean
-  // Sprint 917 (MP-4): the economic basis the movement_type label uses — for a
+  // The economic basis the movement_type label uses — for a
   // credit-normal account (liability, equity, revenue) growth is a positive change.
   display_change_amount?: number | null
   display_change_percent?: number | null
   is_credit_normal?: boolean
-  // Sprint 945: the classifier's type in each period (null where the account is absent);
+  // The classifier's type in each period (null where the account is absent);
   // a reclassified account is placed by the current period's type and flagged.
   prior_type?: string | null
   current_type?: string | null
@@ -69,20 +69,20 @@ export interface LeadSheetMovementSummary {
   current_total: number
   net_change: number
   change_percent: number | null
-  // Sprint 917 (MP-4): economic basis, as for accounts.
+  // Economic basis, as for accounts.
   display_net_change?: number | null
   display_change_percent?: number | null
   is_credit_normal?: boolean
   account_count: number
   movements: AccountMovement[]
-  // Three-way fields (Sprint 63)
+  // Three-way fields
   budget_total?: number | null
   budget_variance?: number | null
   budget_variance_percent?: number | null
   budget_variance_direction?: BudgetVarianceDirection
 }
 
-/** Sprint 917 (MP-8): one period's debit and credit totals and whether they balance. */
+/** One period's debit and credit totals and whether they balance. */
 export interface PeriodBalance {
   period: 'prior' | 'current' | 'budget'
   label: string
@@ -92,7 +92,7 @@ export interface PeriodBalance {
   balanced: boolean
 }
 
-/** Sprint 917 (MP-1): one period's ratio inputs over every account (the memo's Ratio Trends). */
+/** One period's ratio inputs over every account (the memo's Ratio Trends). */
 export interface PeriodRatioInputs {
   net_sales: number
   cost_of_goods_sold: number
@@ -121,28 +121,28 @@ export interface MovementSummaryResponse {
   new_accounts: string[]
   closed_accounts: string[]
   dormant_accounts: string[]
-  // Sprint 945: accounts typed differently in the two periods (names capped; count is the full number).
+  // Accounts typed differently in the two periods (names capped; count is the full number).
   reclassified_accounts?: string[]
   reclassified_account_count?: number
   prior_total_debits: number
   prior_total_credits: number
   current_total_debits: number
   current_total_credits: number
-  // Sprint 887: the thresholds the engine applied (the memo summary states them).
+  // The thresholds the engine applied (the memo summary states them).
   active_thresholds?: {
     significant_variance_percent: number
     significant_variance_amount: number
     materiality_threshold?: number | null
-    // Sprint 917 (MP-15): the de minimis floor applied and where it came from.
+    // The de minimis floor applied and where it came from.
     de_minimis_amount?: number | null
     de_minimis_basis?: string | null
   } | null
-  // Sprint 917: MP-8 balance check per period; MP-1 ratio inputs for the memo.
+  // MP-8 balance check per period; MP-1 ratio inputs for the memo.
   period_balances?: PeriodBalance[]
-  /** Sprint 1099: what this comparison applied. */
+  /** What this comparison applied. */
   methodology?: MethodologyRecord | null
   ratio_trends?: RatioTrends | null
-  // Three-way fields (Sprint 63)
+  // Three-way fields
   budget_label?: string
   budget_total_debits?: number
   budget_total_credits?: number
@@ -150,16 +150,15 @@ export interface MovementSummaryResponse {
   accounts_over_budget?: number
   accounts_under_budget?: number
   accounts_on_budget?: number
-  // Sprint 917: MP-9 tallies by variance direction; MP-3 budget lines with no actuals.
+  // MP-9 tallies by variance direction; MP-3 budget lines with no actuals.
   accounts_favorable?: number
   accounts_unfavorable?: number
   accounts_budget_neutral?: number
   budget_only_accounts?: string[]
-  // Sprint 879b: proposals for open expectations — nothing is saved until captured
+  // Proposals for open expectations — nothing is saved until captured
   proposed_actuals?: ProposedActual[]
 }
 
-// Sprint 573: AuditResultForComparison replaced by canonical AuditResult
 export type AuditResultForComparison = AuditResult
 
 /** One account as the comparison endpoints take it (backend ``AccountEntry``). */
@@ -168,7 +167,7 @@ export interface PeriodAccountEntry {
   debit: number
   credit: number
   type: string
-  /** Sprint 945: the file's subtype, when it supplied one. */
+  /** The file's subtype, when it supplied one. */
   subtype?: string
 }
 
@@ -213,7 +212,7 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
 
   const extractAccounts = useCallback((result: AuditResultForComparison) => {
     const accounts: PeriodAccountEntry[] = []
-    // Sprint 945: the file's subtype ("Current Asset" ...) decides current / non-current,
+    // The file's subtype ("Current Asset" ...) decides current / non-current,
     // as on the financial statements. Sent only when the file supplied one.
     const subtypes = result.account_subtypes ?? {}
     const withSubtype = (entry: PeriodAccountEntry): PeriodAccountEntry => {
@@ -291,7 +290,7 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
         materiality_threshold: materialityThreshold,
       }
 
-      // Sprint 103: Link to engagement workspace if active
+      // Link to engagement workspace if active
       if (engagementId) {
         payload.engagement_id = engagementId
       }
@@ -347,7 +346,7 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
         methodology: comparison?.methodology ?? null,
       }
 
-      // Sprint 103: Link to engagement workspace if active
+      // Link to engagement workspace if active
       if (engagementId) {
         payload.engagement_id = engagementId
       }

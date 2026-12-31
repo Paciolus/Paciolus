@@ -1,5 +1,5 @@
 /**
- * Sprint 750: usePeriodUploads hook tests.
+ * usePeriodUploads hook tests.
  *
  * Demonstrates the value of the Phase 4 tool-page template — the upload
  * state machine is now testable in isolation without rendering the
@@ -190,7 +190,7 @@ describe('usePeriodUploads', () => {
     expect(onBeforeUpload).toHaveBeenCalledTimes(2)
   })
 
-  // Sprint 945 (CEO 2026-12-13): the TB tool's Account Type mappings apply to every period.
+  // The TB tool's Account Type mappings apply to every period.
   it('passes the Account Type mappings to every period upload', async () => {
     mockUpload.mockResolvedValue({ kind: 'success', result: { filename: 'tb.csv' } as any })
 

@@ -1,5 +1,5 @@
 /**
- * Pure validation engine (Sprint 752 — Phase 4 hook decomposition).
+ * Pure validation engine.
  *
  * No React imports. Functions are deterministic and side-effect free,
  * so they're trivially testable without `renderHook` and reusable

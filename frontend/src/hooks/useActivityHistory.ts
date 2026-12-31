@@ -1,6 +1,5 @@
 /**
  * Paciolus Activity History Hook
- * Phase 2 Refactor: Extracted from history page
  *
  * Fetches diagnostic history exclusively from the API.
  *

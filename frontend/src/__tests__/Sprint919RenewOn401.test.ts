@@ -1,10 +1,9 @@
 /**
- * Sprint 919: uploads and downloads renew the session after a 401.
+ * Uploads and downloads renew the session after a 401.
  *
- * Found on production 2026-12-07 (A1 iPhone check): after 20 idle minutes the
- * access cookie (15 min) had expired; POST /audit/preflight returned 401 and the
- * page said "Please sign in to run pre-flight checks" without ever calling
- * /auth/refresh. apiFetch renewed on 401; uploadFetch and apiDownload did not.
+ * The access cookie lasts 15 minutes, so uploads and downloads must call /auth/refresh after a 401,
+ * as apiFetch does. Otherwise POST /audit/preflight after an idle spell says "Please sign in to run
+ * pre-flight checks" to a signed-in user.
  */
 import { setCsrfToken, setTokenRefreshCallback } from '@/utils/authMiddleware'
 import { apiDownload } from '@/utils/downloadAdapter'

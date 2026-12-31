@@ -1,6 +1,5 @@
 /**
  * Paciolus useBenchmarks Hook
- * Sprint 46: Benchmark Frontend Components
  *
  * React hook for fetching and comparing client ratios to industry benchmarks.
  *

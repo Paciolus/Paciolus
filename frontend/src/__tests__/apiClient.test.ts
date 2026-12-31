@@ -1,6 +1,5 @@
 /**
- * Sprint 233: apiClient tests
- * Sprint 417: Mutation retry safety, cache LRU/sweep/telemetry, POST parent invalidation
+ * apiClient tests: Mutation retry safety, cache LRU/sweep/telemetry, POST parent invalidation
  *
  * Tests cover: error utilities, CSRF management, cache operations,
  * convenience methods (apiGet/Post/Put/Delete), 422 parsing,
@@ -567,7 +566,7 @@ describe('downloadBlob', () => {
 })
 
 // =============================================================================
-// SPRINT 417: MUTATION RETRY SAFETY
+// MUTATION RETRY SAFETY
 // =============================================================================
 
 describe('mutation retry safety (Sprint 417)', () => {
@@ -672,7 +671,7 @@ describe('mutation retry safety (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: IDEMPOTENCY KEY
+// IDEMPOTENCY KEY
 // =============================================================================
 
 describe('idempotency key (Sprint 417)', () => {
@@ -711,7 +710,7 @@ describe('idempotency key (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: DEV WARNING FOR UNSAFE RETRIES
+// DEV WARNING FOR UNSAFE RETRIES
 // =============================================================================
 
 describe('dev warning for unsafe retries (Sprint 417)', () => {
@@ -780,7 +779,7 @@ describe('dev warning for unsafe retries (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: CACHE LRU EVICTION
+// CACHE LRU EVICTION
 // =============================================================================
 
 describe('cache LRU eviction (Sprint 417)', () => {
@@ -867,7 +866,7 @@ describe('cache LRU eviction (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: CACHE SWEEP
+// CACHE SWEEP
 // =============================================================================
 
 describe('cache sweep (Sprint 417)', () => {
@@ -906,7 +905,7 @@ describe('cache sweep (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: CACHE TELEMETRY
+// CACHE TELEMETRY
 // =============================================================================
 
 describe('cache telemetry (Sprint 417)', () => {
@@ -959,7 +958,7 @@ describe('cache telemetry (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: POST PARENT INVALIDATION
+// POST PARENT INVALIDATION
 // =============================================================================
 
 describe('POST parent invalidation (Sprint 417)', () => {

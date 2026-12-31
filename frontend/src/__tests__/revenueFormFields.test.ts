@@ -1,4 +1,4 @@
-/** Sprint 977: the form fields a revenue run sends besides the file. */
+/** The form fields a revenue run sends besides the file. */
 import { revenueFormFields } from '@/hooks/useRevenueTesting'
 import { getCitation } from '@/lib/citations'
 

@@ -1,5 +1,5 @@
 /**
- * Sprint 889 (CEO brief 14F): a loss year is never shown as a complete provision.
+ * A loss year is never shown as a complete provision.
  * The fixture is the engine's own output for a 100,000 book and tax loss at 21%
  * (backend book_to_tax_engine.calculate_book_to_tax(...).to_dict()).
  */

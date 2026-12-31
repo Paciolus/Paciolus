@@ -3,8 +3,7 @@ import { useState, useCallback, useRef } from 'react'
 /**
  * Shared hook for file drag-and-drop + file input selection.
  *
- * Eliminates duplicated drag/drop handlers across tool pages.
- * Sprint 81: Extracted from JE Testing, AP Testing, Trial Balance.
+ * One drag/drop handler for the tool pages.
  *
  * @param onFileSelected - Callback when a file is selected (drop or input)
  */

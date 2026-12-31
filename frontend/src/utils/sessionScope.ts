@@ -1,5 +1,5 @@
 /**
- * Session scope for client-side private data (Sprint 872, DH-01).
+ * Session scope for client-side private data.
  *
  * The browser access token lives in an HttpOnly cookie, so the `token`
  * the frontend passes around is a constant sentinel and says nothing about

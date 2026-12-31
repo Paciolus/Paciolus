@@ -1,5 +1,5 @@
 /**
- * Sprint 954 — Sources & Methodology in the Product Stage layout.
+ * Sources & Methodology in the Product Stage layout.
  *
  * The four-kinds bar derives its counts from the catalog (never typed), every
  * tool in METHODOLOGY_SOURCES keeps a rule table and a jump-list entry, every

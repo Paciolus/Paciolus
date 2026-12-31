@@ -1,5 +1,5 @@
 /**
- * Sprint 952 — "How we handle your data" (/approach) in the Product Stage look.
+ * "How we handle your data" (/approach) in the Product Stage look.
  *
  * Both flows (A1–A4, B1–B3) are drawn, every store / don't-keep item from
  * content/storage-statement.ts appears exactly once (grouped, verbatim), the

@@ -3,7 +3,7 @@ import { useEffect, useRef, useCallback } from 'react';
 /**
  * useFocusTrap — WCAG 2.1 focus management for modal dialogs.
  *
- * Sprint 281: Phase XXXVIII — Frontend Accessibility.
+ * Frontend Accessibility.
  *
  * Features:
  * - Traps Tab/Shift+Tab within the modal container
