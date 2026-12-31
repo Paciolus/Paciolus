@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Load test inside a 2 GB container — pre-launch order 19 (prompt 18).
+"""Load test inside a 2 GB container.
 
 Measures what the production image carries: the image is built from
 ``backend/Dockerfile`` unchanged (from a clean ``git archive`` of ``backend/`` at HEAD,
@@ -89,8 +89,8 @@ PROBE_GAP_LIMIT = 2.0
 CLIENT_TIMEOUT = 1800.0
 BUSY_RETRIES = 30  # frontend/src/utils/serverBusy.ts
 
-# Per tool (pre-launch order 40B): its order-20 row limit and the next two sizes above it. The
-# tools orders 19 and 39 did not measure step up from 10,000 until two at once fails.
+# Per tool: its row limit and the next two sizes above it. Tools without a measured limit step up from
+# 10,000 until two at once fails.
 NEW_SIZES = [10_000, 25_000, 50_000, 75_000, 100_000]
 SIZES: dict[str, list[int]] = {
     "je": [50_000, 75_000, 100_000],
@@ -1135,7 +1135,7 @@ def run(args: argparse.Namespace) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Worker recycle during a long analysis (pre-launch order 39D)
+# Worker recycle during a long analysis
 # ---------------------------------------------------------------------------
 
 RECYCLE_RESULTS = WORK / "results-recycle.jsonl"

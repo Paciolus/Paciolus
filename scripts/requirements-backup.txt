@@ -1,4 +1,4 @@
-# Sprint 778b — tooling for the backup / integrity / restore-drill workflows.
+# Tooling for the backup / integrity / restore-drill workflows.
 # Not a backend runtime dependency (nothing here is imported by the app).
 # psycopg2-binary + alembic match backend/requirements.txt exactly so the drill
 # reads the migration history with the same alembic the app migrates with.

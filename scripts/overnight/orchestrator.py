@@ -58,7 +58,7 @@ _load_env()
 
 # ── Agent schedule ─────────────────────────────────────────────────────────
 # Each entry: (agent_name, script_path, target_hour, target_minute)
-# Coverage Sentinel (Sprint 599) is scheduled at 3:00 — after Scout, before
+# Coverage Sentinel is scheduled at 3:00 — after Scout, before
 # Sprint Shepherd — because a full pytest --cov run takes ~13–16 min and
 # needs a clear 25-min window. See AGENT_TIMEOUT_OVERRIDES for the longer
 # subprocess timeout.
@@ -116,8 +116,8 @@ def _sleep_until(target_hour: int, target_minute: int, log: RunLog) -> None:
     time.sleep(delta)
 
 
-# How much of a failed agent's stderr reaches the run log. Was 10 — on
-# 2026-10-28 that cut off the head of QA Warden's traceback.
+# How much of a failed agent's stderr reaches the run log. Too few lines would cut off the head of a
+# traceback.
 STDERR_TAIL_LINES = 25
 
 
@@ -145,7 +145,7 @@ def _run_agent(name: str, script: str, log: RunLog, dry_run: bool = False) -> di
     timeout_s = AGENT_TIMEOUT_OVERRIDES.get(name, DEFAULT_AGENT_TIMEOUT_S)
 
     try:
-        # Sprint 854: decode as UTF-8. The locale default (cp1252) kills the
+        # Decode as UTF-8. The locale default (cp1252) kills the
         # reader thread on some UTF-8 bytes and leaves stdout as None.
         result = subprocess.run(
             [PYTHON_BIN, script_path],
@@ -184,7 +184,7 @@ def _run_agent(name: str, script: str, log: RunLog, dry_run: bool = False) -> di
 
 
 class RunManifest:
-    """Sprint 854: what this run tested, and how each step ended.
+    """What this run tested, and how each step ended.
 
     Written at run start and after every step, so the briefing compiler (and a
     human the next morning) can tell an agent that crashed from one that never
@@ -226,7 +226,7 @@ def _git_head_sha() -> str | None:
 
 
 def _run_preflight(log: RunLog, dry_run: bool) -> dict:
-    """Sync the venv from requirements, then verify the == pins (Sprint 854)."""
+    """Sync the venv from requirements, then verify the == pins."""
     log.log("--- Pre-flight: environment parity ---")
     if dry_run:
         log.log(f"  [DRY RUN] Would sync {PYTHON_BIN} from {REQUIREMENTS_DEV_FILE} and check == pins")
@@ -243,8 +243,7 @@ def _run_preflight(log: RunLog, dry_run: bool) -> dict:
     return result
 
 
-# Sprint 822 (CEO decision 5, 2026-10-24): nightly reports are no longer
-# committed. They stay on this machine for 90 days and are pruned here; the
+# Nightly reports are not committed. They stay on this machine for 90 days and are pruned here; the
 # baseline the agents compare against is kept.
 REPORT_RETENTION_DAYS = 90
 _KEEP_FOREVER = {".baseline.json"}
@@ -277,7 +276,7 @@ def main() -> None:
     log.log(f"Testing commit {manifest.data['head_sha'] or 'UNKNOWN'} as of {manifest.data['started_at']}")
     manifest.save()
 
-    # Sprint 854: sync + pin check before anything runs tests. A RED pre-flight
+    # Sync + pin check before anything runs tests. A RED pre-flight
     # does not stop the run — the other agents still have something to say —
     # but the brief leads with it, and this process exits non-zero.
     preflight = _run_preflight(log, dry_run)
@@ -323,9 +322,8 @@ def main() -> None:
         _prune_old_reports(log)
     log.save()
 
-    # Sprint 854: exit non-zero when anything failed, so Task Scheduler's
-    # "Last Run Result" shows it. It used to exit 0 unconditionally, which is
-    # how 66 of 109 dormant-period nights lost QA Warden without anyone noticing.
+    # Exit non-zero when anything failed, so Task Scheduler's "Last Run Result" shows it. Exiting 0
+    # unconditionally would let an agent stay dead without anyone noticing.
     sys.exit(_exit_code(failed_steps, preflight, dry_run))
 
 

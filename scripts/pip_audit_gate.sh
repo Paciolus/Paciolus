@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
 #
-# pip-audit gate — Sprint 794b. The Python counterpart to npm_audit_gate.sh.
+# pip-audit gate. The Python counterpart to npm_audit_gate.sh.
 #
 # WHY THIS EXISTS
-# `pip-audit` exits 1 when it finds a vulnerability AND when it cannot reach
-# the service it needs. Captured from pip-audit 2.10.1 against an unreachable
-# index: exit 1, nothing on stdout — indistinguishable by exit code from a
-# genuine finding. Sprint 794a fixed the same defect on the npm side after a
-# 503 from registry.npmjs.org failed PR #189's CVE gate with no vulnerability
-# present. Three pip-audit call sites had it too.
+# `pip-audit` exits 1 when it finds a vulnerability AND when it cannot reach the service it needs. pip-audit
+# 2.10.1 against an unreachable index: exit 1, nothing on stdout — indistinguishable by exit code from a
+# genuine finding.
 #
 # WHAT THIS CHANGES
 #   1. Retries, so a transient outage does not reach a verdict at all.
@@ -18,9 +15,7 @@
 #   3. Says which happened. An unreachable service still fails a blocking
 #      gate (unchanged policy), but now says so in words.
 #
-# Whether "unverified" SHOULD block is Sprint 794 step 3 and is NOT settled
-# here. This script preserves the existing behaviour and only makes the signal
-# honest.
+# Whether "unverified" SHOULD block is NOT settled here. This script only makes the signal honest.
 #
 # Usage: pip_audit_gate.sh [--mode blocking|advisory] [-- <pip-audit args>...]
 #   --mode   blocking → non-zero exit on VULNERABLE or UNVERIFIED (default)

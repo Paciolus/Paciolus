@@ -1,14 +1,11 @@
-"""Sprint 730 — Sprint Shepherd risk-keyword regex regression tests.
+"""Sprint Shepherd risk-keyword regex regression tests.
 
-The original substring match in ``_find_risk_signals`` triggered YELLOW on any
-commit message containing the literal substring "TODO" (or "WIP", "temp", etc.)
-even when embedded in a larger word or quoted in a hotfix description. The
-2026-04-23 hotfix entry "fix: archive_sprints.sh ... (TODO list bug)" was the
-canonical false-positive that motivated this test.
+A plain substring match in ``_find_risk_signals`` would trigger YELLOW on any commit message containing
+"TODO" (or "WIP", "temp", etc.) even when embedded in a larger word or quoted in a hotfix description, such
+as "fix: archive_sprints.sh ... (TODO list bug)".
 
-Sprint 730 swapped to word-boundary regex + conventional-commit prefix skip.
-This test pins both fixes so a future "simplification" doesn't reintroduce
-either failure mode.
+The word-boundary regex and the conventional-commit prefix skip are both pinned here so a "simplification"
+doesn't reintroduce either failure mode.
 """
 
 from __future__ import annotations
@@ -38,9 +35,8 @@ class TestWordBoundary:
         assert risky[0]["keyword"] == "TODO"
 
     def test_substring_in_larger_word_not_flagged(self):
-        # The 2026-04-23 false-positive: "TODO" appears inside the parenthesized
-        # description of a fix: hotfix. Word-boundary regex should NOT match
-        # ``pytodo`` or ``TODOlistbug``-style embeddings.
+        # "TODO" appears inside the parenthesized description of a fix: hotfix. Word-boundary regex should
+        # NOT match ``pytodo`` or ``TODOlistbug``-style embeddings.
         risky = _find_risk_signals([_commit("Sprint 999: refactor pytodolist module")])
         assert risky == []
 
@@ -69,7 +65,7 @@ class TestWordBoundary:
 
 class TestSafePrefixSkip:
     def test_fix_prefix_skipped_even_with_todo(self):
-        # The canonical false-positive from 2026-04-23.
+        # The canonical false-positive.
         risky = _find_risk_signals([
             _commit("fix: archive_sprints.sh number-extraction (TODO list bug)")
         ])

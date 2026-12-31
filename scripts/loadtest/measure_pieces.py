@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""One large response built whole against in pieces (pre-launch order 40A).
+"""One large response built whole against in pieces.
 
 For each tool: run the engine on synthetic rows (``gen_data.py``), build the response with one
-validate call and one encode call over the whole result (before Sprint 1074) and in pieces, and
+validate call and one encode call over the whole result and in pieces, and
 report whether the bytes are equal, the build time, and the longest time another thread waited for
 the GIL while one and while two of the responses were built. Measurement only.
 

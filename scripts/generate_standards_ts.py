@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Sprint 1120 — the standards registry's titles, editions and applicability notes, for the website.
+The standards registry's titles, editions and applicability notes, for the website.
 
 `backend/standards_registry.py` is the single source of every citation. The frontend cannot import
 Python, so this script writes what the tooltips, the "Standards Referenced" footers and the tool

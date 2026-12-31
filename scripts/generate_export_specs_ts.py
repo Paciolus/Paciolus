@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Write the browser's copy of the export field lists, and the encoder's golden cases.
 
-Sprint 1010 (pre-launch prompt 14, PERF A-02 / B-02): each export request carries only
-the fields its generator reads, in the compact form ``backend/shared/export_compact.py``
-describes. The field lists live in that module; the browser reads them from
+Each export request carries only the fields its generator reads, in the compact form
+``backend/shared/export_compact.py`` describes. The field lists live in that module; the browser reads them
+from
 
 - ``frontend/src/utils/exportSpecs.generated.ts`` (the specs, by route), and its encoder
   (``frontend/src/utils/exportCompaction.ts``) is checked against

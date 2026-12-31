@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """One-shot migration: rewrite ``from shared.helpers import X`` for re-exported X
-to point at the owning module (Sprint 724).
+to point at the owning module.
 
-The 2026-04-20 decomposition split helpers.py into shared.upload_pipeline,
-shared.filenames, shared.background_email, shared.tool_run_recorder, but left a
-re-export shim. This script sweeps all backend/.py files and migrates each
-re-exported symbol to its owning module. Native helpers (try_parse_risk,
-parse_json_list, is_authorized_for_client, etc.) stay in shared.helpers — see
-the Sprint 724 todo.md entry for the deferred-items reconciliation.
+shared/helpers.py re-exports symbols owned by shared.upload_pipeline, shared.filenames,
+shared.background_email and shared.tool_run_recorder. This script sweeps all backend/.py files and migrates
+each re-exported symbol to its owning module. Native helpers (try_parse_risk, parse_json_list,
+is_authorized_for_client, etc.) stay in shared.helpers.
 
 Usage:
     python scripts/migrate_helpers_imports.py [--dry-run]
@@ -71,9 +69,8 @@ REEXPORT_OWNER: dict[str, str] = {
     "_log_tool_activity": "shared.tool_run_recorder",
 }
 
-# Native symbols that stay in shared.helpers (per the deferred-items decision —
-# moving 3 client-access helpers to a separate module isn't justified by the
-# "prefer moving code, avoid new abstractions" guidance).
+# Native symbols that stay in shared.helpers. Moving the 3 client-access helpers to a separate module isn't
+# justified by the "prefer moving code, avoid new abstractions" guidance.
 NATIVE_HELPERS: set[str] = {
     "try_parse_risk",
     "try_parse_risk_band",

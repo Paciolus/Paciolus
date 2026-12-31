@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Oat & Obsidian design-token lint (Sprint 782a).
+"""Oat & Obsidian design-token lint.
 
-`CLAUDE.md` mandates the Oat & Obsidian palette — `obsidian-*`, `oatmeal-*`, `clay-*`,
-`sage-*` — and forbids Tailwind's generic palettes. The codebase reached **zero** generic
-colour classes across 777 frontend files, down from about 150, and nothing protected that
-zero except discipline. This is the same shape as the AS 1215 citation, which was swept
-from every customer-facing surface in Sprint 717 and then drifted back into three internal
-docs within months.
+`CLAUDE.md` mandates the Oat & Obsidian palette — `obsidian-*`, `oatmeal-*`, `clay-*`, `sage-*` — and
+forbids Tailwind's generic palettes. The codebase has **zero** generic colour classes, and this gate
+protects that zero.
 
 So this is a **hard gate from day one** (exit 1 on any finding), not an advisory phase
 like `lint_engine_base_adoption.py`. An advisory phase makes sense when a migration is
@@ -44,51 +41,38 @@ Usage
     python scripts/lint_design_tokens.py            # repo root or anywhere
     python scripts/lint_design_tokens.py --json     # machine-readable findings
 
-Sprint 809 added two checks (findings D-2 and D-3)
+Two further checks
 --------------------------------------------------
-The 2026-10-22 full-spectrum review called this "the best-built guard in the repo"
-and then walked straight past it, because it only asks whether a colour comes from
-a *generic Tailwind* palette. It never asked whether a brand token **exists**, or
-whether a brand shade is **legible**.
+Asking whether a colour comes from a *generic Tailwind* palette is not enough. The gate also asks whether a
+brand token **exists**, and whether a brand shade is **legible**.
 
-**D-2 — undefined brand token.** `text-content-muted` had 36 live usages across
-checkout, billing, team, shares, branding, admin-dashboard and internal/admin.
-`content-muted` is not a token: `tailwind.config.js` defines
-primary/secondary/tertiary/disabled, and there is no `--text-muted`. Proven against
-the compiled stylesheet, the class emitted **zero** CSS rules, so all 36 elements
-silently inherited colour and lost the muted tier of the hierarchy. The gate passed
-it. `check_undefined_tokens()` now resolves every `content-*` / `surface-*` /
-`border-theme-*` / `theme-*-*` class against the config, which closes the class
-rather than the instance.
+**D-2 — undefined brand token.** A class such as `text-content-muted` emits **zero**
+CSS rules, because `content-muted` is not a token: `tailwind.config.js` defines
+primary/secondary/tertiary/disabled, and there is no `--text-muted`. The element
+silently inherits colour. `check_undefined_tokens()` resolves every `content-*` / `surface-*` /
+`border-theme-*` / `theme-*-*` class against the config.
 
 **D-3 — illegible brand shade.** `sage-500` measures 3.85:1 on the dark page and
 4.42:1 on the light page — **below the 4.5:1 AA threshold for normal text in both
-themes** — and 61 usages of `text-sage-500` / `text-clay-500` carried no theme
-qualifier. `check_contrast()` computes WCAG 2.1 ratios from the palette in the
+themes**. `check_contrast()` computes WCAG 2.1 ratios from the palette in the
 config and flags a `text-` utility whose shade fails AA on *both* page surfaces,
 i.e. one that cannot be legible anywhere.
 
-Deliberate limit on the contrast check: a shade that fails on *one* surface is only
-a defect if it renders there, and this gate has no route→theme map to decide. That
-map is finding D-4, and closing it is the prerequisite for tightening this rule.
-Until then `text-sage-700` (8.18:1 light, 2.08:1 dark) is not flagged, because it is
-correct on the light pages where it is in fact used. The rule is narrow on purpose:
-two other guards in this repo shipped first drafts that fired mostly false
-positives, and a gate nobody trusts gets switched off.
+Deliberate limit on the contrast check: a shade that fails on *one* surface is only a defect if it renders
+there. `text-sage-700` (8.18:1 light, 2.08:1 dark) is not flagged by the both-surfaces rule, because it is
+correct on the light pages where it is used. The rule is narrow on purpose: a gate that fires mostly false
+positives gets switched off.
 
-**Sprint 969 (council 2026-12-15, D-17) — route-aware.** The both-surfaces rule
-let `text-clay-300` (2.0:1 on white) and `text-sage-400` (2.5:1) through on the TB
-column-mapping and sheet-picker modals (D-11), because both read fine on the dark
-marketing pages. The route map now exists (`frontend/src/lib/theme-routes.ts`), so
-files are classed by where they render: `app/(marketing)`, `app/(auth)` and the
-marketing-only component folders are dark; every other file under `app/` and
-`components/` renders on a light route (shared components included). In a light file a
-`text-sage-*` / `text-clay-*` shade that fails 4.5:1 on the light surface is a finding,
-unless the same line puts it on a dark fill (`bg-sage-700` and the like) or it is a
-`dark:` variant. Usages that predate the rule are held in
-`design_token_light_baseline.json` (per file, a ceiling that may only fall); Sprint 973
-burns it down. A class naming a shade the palette does not have (`bg-sage-900/30`,
-`text-sage-800`) emits no CSS and is reported as an undefined token.
+**Route-aware.** The both-surfaces rule alone would let `text-clay-300` (2.0:1 on white) and `text-sage-400`
+(2.5:1) through on the TB column-mapping and sheet-picker modals, because both read fine on the dark
+marketing pages. So files are classed by where they render (`frontend/src/lib/theme-routes.ts`):
+`app/(marketing)`, `app/(auth)` and the marketing-only component folders are dark; every other file under
+`app/` and `components/` renders on a light route (shared components included). In a light file a
+`text-sage-*` / `text-clay-*` shade that fails 4.5:1 on the light surface is a finding, unless the same line
+puts it on a dark fill (`bg-sage-700` and the like) or it is a `dark:` variant. Usages that predate the rule
+are held in `design_token_light_baseline.json` (per file, a ceiling that may only fall). A class naming a
+shade the palette does not have (`bg-sage-900/30`, `text-sage-800`) emits no CSS and is reported as an
+undefined token.
 
 Note on WCAG scope: 4.5:1 (SC 1.4.3) governs *text*; icons and graphical objects
 need 3:1 (SC 1.4.11), which `sage-500` does meet. The check only looks at `text-`
@@ -149,10 +133,9 @@ GENERIC_PALETTES = (
 COLOUR_UTILITIES = (
     "bg",
     "text",
-    # Directional and axis variants are separate utilities in Tailwind:
-    # `border-l-red-500`, `divide-x-blue-200`, `border-t-slate-700`. The first draft
-    # listed only the base names, so every directional colour slipped through — caught
-    # in review on PR #176.
+    # Directional and axis variants are separate utilities in Tailwind: `border-l-red-500`,
+    # `divide-x-blue-200`, `border-t-slate-700`. Listing only the base names would let every directional
+    # colour slip through.
     "border",
     "border-x",
     "border-y",
@@ -215,13 +198,13 @@ class Finding:
     line: int
     match: str
     text: str
-    # Sprint 809: which check produced this. Defaulted so existing constructors
+    # Which check produced this. Defaulted so existing constructors
     # and the companion test suite keep working unchanged.
     kind: str = "generic_palette"
     detail: str = ""
 
 # =============================================================================
-# Sprint 809 — D-2: brand tokens that do not exist
+# Brand tokens that do not exist
 # =============================================================================
 
 TAILWIND_CONFIG = REPO_ROOT / "frontend" / "tailwind.config.js"
@@ -230,12 +213,10 @@ TAILWIND_CONFIG = REPO_ROOT / "frontend" / "tailwind.config.js"
 # `{utility}-{group}-{name}` where `group` is one of these must name a real member.
 RESOLVED_TOKEN_GROUPS = ("content", "surface", "theme-success", "theme-error", "theme-warning", "theme-info")
 
-# Page surfaces the contrast check measures against, by theme. These are the
-# `--surface-page` values in globals.css. Sprint 962 (E2 "Annual Report" look)
-# moved the light page to the `paper` token (#FCFBF8, a ground colour only, so
-# `bg-paper` is not a text shade and needs no check). The light reference stays
-# #F5F4F2 on purpose: it is still the inset/chip surface, it is darker than
-# paper, and measuring against it keeps this gate the stricter of the two.
+# Page surfaces the contrast check measures against, by theme. These are the `--surface-page` values in
+# globals.css. The light page is the `paper` token (#FCFBF8, a ground colour only, so `bg-paper` is not a
+# text shade and needs no check). The light reference is #F5F4F2 on purpose: it is the inset/chip surface,
+# it is darker than paper, and measuring against it keeps this gate the stricter of the two.
 PAGE_SURFACES: dict[str, str] = {"dark": "#121212", "light": "#F5F4F2"}
 
 # WCAG 2.1 SC 1.4.3, normal text.
@@ -259,11 +240,9 @@ CONTRAST_EXEMPT_SHADES: dict[str, str] = {
     "obsidian-400": (
         "the --text-disabled value; WCAG 2.1 SC 1.4.3 exempts inactive UI components"
     ),
-    # oatmeal-700 (#7F7A6E, 4.38:1 dark / 3.89:1 light) was exempted here while
-    # its 48 usages waited on a route->theme map. Sprint 809 built the map and
-    # Sprint 828 migrated every usage by surface: obsidian-500 (5.63:1) on the
-    # light badge/page surfaces, oatmeal-600 (5.33:1) on dark marketing routes.
-    # The exemption is gone, so any new oatmeal-700 text fails this gate.
+    # oatmeal-700 (#7F7A6E, 4.38:1 dark / 3.89:1 light) is not exempt: use obsidian-500 (5.63:1) on the
+    # light badge/page surfaces and oatmeal-600 (5.33:1) on dark marketing routes. Any oatmeal-700 text
+    # fails this gate.
 }
 
 
@@ -351,7 +330,7 @@ def illegible_text_shades(config_path: Path = TAILWIND_CONFIG) -> dict[str, floa
 
 
 
-# Sprint 969 (D-17): route-aware light check.
+# Route-aware light check.
 LIGHT_BASELINE_PATH = Path(__file__).resolve().parent / "design_token_light_baseline.json"
 DARK_ONLY_PATH_FRAGMENTS = (
     "frontend/src/app/(marketing)/",
@@ -403,7 +382,7 @@ def apply_light_baseline(findings: list[Finding], baseline: dict[str, int]) -> l
     """Drop light-route findings a file had before the rule; flag a baseline that can fall.
 
     Per file, the baseline is a ceiling: at or under it the file's light-route
-    findings are held (Sprint 973 fixes them); over it, all of them are reported.
+    findings are held; over it, all of them are reported.
     Under it, the entry is stale and must be lowered, so the ceiling only falls.
     """
     counts: dict[str, int] = {}
@@ -444,7 +423,7 @@ _TEXT_SHADE_RE = re.compile(
     r"(?<![\w-])" + _VARIANT + r"text-(" + "|".join(CONTRAST_CHECKED_PALETTES) + r")-(\d{2,3})" + _OPACITY + r"(?![\w-])"
 )
 
-# Sprint 969 (D-17): any colour utility naming a brand shade the palette lacks.
+# Any colour utility naming a brand shade the palette lacks.
 _PALETTE_SHADE_RE = re.compile(
     r"(?<![\w-])"
     + _VARIANT
@@ -526,8 +505,7 @@ def scan_file(path: Path, allowlist: list[tuple[str, str | None]]) -> list[Findi
             findings.append(Finding(path=rel, line=lineno, match=m.group(0), text=line.strip()[:160]))
 
         # D-2: a brand token that does not exist emits no CSS at all, so the
-        # element silently inherits colour. `text-content-muted` had 36 live
-        # usages and this gate passed every one of them.
+        # element silently inherits colour (for example `text-content-muted`).
         for m in _UNDEFINED_TOKEN_RE.finditer(line):
             group, member = m.group(1), m.group(2)
             known = token_groups.get(group)
@@ -568,7 +546,7 @@ def scan_file(path: Path, allowlist: list[tuple[str, str | None]]) -> list[Findi
                 )
             )
 
-        # Sprint 969 (D-17): a shade the palette does not define emits no CSS.
+        # A shade the palette does not define emits no CSS.
         for m in _PALETTE_SHADE_RE.finditer(line):
             palette_name, shade = m.group(1), m.group(2)
             defined = palette.get(palette_name)
@@ -587,7 +565,7 @@ def scan_file(path: Path, allowlist: list[tuple[str, str | None]]) -> list[Findi
                 )
             )
 
-        # Sprint 969 (D-17): on a light route, a sage/clay text shade must pass on the light surface.
+        # On a light route, a sage/clay text shade must pass on the light surface.
         if theme != "light" or _DARK_FILL_RE.search(line):
             continue
         for m in _TEXT_SHADE_RE.finditer(line):
@@ -663,9 +641,6 @@ def _exemption_notice() -> list[str]:
     The standing contrast exemptions, printed on every run.
 
     An exemption that is only visible in source is an exemption nobody reviews.
-    This repo has the receipts: the AS 1215 citation was swept from every
-    customer-facing surface and drifted back into three internal docs within
-    months, and finding D-4 is a hand-maintained list that stopped matching.
     """
     if not CONTRAST_EXEMPT_SHADES:
         return []

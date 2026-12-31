@@ -42,11 +42,9 @@ def _run_backend_tests() -> dict:
     """Run pytest and capture summary."""
     json_report = REPORTS_DIR / ".pytest_results.json"
 
-    # Sprint 712: venv is the source of truth for backend deps (installed from
-    # requirements.txt). System Python is a degraded fallback for fresh-checkout
-    # environments where the venv hasn't been provisioned. The older SYSTEM_PYTHON
-    # path missed deps added after Sprint 675 (e.g. argon2-cffi added Sprint 697),
-    # which caused the 2026-04-22 nightly false-green.
+    # Venv is the source of truth for backend deps (installed from requirements.txt). System Python is a
+    # degraded fallback for fresh-checkout environments where the venv hasn't been provisioned; missing deps
+    # there cause collection errors, which must not read as green.
     python_bin = PYTHON_BIN if PYTHON_BIN.exists() else SYSTEM_PYTHON
 
     # Try with --json-report first
@@ -55,7 +53,7 @@ def _run_backend_tests() -> dict:
         "--tb=no", "-q",
         "--json-report", f"--json-report-file={json_report}",
     ]
-    # Sprint 802: catch the timeout rather than letting it propagate.
+    # Catch the timeout rather than letting it propagate.
     #
     # The agent crashing is already reported honestly — the orchestrator logs
     # the failure and `briefing_compiler` renders a missing agent as RED with
@@ -67,7 +65,7 @@ def _run_backend_tests() -> dict:
     # budget (1.74x) at 9,126 collected tests, i.e. ~76ms/test. The cap is
     # reached somewhere near 15,800 tests. That is not close, but the suite
     # grew by 114 in a single session, so it is a clock rather than a
-    # non-issue (lessons.md, Sprint 674).
+    # non-issue (lessons.md).
     try:
         result = subprocess.run(
             cmd_json, check=False, cwd=str(BACKEND_ROOT), capture_output=True, text=True,
@@ -150,7 +148,7 @@ def _run_backend_tests() -> dict:
     if failing_tests and failed == 0:
         failed = len(failing_tests)
 
-    # Sprint 712: false-green guard. Collection errors (pytest exit 2) or
+    # False-green guard. Collection errors (pytest exit 2) or
     # internal errors (exit 3) emit no "N passed in Xs" line, so the regex above
     # matches nothing and the caller would record the run as 0-passed / 0-failed
     # — which the status classifier treats as GREEN. Exit code 5 ("no tests
@@ -170,7 +168,7 @@ def _run_backend_tests() -> dict:
 
 
 def _jest_did_not_run(reason: str) -> dict:
-    """A frontend result that cannot be mistaken for a pass (Sprint 854)."""
+    """A frontend result that cannot be mistaken for a pass."""
     return {"passed": 0, "failed": 0, "duration_s": 0.0, "did_not_run": reason}
 
 
@@ -186,15 +184,13 @@ def _parse_jest_json(data: dict) -> dict:
 def _run_frontend_tests() -> dict:
     """Run Jest and capture summary.
 
-    Sprint 854 — the 2026-10-28 crash. `subprocess.run(..., text=True)` with no
-    `encoding` decodes with the locale codepage (cp1252 on the nightly box).
-    Jest prints UTF-8 glyphs such as `●` (bytes E2 97 8F; 0x8F is undefined in
-    cp1252), so the stdout reader thread died with a UnicodeDecodeError and
-    CPython's Windows `communicate()` returned `stdout=None`. `json.loads(None)`
-    then raised TypeError and the agent wrote no sentinel at all. Fixes: decode
-    as UTF-8 with replacement, have Jest write its JSON to a file instead of
-    sharing stdout with npm's banner, and turn every no-result path into an
-    explicit "did not run" rather than a crash or a silent 0/0.
+    `subprocess.run(..., text=True)` with no `encoding` decodes with the locale codepage (cp1252 on
+    Windows). Jest prints UTF-8 glyphs such as `●` (bytes E2 97 8F; 0x8F is undefined in cp1252), so the
+    stdout reader thread would die with a UnicodeDecodeError, CPython's Windows `communicate()` would return
+    `stdout=None`, and `json.loads(None)` would raise TypeError before the agent wrote a sentinel. So:
+    decode as UTF-8 with replacement, have Jest write its JSON to a file instead of sharing stdout with
+    npm's banner, and turn every no-result path into an explicit "did not run" rather than a crash or a
+    silent 0/0.
     """
     json_out = REPORTS_DIR / ".jest_results.json"
     try:
@@ -294,14 +290,14 @@ def run() -> dict:
     backend["new_failures"] = new_failures
     backend["resolved"] = resolved
 
-    # Determine status. Sprint 712: a collection_error signals that pytest
+    # Determine status. A collection_error signals that pytest
     # could not even enumerate the suite (e.g. missing runtime dep) — this MUST
     # escalate to red, even though failed+errors parse as zero. Hiding that
     # behind a green badge caused the 2026-04-22 false-green incident.
     total_failures = backend["failed"] + backend["errors"] + frontend["failed"]
     collection_error = backend.get("collection_error")
     frontend_did_not_run = frontend.get("did_not_run")
-    # Sprint 854: a suite that ran zero tests verified nothing. That is not
+    # A suite that ran zero tests verified nothing. That is not
     # GREEN — say so, rather than letting "0 failed" read as a pass.
     backend_empty = backend["passed"] + backend["failed"] + backend["errors"] == 0
     frontend_empty = frontend["passed"] + frontend["failed"] == 0

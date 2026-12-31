@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Is an API hostname ready to serve the Paciolus frontend? — Sprint 868 (Phase 4.3).
+Is an API hostname ready to serve the Paciolus frontend?
 
 Run it against the custom domain before switching the frontend to it, and
 again after:

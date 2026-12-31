@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sprint 780 — Stripe price-parity preflight.
+"""Stripe price-parity preflight.
 
 Asserts that the amount Stripe will actually charge equals the amount the product
 intends and the pricing page displays.

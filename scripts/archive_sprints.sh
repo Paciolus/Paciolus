@@ -125,14 +125,9 @@ ACTIVE_CONTENT=$(sed -n "${ACTIVE_START},${ACTIVE_END}p" "$TODO")
 
 # Use awk to extract completed sprint blocks.
 #
-# Sprint 785 fix: the previous version reset `block` in the `/^### Sprint/` rule
-# WITHOUT first emitting the block it was discarding, and the `if (/^### Sprint/)`
-# branch inside the terminator rule was therefore unreachable dead code. Any
-# completed sprint whose block ran straight into the next `### Sprint` heading
-# with no `---` between them was dropped on the floor -- while Part 3 below
-# (which handles that same transition correctly) still deleted it from todo.md.
-# Silent data loss: three sprint records vanished in a single run. Emit before
-# reset, exactly as the SPRINT_NUMBERS pass above already does.
+# Emit the block before resetting it. A completed sprint whose block runs straight into the next `###
+# Sprint` heading with no `---` between them would otherwise be dropped here, while Part 3 below (which
+# handles that same transition) still deletes it from todo.md. The SPRINT_NUMBERS pass above does the same.
 echo "$ACTIVE_CONTENT" | awk '
   function emit_if_complete() {
     if (in_sprint && block ~ /(— COMPLETE|\*\*Status:\*\* COMPLETE)/) {

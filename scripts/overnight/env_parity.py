@@ -1,10 +1,8 @@
 """Environment parity for the nightly: sync the venv, then prove it matches the pins.
 
-Sprint 854. The 2026-10-28 nightly went RED with no defect in the code:
-`backend/venv` still had fastapi 0.136.1 while Sprint 786 had moved
-`requirements.txt` to `fastapi==0.162.0`, so 99 test modules failed to import
-and the brief reported that as a test failure. A hand rebuild of the venv fixes
-one night and rots again by the next pin bump, so the orchestrator now:
+A nightly can go RED with no defect in the code: when `backend/venv` holds older packages than
+`requirements.txt` pins, test modules fail to import and the brief reports that as a test failure. A hand
+rebuild of the venv fixes one night and rots again by the next pin bump, so the orchestrator:
 
 1. **Syncs** the venv from `requirements-dev.txt` (which includes
    `requirements.txt`) before every run, with a hard timeout so a network

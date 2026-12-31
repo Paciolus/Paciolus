@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Seed the deterministic end-to-end test account into a local, throwaway database.
 
-Sprint 889 (CEO brief 14H, review TQ-16): the Playwright job starts its own backend on a fresh
-SQLite file, so an account kept in repository secrets never existed there and both specs skipped.
-This creates one verified Solo user with fixed credentials. The credentials are not secrets: they
-exist only in the CI runner's temporary database.
+The Playwright job starts its own backend on a fresh SQLite file, so an account kept in repository secrets
+does not exist there. This creates one verified Solo user with fixed credentials. The credentials are not
+secrets: they exist only in the CI runner's temporary database.
 
 With ``E2E_FIRM_USER`` set it also seeds a Professional firm (that owner, same password, one member
-and a few tool runs) for ``frontend/e2e/team-dashboard.spec.ts`` (Sprint 1082).
+and a few tool runs) for ``frontend/e2e/team-dashboard.spec.ts``.
 
 Run from ``backend/`` (it imports the app's modules):
 

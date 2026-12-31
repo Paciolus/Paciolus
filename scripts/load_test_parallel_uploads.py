@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Two parallel ~100 MB trial-balance uploads against a LOCAL server — Sprint 971 (council O-2).
+"""Two parallel ~100 MB trial-balance uploads against a LOCAL server.
 
 Question: with production's settings (2 workers, 2 parse slots per worker, the
 100 MB upload limit), do two users uploading the largest allowed file at the
 same time finish, and how much memory does the server use while they do?
 Render Standard gives the whole container 2 GB.
 
-MEMORY WARNING (measured 2026-12-16, Windows, uvicorn): two parallel 10 MB files
+MEMORY WARNING (measured on Windows, uvicorn): two parallel 10 MB files
 peaked at ~3.5 GB for the server tree and took ~9 minutes; 25 MB and 100 MB did
 not answer within 15 / 10 minutes and pushed the machine into a low-memory stop.
 The default is therefore 10 MB. Close other work first and do not go above
@@ -286,7 +286,7 @@ def main(argv: list[str] | None = None) -> int:
         sampler.join()
     finally:
         # The whole tree: on Windows terminate() stops only uvicorn's parent and
-        # leaves its spawned workers running (seen 2026-12-16: two at ~2.4 GB each).
+        # leaves its spawned workers running (~2.4 GB each).
         import psutil
 
         try:

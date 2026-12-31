@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time of the two long-text paths at different cell lengths (pre-launch order 39E; measurement only).
+"""Time of the two long-text paths at different cell lengths (measurement only).
 
 Order 19 (item 6.7) found two paths that slow down badly on very long text cells:
 

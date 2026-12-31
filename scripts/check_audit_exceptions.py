@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Every dependency-audit exception must say what it is, why, who owns it and when it is reviewed.
 
-Sprint 1052 (pre-launch order 28, item 26D). An exception for CVE-2026-3219 in pip stayed in
-dependency-compliance.yml seven months past its own review date (2026-05-22), after pip 26.1 had
-fixed it. Nothing failed, so nobody looked.
+An exception for a CVE that a later release fixes stays in the workflow until someone looks. This check
+fails once its review date passes.
 
 For each ``--ignore-vuln <ID>`` in a workflow ``run:`` line, the comments of the same step must hold an
 entry for that ID: the comment lines from the first one naming the ID through the next one containing

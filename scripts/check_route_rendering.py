@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every page route must be server-rendered on demand — Sprint 786b.
+"""Every page route must be server-rendered on demand.
 
 WHY THIS EXISTS
 Nonce-based CSP requires the HTML to be generated per request: the nonce in
@@ -14,10 +14,9 @@ nonce-based CSP)"* — and **nothing enforced it.** It held because
 line in one file away from being removed by someone who does not know why it
 is there.
 
-That is the documented-invariant-with-no-enforcement shape this sprint has hit
-repeatedly. It matters most right now because Sprint 786b step 3 bumps four
-frontend majors, and "did any route silently become static" is exactly the
-kind of regression a human reads past in 60 lines of build output.
+An invariant that is only documented can break unnoticed. "Did any route silently become static" is exactly
+the kind of regression a human reads past in 60 lines of build output, above all after a frontend major
+bump.
 
 WHAT COUNTS AS A PAGE
 A route whose last path segment contains a dot is an asset — `/icon.png`,
@@ -25,10 +24,8 @@ A route whose last path segment contains a dot is an asset — `/icon.png`,
 HTML, no inline script and no nonce. Everything else is a page and must be
 dynamic.
 
-Derived from the route path rather than from a hand-maintained allowlist, so
-adding an asset does not require editing this file — Sprint 792's ranking,
-where an explicit list of paths is the tier that silently stops covering what
-it is named after.
+Derived from the route path rather than from a hand-maintained allowlist, so adding an asset does not
+require editing this file. An explicit list of paths silently stops covering what it is named after.
 
 Usage:
     npm run build | python ../scripts/check_route_rendering.py
@@ -53,7 +50,7 @@ STATIC = "○"
 
 # Output types that carry no HTML and therefore no nonce. A bounded set rather
 # than "any dot": a page route such as `/terms.html` or `/docs/v1.0` is still
-# HTML under the CSP proxy and must render dynamically (PR #197 review).
+# HTML under the CSP proxy and must render dynamically.
 _ASSET_EXTENSIONS = frozenset(
     {
         "png",
@@ -165,11 +162,9 @@ def main() -> int:
             f"\nERROR: {len(offenders)} page route(s) are not server-rendered on demand:"
         )
         for marker, path in offenders:
-            # The marker is named, not echoed. Printing the raw glyph
-            # crashed this branch with UnicodeEncodeError on a cp1252
-            # console, so the failure path died mid-output and the
-            # operator never learned which route was wrong — while the
-            # non-zero exit made it look as though the check had worked.
+            # The marker is named, not echoed. Printing the raw glyph raises
+            # UnicodeEncodeError on a cp1252 console, so the operator would
+            # not learn which route is wrong.
             print(f"  {path}   [{_MARKER_NAMES.get(marker, chr(63))}]")
         print(
             "\nNonce-based CSP needs HTML generated per request — a prerendered page carries a"

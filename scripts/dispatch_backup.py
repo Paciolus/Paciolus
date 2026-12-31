@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Sprint 913: start the daily backup from outside GitHub's scheduler.
+"""Start the daily backup from outside GitHub's scheduler.
 
-GitHub's cron started the backup workflow 10-21 hours late through late November
-2026 and on 2026-12-03 started none of its four slots (Sprint 911). This script
+GitHub's cron can start the backup workflow many hours late, or not at all. This script
 is run by a Render cron job (`paciolus-backup-trigger`) and asks GitHub to run
 `backup-pg-dump.yml` now, through the workflow_dispatch API, with `gate=true`:
 the run takes a backup only if the newest complete one is 20 h old or more, so
@@ -17,10 +16,10 @@ Environment:
   BACKUP_WORKFLOW         optional, default backup-pg-dump.yml
   BACKUP_REF              optional, default main
 
-Sprint 975: on the days the tax-figure check is scheduled (Mondays Oct–Jan,
+On the days the tax-figure check is scheduled (Mondays Oct–Jan,
 the 1st of Feb–Sep — the same days as tax-tables-fetch.yml's cron), the same
 run also dispatches `tax-tables-fetch.yml` — from the first slot of the day only
-(before 06:00 UTC; the job fires four times a day) — so the check no longer depends on
+(before 06:00 UTC; the job fires four times a day) — so the check does not depend on
 GitHub's late scheduler either. A GitHub slot that does fire runs it again;
 the check only reads sources, so a second run is harmless.
 

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Write the frontend's list of required response keys from the OpenAPI snapshot.
 
-Sprint 890 (CEO brief 15C, review ST-10): the upload hooks cast each response to its TypeScript
-type without checking it. This writes, for each upload endpoint, the top-level keys its published
-response schema marks required, so the hooks can refuse a response that lacks them. Run after
-regenerating ``scripts/openapi-snapshot.json``:
+The upload hooks must not cast a response to its TypeScript type without checking it. This writes, for each
+upload endpoint, the top-level keys its published response schema marks required, so the hooks can refuse a
+response that lacks them. Run after regenerating ``scripts/openapi-snapshot.json``:
 
     python scripts/generate_response_required_keys.py          # write
     python scripts/generate_response_required_keys.py --check  # exit 1 if out of date

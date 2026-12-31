@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Write frontend/src/content/plans.generated.ts from backend/shared/plans.json.
 
-Sprint 891 (CEO brief 16B, review ST-06): prices, seat rates, limits and gates were authored
-separately in the backend and in several frontend files. The plan file is the one source; the
-frontend reads it through this generated module.
+The plan file is the one source for prices, seat rates, limits and gates; the frontend reads it through this
+generated module.
 
     python scripts/generate_plans_ts.py          # write
     python scripts/generate_plans_ts.py --check  # exit 1 if out of date

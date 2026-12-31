@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """
-Backup integrity verification — Sprint 457, rewritten for Neon + R2 in Sprint 778b.
+Backup integrity verification.
 
-The original targeted the Render Postgres API. Production moved to **Neon** in
-Phase 1 (2026-04-09) and the Render instance was deleted 2026-04-22, so every
-check it made addressed a database that no longer existed. This version checks
-the two recovery mechanisms that actually exist:
+The production database is on **Neon**. This script checks the two recovery mechanisms that exist:
 
   1. ``r2_latest_backup``     — the newest pg_dump in ``paciolus-backups`` is
                                 complete (dump + manifest), fresh enough, and
@@ -23,7 +20,7 @@ Verdicts and exit codes (same contract as ``scripts/pg_backup.py``):
     2  UNVERIFIED  — nothing failed, but at least one check could not run
                      because a secret is unset; the missing names are listed
 
-UNVERIFIED exits non-zero on purpose (Sprint 778a): a check that is green
+UNVERIFIED exits non-zero on purpose: a check that is green
 because it never ran is a false green.
 
 Environment:
