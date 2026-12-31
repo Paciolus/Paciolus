@@ -28,9 +28,9 @@ export const BOOK_TO_TAX_GUIDE: ToolGuide = {
       'Each adjustment: a label, an amount, permanent or temporary, and add or subtract',
     ],
     optional: [
-      { column: 'State tax rate', usedFor: 'current state tax in the provision' },
+      { column: 'State tax rate', usedFor: 'current state tax in the provision, which is deducted before federal tax' },
       { column: 'Opening deferred tax asset and liability', usedFor: 'a roll-forward from last year\'s balances rather than from zero' },
-      { column: 'An item from the built-in list', usedFor: 'its usual type and direction filled in for you' },
+      { column: 'An item from the built-in list', usedFor: 'its type and usual direction filled in for you; prepaid expenses can go either way, so you choose' },
     ],
     notes: [
       'There is no file to upload. Everything is entered on the page.',
@@ -42,7 +42,7 @@ export const BOOK_TO_TAX_GUIDE: ToolGuide = {
     'Taxable income bridge': 'Taxable income is book pretax income plus the additions and minus the subtractions, shown as permanent and temporary items.',
     'Permanent versus temporary catalog': 'A built-in list sorts common items into permanent differences, which never reverse, and temporary differences, which do; a listed item cannot be entered as the opposite type.',
     'Deferred tax roll-forward': 'The net temporary differences times the federal rate give the year\'s deferred tax movement, which first reduces any deferred tax liability and then builds a deferred tax asset, or the reverse.',
-    'Current tax and effective rate': 'Current tax is taxable income (never below zero) times the federal and state rates; total tax expense adds the deferred movement, and the effective rate divides it by book pretax income.',
+    'Current tax and effective rate': 'State tax is taxable income (never below zero) times the state rate. Federal tax is taxable income less that state tax, times the federal rate. Total tax expense adds the deferred movement, and the effective rate divides it by book pretax income.',
   },
   reading: {
     quick: [
@@ -53,11 +53,11 @@ export const BOOK_TO_TAX_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The Schedule M-1 bridge',
-        body: 'The bridge starts from book pretax income, which combines M-1 lines 1 and 2, so the federal income tax line shows zero. On the return, split it into net income and federal income tax per books. Adjustments are grouped as permanent additions, temporary additions, permanent subtractions and temporary subtractions, and the result is taxable income. The Presentation figure above it says whether the entity is an M-1 or an M-3 filer.',
+        body: 'The bridge starts from book pretax income, which combines M-1 lines 1 and 2, so the federal income tax line shows zero. On the return, split it into net income and federal income tax per books. The dividends received deduction is not an M-1 item (it is line 29b of the return): when you enter one, a note gives the M-1 line 10 figure before it. Adjustments are grouped as permanent additions, temporary additions, permanent subtractions and temporary subtractions, and the result is taxable income. The Presentation figure above it says whether the entity is an M-1 or an M-3 filer.',
       },
       {
         heading: 'The deferred tax roll-forward and the provision',
-        body: 'The roll-forward shows the opening asset and liability, the net temporary differences, the movement at the rate applied, and the closing balances. The provision shows current federal tax, current state tax, the deferred expense, total tax expense and the effective rate. The notes under it say when the provision is not complete, for example in a loss year.',
+        body: 'The roll-forward shows the opening asset and liability, the net temporary differences, the movement at the rate applied, and the closing balances. The provision shows current state tax, taxable income less state tax, current federal tax, the deferred expense, total tax expense and the effective rate. The notes under it say when the provision is not complete, for example in a loss year.',
       },
     ],
     caution: {

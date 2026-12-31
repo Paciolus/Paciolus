@@ -40,7 +40,7 @@ export const CASH_FLOW_PROJECTOR_GUIDE: ToolGuide = {
     'AR collection rates': 'The share of each receivables aging bucket expected to be collected, lower in the stress scenario and higher in the best one, and lower for older buckets.',
     'AP payment rates': 'The share of each payables aging bucket paid within the 90 days; the stress scenario pays everything on schedule.',
     'Timing of collections and payments': 'Collections and payments from each bucket are spread evenly over a set number of days instead of landing on one date.',
-    'Recurring flows': 'Each recurring inflow or outflow you enter is placed on its weekly, bi-weekly, monthly or quarterly dates.',
+    'Recurring flows': 'Each recurring inflow or outflow you enter is placed on its weekly, bi-weekly, monthly or quarterly dates. The horizon totals count receipts as inflow and payments as outflow, even when both fall on one day.',
     'Liquidity flags': 'For each scenario: the first day the balance goes negative, the lowest balance and its day, and whether it falls below your minimum safe cash.',
     'Collection priorities and AP deferral': 'Receivable buckets are ranked by the amount not expected to be collected, and payables the scenario leaves unpaid on schedule are listed as deferral candidates.',
   },

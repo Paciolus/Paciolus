@@ -56,10 +56,14 @@ export interface PaymentRequest {
   invoice_number?: string | null
 }
 
+/** Who pays the interest in the payments: it decides the 1099-INT threshold. */
+export type InterestPayer1099 = 'trade_or_business' | 'bank_or_similar'
+
 export interface Form1099Request {
   tax_year: number
   vendors: VendorRequest[]
   payments: PaymentRequest[]
+  interest_payer: InterestPayer1099
 }
 
 export interface VendorBoxAmount {

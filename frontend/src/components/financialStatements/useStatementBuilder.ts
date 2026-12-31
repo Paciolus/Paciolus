@@ -18,6 +18,7 @@ function getBalance(summaries: LeadSheetSummary[], letter: string): number {
 export const UNCLOSED_EARNINGS_LABEL = 'Current-Period Earnings (Not Yet Closed)'
 
 const BALANCE_TOLERANCE = 0.01
+const PREPAID_LABEL = 'Prepaid Expenses & Other Current Assets'
 
 /** The same sentence as the exported statements (financial_statement_builder.py). */
 export const NO_PRIOR_PERIOD_NOTE =
@@ -69,7 +70,7 @@ function buildStatements(grouping: LeadSheetGrouping): {
   balanceSheet.push({ label: 'Cash and Cash Equivalents', amount: cash, indentLevel: 1, isSubtotal: false, isTotal: false, leadSheetRef: 'A' })
   balanceSheet.push({ label: 'Receivables', amount: receivables, indentLevel: 1, isSubtotal: false, isTotal: false, leadSheetRef: 'B' })
   balanceSheet.push({ label: 'Inventory', amount: inventory, indentLevel: 1, isSubtotal: false, isTotal: false, leadSheetRef: 'C' })
-  balanceSheet.push({ label: 'Prepaid Expenses', amount: prepaid, indentLevel: 1, isSubtotal: false, isTotal: false, leadSheetRef: 'D' })
+  balanceSheet.push({ label: PREPAID_LABEL, amount: prepaid, indentLevel: 1, isSubtotal: false, isTotal: false, leadSheetRef: 'D' })
   const totalCurrentAssets = cash + receivables + inventory + prepaid
   balanceSheet.push({ label: 'Total Current Assets', amount: totalCurrentAssets, indentLevel: 1, isSubtotal: true, isTotal: false, leadSheetRef: '' })
 
@@ -175,11 +176,33 @@ const DEPRECIATION_KEYWORDS = [
   'depreciation', 'amortization', 'deprec', 'amort', 'depr exp',
   'accum deprec', 'accumulated depreciation', 'depreciation expense', 'amortization expense',
 ]
-const DEPRECIATION_SCAN_ORDER: string[][] = [['N', 'O'], ['E', 'F']]
+const DEPRECIATION_SCAN_ORDER: string[][] = [['M', 'N', 'O'], ['E', 'F']]
 // Accumulated depreciation / amortization accounts sit on the asset lead sheets.
 const ACCUMULATED_MARKER = 'accum'
 
 const accountNet = (a: LeadSheetAccount) => (a.debit ?? 0) - (a.credit ?? 0)
+
+// Mirrors the backend's `_is_borrowing`, `_is_dividend_payable`, `_is_short_term_investment` and `_is_deferred_tax`:
+// borrowings are financing whatever lead sheet they are on, short-term investments are investing, and deferred
+// taxes and other long-term operating liabilities are operating (ASC 230-10-45).
+const BORROWING_NAME =
+  /\bloans?\b|\bnotes? payable|\blines? of credit|\bcredit (?:line|facility)|\bdebts?\b|\bmortgages?\b|\bbonds?\b|\bborrowings?\b|\boverdraft|\brevolver|\bdebentures?\b|\bfinance lease|\bcapital lease/
+const isBorrowing = (name: string) => BORROWING_NAME.test(name) && !name.includes('interest')
+const isDividendPayable = (name: string) => /\b(?:dividends?|distributions?) payable/.test(name)
+const isShortTermInvestment = (name: string) =>
+  /\binvestments?\b|\bsecurities\b|\bcertificates? of deposit|\btreasury bill|\bcommercial paper/.test(name)
+const isDeferredTax = (name: string) => name.includes('deferred') && name.includes('tax')
+const isFinancingLiability = (name: string) => isBorrowing(name) || isDividendPayable(name)
+
+/** Debit-positive total of the accounts on a lead sheet whose name matches. */
+function matchedBalance(
+  grouping: LeadSheetGrouping | null | undefined,
+  letter: string,
+  matches: (name: string) => boolean,
+): number {
+  const accounts = grouping?.summaries.find(s => s.lead_sheet === letter)?.accounts ?? []
+  return accounts.reduce((sum, a) => sum + (matches((a.account ?? '').toLowerCase()) ? accountNet(a) : 0), 0)
+}
 
 /** Period depreciation and amortization expense (positive), 0 if none is identifiable. */
 function extractDepreciation(grouping: LeadSheetGrouping): number {
@@ -237,6 +260,10 @@ function buildCashFlowStatement(
     priorGrouping ? getBalance(priorGrouping.summaries, letter) : 0
   const change = (letter: string) =>
     priorGrouping ? bal(letter) - priorBal(letter) : 0
+  const matchedChange = (letter: string, matches: (name: string) => boolean) =>
+    priorGrouping
+      ? matchedBalance(currentGrouping, letter, matches) - matchedBalance(priorGrouping, letter, matches)
+      : 0
 
   const hasPrior = !!priorGrouping
   const notes: string[] = []
@@ -257,12 +284,16 @@ function buildCashFlowStatement(
     if (Math.abs(deltaB) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Accounts Receivable', amount: -deltaB, source: 'B', indentLevel: 1 })
     const deltaC = change('C')
     if (Math.abs(deltaC) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Inventory', amount: -deltaC, source: 'C', indentLevel: 1 })
-    const deltaD = change('D')
-    if (Math.abs(deltaD) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Prepaid Expenses', amount: -deltaD, source: 'D', indentLevel: 1 })
-    const deltaG = change('G')
+    const deltaD = change('D') - matchedChange('D', isShortTermInvestment)
+    if (Math.abs(deltaD) > CHANGE_THRESHOLD) operatingItems.push({ label: `Change in ${PREPAID_LABEL}`, amount: -deltaD, source: 'D', indentLevel: 1 })
+    const deltaG = change('G') - matchedChange('G', isFinancingLiability)
     if (Math.abs(deltaG) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Accounts Payable', amount: -deltaG, source: 'G', indentLevel: 1 })
-    const deltaH = change('H')
+    const deltaH = change('H') - matchedChange('H', isFinancingLiability)
     if (Math.abs(deltaH) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Accrued Liabilities', amount: -deltaH, source: 'H', indentLevel: 1 })
+    const deltaDeferredTax = matchedChange('F', isDeferredTax)
+    if (Math.abs(deltaDeferredTax) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Deferred Tax Assets', amount: -deltaDeferredTax, source: 'F', indentLevel: 1 })
+    const deltaJ = change('J') - matchedChange('J', isBorrowing)
+    if (Math.abs(deltaJ) > CHANGE_THRESHOLD) operatingItems.push({ label: 'Change in Other Long-Term Liabilities', amount: -deltaJ, source: 'J', indentLevel: 1 })
   } else {
     notes.push(NO_PRIOR_PERIOD_NOTE)
   }
@@ -293,8 +324,10 @@ function buildCashFlowStatement(
       notes.push(PPE_NOT_SEPARABLE_NOTE)
     }
 
-    const deltaF = grossF - priorGrossF
+    const deltaF = grossF - priorGrossF - matchedChange('F', isDeferredTax)
     if (Math.abs(deltaF) > CHANGE_THRESHOLD) investingItems.push({ label: 'Change in Other Non-Current Assets', amount: -deltaF, source: 'F', indentLevel: 1 })
+    const deltaInvestments = matchedChange('D', isShortTermInvestment)
+    if (Math.abs(deltaInvestments) > CHANGE_THRESHOLD) investingItems.push({ label: 'Change in Short-Term Investments', amount: -deltaInvestments, source: 'D', indentLevel: 1 })
   }
   const investingSubtotal = investingItems.reduce((sum, i) => sum + i.amount, 0)
 
@@ -303,8 +336,12 @@ function buildCashFlowStatement(
   if (hasPrior) {
     const deltaI = change('I')
     if (Math.abs(deltaI) > CHANGE_THRESHOLD) financingItems.push({ label: 'Change in Long-Term Debt', amount: -deltaI, source: 'I', indentLevel: 1 })
-    const deltaJ = change('J')
-    if (Math.abs(deltaJ) > CHANGE_THRESHOLD) financingItems.push({ label: 'Change in Other Long-Term Liabilities', amount: -deltaJ, source: 'J', indentLevel: 1 })
+    const deltaShortTermDebt = matchedChange('G', isBorrowing) + matchedChange('H', isBorrowing)
+    if (Math.abs(deltaShortTermDebt) > CHANGE_THRESHOLD) financingItems.push({ label: 'Change in Short-Term Debt', amount: -deltaShortTermDebt, source: 'G/H', indentLevel: 1 })
+    const deltaOtherDebt = matchedChange('J', isBorrowing)
+    if (Math.abs(deltaOtherDebt) > CHANGE_THRESHOLD) financingItems.push({ label: 'Change in Other Long-Term Debt', amount: -deltaOtherDebt, source: 'J', indentLevel: 1 })
+    const deltaDividends = matchedChange('G', isDividendPayable) + matchedChange('H', isDividendPayable)
+    if (Math.abs(deltaDividends) > CHANGE_THRESHOLD) financingItems.push({ label: 'Change in Dividends Payable', amount: -deltaDividends, source: 'G/H', indentLevel: 1 })
     // Owner transactions = change in total equity as the balance sheets present it (each side
     // including its own unclosed earnings) less net income. Using the equity accounts (K) alone
     // would invent a distribution of exactly net income on every pre-closing TB, because those
@@ -347,7 +384,7 @@ const STATEMENT_LINE_MAP: [string, string, string][] = [
   ['Balance Sheet', 'Cash and Cash Equivalents', 'A'],
   ['Balance Sheet', 'Receivables', 'B'],
   ['Balance Sheet', 'Inventory', 'C'],
-  ['Balance Sheet', 'Prepaid Expenses', 'D'],
+  ['Balance Sheet', PREPAID_LABEL, 'D'],
   ['Balance Sheet', 'Property, Plant & Equipment', 'E'],
   ['Balance Sheet', 'Other Assets & Intangibles', 'F'],
   ['Balance Sheet', 'AP & Accrued Liabilities', 'G'],

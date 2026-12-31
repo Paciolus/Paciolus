@@ -21,6 +21,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { BenchmarkComparisonResult } from '@/hooks/useBenchmarks'
+import { benchmarkRatioName } from '@/lib/benchmarkRatios'
 import { fadeUp } from '@/lib/motion'
 import { PercentileBar } from './PercentileBar'
 
@@ -38,17 +39,10 @@ const LOWER_IS_BETTER_RATIOS = [
   'debt_to_equity',
   'days_sales_outstanding',
   'days_inventory_outstanding',
+  'dso',
 ]
 
-/** Format ratio name for display */
-function formatRatioName(name: string): string {
-  return name
-    .split('_')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
-}
-
-/** Format ratio value for display */
+/** Format a ratio in the benchmarks' units: rates are fractions, shown as percent */
 function formatRatioValue(value: number, ratioName: string): string {
   // Percentage ratios
   if (ratioName.includes('margin') || ratioName === 'roa' || ratioName === 'roe') {
@@ -57,6 +51,9 @@ function formatRatioValue(value: number, ratioName: string): string {
   // Turnover ratios
   if (ratioName.includes('turnover')) {
     return `${value.toFixed(1)}x`
+  }
+  if (ratioName === 'dso') {
+    return `${value.toFixed(0)} days`
   }
   // Standard ratios
   return value.toFixed(2)
@@ -121,7 +118,7 @@ export function BenchmarkCard({
       {/* Header: Ratio Name + Position Badge */}
       <div className="flex items-start justify-between mb-3">
         <h4 className="font-serif text-sm font-medium text-content-primary">
-          {formatRatioName(comparison.ratio_name)}
+          {benchmarkRatioName(comparison.ratio_name)}
         </h4>
         <span className={`
           inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium
@@ -189,7 +186,7 @@ export function BenchmarkCard({
               {/* vs Median/Mean indicators */}
               <div className="flex gap-4 mt-2 text-xs">
                 <span className={`font-mono ${
-                  comparison.vs_median >= 0 ? 'text-sage-700' : 'text-clay-700'
+                  (comparison.vs_median >= 0) !== lowerIsBetter ? 'text-sage-700' : 'text-clay-700'
                 }`}>
                   {comparison.vs_median >= 0 ? '+' : ''}
                   {(comparison.vs_median * 100).toFixed(1)}% vs median

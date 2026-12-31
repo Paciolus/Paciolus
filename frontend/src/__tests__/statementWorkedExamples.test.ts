@@ -292,3 +292,56 @@ describe('worked examples — TQ-03 depreciation is not investing cash', () => {
     }
   })
 })
+
+// Net income 200 - 40 - 20 - 90 = 50. Non-cash depreciation 40 (in cost of sales) + 20 = 60. Accounts
+// payable +3, deferred tax asset -3 and deferred tax liability +6 are operating: 50 + 60 + 3 + 3 + 6 = 122.
+// Short-term investments bought for 25. Credit line +20, current portion of debt +3, long-term debt -10;
+// dividends of 12 declared, of which 2 more is still owed: 20 + 3 - 10 - 12 + 2 = 3. Cash 100 + 122 - 25 + 3 = 200.
+const SECTIONS_OPENING: Row[] = [
+  ['A', 'Cash', 100, 0],
+  ['D', 'Prepaid Insurance', 5, 0],
+  ['E', 'Equipment', 300, 0],
+  ['E', 'Accumulated Depreciation', 0, 60],
+  ['F', 'Deferred Tax Asset', 8, 0],
+  ['G', 'Accounts Payable', 0, 9],
+  ['H', 'Line of Credit', 0, 10],
+  ['H', 'Dividends Payable', 0, 4],
+  ['H', 'Current Portion of Long-Term Debt', 0, 5],
+  ['I', 'Long-Term Debt', 0, 50],
+  ['J', 'Deferred Tax Liability', 0, 10],
+  ['K', 'Common Stock', 0, 265],
+]
+const SECTIONS_CLOSING: Row[] = [
+  ['A', 'Cash', 200, 0],
+  ['D', 'Prepaid Insurance', 5, 0],
+  ['D', 'Short-term Investments', 25, 0],
+  ['E', 'Equipment', 300, 0],
+  ['E', 'Accumulated Depreciation', 0, 120],
+  ['F', 'Deferred Tax Asset', 5, 0],
+  ['G', 'Accounts Payable', 0, 12],
+  ['H', 'Line of Credit', 0, 30],
+  ['H', 'Dividends Payable', 0, 6],
+  ['H', 'Current Portion of Long-Term Debt', 0, 8],
+  ['I', 'Long-Term Debt', 0, 40],
+  ['J', 'Deferred Tax Liability', 0, 16],
+  ['K', 'Common Stock', 0, 265],
+  ['K', 'Dividends Declared', 12, 0],
+  ['L', 'Sales', 0, 200],
+  ['M', 'Depreciation - Factory', 40, 0],
+  ['N', 'Depreciation - Office', 20, 0],
+  ['N', 'Salaries', 90, 0],
+]
+
+describe('worked examples: each change is in the section ASC 230 puts it in', () => {
+  it('borrowings are financing, deferred taxes operating and short-term investments investing', () => {
+    const { cashFlow, totals } = build(SECTIONS_CLOSING, SECTIONS_OPENING)
+
+    expect(totals.isBalanced).toBe(true)
+    expect(cashFlow.operating.items.map(i => [i.label, i.amount])).toEqual([['Net Income', 50], ['Depreciation & Amortization', 60], ['Change in Accounts Payable', 3], ['Change in Deferred Tax Assets', 3], ['Change in Other Long-Term Liabilities', 6]])
+    expect(cashFlow.investing.items.map(i => [i.label, i.amount])).toEqual([['Change in Short-Term Investments', -25]])
+    expect(cashFlow.financing.items.map(i => [i.label, i.amount])).toEqual([['Change in Long-Term Debt', -10], ['Change in Short-Term Debt', 23], ['Change in Dividends Payable', 2], ['Equity Changes (excl. Retained Earnings)', -12]])
+    expect([cashFlow.operating.subtotal, cashFlow.investing.subtotal, cashFlow.financing.subtotal]).toEqual([122, -25, 3])
+    expect(cashFlow.netChange).toBe(100)
+    expect(cashFlow.isReconciled).toBe(true)
+  })
+})
