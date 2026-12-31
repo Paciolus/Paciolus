@@ -32,15 +32,17 @@ interface ClientCardProps {
 
 function getFiscalYearStatus(fiscalYearEnd: string): { label: string; color: string } {
   const [month = 0, day = 1] = fiscalYearEnd.split('-').map(Number);
+  // Calendar days: on the year-end date itself it is 0 days away, not a year.
   const now = new Date();
-  const currentYear = now.getFullYear();
-  const fyeDate = new Date(currentYear, month - 1, day);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const fyeDate = new Date(today.getFullYear(), month - 1, day);
 
-  if (fyeDate < now) {
-    fyeDate.setFullYear(currentYear + 1);
+  if (fyeDate < today) {
+    fyeDate.setFullYear(today.getFullYear() + 1);
   }
 
-  const daysUntil = Math.floor((fyeDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+  // Rounded: a day is 23 or 25 hours long when the clocks change.
+  const daysUntil = Math.round((fyeDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 
   if (daysUntil <= 30) {
     return { label: 'FYE Soon', color: 'text-clay-700 font-bold' };
