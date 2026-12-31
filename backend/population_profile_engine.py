@@ -831,7 +831,9 @@ def compute_population_profile(
 
     # Percentiles (P25, P75)
     if n >= 2:
-        quantiles = statistics.quantiles(abs_values, n=4)
+        # The exclusive method (the default) needs three values: for two it extrapolates past both,
+        # to a quartile below the minimum. The inclusive method stays between them.
+        quantiles = statistics.quantiles(abs_values, n=4, method="inclusive" if n == 2 else "exclusive")
         p25 = quantiles[0]
         p75 = quantiles[2]
     else:

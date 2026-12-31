@@ -64,8 +64,8 @@
     "revision": 1
   },
   "trial_balance": {
-    "logic_digest": "12918d3a7a8b471d",
-    "revision": 4
+    "logic_digest": "280fc037ee31a69d",
+    "revision": 5
   },
   "w2_reconciliation": {
     "logic_digest": "86e0b33ea19ee1f8",
