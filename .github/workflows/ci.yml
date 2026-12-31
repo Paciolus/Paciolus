@@ -1,4 +1,4 @@
-# Paciolus CI Pipeline — Sprint 210 (updated Sprint 800)
+# Paciolus CI Pipeline
 # Runs on every push to main and every PR targeting main.
 #
 # ─────────────────────────────────────────────────────────────────────────────
@@ -8,24 +8,15 @@
 # and fails if they disagree, so a new job cannot be added without someone
 # deciding whether it blocks a merge. Keep the job-key spelling exact.
 #
-# This header was wrong until 2026-10-22: it claimed `openapi-drift-check` was
-# a required status check (it is not) and omitted `backend-tests-postgres`
-# (which is). Four gates were neither listed nor required, including the
-# accounting-invariant gate — while CLAUDE.md's authority hierarchy calls
-# ci.yml "mechanically enforced and final". A job that produces a red X and
-# merges anyway is advisory no matter how it reads.
+# A job that produces a red X and merges anyway is advisory no matter how it reads.
 #
 # REQUIRED — in GitHub branch protection for `main`.
-# Verified against the API on 2026-10-22; re-read 2026-12-16 (Sprint 971):
-# `required_status_checks.contexts` holds the display names of these jobs, plus
-# "Backend Tests (Python 3.11)", which Sprint 971 moved out of this file to the
-# weekly workflow now called backend-oldest-python-weekly.yml (council O-11).
-# That context must be removed from branch protection, or every PR waits for a
-# check that never reports (CEO setting; see tasks/todo.md Sprint 971).
+# `required_status_checks.contexts` holds the display names of these jobs. A name
+# listed there that no job reports makes every PR wait for a check that never
+# arrives.
 #   secrets-scan
 #   backend-tests         — "Backend Tests (Python 3.12)", a fixed name: the job runs
-#                           Python 3.15 (Sprint 1138, see the job). The only job that
-#                           measures coverage (Sprint 971: once, not three times)
+#                           Python 3.15 (see the job). No other job measures coverage.
 #   backend-tests-postgres
 #   frontend-build
 #   frontend-tests
@@ -35,12 +26,12 @@
 #   pip-audit-blocking
 #   npm-audit-blocking
 #   bandit
-#   e2e-smoke             — required since Sprint 901 (was listed advisory here).
+#   e2e-smoke
 #
 # ADVISORY — run on every PR, do not block merge. Each needs a reason.
 #   openapi-drift-check   — SHOULD BE REQUIRED. Not yet added to branch
-#                           protection; tracked in Sprint 800. A PR can change
-#                           the public API surface without regenerating
+#                           protection. A PR can change the public API surface
+#                           without regenerating
 #                           scripts/openapi-snapshot.json and still merge.
 #   accounting-policy     — SHOULD BE REQUIRED. The five AST invariant
 #                           checkers (monetary precision, audit immutability,
@@ -51,15 +42,11 @@
 #   report-standards      — SHOULD BE REQUIRED. Report standards validator.
 #   backend-tests-slow    — Long-running suite; advisory by design.
 #   (pip all-severity report — an advisory *step* inside the blocking pip
-#    job since Sprint 822, so requirements.txt is installed once, not twice.)
+#    job, so requirements.txt is installed once, not twice.)
 #   npm-audit-advisory    — Informational counterpart to the blocking gate.
 #   merge-revert-guard    — Advisory by design.
-#   docker-image-boot     — SHOULD BE REQUIRED once it has run green on a few
-#                           PRs (Sprint 897, O-6): builds the production image
+#   docker-image-boot     — SHOULD BE REQUIRED. Builds the production image
 #                           and boots it to /health/live.
-#
-# Sprint 971 (council O-14): docker-image-boot has run green on every PR since
-# Sprint 897; the CEO adds "Backend Docker Image Boots" to branch protection.
 #
 # The five marked SHOULD BE REQUIRED need one `gh api` call against branch
 # protection, which is a repository-settings change rather than a code change.
@@ -76,7 +63,7 @@ on:
   pull_request:
     branches: [main]
 
-# Sprint 496: Least-privilege permissions — read-only by default
+# Least-privilege permissions — read-only by default
 permissions:
   contents: read
 
@@ -86,7 +73,7 @@ concurrency:
 
 jobs:
   # ── Secrets Scanning (blocking) ──────────────────────────────
-  # Sprint 496: Prevent committed secrets from reaching main
+  # Prevent committed secrets from reaching main
   secrets-scan:
     name: Secrets Scan
     runs-on: ubuntu-latest
@@ -126,11 +113,10 @@ jobs:
             --no-update
 
   # ── Backend Tests ────────────────────────────────────────────
-  # Sprint 971 (council O-11): production's Python version only, with
-  # pytest-xdist. The oldest supported version runs weekly in
-  # backend-oldest-python-weekly.yml.
+  # Production's Python version only, with pytest-xdist. The oldest supported
+  # version runs weekly in backend-oldest-python-weekly.yml.
   #
-  # THE NAME SAYS 3.12, THE JOB RUNS 3.15 (Sprint 1138). Branch protection on
+  # THE NAME SAYS 3.12, THE JOB RUNS 3.15. Branch protection on
   # `main` requires a check called exactly "Backend Tests (Python 3.12)".
   # Renaming the job would leave that check missing and block every merge, so
   # the name is fixed text and no longer follows the version. To rename it,
@@ -138,7 +124,7 @@ jobs:
   #
   # No matrix: GitHub appends the matrix value to a name that does not use it,
   # so the check would report as "Backend Tests (Python 3.12) (3.15)" and the
-  # required check would never arrive (PR #511).
+  # required check would never arrive.
   backend-tests:
     name: Backend Tests (Python 3.12)
     runs-on: ubuntu-latest
@@ -158,12 +144,11 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
-      # Sprint 786a — record the resolution.
+      # Record the resolution.
       #
-      # requirements.txt deliberately mixes `==` pins with `>=` floors (Sprint 777). The
+      # requirements.txt deliberately mixes `==` pins with `>=` floors. The
       # floors self-heal against CVEs, which is why they exist, but they also mean a fresh
-      # resolve can take an unreviewed upstream major at any time — pillow 12 -> 13 and
-      # redis 7 -> 8 have both already happened this way. Without a recorded resolution,
+      # resolve can take an unreviewed upstream major at any time. Without a recorded resolution,
       # "what did this build actually test on" is unanswerable after the fact.
       #
       # Printed for the floor-pinned set so a reviewer sees the moving parts in the log,
@@ -173,7 +158,7 @@ jobs:
           pip freeze > resolved-requirements.txt
           # Derive the floor-pinned set from requirements.txt rather than restating it.
           # The first draft hardcoded 10 names when the file has 15, and included two
-          # packages that are not floors at all (PR #178 review).
+          # packages that are not floors at all.
           FLOORS=$(grep -oE '^[a-zA-Z0-9_.-]+>=' requirements.txt | sed 's/>=$//' | paste -sd'|' -)
           echo "::group::Resolved versions for the $(echo "$FLOORS" | tr "|" "\n" | wc -l) floor-pinned (>=) packages"
           grep -iE "^(${FLOORS})==" resolved-requirements.txt \
@@ -189,7 +174,7 @@ jobs:
           # upload-artifact defaults overwrite:false and fails if the name already
           # exists in the run. Rerunning only the failed Backend Tests job reuses the
           # run, so without this a rerun dies at the upload instead of at the real
-          # failure (PR #178 review).
+          # failure.
           overwrite: true
 
       - name: Create test .env
@@ -207,19 +192,17 @@ jobs:
       - name: Run pytest (exclude slow tests on PRs)
         run: pytest tests/ -n auto -p no:cacheprovider --tb=short -q --durations=25 --cov=. --cov-report=term-missing --cov-report=json:coverage.json --cov-fail-under=80 -m "not slow"
 
-      # Sprint 723 — per-file coverage floor enforcement.
+      # Per-file coverage floor enforcement.
       # Catches *targeted* regressions in the worst-covered production-critical
       # files; the global --cov-fail-under=80 above only catches *aggregate* drops.
       - name: Check per-file coverage floors
         run: python ../scripts/check_coverage_floors.py coverage.json ../backend/coverage_floors.toml
 
-      # Sprint 802: the overnight agents' own test suite ran nowhere.
+      # The overnight agents' own test suite.
       #
-      # `scripts/overnight/tests/` holds the regression tests for the nightly
-      # agents — including the Sprint 712 false-green guard, which exists
-      # because a nightly once reported 0 passed / 0 failed as GREEN. It was
-      # referenced by no workflow, so the tests protecting the thing that
-      # watches the build were themselves unwatched.
+      # `scripts/overnight/tests/` holds the regression tests for the nightly agents — including the
+      # false-green guard, which keeps a nightly with 0 passed / 0 failed from reading as GREEN. They run
+      # here, or the tests protecting the thing that watches the build would themselves be unwatched.
       #
       # Run from the repo root, not backend/: these import the `scripts`
       # namespace package, and `backend/scripts/` would shadow it.
@@ -227,7 +210,7 @@ jobs:
         working-directory: .
         run: python -m pytest scripts/overnight/tests/ -q --tb=short
 
-  # ── OpenAPI Schema Drift Check (Sprint 518: DEC F-020) ──────
+  # ── OpenAPI Schema Drift Check ──────
   # Detects when backend Pydantic models diverge from the committed
   # OpenAPI snapshot. If drift is found, developers must run
   # `python scripts/generate_openapi_snapshot.py` and commit the result.
@@ -250,22 +233,19 @@ jobs:
       - name: Check for OpenAPI drift
         run: python scripts/check_openapi_drift.py
 
-      # Sprint 726 Phase 1 — advisory output, exit 0 on findings.
-      # Promoted to a hard gate by Sprint 727 once the 9 off-pattern testing
-      # engines have been migrated. See docs/03-engineering/adr-013-audit-engine-base.md.
+      # Advisory output, exit 0 on findings. See docs/03-engineering/adr-013-audit-engine-base.md.
       - name: AuditEngineBase adoption (advisory)
         run: python scripts/lint_engine_base_adoption.py
         continue-on-error: true
 
-      # Sprint 756 — domain relocation lint (advisory). Surfaces the engines
-      # not yet relocated to services/audit/<tool>/ per ADR-018. Migrates
-      # incrementally per sub-sprint; flips to a hard gate when the migration
-      # backlog reaches a critical mass.
+      # Domain relocation lint (advisory). Surfaces the engines not yet relocated to services/audit/<tool>/
+      # per ADR-018. Migrates incrementally; flips to a hard gate when the migration backlog reaches a
+      # critical mass.
       - name: Domain package relocation (advisory)
         run: python scripts/lint_domain_relocation.py
         continue-on-error: true
 
-      # Sprint 756 — route layer purity lint (advisory). Surfaces routes that
+      # Route layer purity lint (advisory). Surfaces routes that
       # import engine orchestration symbols (run_*, *Engine classes), bypassing
       # the service layer per ADR-015. Flips to a hard gate when the route
       # thinning backlog clears.
@@ -320,9 +300,8 @@ jobs:
           DATABASE_URL=sqlite:///./test.db
           EOF
 
-      # Sprint 971 (council O-11): no coverage here — backend-tests measures it
-      # once. Each xdist worker gets its own database (paciolus_test_gw0, ...;
-      # tests/conftest.py).
+      # No coverage here — backend-tests measures it once. Each xdist worker gets its own database
+      # (paciolus_test_gw0, ...; tests/conftest.py).
       - name: Run pytest
         env:
           TEST_DATABASE_URL: postgresql://paciolus:testpass@localhost:5432/paciolus_test
@@ -395,13 +374,10 @@ jobs:
           npm run build | tee build-output.txt
 
       - name: Check every page route is still dynamic
-        # Sprint 786b. Nonce-based CSP needs HTML generated per request: a
-        # prerendered page carries a build-time nonce that will not match the
-        # header the proxy sends, and every inline script on it is blocked.
-        # CLAUDE.md and the project memory both state this invariant and
-        # nothing enforced it — it held only because `await headers()` in the
-        # root layout forces dynamic rendering, one line away from removal by
-        # someone who does not know why it is there.
+        # Nonce-based CSP needs HTML generated per request: a prerendered page carries a build-time nonce
+        # that will not match the header the proxy sends, and every inline script on it is blocked. The
+        # invariant holds only because `await headers()` in the root layout forces dynamic rendering, one
+        # line away from removal by someone who does not know why it is there.
         run: python3 ../scripts/check_route_rendering.py build-output.txt
 
       - name: Lint (full report)
@@ -436,7 +412,6 @@ jobs:
           retention-days: 30
 
   # ── Frontend Tests (blocking) ──────────────────────────────
-  # Sprint 496: 1,345 tests exist but were never gated in CI
   frontend-tests:
     name: Frontend Tests (Jest)
     runs-on: ubuntu-latest
@@ -459,15 +434,12 @@ jobs:
       - name: Run Jest
         run: npx jest --ci --forceExit --coverage
 
-  # ── Docker image boot (Sprint 897, O-6) ─────────────────────
-  # CI used to test the code but never the image Render runs, so a broken
-  # startup (a missing package, a bad CMD, a migration that cannot run) was
-  # found only in production — the Sprint 768 pattern, where Render quietly
-  # kept the old image serving for 5.5 months. This builds backend/Dockerfile
-  # and boots it exactly as Render does (migrations, then Gunicorn) against a
-  # throwaway SQLite file, then waits for /health/live.
-  # Development mode on purpose: production mode needs real secrets and a
-  # PostgreSQL; the migrations' PostgreSQL build is tested in backend-tests-postgres (Sprint 901).
+  # ── Docker image boot ────────────────────────────────────────
+  # Tests of the code do not cover the image Render runs. A broken startup (a missing package, a bad CMD, a migration that cannot run) would be found only in
+  # production, where Render quietly keeps the old image serving. This builds backend/Dockerfile and boots
+  # it exactly as Render does (migrations, then Gunicorn) against a throwaway SQLite file, then waits for
+  # /health/live. Development mode on purpose: production mode needs real secrets and a PostgreSQL; the
+  # migrations' PostgreSQL build is tested in backend-tests-postgres.
   docker-image-boot:
     name: Backend Docker Image Boots
     runs-on: ubuntu-latest
@@ -601,10 +573,13 @@ jobs:
           # main SHA is an ancestor of HEAD, which a depth-1 clone cannot answer.
           fetch-depth: 0
 
-      # Sprint 857 — runs inside this already-required job so it blocks merge
+      # Runs inside this already-required job so it blocks merge
       # without a branch-protection change. Pure stdlib + git.
       - name: Check state docs (main SHA ancestry, unique sprint ids)
         run: python scripts/check_state_docs.py
+
+      - name: Check comments (no sprint numbers)
+        run: python scripts/check_comment_history.py
 
       - name: Check ruff baseline
         env:
@@ -732,19 +707,15 @@ jobs:
       - name: Run documentation consistency guard
         run: python -m guards.doc_consistency_guard
 
-      # Sprint 807 (finding C-1): every external host in the CSP allowlist and
-      # every configured storage bucket must map to an entry in
-      # SUBPROCESSOR_LIST.md. Cloudflare R2 held customer export bytes for six
-      # months without appearing on that list, while the DPA committed in
-      # writing to maintaining it — because nothing was checking.
+      # Every external host in the CSP allowlist and every configured storage bucket must map to an entry in
+      # SUBPROCESSOR_LIST.md. The DPA commits in writing to maintaining that list.
       - name: Run subprocessor coverage gate
         working-directory: .
         run: python scripts/lint_subprocessors.py
 
-      # Sprint 809 (findings D-2 / D-3): extends the design-token gate beyond
-      # "is this a generic Tailwind colour" to "does this brand token exist"
-      # and "is this shade legible". `text-content-muted` had 36 live usages and
-      # emitted zero CSS; `sage-500` fails WCAG AA on both page surfaces.
+      # Extends the design-token gate beyond "is this a generic Tailwind colour" to "does this brand token
+      # exist" and "is this shade legible". An undefined token emits zero CSS, and `sage-500` fails WCAG AA
+      # on both page surfaces.
       - name: Run design token gate
         working-directory: .
         run: python scripts/lint_design_tokens.py
@@ -772,24 +743,21 @@ jobs:
           pip install -r requirements.txt
 
       - name: Audit for HIGH/CRITICAL vulnerabilities
-        # Sprint 794b: via the gate script, which retries and then
-        # distinguishes "vulnerable" from "could not reach the service".
-        # pip-audit exits 1 for both, so an index outage looked exactly like a
-        # real finding — the same defect 794a fixed on the npm side.
-        # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (pillow <=13.0.0, published 2026-12-22, moderate):
-        # ImageMath integer divide/modulo crashes on INT32_MIN / -1 from a crafted mode-I TIFF. No
-        # fixed release yet. Not reachable here: nothing calls ImageMath (not our code, not
-        # reportlab or any other installed package), and the one pillow entry point,
-        # routes/branding.py, accepts PNG/JPEG only (magic bytes + PIL format) so a TIFF never
-        # decodes. Remove the ignore once pillow ships a fix. Owner: ops. Revisit: 2027-01-05.
+        # Via the gate script, which retries and then distinguishes "vulnerable" from "could not reach the
+        # service". pip-audit exits 1 for both, so an index outage would look exactly like a real finding.
+        # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (pillow <=13.0.0, published 2026-12-22, moderate): ImageMath
+        # integer divide/modulo crashes on INT32_MIN / -1 from a crafted mode-I TIFF. No fixed release yet.
+        # Not reachable here: nothing calls ImageMath (not our code, not reportlab or any other installed
+        # package), and the one pillow entry point, routes/branding.py, accepts PNG/JPEG only (magic bytes +
+        # PIL format) so a TIFF never decodes. Remove the ignore once pillow ships a fix. Owner: ops.
+        # Revisit: 2027-01-05.
         run: bash ../scripts/pip_audit_gate.sh --mode blocking -- -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Audit all vulnerabilities (advisory)
-        # Sprint 822: formerly its own job, which installed the full
-        # requirements.txt a second time. Same environment, so a separate step.
+        # A step, not its own job, so requirements.txt is installed once.
         # `if: always()` keeps the full report when the blocking step fails;
         # `continue-on-error` keeps this step from failing the required check.
-        # Sprint 794b: `--desc` is dropped deliberately — it does nothing
+        # `--desc` is left out deliberately — it does nothing
         # alongside `--format json`, which the gate requires.
         if: always()
         continue-on-error: true
@@ -816,9 +784,9 @@ jobs:
         run: npm ci
 
       - name: Audit for HIGH/CRITICAL vulnerabilities
-        # Sprint 794: via the gate script, which retries and then distinguishes
+        # Via the gate script, which retries and then distinguishes
         # "vulnerable" from "could not reach the registry". The bare command
-        # exits 1 for both, so a 503 used to look exactly like a CRITICAL.
+        # exits 1 for both, so a 503 would look exactly like a CRITICAL.
         run: bash ../scripts/npm_audit_gate.sh --audit-level high --mode blocking
 
   # ── Merge Revert Guard (advisory) ────────────────────────────
@@ -862,13 +830,13 @@ jobs:
         run: npm ci
 
       - name: Audit all vulnerabilities (advisory)
-        # Sprint 794: advisory mode always exits 0; the job already carries
+        # Advisory mode always exits 0; the job already carries
         # continue-on-error, but going through the gate means the log says
         # whether the audit actually ran rather than leaving it ambiguous.
         run: bash ../scripts/npm_audit_gate.sh --audit-level low --mode advisory
 
   # ── E2E Tests (Playwright) ──────────────────────────────────
-  # Sprint 889 (brief 14H): runs every spec in frontend/e2e/ on push to main and on PRs,
+  # Runs every spec in frontend/e2e/ on push to main and on PRs,
   # against a local backend and a fresh SQLite database seeded with one deterministic
   # account (scripts/seed_e2e_user.py). The account exists only on this runner, so its
   # credentials are not secrets. tests/test_sprint_889_ci_runs_every_e2e_spec.py fails if a

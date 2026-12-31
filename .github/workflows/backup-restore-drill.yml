@@ -1,4 +1,4 @@
-# Restore drill — Sprint 778b (scope item 3: "an untested backup is not a backup")
+# Restore drill: an untested backup is not a backup.
 #
 # Downloads a pg_dump from R2 `paciolus-backups` (newest by default), checks its
 # sha256, restores it into an ephemeral Postgres service container of the SAME

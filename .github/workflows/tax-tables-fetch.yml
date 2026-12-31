@@ -1,4 +1,4 @@
-# Annual tax tables — fetch and check (Sprint 860)
+# Annual tax tables — fetch and check
 #
 # Weekly from October to January (scripts/fetch_tax_tables.py), two steps:
 #
@@ -19,7 +19,7 @@
 # the script), like the inflation revenue procedure (the 1099 threshold, indexed
 # from 2027) and Publication 15 for the year. Until they are supplied, the report
 # says "source not configured" for those figures and the run fails — loudly, by
-# design. 2027 is configured (Sprint 1133): the run is green while every figure
+# design. 2027 is configured: the run is green while every figure
 # read matches backend/tax_tables/ty2027.py.
 #
 # Like every scheduled workflow here, GitHub disables it after ~60 idle days;
@@ -30,7 +30,7 @@ name: Tax tables fetch and check
 on:
   schedule:
     - cron: "17 14 * 10-12,1 1"  # Mondays, Oct–Jan
-    # Sprint 975: the rest of the year too (an IRS correction or the May HSA
+    # The rest of the year too (an IRS correction or the May HSA
     # revenue procedure does not wait for October). The 1st of Feb–Sep; those
     # runs check the built-in years only (the next-year read is skipped).
     - cron: "17 14 1 2-9 *"
@@ -75,7 +75,7 @@ jobs:
           echo "exit=$?" >> "$GITHUB_OUTPUT"
       - name: Compare the MACRS tables with the current Publication 946
         id: pub946
-        # Sprint 975: the depreciation tables are an outside source too
+        # The depreciation tables are an outside source too
         # (backend/source_currency.py irs_pub_946_macrs). Read-only.
         run: |
           set +e

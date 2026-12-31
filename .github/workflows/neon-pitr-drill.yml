@@ -1,4 +1,4 @@
-# Neon PITR restore drill — Sprint 909 (Sprint 778 remainder).
+# Neon PITR restore drill
 #
 # The weekly integrity check reads Neon's PITR window; the monthly DR test
 # restores the R2 dump. Neither restored from Neon's history. This does

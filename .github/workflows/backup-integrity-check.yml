@@ -1,4 +1,4 @@
-# Backup Integrity Check — Sprint 457 (S1.5 / CC4.2); rewritten for Neon + R2 in Sprint 778b.
+# Backup Integrity Check
 #
 # Weekly (was monthly): the daily pg_dump job can fail, or be auto-disabled by
 # GitHub after 60 days without repo activity, and a monthly check would let a

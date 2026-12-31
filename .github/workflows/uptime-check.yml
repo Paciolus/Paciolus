@@ -1,34 +1,25 @@
-# Uptime + Deploy-Drift Check — Sprint 775 (2026-10-19)
+# Uptime + Deploy-Drift Check
 #
 # WHY THIS EXISTS
-# Production returned HTTP 500 on every endpoint from roughly 2026-05 until
-# 2026-10-19 and nothing alerted. Render showed the service healthy and
-# unsuspended the whole time, because the process was alive — it was the
-# rate-limit storage that had died, and every rate-limited route (which is
-# essentially the whole API, health probes included) raised a 500. Nothing
-# external was watching, so the outage was indistinguishable from a quiet
-# period.
+# Render can show the service healthy and unsuspended while every endpoint returns HTTP 500, because it only
+# sees that the process is alive. If the rate-limit storage dies, every rate-limited route (which is
+# essentially the whole API, health probes included) can raise a 500. Without an external check, such an
+# outage is indistinguishable from a quiet period.
 #
 # WHAT IT CHECKS
-#   1. GET /health/ready returns 200 AND body.status == "healthy".
-#      Checking the BODY matters: Sprint 774 made a degraded rate-limit
-#      backend report status="degraded" while still returning 200, precisely
-#      so a healthy instance is not evicted from the load balancer over a
-#      cache outage. A status-code-only monitor would sail straight past it.
+#   1. GET /health/ready returns 200 AND body.status == "healthy". Checking the BODY matters: a degraded
+#      rate-limit backend reports status="degraded" while still returning 200, precisely so a healthy
+#      instance is not evicted from the load balancer over a cache outage. A status-code-only monitor would
+#      sail straight past it.
 #   2. The marketing site returns 200. Vercel is a separate failure domain
 #      from the Render API — paciolus.com stayed up through the entire
 #      backend outage, which is part of why the outage looked like nothing.
-#   3. Deploy drift: the deployed commit's backend/ tree matches main's.
-#      This catches "merged but not deployed" — the Sprint 768 security
-#      fixes sat undeployed for ~5.5 months because that deploy exited 1 at
-#      startup, Render kept serving the previous image, and from outside
-#      nothing had changed. Requires the RENDER_API_KEY secret; SKIPPED (not
-#      failed) when absent, so a missing credential never raises a false
-#      alarm.
-#      It compares TREES rather than SHAs on purpose: Render's rootDir is
-#      `backend`, so commits touching only tasks/, scripts/, reports/ or
-#      docs never deploy, and a SHA comparison would report permanent false
-#      drift after every such merge.
+#   3. Deploy drift: the deployed commit's backend/ tree matches main's. This catches "merged but not
+#      deployed": when a deploy exits 1 at startup, Render keeps serving the previous image, and from
+#      outside nothing changes. Requires the RENDER_API_KEY secret; SKIPPED (not failed) when absent, so a
+#      missing credential never raises a false alarm. It compares TREES rather than SHAs on purpose:
+#      Render's rootDir is `backend`, so commits touching only tasks/, scripts/, reports/ or docs never
+#      deploy, and a SHA comparison would report permanent false drift after every such merge.
 #   4. The account deletion job: GET /health/deletion-job says whether the
 #      hourly job that erases closed and never-verified accounts has succeeded
 #      in the last 3 hours. It is separate from /health/ready because a job
@@ -117,8 +108,7 @@ jobs:
             echo "- **Verdict:** PASS" >> report.md
           elif [ "$STATUS" = "degraded" ]; then
             # "degraded" is a real signal, not a blip: a dependency is down
-            # while the service keeps serving. Sprint 852 (security review
-            # L10): when it is the rate-limit store, every worker falls back
+            # while the service keeps serving. When it is the rate-limit store, every worker falls back
             # to its own in-memory counters, so the effective limits loosen
             # by the worker count until Redis returns. Alert on it.
             echo "result=FAIL" >> "$GITHUB_OUTPUT"
@@ -242,14 +232,11 @@ jobs:
           # deliberately ignores commits that touch nothing under backend/ --
           # `tasks/`, `scripts/`, `reports/` and docs-only merges never
           # deploy. A plain SHA comparison therefore reports permanent false
-          # drift after any such merge (observed immediately: PR #145 touched
-          # only scripts/ and tasks/, so main moved to 615cab71 while the
-          # live deploy correctly stayed at 54f1963d).
+          # drift after any such merge.
           #
-          # Diffing backend/ between the deployed commit and main asks the
-          # question that actually matters -- is the running backend code
-          # what main says it should be -- and still catches the Sprint 768
-          # case, where a failed deploy left real backend changes unshipped.
+          # Diffing backend/ between the deployed commit and main asks the question that actually matters --
+          # is the running backend code what main says it should be -- and still catches a failed deploy
+          # that leaves real backend changes unshipped.
           if git diff --quiet "$LIVE" "$MAIN" -- backend/; then
             echo "result=PASS" >> "$GITHUB_OUTPUT"
             echo "- **Verdict:** PASS — the deployed \`backend/\` tree matches main." >> report.md
