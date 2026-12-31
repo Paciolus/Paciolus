@@ -65,7 +65,8 @@ from shared.scope_methodology import (
 _RISK_LEVELS = ("low", "medium", "high")
 RISK_ASSESSMENT_RULE = (
     "The engine classifies the run LOW when the match rate (full matches plus half of partial "
-    "matches) is at least 90% with no material variances, MEDIUM when it is at least 70% with "
+    "matches, divided by the largest of the PO, invoice and receipt counts; invoices or receipts "
+    "combined against one PO line count as one) is at least 90% with no material variances, MEDIUM when it is at least 70% with "
     "at most five material variances, and HIGH otherwise. These cut-offs are Paciolus conventions."
 )
 

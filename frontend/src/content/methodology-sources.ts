@@ -969,7 +969,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Phase 1: PO-number match',
-        rule: 'Links each purchase-order line to invoices and receipts that carry the same PO number (case-insensitive). On a multi-line PO, each line takes the closest invoice or receipt line, by description first, then quantity, then unit price. Several receipts against one line are combined as partial deliveries. When no receipt references the PO, a receipt that references the linked invoice number is used.',
+        rule: 'Links each purchase-order line to invoices and receipts that carry the same PO number (case-insensitive). On a multi-line PO, each line takes the closest invoice or receipt line, by description first, then quantity, then unit price. Several receipts against one line are combined as partial deliveries, and several invoices for the same item as part billings: quantities and amounts are added, and the unit price furthest from the PO price is compared. An invoice that repeats the number, quantity and total of another is not combined. When no receipt references the PO, the receipts that reference the linked invoice numbers are used.',
         kind: 'convention',
         sources: ['ISA 500'],
         configurable: false,
@@ -1033,7 +1033,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Overall risk assessment',
-        rule: 'Match rate = full matches / largest document population + 0.5 x partial matches / largest population. Material variances are those rated HIGH or MEDIUM. LOW: match rate at least 90% and no material variances. MEDIUM: match rate at least 70% and no more than 5 material variances. Otherwise HIGH.',
+        rule: 'Match rate = full matches / largest document population + 0.5 x partial matches / largest population. The populations are the PO, invoice and receipt lines; invoices or receipts combined against one PO line count as one. Material variances are those rated HIGH or MEDIUM. LOW: match rate at least 90% and no material variances. MEDIUM: match rate at least 70% and no more than 5 material variances. Otherwise HIGH.',
         kind: 'convention',
         sources: [],
         configurable: false,

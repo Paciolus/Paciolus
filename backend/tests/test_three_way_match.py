@@ -794,7 +794,7 @@ class TestExactPOMatching:
         assert len(result.full_matches) == 1
 
     def test_one_to_one_matching(self):
-        """Each PO matches at most one invoice (no double-matching)."""
+        """One PO line makes one match: two invoices of $100 against a $100 PO are $100 over, not two matches."""
         pos = [PurchaseOrder(po_number="PO-001", vendor="Acme", total_amount=100, row_number=1)]
         invoices = [
             Invoice(po_reference="PO-001", vendor="Acme", total_amount=100, row_number=1),
@@ -802,9 +802,8 @@ class TestExactPOMatching:
         ]
         receipts = []
         result = run_three_way_match(pos, invoices, receipts)
-        # Only one invoice should match — the other remains unmatched
         assert len(result.partial_matches) == 1
-        assert len(result.unmatched_invoices) == 1
+        assert [(v.field, v.variance_amount, v.severity) for v in result.variances] == [("amount", 100.0, "high")]
 
     def test_duplicate_po_numbers(self):
         """Two POs with same number each match separate invoices."""
@@ -1322,3 +1321,114 @@ class TestVarianceNearZero:
         assert amt_var is not None
         # Percentage should be capped at 1.0 (100%), not inflated
         assert amt_var.variance_pct == 1.0
+
+
+# =============================================================================
+# ORDERS BILLED OR DELIVERED IN PARTS
+# =============================================================================
+
+
+class TestInstalments:
+    """A PO for 100 units at $10.00, $1,000.00 in all."""
+
+    @staticmethod
+    def _po(**kw):
+        base = {"po_number": "PO-1", "vendor": "Acme", "quantity": 100, "unit_price": 10, "total_amount": 1000}
+        return PurchaseOrder(**{**base, "row_number": 1, **kw})
+
+    @staticmethod
+    def _invoice(row, quantity, price=10, **kw):
+        base = {"invoice_number": f"INV-{row}", "po_reference": "PO-1", "vendor": "Acme", "row_number": row}
+        amounts = {"quantity": quantity, "unit_price": price, "total_amount": quantity * price}
+        return Invoice(**{**base, **amounts, **kw})
+
+    @staticmethod
+    def _receipt(row, quantity, **kw):
+        base = {"receipt_number": f"GRN-{row}", "po_reference": "PO-1", "vendor": "Acme", "row_number": row}
+        return Receipt(**{**base, "quantity_received": quantity, **kw})
+
+    def _assert_clean(self, result):
+        assert (len(result.full_matches), result.partial_matches, result.variances) == (1, [], [])
+        assert (result.unmatched_invoices, result.unmatched_receipts) == ([], [])
+        assert result.summary.full_match_rate == 1.0
+        assert result.summary.risk_assessment == "low"
+
+    def test_order_billed_and_delivered_as_60_and_40_is_one_clean_match(self):
+        """600 + 400 = 1,000 billed and 60 + 40 = 100 received, as ordered."""
+        result = run_three_way_match(
+            [self._po()], [self._invoice(1, 60), self._invoice(2, 40)], [self._receipt(1, 60), self._receipt(2, 40)]
+        )
+        self._assert_clean(result)
+        invoice = result.full_matches[0].invoice
+        assert (invoice.invoice_number, invoice.quantity, invoice.total_amount) == ("INV-1, INV-2", 100, 1000)
+        assert (result.summary.total_invoices, result.summary.total_receipts) == (2, 2)
+
+    def test_order_billed_once_and_delivered_twice_is_low_risk(self):
+        """One match over one order: 100%, not one over two receipts."""
+        self._assert_clean(
+            run_three_way_match([self._po()], [self._invoice(1, 100)], [self._receipt(1, 60), self._receipt(2, 40)])
+        )
+
+    def test_deliveries_that_name_only_their_invoice_are_combined(self):
+        receipts = [
+            self._receipt(1, 60, po_reference=None, invoice_reference="INV-1"),
+            self._receipt(2, 40, po_reference=None, invoice_reference="INV-2"),
+        ]
+        self._assert_clean(run_three_way_match([self._po()], [self._invoice(1, 60), self._invoice(2, 40)], receipts))
+
+    def test_billing_more_than_was_ordered_across_invoices_is_a_variance(self):
+        """60 + 60 = 120 units, $1,200.00, against 100 ordered and received: 20 units and $200.00 over."""
+        result = run_three_way_match(
+            [self._po()], [self._invoice(1, 60), self._invoice(2, 60)], [self._receipt(1, 100)]
+        )
+        assert {(v.field, v.variance_amount) for v in result.variances} == {
+            ("amount", 200.0),
+            ("billed_quantity", 20.0),
+        }
+
+    def test_repeated_invoice_is_not_added_to_the_first(self):
+        """The same number, quantity and total twice may be a double billing: it stays unmatched."""
+        result = run_three_way_match(
+            [self._po()],
+            [self._invoice(1, 100), self._invoice(2, 100, invoice_number="INV-1")],
+            [self._receipt(1, 100)],
+        )
+        assert result.variances == []
+        assert [u.document["row_number"] for u in result.unmatched_invoices] == [2]
+        assert result.summary.risk_assessment == "high"
+
+    def test_price_difference_on_one_part_invoice_is_not_averaged_away(self):
+        """90 at $10.00 and 10 at $12.00 average $10.20, 2% over; the second invoice is 20% over."""
+        result = run_three_way_match(
+            [self._po()], [self._invoice(1, 90), self._invoice(2, 10, price=12)], [self._receipt(1, 100)]
+        )
+        price = next(v for v in result.variances if v.field == "price")
+        assert (price.invoice_value, price.variance_pct) == (12.0, 0.2)
+
+    def test_invoices_for_different_lines_of_one_order_are_not_combined(self):
+        pos = [
+            self._po(description="Bolts"),
+            self._po(description="Nuts", quantity=50, total_amount=500, row_number=2),
+        ]
+        invoices = [self._invoice(1, 50, description="Nuts"), self._invoice(2, 100, description="Bolts")]
+        receipts = [self._receipt(1, 100, description="Bolts"), self._receipt(2, 50, description="Nuts")]
+        result = run_three_way_match(pos, invoices, receipts)
+        assert result.variances == []
+        assert [m.invoice.row_number for m in result.full_matches] == [2, 1]
+
+    def test_two_order_lines_for_the_same_item_each_keep_their_own_documents(self):
+        pos = [
+            self._po(description="Bolts", quantity=60, total_amount=600),
+            self._po(description="Bolts", quantity=40, total_amount=400, row_number=2),
+        ]
+        invoices = [self._invoice(1, 60, description="Bolts"), self._invoice(2, 40, description="Bolts")]
+        receipts = [self._receipt(1, 60, description="Bolts"), self._receipt(2, 40, description="Bolts")]
+        result = run_three_way_match(pos, invoices, receipts)
+        assert (len(result.full_matches), result.variances) == (2, [])
+
+    def test_a_freight_line_is_not_a_part_billing(self):
+        """The $50.00 freight has no PO line: it stays unmatched, and the bolts still agree."""
+        invoices = [self._invoice(1, 100, description="Bolts"), self._invoice(2, 1, price=50, description="Freight")]
+        result = run_three_way_match([self._po(description="Bolts")], invoices, [self._receipt(1, 100)])
+        assert result.variances == []
+        assert [u.document["description"] for u in result.unmatched_invoices] == ["Freight"]
