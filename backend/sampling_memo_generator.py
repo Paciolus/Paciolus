@@ -20,7 +20,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from reportlab.lib.units import inch
-from reportlab.platypus import Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, Spacer, Table, TableStyle
 
 from pdf import (
     ClassicalColors,
@@ -1491,10 +1491,8 @@ def _build_evaluated_strata(story: list, styles: dict, doc_width: float, evaluat
                 f"${_usd(row.get('understatement_projected', 0))}",
             ]
         )
-    story.append(Paragraph("Results by Stratum", styles["MemoSection"]))
-    story.append(LedgerRule(doc_width))
     table = Table(
-        data, colWidths=[doc_width * w for w in (0.19, 0.13, 0.06, 0.13, 0.12, 0.12, 0.125, 0.125)], repeatRows=1
+        data, colWidths=[doc_width * w for w in (0.18, 0.13, 0.08, 0.13, 0.12, 0.12, 0.12, 0.12)], repeatRows=1
     )
     table.setStyle(
         TableStyle(
@@ -1511,7 +1509,7 @@ def _build_evaluated_strata(story: list, styles: dict, doc_width: float, evaluat
             ]
         )
     )
-    story.append(table)
+    story.append(KeepTogether([Paragraph("Results by Stratum", styles["MemoSection"]), LedgerRule(doc_width), table]))
     story.append(
         Paragraph(
             "<i>Every item of the high-value stratum was tested, so its misstatements enter each limit as "
