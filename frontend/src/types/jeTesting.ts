@@ -139,6 +139,8 @@ export interface SamplingResult {
     stratify_by: string[]
     sample_rate: number
     fixed_per_stratum: number | null
+    /** How the file's amounts were read, when that needs saying. */
+    reading_notes?: string[]
   }
 }
 

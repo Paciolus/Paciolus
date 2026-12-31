@@ -1,11 +1,11 @@
 {
   "ap_testing": {
-    "logic_digest": "52ab4e0d09941421",
-    "revision": 1
+    "logic_digest": "87da81892dd1a117",
+    "revision": 2
   },
   "ar_aging": {
-    "logic_digest": "49f1051fe87e6a87",
-    "revision": 1
+    "logic_digest": "1c9aa77a17b150d0",
+    "revision": 2
   },
   "bank_reconciliation": {
     "logic_digest": "0025af339f33b3e1",
@@ -36,8 +36,8 @@
     "revision": 1
   },
   "journal_entry_testing": {
-    "logic_digest": "018731d02d768c57",
-    "revision": 1
+    "logic_digest": "c6210a4d771bbf8a",
+    "revision": 2
   },
   "multi_period": {
     "logic_digest": "10a1552203a4ade3",
@@ -56,16 +56,16 @@
     "revision": 1
   },
   "statistical_sampling": {
-    "logic_digest": "916fa4c5d483f78d",
-    "revision": 1
+    "logic_digest": "9f152254f7cba93d",
+    "revision": 2
   },
   "three_way_match": {
-    "logic_digest": "24115a65593ae852",
-    "revision": 1
+    "logic_digest": "e69e29d511abd211",
+    "revision": 2
   },
   "trial_balance": {
-    "logic_digest": "12918d3a7a8b471d",
-    "revision": 4
+    "logic_digest": "280fc037ee31a69d",
+    "revision": 5
   },
   "w2_reconciliation": {
     "logic_digest": "86e0b33ea19ee1f8",

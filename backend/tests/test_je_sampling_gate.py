@@ -102,3 +102,22 @@ async def test_preview_uses_no_allowance_even_at_the_cap(api, make_user, db_sess
     assert r.status_code == 200, r.text
     assert r.json()["total_population"] > 0
     assert _counter(db_session, user.id) == 100
+
+
+@pytest.mark.asyncio
+async def test_sample_says_that_negative_credits_were_read_as_credits(api, make_user, db_session):  # noqa: ANN001
+    """All of a two-line entry is drawn: 500.00 debit, and -500.00 read as a credit of 500.00."""
+    user = make_user(email="negative-credits-je@example.com", tier=UserTier.SOLO)
+    _subscribe(db_session, user, tier="solo")
+    ledger = (
+        b"Entry ID,Date,Account,Debit,Credit,Description\n"
+        b"JE-1,2025-03-03,Rent,500.00,,Rent\n"
+        b"JE-1,2025-03-03,Cash,,-500.00,Rent\n"
+    )
+    r = await api.post(
+        RUN, files={"file": ("gl.csv", ledger, "text/csv")}, data={"sample_rate": "1.0"}, headers=_auth(user)
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert sorted((e["debit"], e["credit"]) for e in body["sampled_entries"]) == [(0, 500), (500, 0)]
+    assert "read as a credit" in body["parameters"]["reading_notes"][0]

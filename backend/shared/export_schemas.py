@@ -612,6 +612,11 @@ class SamplingEvaluationMemoInput(MethodologyCarrier, WorkpaperMetadata):
     understatement_errors_found: Optional[int] = None
     total_overstatement: Optional[float] = None
     total_understatement: Optional[float] = None
+    # A stratified sample: the threshold and one row per stratum.
+    stratification_threshold: Optional[float] = None
+    strata: list = []
+    evaluated_count: Optional[int] = None
+    missing_audited_warning: Optional[str] = None
     # Optional design context for combined memo
     design_result: Optional[dict] = None
     filename: str = "sampling_evaluation"
@@ -633,6 +638,9 @@ class SamplingSelectionCSVInput(MethodologyCarrier):
     method: str = "mus"
     population_size: int = 0
     population_value: float = 0.0
+    # Printed when the sample is stratified: the evaluation needs both figures.
+    stratification_threshold: Optional[float] = None
+    high_value_total: Optional[float] = None
     filename: str = "sampling_selection"
 
 

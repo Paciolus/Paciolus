@@ -144,7 +144,10 @@ def _build_ar_extra_sections(
 
         # Compute past-due percentage (everything beyond Current bucket)
         total_amount = sum(b.get("amount", 0) for b in aging_schedule)
-        past_due_amount = sum(b.get("amount", 0) for b in aging_schedule if b.get("bucket", "") != "Current (0-30)")
+        not_aged = next((b for b in aging_schedule if b.get("bucket") == "Not aged"), None)
+        past_due_amount = sum(
+            b.get("amount", 0) for b in aging_schedule if b.get("bucket", "") not in ("Current (0-30)", "Not aged")
+        )
         past_due_pct = (past_due_amount / total_amount * 100) if total_amount != 0 else 0.0
 
         narrative = (
@@ -154,6 +157,11 @@ def _build_ar_extra_sections(
             f"{past_due_pct:.1f}% of total outstanding balances "
             f"({format_currency(past_due_amount)} of {format_currency(total_amount)})."
         )
+        if not_aged:
+            narrative += (
+                f" Items whose age could not be read ({format_currency(not_aged.get('amount', 0))}) are listed as "
+                "Not aged and are not counted as past due."
+            )
         story.append(Paragraph(narrative, styles["MemoBody"]))
         story.append(Spacer(1, 4))
 

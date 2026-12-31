@@ -7011,6 +7011,18 @@
             "title": "Sample Rate",
             "type": "number"
           },
+          "sampling_seed": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampling Seed"
+          },
           "stratify_by": {
             "default": "[\"account\",\"amount_range\"]",
             "title": "Stratify By",
@@ -7142,6 +7154,17 @@
             "title": "File",
             "type": "string"
           },
+          "high_value_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Value Total"
+          },
           "method": {
             "default": "mus",
             "title": "Method",
@@ -7167,6 +7190,17 @@
               }
             ],
             "title": "Sampling Interval"
+          },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
           },
           "tolerable_misstatement": {
             "default": 0.0,
@@ -28109,6 +28143,17 @@
             "title": "Strata Summary",
             "type": "array"
           },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
+          },
           "tolerable_misstatement": {
             "title": "Tolerable Misstatement",
             "type": "number"
@@ -28156,6 +28201,21 @@
             "title": "Row Index",
             "type": "integer"
           },
+          "stratum": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high_value",
+                  "remainder"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratum"
+          },
           "tainting": {
             "title": "Tainting",
             "type": "number"
@@ -28170,6 +28230,64 @@
           "tainting"
         ],
         "title": "SamplingErrorResponse",
+        "type": "object"
+      },
+      "SamplingEvaluatedStratumResponse": {
+        "description": "One stratum of an evaluated sample, both directions kept apart.",
+        "properties": {
+          "errors_found": {
+            "title": "Errors Found",
+            "type": "integer"
+          },
+          "items_evaluated": {
+            "title": "Items Evaluated",
+            "type": "integer"
+          },
+          "overstatement_found": {
+            "title": "Overstatement Found",
+            "type": "number"
+          },
+          "overstatement_projected": {
+            "title": "Overstatement Projected",
+            "type": "number"
+          },
+          "population_value": {
+            "title": "Population Value",
+            "type": "number"
+          },
+          "sample_value": {
+            "title": "Sample Value",
+            "type": "number"
+          },
+          "stratum": {
+            "enum": [
+              "high_value",
+              "remainder"
+            ],
+            "title": "Stratum",
+            "type": "string"
+          },
+          "understatement_found": {
+            "title": "Understatement Found",
+            "type": "number"
+          },
+          "understatement_projected": {
+            "title": "Understatement Projected",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stratum",
+          "population_value",
+          "items_evaluated",
+          "sample_value",
+          "errors_found",
+          "overstatement_found",
+          "understatement_found",
+          "overstatement_projected",
+          "understatement_projected"
+        ],
+        "title": "SamplingEvaluatedStratumResponse",
         "type": "object"
       },
       "SamplingEvaluationMemoInput": {
@@ -28253,6 +28371,17 @@
             "title": "Errors Found",
             "type": "integer"
           },
+          "evaluated_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluated Count"
+          },
           "expected_misstatement": {
             "default": 0.0,
             "title": "Expected Misstatement",
@@ -28298,6 +28427,17 @@
                 "type": "null"
               }
             ]
+          },
+          "missing_audited_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Audited Warning"
           },
           "period_tested": {
             "anyOf": [
@@ -28373,6 +28513,23 @@
               }
             ],
             "title": "Source Document Title"
+          },
+          "strata": {
+            "default": [],
+            "items": {},
+            "title": "Strata",
+            "type": "array"
+          },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
           },
           "taintings_ranked": {
             "default": [],
@@ -28521,6 +28678,11 @@
             "title": "Errors Found",
             "type": "integer"
           },
+          "evaluated_count": {
+            "default": 0,
+            "title": "Evaluated Count",
+            "type": "integer"
+          },
           "expected_misstatement": {
             "title": "Expected Misstatement",
             "type": "number"
@@ -28547,6 +28709,17 @@
               }
             ]
           },
+          "missing_audited_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Audited Warning"
+          },
           "overstatement_errors_found": {
             "default": 0,
             "title": "Overstatement Errors Found",
@@ -28567,6 +28740,30 @@
           "sample_value": {
             "title": "Sample Value",
             "type": "number"
+          },
+          "skipped_missing_audited": {
+            "default": 0,
+            "title": "Skipped Missing Audited",
+            "type": "integer"
+          },
+          "strata": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SamplingEvaluatedStratumResponse"
+            },
+            "title": "Strata",
+            "type": "array"
+          },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
           },
           "taintings_ranked": {
             "items": {
@@ -28796,6 +28993,17 @@
             "title": "Filename",
             "type": "string"
           },
+          "high_value_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Value Total"
+          },
           "method": {
             "default": "mus",
             "title": "Method",
@@ -28825,6 +29033,17 @@
             "items": {},
             "title": "Selected Items",
             "type": "array"
+          },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
           }
         },
         "required": [
@@ -36556,7 +36775,7 @@
     },
     "/audit/journal-entries/sample": {
       "post": {
-        "description": "Run stratified random sampling on a General Ledger extract.\n\nPart of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the\nallowance - checked here, consumed on success. Database work runs in a worker thread with its own\nsession.",
+        "description": "Run stratified random sampling on a General Ledger extract.\n\n``sampling_seed`` repeats an earlier selection: the same file, criteria, size and seed select the same rows.\n\nPart of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the\nallowance - checked here, consumed on success. Database work runs in a worker thread with its own\nsession.",
         "operationId": "sample_journal_entries_audit_journal_entries_sample_post",
         "requestBody": {
           "content": {
@@ -37234,7 +37453,7 @@
     },
     "/audit/sampling/evaluate": {
       "post": {
-        "description": "Evaluate a completed sample and determine Pass/Fail.\n\nISA 530 / PCAOB AS 2315: Sample evaluation using Stringer bound (MUS)\nor ratio estimation (random).\n\nPhase 2 of 2: Upload completed sample with audited amounts.\nReturns projected misstatement, upper error limit, and conclusion.",
+        "description": "Evaluate a completed sample and determine Pass/Fail.\n\nISA 530 / PCAOB AS 2315: Sample evaluation using Stringer bound (MUS)\nor ratio estimation (random).\n\nPhase 2 of 2: Upload completed sample with audited amounts. For a stratified\nsample, also give the threshold and the recorded value of the population's\nitems at or above it; only the items below it are projected.\nReturns projected misstatement, upper error limit, and conclusion.",
         "operationId": "sampling_evaluate_audit_sampling_evaluate_post",
         "requestBody": {
           "content": {

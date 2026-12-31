@@ -116,30 +116,29 @@ class TestRPT11MatchRateDenominator:
     def _rec(self, po_ref, vendor="Acme", qty=1.0, row=1):
         return Receipt(po_reference=po_ref, vendor=vendor, quantity_received=qty, row_number=row)
 
-    def test_receipts_included_in_denominator_when_largest_population(self):
-        """When receipts outnumber POs/invoices (e.g., split deliveries),
-        the denominator must reflect that — otherwise match rate > 1.0."""
+    def test_receipts_for_other_orders_are_counted_in_the_denominator(self):
+        """1 full match over 5 receipts, 4 of them for orders not in the file: 20%."""
         pos = [self._po("PO-001")]
         invoices = [self._inv("PO-001", row=1)]
-        # 5 partial receipts for one PO
-        receipts = [self._rec("PO-001", row=i + 1) for i in range(5)]
+        receipts = [self._rec(f"PO-{i:03d}", row=i) for i in range(1, 6)]
 
         result = run_three_way_match(pos, invoices, receipts)
 
-        # Denominator must be max(1, 1, 5) = 5.
         assert result.summary.match_rate_denominator == 5
-        assert result.summary.full_match_rate <= 1.0
-        assert result.summary.partial_match_rate <= 1.0
+        assert result.summary.full_match_rate == 0.2
+        assert "receipts" in result.summary.match_rate_denominator_source
 
-    def test_denominator_source_documented(self):
-        """The result exposes which population drove the denominator for
-        audit workpaper traceability."""
+    def test_part_deliveries_of_one_order_count_as_one_receipt(self):
+        """1 full match over 1 order, 1 invoice and 5 part deliveries of that order: 100%."""
         pos = [self._po("PO-001")]
         invoices = [self._inv("PO-001", row=1)]
         receipts = [self._rec("PO-001", row=i + 1) for i in range(5)]
 
         result = run_three_way_match(pos, invoices, receipts)
-        assert "receipts" in result.summary.match_rate_denominator_source
+
+        assert result.summary.match_rate_denominator == 1
+        assert result.summary.full_match_rate == 1.0
+        assert result.summary.total_receipts == 5
 
     def test_denominator_prior_pos_largest(self):
         """Prior behaviour preserved when POs are the largest population."""

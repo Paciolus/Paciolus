@@ -78,6 +78,11 @@ _JE_CONFIG = TestingMemoConfig(
 )
 
 
+def _line_amount(entry: dict) -> float:
+    """The size of a journal line. A reversal can be posted as a negative debit or credit."""
+    return float(max(abs(entry.get("debit") or 0), abs(entry.get("credit") or 0)))
+
+
 def _build_benford_section(
     story: list,
     styles: dict,
@@ -241,7 +246,7 @@ def _build_high_severity_detail(
             for fe in flagged:
                 entry = fe.get("entry", {})
                 details = fe.get("details") or {}
-                amt = max(entry.get("debit", 0), entry.get("credit", 0))
+                amt = _line_amount(entry)
                 rows.append(
                     [
                         safe_str_value(entry.get("entry_id")),
@@ -277,7 +282,7 @@ def _build_high_severity_detail(
             rows = []
             for fe in flagged:
                 entry = fe.get("entry", {})
-                amt = max(entry.get("debit", 0), entry.get("credit", 0))
+                amt = _line_amount(entry)
                 rows.append(
                     [
                         safe_str_value(entry.get("entry_id")),
@@ -351,7 +356,7 @@ def _build_reciprocal_detail(
     for fe in flagged:
         entry = fe.get("entry", {})
         details = fe.get("details") or {}
-        amt = max(entry.get("debit", 0), entry.get("credit", 0))
+        amt = _line_amount(entry)
         rows.append(
             [
                 safe_str_value(entry.get("entry_id")),

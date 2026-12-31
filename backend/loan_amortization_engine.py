@@ -170,8 +170,8 @@ class PeriodEntry:
 
 @dataclass
 class AnnualSummary:
-    year_index: int  # 1-indexed year of the loan
-    calendar_year: Optional[int]  # If start_date provided
+    year_index: int  # row number: calendar years with a start date, loan years without one
+    calendar_year: Optional[int]  # the year the payments fall in, if start_date provided
     total_payments: Decimal
     total_interest: Decimal
     total_principal: Decimal
@@ -452,7 +452,7 @@ def generate_amortization_schedule(config: LoanConfig) -> AmortizationResult:
             break
 
     payoff_date = schedule[-1].payment_date if schedule else None
-    annual_summary = _build_annual_summary(schedule, frequency, config.start_date)
+    annual_summary = _build_annual_summary(schedule, frequency)
     je_templates = _build_journal_entry_templates(config, schedule)
 
     return AmortizationResult(
@@ -469,42 +469,25 @@ def generate_amortization_schedule(config: LoanConfig) -> AmortizationResult:
 def _build_annual_summary(
     schedule: list[PeriodEntry],
     frequency: PaymentFrequency,
-    start_date: Optional[date],
 ) -> list[AnnualSummary]:
-    if not schedule:
-        return []
+    """Totals per calendar year of the payment dates, or per loan year when the loan has no start date."""
     periods_per_year = PERIODS_PER_YEAR[frequency]
-    years: dict[int, dict[str, Decimal]] = {}
-    last_balance_by_year: dict[int, Decimal] = {}
-
+    years: dict[int, list[PeriodEntry]] = {}
     for entry in schedule:
-        year_idx = (entry.period_number - 1) // periods_per_year + 1
-        bucket = years.setdefault(
-            year_idx,
-            {"payments": ZERO, "interest": ZERO, "principal": ZERO},
-        )
-        bucket["payments"] += entry.scheduled_payment + entry.extra_principal
-        bucket["interest"] += entry.interest
-        bucket["principal"] += entry.principal + entry.extra_principal
-        last_balance_by_year[year_idx] = entry.ending_balance
+        year = entry.payment_date.year if entry.payment_date else (entry.period_number - 1) // periods_per_year + 1
+        years.setdefault(year, []).append(entry)
 
-    summaries: list[AnnualSummary] = []
-    for year_idx in sorted(years.keys()):
-        bucket = years[year_idx]
-        cal_year: Optional[int] = None
-        if start_date is not None:
-            cal_year = (start_date + relativedelta(years=year_idx - 1)).year
-        summaries.append(
-            AnnualSummary(
-                year_index=year_idx,
-                calendar_year=cal_year,
-                total_payments=_q(bucket["payments"]),
-                total_interest=_q(bucket["interest"]),
-                total_principal=_q(bucket["principal"]),
-                ending_balance=last_balance_by_year[year_idx],
-            )
+    return [
+        AnnualSummary(
+            year_index=index,
+            calendar_year=entries[0].payment_date.year if entries[0].payment_date else None,
+            total_payments=_q(sum((e.scheduled_payment + e.extra_principal for e in entries), ZERO)),
+            total_interest=_q(sum((e.interest for e in entries), ZERO)),
+            total_principal=_q(sum((e.principal + e.extra_principal for e in entries), ZERO)),
+            ending_balance=entries[-1].ending_balance,
         )
-    return summaries
+        for index, (_, entries) in enumerate(sorted(years.items()), start=1)
+    ]
 
 
 def _build_journal_entry_templates(config: LoanConfig, schedule: list[PeriodEntry]) -> list[JournalEntryTemplate]:

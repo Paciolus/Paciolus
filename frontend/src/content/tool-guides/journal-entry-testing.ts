@@ -35,6 +35,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
       'Benford\'s Law needs at least 300 eligible amounts. That minimum is a Paciolus convention, not a requirement of the standards.',
       'Unusual account combinations needs at least 300 journal entries with an entry ID. In a smaller ledger almost every pairing is rare, so the test is not run. That minimum is a Paciolus convention.',
       'Holiday postings use US federal holidays. Before you upload, you can exclude holidays the client works and add its own closure days.',
+      'With separate debit and credit columns, a negative credit is read as a reversal. If every credit in the file is zero or negative and no debit is negative, the minus sign is taken as the file\'s way of writing credits: -500.00 is read as a credit of 500.00, and the data quality notes say so.',
     ],
   },
   checks: {
@@ -58,7 +59,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     'T17 Description Length Anomaly': 'Blank descriptions, or descriptions much shorter than the account usually gets.',
     'T18 Unusual Account Combinations': 'Debit-and-credit account pairings that appear only once or twice in the file.',
     'T19 Holiday Postings': 'Lines dated on a US federal holiday.',
-    'Stratified sample selection': 'An optional random sample of entries, stratified by account, amount, period or user, with the seed recorded so it can be re-performed.',
+    'Stratified sample selection': 'An optional random sample of entries, stratified by account, amount, period or user, with the seed shown in full. The same file, settings and seed select the same entries, so it can be re-performed.',
     'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any unbalanced entry lifts it to at least Moderate.',
   },
   reading: {
@@ -103,7 +104,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
     { title: 'Weekend and after-hours postings', body: 'The auditor may consider checking whether the entries were authorized and have a valid business reason, reviewing system access logs if available, and separating automated batch postings from manual ones.' },
     { title: 'Benford\'s Law', body: 'The auditor may consider evaluating the most deviated digits for patterns of manual entry or estimation, and selecting entries that start with those digits for comparison to source documents.' },
     { title: 'Unusual amounts', body: 'The auditor may consider obtaining supporting documentation for statistically unusual amounts and checking whether they reflect invoiced or contracted values rather than estimates.' },
-    { title: 'Choosing entries to vouch', body: 'The stratified sample panel under the results selects entries by account, amount, period or user and records the seed, so the selection can be re-performed.' },
+    { title: 'Choosing entries to vouch', body: 'The stratified sample panel under the results selects entries by account, amount, period or user and shows the seed. Enter that seed with the same file and settings to repeat the selection.' },
   ],
   limits: [
     'It does not conclude that fraud or error occurred.',

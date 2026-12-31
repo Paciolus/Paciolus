@@ -114,6 +114,7 @@ def _run_design(
         "remainder_sample_size": result.remainder_sample_size,
         "selected_items": selected_items,
         "random_start": result.random_start,
+        "stratification_threshold": stratification_threshold if result.strata_summary else None,
         "strata_summary": result.strata_summary,
         "mus_negative_excluded_count": result.mus_negative_excluded_count,
         "mus_negative_excluded_value": result.mus_negative_excluded_value,
@@ -132,6 +133,8 @@ def _run_evaluation(
     sample_size: int,
     sampling_interval: Optional[float],
     column_mapping: Optional[dict[str, str]],
+    stratification_threshold: Optional[float] = None,
+    high_value_total: Optional[float] = None,
 ) -> dict:
     """CPU-bound: parse completed sample and evaluate."""
     config = SamplingConfig(
@@ -139,6 +142,7 @@ def _run_evaluation(
         confidence_level=confidence_level,
         tolerable_misstatement=tolerable_misstatement,
         expected_misstatement=expected_misstatement,
+        stratification_threshold=stratification_threshold,
     )
 
     result = evaluate_sample(
@@ -149,6 +153,7 @@ def _run_evaluation(
         sample_size=sample_size,
         sampling_interval=sampling_interval,
         column_mapping=column_mapping,
+        high_value_total=high_value_total,
     )
 
     errors_list = []
@@ -161,6 +166,7 @@ def _run_evaluation(
                 "audited_amount": _money(err.audited_amount),
                 "misstatement": _money(err.misstatement),
                 "tainting": round(err.tainting, 4),
+                "stratum": err.stratum if result.strata else None,
             }
         )
 
@@ -195,6 +201,8 @@ def _run_evaluation(
         "understatement_incremental_allowance": _money(result.understatement_incremental_allowance),
         "understatement_upper_error_limit": _money(result.understatement_upper_error_limit),
         "understatement_taintings_ranked": [round(t, 4) for t in result.understatement_taintings_ranked],
+        "stratification_threshold": result.stratification_threshold,
+        "strata": result.strata,
         "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
@@ -325,6 +333,8 @@ async def sampling_evaluate(
     population_value: float = Form(default=0.0),
     sample_size: int = Form(default=0),
     sampling_interval: Optional[float] = Form(default=None),
+    stratification_threshold: Optional[float] = Form(default=None),
+    high_value_total: Optional[float] = Form(default=None),
     column_mapping: Optional[str] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
@@ -335,7 +345,9 @@ async def sampling_evaluate(
     ISA 530 / PCAOB AS 2315: Sample evaluation using Stringer bound (MUS)
     or ratio estimation (random).
 
-    Phase 2 of 2: Upload completed sample with audited amounts.
+    Phase 2 of 2: Upload completed sample with audited amounts. For a stratified
+    sample, also give the threshold and the recorded value of the population's
+    items at or above it; only the items below it are projected.
     Returns projected misstatement, upper error limit, and conclusion.
     """
     # The run recording runs in the thread pool, in a session of its own.
@@ -346,6 +358,8 @@ async def sampling_evaluate(
         expected_misstatement=expected_misstatement,
         population_value=population_value,
         sampling_interval=sampling_interval,
+        stratification_threshold=stratification_threshold,
+        high_value_total=high_value_total,
     )
     if method not in ("mus", "random"):
         raise HTTPException(status_code=422, detail="Method must be 'mus' or 'random'")
@@ -371,6 +385,8 @@ async def sampling_evaluate(
                 sample_size,
                 sampling_interval,
                 mapping,
+                stratification_threshold,
+                high_value_total,
             )
 
         def _record() -> None:

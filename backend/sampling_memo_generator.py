@@ -20,7 +20,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from reportlab.lib.units import inch
-from reportlab.platypus import Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, Spacer, Table, TableStyle
 
 from pdf import (
     ClassicalColors,
@@ -893,6 +893,15 @@ def _generate_sampling_memo(
                     )
                 )
             story.append(Spacer(1, 8))
+            if evaluation_result.get("missing_audited_warning"):
+                story.append(
+                    Paragraph(
+                        f"<b>Unassessed items:</b> {user_text(evaluation_result['missing_audited_warning'])}",
+                        styles["MemoBody"],
+                    )
+                )
+                story.append(Spacer(1, 8))
+            _build_evaluated_strata(story, styles, doc_width, evaluation_result)
 
             # ─── Error Details Table (with Nature + Direction) ──
             errors = evaluation_result.get("errors", [])
@@ -1109,6 +1118,13 @@ def _generate_sampling_memo(
                 "value per sampled item as the interval; the adaptation, and the additional "
                 "allowance of Projected Misstatement × confidence factor ÷ √n for "
                 "misstatements found, are Paciolus conventions, not prescribed by the standard."
+            )
+
+        if evaluation_result and _strata_by_key(evaluation_result):
+            methodology_text += (
+                " The sample was stratified: items at or above the threshold were all tested and their "
+                "misstatements enter each limit as found; projection, basic precision and the additional "
+                "allowance apply to the sampled remainder only."
             )
 
         # Which methodology each step ran; the full records are the appendices.
@@ -1430,6 +1446,81 @@ def _build_scope_section(
 # ═══════════════════════════════════════════════════════════════
 
 
+def _is_high_value(error: dict[str, Any]) -> bool:
+    """An error of the high-value stratum: tested in full, so it is not projected."""
+    return error.get("stratum") == "high_value"
+
+
+def _strata_by_key(evaluation_result: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The evaluated strata by key; empty for a sample that was not stratified."""
+    return {row.get("stratum", ""): row for row in evaluation_result.get("strata") or []}
+
+
+def _build_evaluated_strata(story: list, styles: dict, doc_width: float, evaluation_result: dict[str, Any]) -> None:
+    """The two strata of a stratified sample: what each held, what was found, what it adds to each limit."""
+    strata = _strata_by_key(evaluation_result)
+    if not strata:
+        return
+    threshold = _usd(evaluation_result.get("stratification_threshold") or 0)
+    labels = {
+        "high_value": f"High value, ${threshold} or more (all tested)",
+        "remainder": f"Remainder, below ${threshold} (sampled)",
+    }
+    header = [
+        "Stratum",
+        "Population",
+        "Items",
+        "Tested",
+        "Over found",
+        "Under found",
+        "Over projected",
+        "Under projected",
+    ]
+    data: list[list[Any]] = [[Paragraph(f"<b>{h}</b>", styles["MemoTableCell"]) for h in header]]
+    for key, label in labels.items():
+        row = strata.get(key, {})
+        data.append(
+            [
+                Paragraph(user_text(label), styles["MemoTableCell"]),
+                f"${_usd(row.get('population_value', 0))}",
+                str(row.get("items_evaluated", 0)),
+                f"${_usd(row.get('sample_value', 0))}",
+                f"${_usd(row.get('overstatement_found', 0))}",
+                f"${_usd(row.get('understatement_found', 0))}",
+                f"${_usd(row.get('overstatement_projected', 0))}",
+                f"${_usd(row.get('understatement_projected', 0))}",
+            ]
+        )
+    table = Table(
+        data, colWidths=[doc_width * w for w in (0.18, 0.13, 0.08, 0.13, 0.12, 0.12, 0.12, 0.12)], repeatRows=1
+    )
+    table.setStyle(
+        TableStyle(
+            [
+                ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("LINEBELOW", (0, 0), (-1, 0), 1, ClassicalColors.OBSIDIAN_DEEP),
+                ("LINEBELOW", (0, 1), (-1, -1), 0.25, ClassicalColors.LEDGER_RULE),
+                ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ("LEFTPADDING", (0, 0), (0, -1), 0),
+            ]
+        )
+    )
+    story.append(KeepTogether([Paragraph("Results by Stratum", styles["MemoSection"]), LedgerRule(doc_width), table]))
+    story.append(
+        Paragraph(
+            "<i>Every item of the high-value stratum was tested, so its misstatements enter each limit as "
+            "found, with no projection. Only the misstatements of the sampled items are projected, to the "
+            "value of the remainder.</i>",
+            styles["MemoBodySmall"],
+        )
+    )
+    story.append(Spacer(1, 8))
+
+
 def _build_pass_fail_block(
     story: list,
     styles: dict,
@@ -1668,6 +1759,8 @@ def _build_uel_derivation(
     tm = evaluation_result.get("tolerable_misstatement", 0)
     is_random = evaluation_result.get("method", "mus") == "random"
     has_under = _has_understatement_bound(evaluation_result)
+    strata = _strata_by_key(evaluation_result)
+    remainder = strata.get("remainder", {})
 
     # Get sampling interval (MUS only — a simple random sample has none)
     si = 0.0
@@ -1691,11 +1784,17 @@ def _build_uel_derivation(
         population_value = evaluation_result.get("population_value", 0) or 0
         n = evaluation_result.get("sample_size", 0) or 0
         evaluated = evaluation_result.get("evaluated_count", 0) or 0
+        if remainder:
+            population_value = remainder.get("population_value", 0) or 0
+            evaluated = remainder.get("items_evaluated", 0) or 0
+            n = max(n - (strata.get("high_value", {}).get("items_evaluated", 0) or 0), 0)
         if evaluated and n:
             n = min(n, evaluated)
         story.append(
             Paragraph(
-                "Formula: Population Value × Confidence Factor at 0 errors ÷ Sample Size",
+                "Formula: Remainder Value × Confidence Factor at 0 errors ÷ Items Sampled from the Remainder"
+                if remainder
+                else "Formula: Population Value × Confidence Factor at 0 errors ÷ Sample Size",
                 styles["MemoBody"],
             )
         )
@@ -1796,16 +1895,32 @@ def _build_uel_derivation(
         )
         step += 1
         if is_random and side_errors:
-            total = sum(abs(e.get("misstatement", 0) or 0) for e in side_errors)
-            sample_value = evaluation_result.get("sample_value", 0) or 0
-            population_value = evaluation_result.get("population_value", 0) or 0
+            found_in_full = sum(abs(e.get("misstatement", 0) or 0) for e in side_errors if _is_high_value(e))
+            total = sum(abs(e.get("misstatement", 0) or 0) for e in side_errors if not _is_high_value(e))
+            sample_value = (remainder or evaluation_result).get("sample_value", 0) or 0
+            population_value = (remainder or evaluation_result).get("population_value", 0) or 0
             story.append(
                 Paragraph(
-                    "Formula: Σ |misstatement| ÷ Sample Value × Population Value",
+                    "Formula: misstatement found in the high-value stratum + Σ |sampled misstatement| ÷ Sampled "
+                    "Value × Remainder Value"
+                    if remainder
+                    else "Formula: Σ |misstatement| ÷ Sample Value × Population Value",
                     styles["MemoBody"],
                 )
             )
-            if sample_value > 0:
+            if remainder:
+                sampled_part = (
+                    f"${_usd(total)} ÷ ${_usd(sample_value)} × ${_usd(population_value)}"
+                    if sample_value > 0
+                    else "$0.00"
+                )
+                story.append(
+                    Paragraph(
+                        f"Computation: ${_usd(found_in_full)} + {sampled_part} = ${_usd(projected)}",
+                        styles["MemoBody"],
+                    )
+                )
+            elif sample_value > 0:
                 story.append(
                     Paragraph(
                         f"Computation: ${_usd(total)} ÷ ${_usd(sample_value)} × "
@@ -1820,12 +1935,13 @@ def _build_uel_derivation(
             for i, err in enumerate(sorted_errors, 1):
                 tainting = err.get("tainting", 0)
                 item_id = err.get("item_id", f"Error {i}")
-                if abs(err.get("recorded_amount", 0) or 0) >= si:
+                if _is_high_value(err) or abs(err.get("recorded_amount", 0) or 0) >= si:
                     # Examined with certainty, not sampled — its actual misstatement enters as-is.
                     proj_amount = abs(err.get("misstatement", 0) or 0)
+                    why = "high-value stratum" if _is_high_value(err) else "recorded amount at or above the interval"
                     story.append(
                         Paragraph(
-                            f"Error {user_text(i)} ({user_text(item_id)}, recorded amount at or above the interval, "
+                            f"Error {user_text(i)} ({user_text(item_id)}, {user_text(why)}, "
                             f"examined rather than sampled): actual misstatement ${_usd(proj_amount)}",
                             styles["MemoBody"],
                         )
@@ -1859,7 +1975,9 @@ def _build_uel_derivation(
             if is_random:
                 story.append(
                     Paragraph(
-                        "Formula: Projected Misstatement × Confidence Factor ÷ √(Sample Size)",
+                        "Formula: Misstatement Projected to the Remainder × Confidence Factor ÷ √(Items Sampled)"
+                        if remainder
+                        else "Formula: Projected Misstatement × Confidence Factor ÷ √(Sample Size)",
                         styles["MemoBody"],
                     )
                 )
@@ -1888,7 +2006,9 @@ def _build_uel_derivation(
                         styles["MemoBodySmall"],
                     )
                 )
-                sampled = [e for e in side_errors if abs(e.get("recorded_amount", 0) or 0) < si]
+                sampled = [
+                    e for e in side_errors if not _is_high_value(e) and abs(e.get("recorded_amount", 0) or 0) < si
+                ]
                 sorted_errors = sorted(sampled, key=lambda e: e.get("tainting", 0), reverse=True)
                 inc_sum = 0.0
                 # The engagement's own confidence level, and the engine's

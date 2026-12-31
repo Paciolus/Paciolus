@@ -223,7 +223,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Stratified sample selection',
-        rule: 'Optionally selects a random sample stratified by account, amount range, period and/or user, using a cryptographically secure random generator with a recorded seed. Default rate 10% per stratum (1%-100%), or a fixed count per stratum.',
+        rule: 'Optionally selects a random sample stratified by account, amount range, period and/or user, from a cryptographically random seed that is recorded. Each entry is ranked by the SHA-256 digest of the seed and its file row (seed:row), and the lowest ranks in each stratum are selected, so the seed repeats the selection. Default rate 10% per stratum (1%-100%), or a fixed count per stratum.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -703,7 +703,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'AR-05 Aging Bucket Concentration',
-        rule: 'Groups the sub-ledger into aging buckets (Current 0-30, 31-60, 61-90, 91-120, over 120 days) and flags the top 5 items of any bucket holding more than 60% of total AR. HIGH when that bucket is 91-120 or over 120, otherwise MEDIUM.',
+        rule: 'Groups the sub-ledger into aging buckets (Current 0-30, 31-60, 61-90, 91-120, over 120 days, and Not aged for items whose age cannot be read) and flags the top 5 items of any bucket holding more than 60% of total AR. HIGH when that bucket is 91-120 or over 120, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -969,7 +969,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Phase 1: PO-number match',
-        rule: 'Links each purchase-order line to invoices and receipts that carry the same PO number (case-insensitive). On a multi-line PO, each line takes the closest invoice or receipt line, by description first, then quantity, then unit price. Several receipts against one line are combined as partial deliveries. When no receipt references the PO, a receipt that references the linked invoice number is used.',
+        rule: 'Links each purchase-order line to invoices and receipts that carry the same PO number (case-insensitive). On a multi-line PO, each line takes the closest invoice or receipt line, by description first, then quantity, then unit price. Several receipts against one line are combined as partial deliveries, and several invoices for the same item as part billings: quantities and amounts are added, and the unit price furthest from the PO price is compared. An invoice that repeats the number, quantity and total of another is not combined. When no receipt references the PO, the receipts that reference the linked invoice numbers are used.',
         kind: 'convention',
         sources: ['ISA 500'],
         configurable: false,
@@ -1033,7 +1033,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Overall risk assessment',
-        rule: 'Match rate = full matches / largest document population + 0.5 x partial matches / largest population. Material variances are those rated HIGH or MEDIUM. LOW: match rate at least 90% and no material variances. MEDIUM: match rate at least 70% and no more than 5 material variances. Otherwise HIGH.',
+        rule: 'Match rate = full matches / largest document population + 0.5 x partial matches / largest population. The populations are the PO, invoice and receipt lines; invoices or receipts combined against one PO line count as one. Material variances are those rated HIGH or MEDIUM. LOW: match rate at least 90% and no material variances. MEDIUM: match rate at least 70% and no more than 5 material variances. Otherwise HIGH.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1396,7 +1396,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'High-value stratum',
-        rule: 'Items at or above a stratification threshold you set are selected 100%; the remainder is sampled.',
+        rule: 'Items at or above a stratification threshold you set are selected 100%; the remainder is sampled. In the evaluation, misstatements of high-value items are added as found, and only those of the sampled items are projected, to the value of the remainder. A stratified sample needs the threshold and the high-value total; without them it is not evaluated.',
         kind: 'guidance',
         sources: ['ISA 530'],
         configurable: true,
@@ -1427,7 +1427,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'MUS evaluation (upper error limit)',
-        rule: 'Upper error limit = basic precision (reliability factor x interval) + projected misstatement (tainting x interval for each sampled error, largest first) + incremental allowance from the reliability-factor series. Errors in items at or above the interval are added at face value with no projection or allowance. Pass when the limit does not exceed tolerable misstatement.',
+        rule: 'Upper error limit = basic precision (reliability factor x interval) + projected misstatement (tainting x interval for each sampled error, largest first) + incremental allowance from the reliability-factor series. Errors in items of the high-value stratum, or at or above the interval, are added at face value with no projection or allowance. Pass when the limit does not exceed tolerable misstatement.',
         kind: 'published-method',
         sources: ['ISA 530', 'AS 2315', 'AICPA Audit Sampling Guide'],
         configurable: false,

@@ -2,7 +2,9 @@
  * AR Aging page tests, on the shared toolPageScenarios harness.
  */
 import ARAgingPage from '@/app/tools/ar-aging/page'
+import { ARAgingScheduleTable } from '@/components/arAging/ARAgingScheduleTable'
 import { useARAging } from '@/hooks/useARAging'
+import { render, screen } from '@/test-utils'
 import { runStandardToolPageScenarios } from './helpers/toolPageScenarios'
 
 jest.mock('@/contexts/AuthSessionContext', () => ({
@@ -22,6 +24,7 @@ jest.mock('@/hooks/useTestingExport', () => ({
 }))
 
 jest.mock('@/components/arAging', () => ({
+  ARAgingScheduleTable: () => <div data-testid="ar-aging-schedule">Schedule</div>,
   ARScoreCard: () => <div data-testid="ar-score-card">ScoreCard</div>,
   ARTestResultGrid: () => <div data-testid="ar-test-grid">Grid</div>,
   ARDataQualityBadge: () => <div data-testid="ar-quality-badge">Quality</div>,
@@ -48,4 +51,23 @@ runStandardToolPageScenarios({
   memoBodyFields: {
     aging_schedule: [{ bucket: 'Current (0-30)', count: 1, amount: 4000, percentage: 44.4 }],
   },
+})
+
+describe('the aging schedule', () => {
+  const schedule = [
+    { bucket: 'Current (0-30)', count: 1, amount: 400, percentage: 66.7 },
+    { bucket: 'Not aged', count: 1, amount: 200, percentage: 33.3 },
+  ]
+
+  it('lists items whose age could not be read and totals to the ledger', () => {
+    render(<ARAgingScheduleTable schedule={schedule} />)
+    expect(screen.getByRole('row', { name: 'Not aged 1 $200.00 33.3%' })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Total 2 \$600\.00/ })).toBeInTheDocument()
+    expect(screen.getByText(/not counted as past due/)).toBeInTheDocument()
+  })
+
+  it('has no note when every item has an age', () => {
+    render(<ARAgingScheduleTable schedule={schedule.slice(0, 1)} />)
+    expect(screen.queryByText(/not counted as past due/)).not.toBeInTheDocument()
+  })
 })

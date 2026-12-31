@@ -449,7 +449,7 @@ _DESIGN = (
     "method", "confidence_level", "confidence_factor", "tolerable_misstatement", "expected_misstatement",
     "population_size", "population_value", "sampling_interval", "calculated_sample_size", "actual_sample_size",
     "high_value_count", "high_value_total", "remainder_count", "remainder_sample_size", "strata_summary",
-    "mus_negative_excluded_count", "mus_negative_excluded_value", "methodology",
+    "stratification_threshold", "mus_negative_excluded_count", "mus_negative_excluded_value", "methodology",
 )  # fmt: skip
 _EVALUATION = (
     "method", "confidence_level", "tolerable_misstatement", "expected_misstatement", "population_value",
@@ -457,7 +457,8 @@ _EVALUATION = (
     "basic_precision", "incremental_allowance", "upper_error_limit", "conclusion", "conclusion_detail", "errors",
     "taintings_ranked", "understatement_projected_misstatement", "understatement_basic_precision",
     "understatement_incremental_allowance", "understatement_upper_error_limit", "understatement_errors_found",
-    "total_overstatement", "total_understatement", "methodology",
+    "total_overstatement", "total_understatement", "stratification_threshold", "strata", "evaluated_count",
+    "missing_audited_warning", "methodology",
 )  # fmt: skip
 
 
@@ -483,6 +484,8 @@ def sampling_evaluation(run: Run) -> bytes:
         population_value=design["population_value"],
         sample_size=design["actual_sample_size"],
         sampling_interval=design["sampling_interval"],
+        stratification_threshold=design["stratification_threshold"],
+        high_value_total=design["high_value_total"],
     )
     run.at(14, 5)
     body = {**_pick(result, *_EVALUATION), "design_result": _pick(design, *_DESIGN)}

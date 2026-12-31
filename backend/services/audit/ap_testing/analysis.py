@@ -2082,7 +2082,8 @@ def compute_duplicate_payment_summary(
 
     Recovery value: each duplicate group contributes (count - 1) copies of
     the average amount — the conservative estimate of the excess paid.
-    Deduplicates payments that appear in both the exact and fuzzy tests.
+    Payments linked by either test form one group, so an invoice paid three
+    times is one group of three even when only two of its dates are equal.
     """
     exact = next((t for t in test_results if t.test_key == "exact_duplicate_payments"), None)
     fuzzy = next((t for t in test_results if t.test_key == "fuzzy_duplicate_payments"), None)
@@ -2095,81 +2096,50 @@ def compute_duplicate_payment_summary(
         "monthly_trend": [],
     }
 
-    seen_rows: set[int] = set()
-    dup_rows: set[int] = set()
     dup_vendor_counts: Counter = Counter()
     dup_monthly_counts: Counter = Counter()
     recovery = Decimal("0")
 
-    # Exact duplicates — group by (vendor, invoice, amount, date).
-    if exact and exact.flagged_entries:
-        exact_groups: dict[tuple, list[FlaggedPayment]] = {}
-        for fe in exact.flagged_entries:
-            details = fe.details or {}
-            key = (
-                details.get("vendor", ""),
-                details.get("invoice_number", ""),
-                details.get("amount", 0),
-                details.get("payment_date", ""),
-            )
-            exact_groups.setdefault(key, []).append(fe)
+    flagged: dict[int, APPayment] = {}
+    group_of: dict[int, list[int]] = {}  # row -> its group's rows, one list shared by all of them
 
-        for group in exact_groups.values():
-            if len(group) < 2:
-                continue
-            avg_amount = sum(abs(f.entry.amount) for f in group) / len(group)
-            recovery += Decimal(str(avg_amount)) * (len(group) - 1)
-            for f in group:
-                if f.entry.row_number in seen_rows:
-                    continue
-                seen_rows.add(f.entry.row_number)
-                dup_rows.add(f.entry.row_number)
-                vendor = f.entry.vendor_name.strip() or "(blank)"
-                dup_vendor_counts[vendor] += 1
-                parsed = parse_date(f.entry.payment_date)
-                if parsed:
-                    dup_monthly_counts[f"{parsed.year:04d}-{parsed.month:02d}"] += 1
+    def _link(row: int, other: int) -> None:
+        group, joining = group_of.setdefault(row, [row]), group_of.setdefault(other, [other])
+        if group is not joining:
+            group.extend(joining)
+            for member in joining:
+                group_of[member] = group
 
-    # Fuzzy duplicates — pairs emit two flagged rows that already cross-reference
-    # each other via `matched_row`. Build pair keys to avoid double-counting.
-    if fuzzy and fuzzy.flagged_entries:
-        fuzzy_pairs: set[tuple[int, int]] = set()
-        row_to_fe: dict[int, FlaggedPayment] = {fe.entry.row_number: fe for fe in fuzzy.flagged_entries}
-        for fe in fuzzy.flagged_entries:
-            details = fe.details or {}
-            matched = details.get("matched_row")
-            if matched is None:
-                continue
-            pair_key = tuple(sorted((fe.entry.row_number, matched)))  # type: ignore[arg-type]
-            if pair_key in fuzzy_pairs:
-                continue
-            fuzzy_pairs.add(pair_key)
-            a_row, b_row = pair_key
-            a_fe = row_to_fe.get(a_row)
-            b_fe = row_to_fe.get(b_row)
-            # Use the available side's amount; average when both sides present.
-            if a_fe and b_fe:
-                avg_amount = (abs(a_fe.entry.amount) + abs(b_fe.entry.amount)) / 2
-            elif a_fe:
-                avg_amount = abs(a_fe.entry.amount)
-            elif b_fe:
-                avg_amount = abs(b_fe.entry.amount)
-            else:
-                continue
-            recovery += Decimal(str(avg_amount))
-            for row in (a_row, b_row):
-                if row in seen_rows:
-                    continue
-                seen_rows.add(row)
-                dup_rows.add(row)
-                src_fe = row_to_fe.get(row)
-                if src_fe is None:
-                    continue
-                vendor = src_fe.entry.vendor_name.strip() or "(blank)"
-                dup_vendor_counts[vendor] += 1
-                parsed = parse_date(src_fe.entry.payment_date)
-                if parsed:
-                    dup_monthly_counts[f"{parsed.year:04d}-{parsed.month:02d}"] += 1
+    # Exact duplicates share (vendor, invoice, amount, date).
+    first_row: dict[tuple, int] = {}
+    for fe in exact.flagged_entries if exact else []:
+        details = fe.details or {}
+        key = tuple(details.get(name, "") for name in ("vendor", "invoice_number", "amount", "payment_date"))
+        flagged[fe.entry.row_number] = fe.entry
+        _link(first_row.setdefault(key, fe.entry.row_number), fe.entry.row_number)
+
+    # Each fuzzy flag names the row it matched.
+    for fe in fuzzy.flagged_entries if fuzzy else []:
+        matched = (fe.details or {}).get("matched_row")
+        if matched is not None:
+            flagged[fe.entry.row_number] = fe.entry
+            _link(fe.entry.row_number, matched)
+
+    for row, group in group_of.items():
+        if group[0] != row or len(group) < 2:
+            continue
+        amounts = [Decimal(str(abs(flagged[r].amount))) for r in group if r in flagged]
+        recovery += sum(amounts, Decimal("0")) / len(amounts) * (len(group) - 1)
+
+    dup_rows = [row for row, group in group_of.items() if len(group) > 1]
+    for row in dup_rows:
+        payment = flagged.get(row)
+        if payment is None:
+            continue
+        dup_vendor_counts[payment.vendor_name.strip() or "(blank)"] += 1
+        parsed = parse_date(payment.payment_date)
+        if parsed:
+            dup_monthly_counts[f"{parsed.year:04d}-{parsed.month:02d}"] += 1
 
     # Vendor-level duplicate rate: flagged / total payments per vendor.
     vendor_totals: Counter = Counter()

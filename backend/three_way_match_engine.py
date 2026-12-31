@@ -1107,7 +1107,8 @@ class ThreeWayMatchSummary:
 
     Match-rate denominator policy:
         ``full_match_rate`` and ``partial_match_rate`` divide by the largest
-        of the PO / Invoice / Receipt populations.  This is emitted as
+        of the PO / Invoice / Receipt populations, counting invoices or
+        receipts combined against one PO line as one.  This is emitted as
         ``match_rate_denominator_basis`` so downstream consumers (memos,
         PDFs, dashboard) can disclose the basis to the practitioner.
     """
@@ -1364,19 +1365,25 @@ def _line_distance(po: PurchaseOrder, doc: Invoice | Receipt) -> tuple[int, floa
     return desc_rank, qty_gap, price_gap
 
 
-def _same_line_receipts(po: PurchaseOrder, po_line_count: int, open_receipts: list[Receipt]) -> list[Receipt]:
-    """Receipts that are deliveries against this PO line.
+def _same_line_documents(po: PurchaseOrder, po_lines: list[PurchaseOrder], open_docs: list[Any]) -> list[Any]:
+    """Receipts or invoices that are deliveries or billings against this PO line.
 
-    Every receipt on a single-line PO; on a multi-line PO, the receipts whose
-    description is this line's. Without descriptions a multi-line PO cannot
-    be split by line, so nothing is combined.
+    Every one on a single-line PO; on a multi-line PO, those whose
+    description is this line's. When the lines have no description, or two
+    lines share one, they cannot be told apart, so nothing is combined.
     """
-    if po_line_count == 1:
-        return list(open_receipts)
+    if len(po_lines) == 1:
+        return list(open_docs)
     desc = _norm_desc(po.description)
-    if not desc:
+    if not desc or sum(_norm_desc(line.description) == desc for line in po_lines) > 1:
         return []
-    return [r for r in open_receipts if _norm_desc(r.description) == desc]
+    return [doc for doc in open_docs if _norm_desc(doc.description) == desc]
+
+
+def _billings_of_item(invoices: list[Invoice], closest: Optional[Invoice]) -> list[Invoice]:
+    """The invoices for the item ``closest`` bills: a freight or tax line is not a part billing of it."""
+    desc = _norm_desc(closest.description) if closest is not None else ""
+    return [inv for inv in invoices if not desc or _norm_desc(inv.description) in ("", desc)]
 
 
 def _combine_receipts(receipts: list[Receipt]) -> Receipt:
@@ -1393,6 +1400,46 @@ def _combine_receipts(receipts: list[Receipt]) -> Receipt:
         receipt_date=max(dates, key=lambda d: parse_date(d) or date.min) if dates else None,
         received_by=first.received_by,
         condition=first.condition,
+        row_number=first.row_number,
+    )
+
+
+def _without_repeats(invoices: list[Invoice]) -> list[Invoice]:
+    """The invoices less any that repeats an earlier number, quantity and total.
+
+    A repeat may be a second billing of the same delivery, so it is left out of the combination and
+    reported as unmatched.
+    """
+    seen: set[tuple[str, float, Decimal]] = set()
+    kept = []
+    for inv in invoices:
+        key = ((inv.invoice_number or "").strip().upper(), inv.quantity, inv.total_amount)
+        if key[0] and key in seen:
+            continue
+        seen.add(key)
+        kept.append(inv)
+    return kept
+
+
+def _combine_invoices(po: PurchaseOrder, invoices: list[Invoice]) -> Invoice:
+    """One invoice carrying the total billed quantity and amount and the last invoice date.
+
+    The unit price is the one furthest from the PO's, so a price difference on one invoice is not averaged
+    away. The quantity is 0 (not stated) when any of the invoices does not state one.
+    """
+    dates = [inv.invoice_date for inv in invoices if inv.invoice_date]
+    prices = [inv.unit_price for inv in invoices if inv.unit_price > 0]
+    first = invoices[0]
+    return Invoice(
+        invoice_number=", ".join(dict.fromkeys(inv.invoice_number for inv in invoices if inv.invoice_number)) or None,
+        po_reference=first.po_reference,
+        vendor=first.vendor,
+        description=first.description,
+        quantity=sum(inv.quantity for inv in invoices) if all(inv.quantity for inv in invoices) else 0.0,
+        unit_price=max(prices, key=lambda price: abs(price - po.unit_price)) if prices else Decimal("0"),
+        total_amount=sum((inv.total_amount for inv in invoices), Decimal("0")),
+        invoice_date=max(dates, key=lambda d: parse_date(d) or date.min) if dates else None,
+        due_date=first.due_date,
         row_number=first.row_number,
     )
 
@@ -1423,6 +1470,9 @@ class _MatchState:
     po_ids: set[int] = field(default_factory=set)
     inv_ids: set[int] = field(default_factory=set)
     rec_ids: set[int] = field(default_factory=set)
+    # Documents beyond the first in a combined match: 60 + 40 against one PO line is one.
+    extra_invoices: int = 0
+    extra_receipts: int = 0
 
     def record(self, match: ThreeWayMatch, is_full: bool, variances: list[MatchVariance]) -> None:
         if is_full:
@@ -1444,6 +1494,7 @@ def _match_exact_po(
     inv_by_po_ref: dict[str, list[Invoice]] = _index_by_reference(invoices, "po_reference")
     rec_by_po_ref: dict[str, list[Receipt]] = _index_by_reference(receipts, "po_reference")
     rec_by_inv_ref: dict[str, list[Receipt]] = _index_by_reference(receipts, "invoice_reference")
+    inv_by_number: dict[str, list[Invoice]] = _index_by_reference(invoices, "invoice_number")
 
     for po_num, po_list in po_by_number.items():
         for po in po_list:
@@ -1453,31 +1504,37 @@ def _match_exact_po(
             # Find invoice(s) with this PO reference. A multi-line PO shares one number across its lines,
             # and pairing in file order would produce price and quantity "variances" on a correctly billed
             # PO whose invoice lists the lines in a different order. Each PO line takes its closest line.
-            linked_invoice = _closest_line(
-                po, [inv for inv in inv_by_po_ref.get(po_num, []) if inv.row_number not in state.inv_ids]
-            )
+            open_invoices = [inv for inv in inv_by_po_ref.get(po_num, []) if inv.row_number not in state.inv_ids]
+            linked_invoice = _closest_line(po, open_invoices)
+            consumed_invoices = [linked_invoice] if linked_invoice is not None else []
+            # A PO billed in instalments has several invoices for one line, as it has several receipts.
+            same_line = _same_line_documents(po, po_list, open_invoices)
+            billings = _without_repeats(_billings_of_item(same_line, linked_invoice))
+            if len(billings) > 1:
+                consumed_invoices = billings
+                linked_invoice = _combine_invoices(po, billings)
 
-            # Find receipt(s) with this PO reference
+            # Find receipt(s) with this PO reference, or else with the reference of an invoice linked above
             open_receipts = [rec for rec in rec_by_po_ref.get(po_num, []) if rec.row_number not in state.rec_ids]
+            if not open_receipts:
+                numbers = dict.fromkeys(
+                    inv.invoice_number.strip().upper() for inv in consumed_invoices if inv.invoice_number
+                )
+                for number in numbers:
+                    billed = [rec for rec in rec_by_inv_ref.get(number, []) if rec.row_number not in state.rec_ids]
+                    # An invoice that bills several POs does not say which of its receipts belong to this one.
+                    refs = {(inv.po_reference or "").strip().upper() for inv in inv_by_number.get(number, [])}
+                    open_receipts.extend(billed if refs == {po_num} else billed[:1])
             linked_receipt = _closest_line(po, open_receipts)
             consumed_receipts = [linked_receipt] if linked_receipt is not None else []
             # A PO delivered in instalments has several receipts for
             # one line. Matching only the first reported a quantity variance of
             # the undelivered remainder plus an "unmatched" receipt — a PO for
             # 100 received as 60 + 40 scored high risk.
-            if linked_receipt is not None:
-                partials = _same_line_receipts(po, len(po_list), open_receipts)
-                if len(partials) > 1:
-                    consumed_receipts = partials
-                    linked_receipt = _combine_receipts(partials)
-
-            # Also try linking receipt via invoice reference
-            if not linked_receipt and linked_invoice and linked_invoice.invoice_number:
-                inv_key = linked_invoice.invoice_number.strip().upper()
-                for rec in rec_by_inv_ref.get(inv_key, []):
-                    if rec.row_number not in state.rec_ids:
-                        linked_receipt = rec
-                        break
+            deliveries = _same_line_documents(po, po_list, open_receipts)
+            if len(deliveries) > 1:
+                consumed_receipts = deliveries
+                linked_receipt = _combine_receipts(deliveries)
 
             if not (linked_invoice or linked_receipt):
                 continue
@@ -1493,10 +1550,10 @@ def _match_exact_po(
             )
 
             state.po_ids.add(po.row_number)
-            if linked_invoice:
-                state.inv_ids.add(linked_invoice.row_number)
-            for rec in consumed_receipts or ([linked_receipt] if linked_receipt else []):
-                state.rec_ids.add(rec.row_number)
+            state.inv_ids.update(inv.row_number for inv in consumed_invoices)
+            state.rec_ids.update(rec.row_number for rec in consumed_receipts)
+            state.extra_invoices += max(len(consumed_invoices) - 1, 0)
+            state.extra_receipts += max(len(consumed_receipts) - 1, 0)
 
             state.record(match, linked_invoice is not None and linked_receipt is not None, variances)
 
@@ -1889,24 +1946,21 @@ def _build_match_summary(
     pos: list[PurchaseOrder],
     invoices: list[Invoice],
     receipts: list[Receipt],
-    result: ThreeWayMatchResult,
+    state: _MatchState,
 ) -> ThreeWayMatchSummary:
-    # Match-rate denominator uses max across all three document populations (PO, Invoice, Receipt).
-    # ``max(pos, invoices, 1)`` would inflate match rates when the receipt file carries more rows than
-    # PO/Invoice (common: partial receipts split across deliveries). ``full_match_rate = full_matches /
-    # largest document population`` — a conservative denominator that bounds the rate ≤ 1.0 even when
-    # receipt volume exceeds PO volume.
+    result = state.result
+    # The match-rate denominator is the largest of the three document populations, which bounds the rate at
+    # 1.0. Invoices or receipts combined against one PO line count as one document: they are one match, so
+    # counting each would rate a clean PO received in two deliveries at 50%.
     #
-    # Downstream consumers should treat the rate as "matches against the
-    # largest document stream"; the per-stream counts are also published
-    # via ``total_pos`` / ``total_invoices`` / ``total_receipts``.
-    total_docs = max(len(pos), len(invoices), len(receipts), 1)
-    # Track which population drove the denominator for auditability.
+    # ``total_pos`` / ``total_invoices`` / ``total_receipts`` stay the counts of the files.
     pop_sizes = {
         "pos": len(pos),
-        "invoices": len(invoices),
-        "receipts": len(receipts),
+        "invoices": len(invoices) - state.extra_invoices,
+        "receipts": len(receipts) - state.extra_receipts,
     }
+    total_docs = max(*pop_sizes.values(), 1)
+    # Track which population drove the denominator for auditability.
     denom_source_label = max(pop_sizes, key=lambda k: pop_sizes[k]) if any(pop_sizes.values()) else "empty"
     summary = ThreeWayMatchSummary(
         total_pos=len(pos),
@@ -1967,7 +2021,7 @@ def run_three_way_match(
     if config.enable_fuzzy_matching:
         _match_fuzzy(pos, invoices, receipts, config, state)
     _collect_unmatched(pos, invoices, receipts, state)
-    state.result.summary = _build_match_summary(pos, invoices, receipts, state.result)
+    state.result.summary = _build_match_summary(pos, invoices, receipts, state)
 
     from shared.methodology_specs import SPECS  # the specs read the engines' constants
 

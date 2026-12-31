@@ -4,7 +4,7 @@ on csv_export_handler from backend/shared/csv_export.py.
 """
 
 import logging
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
@@ -21,6 +21,7 @@ from shared.rate_limits import RATE_LIMIT_EXPORT, limiter
 logger = logging.getLogger(__name__)
 from shared.export_schemas import (
     APTestingExportInput,
+    ARAgingBucketInput,
     ARAgingExportInput,
     FixedAssetExportInput,
     InventoryExportInput,
@@ -270,8 +271,10 @@ INVENTORY_COLUMNS: list[ColumnSpec] = _build_schema(
 # ---------------------------------------------------------------------------
 
 
-def _ar_aging_summary_writer(writer: Any, composite_score: dict[str, Any]) -> None:
-    """AR Aging has a custom summary layout including has_subledger."""
+def _ar_aging_summary_writer(
+    writer: Any, composite_score: dict[str, Any], aging_schedule: Optional[list[ARAgingBucketInput]] = None
+) -> None:
+    """AR Aging has a custom summary layout including has_subledger and, with a sub-ledger, the schedule."""
     writer.writerow([])
     writer.writerow(["SUMMARY"])
     writer.writerow(["Composite Score", number_cell(composite_score.get("score", 0), ".1f")])
@@ -284,6 +287,19 @@ def _ar_aging_summary_writer(writer: Any, composite_score: dict[str, Any]) -> No
     writer.writerow(["Tests Run", composite_score.get("tests_run", 0)])
     writer.writerow(["Tests Skipped", composite_score.get("tests_skipped", 0)])
     writer.writerow(["Has Sub-Ledger", composite_score.get("has_subledger", False)])
+    if aging_schedule:
+        writer.writerow([])
+        writer.writerow(["AGING SCHEDULE"])
+        writer.writerow(["Aging Bucket", "Count", "Amount", "% of Total"])
+        for row in aging_schedule:
+            writer.writerow(
+                [
+                    sanitize_csv_value(row.bucket),
+                    row.count,
+                    number_cell(row.amount, ".2f"),
+                    number_cell(row.percentage, ".1f"),
+                ]
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -395,7 +411,7 @@ def export_csv_ar_aging(
         error_log_prefix="AR Aging",
         error_code="ar_aging_csv_export_error",
         methodology=ar_input.methodology,
-        summary_writer=_ar_aging_summary_writer,
+        summary_writer=lambda writer, score: _ar_aging_summary_writer(writer, score, ar_input.aging_schedule),
     )
 
 
@@ -563,6 +579,9 @@ def export_csv_sampling_selection(
         writer.writerow(["Sampling Method", sampling_input.method.upper()])
         writer.writerow(["Population Size", f"{sampling_input.population_size:,}"])
         writer.writerow(["Population Value", f"${sampling_input.population_value:,.2f}"])
+        if sampling_input.stratification_threshold:
+            writer.writerow(["Stratification Threshold", f"${sampling_input.stratification_threshold:,.2f}"])
+            writer.writerow(["High-Value Total", f"${sampling_input.high_value_total or 0:,.2f}"])
         writer.writerow(["Items Selected", len(sampling_input.selected_items)])
 
     return diagnostic_csv_export(
