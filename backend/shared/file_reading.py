@@ -329,6 +329,58 @@ def apply_reading_rules(rows: list[dict], detection: object, file: str = "") -> 
 
 
 # ---------------------------------------------------------------------------
+# Credits written with a minus sign
+# ---------------------------------------------------------------------------
+
+
+def credits_are_written_negative(debits: Iterable[object], credits: Iterable[object]) -> bool:
+    """True when the file has negative credits, no positive credit and no negative debit.
+
+    The minus sign then only repeats what the column says. With a positive credit in the file, a negative
+    one is a reversal; with a negative debit, the file uses signs for reversals.
+    """
+    found = False
+    for value in credits:
+        amount = parse_amount(value)
+        if amount > 0:
+            return False
+        found = found or amount < 0
+    return found and all(parse_amount(value) >= 0 for value in debits)
+
+
+def negative_credits_note(credit_column: str) -> str:
+    return (
+        f"Every amount in “{credit_column}” is zero or negative and no debit is negative, so each "
+        "negative amount there is read as a credit, not as a reversal: -500.00 is a credit of 500.00."
+    )
+
+
+def read_negative_credits(df: pd.DataFrame, amount_columns: Optional[tuple[str, str]] = None) -> list[str]:
+    """Turn a trial balance's credits, all written negative, into positive ones, in place; return the note.
+
+    ``amount_columns``: the (debit, credit) headers the user mapped. Without them the columns are the ones
+    the trial balance detector finds.
+    """
+    from column_detector import detect_columns
+
+    if amount_columns:
+        headers = {str(c).strip().lower(): str(c) for c in df.columns}
+        debit, credit = (headers.get(name.strip().lower()) for name in amount_columns)
+    else:
+        detection = detect_columns([str(c) for c in df.columns])
+        debit, credit = detection.debit_column, detection.credit_column
+    if not debit or not credit or debit == credit or not {debit, credit} <= set(df.columns):
+        return []
+    if not credits_are_written_negative(df[debit], df[credit]):
+        return []
+    if pd.api.types.is_numeric_dtype(df[credit]):
+        df[credit] = df[credit].abs()
+    else:
+        df[credit] = [str(-amount) if (amount := parse_amount(value)) < 0 else value for value in df[credit]]
+    return [negative_credits_note(credit)]
+
+
+# ---------------------------------------------------------------------------
 # Money in one column and money out in another
 # ---------------------------------------------------------------------------
 
@@ -371,6 +423,14 @@ class NetAmount:
         self.column = f"{plus} less {minus}" if plus and minus else plus or f"Minus {minus}"
 
 
+def _money_out_note(out_column: str, in_column: Optional[str]) -> str:
+    others = f" and no amount in “{in_column}” is negative" if in_column else ""
+    return (
+        f"Every amount in “{out_column}” is zero or negative{others}, so each negative amount there is read as "
+        "money out, not as a reversal: -500.00 is 500.00 paid out."
+    )
+
+
 def net_two_columns(
     rows: list[dict], columns: Sequence[str], *, debit_is_positive: bool, result: str, one_side: bool = False
 ) -> NetAmount | None:
@@ -381,8 +441,9 @@ def net_two_columns(
     says what a positive amount means, for the note. A file that already has one Amount column, or does
     not have exactly one column a side, is left alone (None). ``one_side``: accept one of the two.
 
-    A column whose every amount is written negative repeats in its sign what its header says, so the
-    size is used.
+    Credits all written negative are read as credits (``credits_are_written_negative``). Under headers
+    that say which way the money went, the money-out column is the ledger's credit side and gets the same
+    rule. Any other negative amount is a reversal and keeps its sign.
     """
     if any(_is_one_amount(column) for column in columns):
         return None
@@ -401,15 +462,26 @@ def net_two_columns(
     plus, minus = (debit, credit) if debit_is_positive and not says_direction else (credit, debit)
 
     both = [column for column in (plus, minus) if column]
-    size_only = set()
-    for column in both:
-        amounts = [amount for amount in (parse_amount(row.get(column)) for row in rows) if amount]
-        if amounts and all(amount < 0 for amount in amounts):
-            size_only.add(column)
+    repeating, other = (debit, credit) if says_direction else (credit, debit)
+    sign_note = None
+    if repeating and credits_are_written_negative(
+        (row.get(other) for row in rows) if other else (), (row.get(repeating) for row in rows)
+    ):
+        sign_note = _money_out_note(repeating, other) if says_direction else negative_credits_note(repeating)
+    size_only = repeating if sign_note else None
+    if not sign_note and not says_direction and debit:
+        # The same layout on the debit side is not settled by the rule, so the result says how it was read.
+        if credits_are_written_negative(
+            (row.get(credit) for row in rows) if credit else (), (r.get(debit) for r in rows)
+        ):
+            sign_note = (
+                f"Every amount in “{debit}” is zero or negative. Each negative amount there is read as a reversal "
+                "of a debit. If the minus sign only marks a debit, remove it and run the file again."
+            )
 
     def _amount(row: dict, column: Optional[str]) -> Decimal:
         amount = parse_amount(row.get(column)) if column else Decimal("0")
-        return abs(amount) if column in size_only else amount
+        return abs(amount) if column and column == size_only else amount
 
     if plus and minus:
         note = f"The amount of each row is “{plus}” less “{minus}”, so {result}."
@@ -417,11 +489,11 @@ def net_two_columns(
         note = f"The amount of each row is “{plus}”, so {result}."
     else:
         note = f"The amount of each row is “{minus}” with a minus sign, so {result}."
-    net = NetAmount(plus, minus, [note, *unreadable_amount_notes(rows, both)])
+    net = NetAmount(plus, minus, [note, *([sign_note] if sign_note else []), *unreadable_amount_notes(rows, both)])
     if net.column not in both:
         for row in rows:
             row[net.column] = _amount(row, plus) - _amount(row, minus)
-    elif net.column in size_only:
+    elif net.column == size_only:
         for row in rows:
             row[net.column] = _amount(row, net.column)
     return net

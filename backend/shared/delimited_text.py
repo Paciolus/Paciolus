@@ -111,11 +111,15 @@ def _first_row_is_longer_than_header(file_bytes: bytes, sep: str, encoding: str)
         stream.close()
 
 
+def _quoted(record: list[str], sep: str) -> str:
+    """The record as a line for pandas to read back, every value as it was in the file."""
+    return sep.join(f'"{field.replace(chr(34), chr(34) * 2)}"' for field in record) + "\n"
+
+
 def _without_empty_extra_fields(file_bytes: bytes, sep: str, encoding: str, max_rows: int | None) -> io.StringIO | None:
     """The file rewritten with each row cut to the header's length; None if it cannot be read as CSV."""
     stream, reader = _records(file_bytes, sep, encoding)
     out = io.StringIO()
-    writer = csv.writer(out, delimiter=sep)
     width = 0
     rows = 0
     try:
@@ -133,7 +137,7 @@ def _without_empty_extra_fields(file_bytes: bytes, sep: str, encoding: str, max_
                         "as .xlsx.",
                     )
                 rows += 1
-            writer.writerow(record[:width])
+            out.write(_quoted(record[:width], sep))
             if max_rows is not None and rows >= max_rows:
                 break
     except csv.Error:

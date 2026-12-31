@@ -13,7 +13,7 @@ from security_utils import process_tb_chunked
 from services.audit.revenue_testing.analysis import run_revenue_testing
 from shared.file_notes import file_notes
 from shared.file_reading import mark_date_order, net_two_columns, reading_notes
-from shared.parsing_helpers import DateOrder, date_order, is_unreadable_amount, parse_date
+from shared.parsing_helpers import DateOrder, date_order, is_unreadable_amount, parse_amount, parse_date
 from shared.upload_pipeline import parse_uploaded_file
 
 
@@ -227,6 +227,47 @@ class TestDebitAndCreditColumns:
         assert result.column_detection.amount_column == "Credit less Debit"
         assert any("“Credit” less “Debit”" in n for n in result.column_detection.detection_notes)
 
+    @staticmethod
+    def _net(pairs, columns=("Debit", "Credit"), *, debit_is_positive):
+        rows = [dict(zip(columns, pair)) for pair in pairs]
+        net = net_two_columns(rows, list(columns), debit_is_positive=debit_is_positive, result="x")
+        assert net is not None
+        return [float(row[net.column]) for row in rows], [n for n in net.notes if "reversal" in n]
+
+    def test_credits_all_written_negative_are_credits(self):
+        """A ledger: 500.00 in, and -120.00 in Credit is 120.00 out. Revenue is the reverse: -500, +120."""
+        pairs = [("500", ""), ("0", "-120")]
+        amounts, notes = self._net(pairs, debit_is_positive=True)
+        assert amounts == [500, -120]
+        assert notes == [
+            "Every amount in “Credit” is zero or negative and no debit is negative, so each negative amount there "
+            "is read as a credit, not as a reversal: -500.00 is a credit of 500.00."
+        ]
+        assert self._net(pairs, debit_is_positive=False) == ([-500, 120], notes)
+
+    @pytest.mark.parametrize(
+        ("pairs", "amounts"),
+        [
+            # Reversals only: 80 taken back from a debit, 80 taken back from a credit.
+            ([("-80", ""), ("", "-80")], [-80, 80]),
+            # One positive credit, so the -80 beside it takes 80 of a credit back.
+            ([("", "500"), ("", "-80")], [-500, 80]),
+        ],
+    )
+    def test_other_negatives_stay_reversals(self, pairs, amounts):
+        assert self._net(pairs, debit_is_positive=True) == (amounts, [])
+
+    def test_withdrawals_written_negative_are_money_out_and_the_result_says_so(self):
+        amounts, notes = self._net([("-100", ""), ("", "250")], ("Withdrawals", "Deposits"), debit_is_positive=False)
+        assert amounts == [-100, 250]
+        assert len(notes) == 1 and "“Withdrawals”" in notes[0] and "read as money out" in notes[0]
+
+    def test_debits_all_written_negative_are_reversals_and_the_result_says_so(self):
+        """0 - (-60) = 60, and 100 - 0 = 100, on a bank statement headed Debit and Credit."""
+        amounts, notes = self._net([("-60", ""), ("", "100")], debit_is_positive=False)
+        assert amounts == [60, 100]
+        assert len(notes) == 1 and "“Debit”" in notes[0] and "read as a reversal of a debit" in notes[0]
+
     def test_one_amount_column_is_left_alone(self):
         assert net_two_columns([], ["Amount", "Debit", "Credit"], debit_is_positive=True, result="x") is None
 
@@ -239,6 +280,12 @@ class TestTrialBalance:
         auditor = _trial_balance(content)
         assert _totals(auditor) == (500, 500)
         assert set(auditor.account_balances) == {"1000", "2000"}
+
+    def test_the_values_beside_an_empty_last_field_are_unchanged(self):
+        text = 'Account,Name,Debit,Credit\n0100,"Smith, ""J"" & Co",100.00,,\n=A1,-Other,,100.00,\n'
+        _, rows = _csv(text, tool="trial_balance")
+        assert [(r["Account"], r["Name"]) for r in rows] == [("0100", 'Smith, "J" & Co'), ("=A1", "-Other")]
+        assert [parse_amount(r["Credit"]) for r in rows] == [0, 100]
 
     def test_a_filled_extra_field_is_refused_with_its_line(self):
         with pytest.raises(HTTPException) as refused:
@@ -273,6 +320,50 @@ class TestTrialBalance:
         assert len(notes) == 2
         assert notes[0].startswith("1 value in “Debit”") and "“1.234,56”" in notes[0]
         assert notes[1].startswith("1 value in “Credit”") and "“500 CR”" in notes[1]
+
+    NEGATIVE_CREDITS = "Account,Debit,Credit\nCash,1000,\nRent,500,0\nLoan,,-900\nSales,0,(600)\n"
+    NEGATIVE_CREDITS_NOTE = (
+        "Every amount in “Credit” is zero or negative and no debit is negative, so each negative amount there is "
+        "read as a credit, not as a reversal: -500.00 is a credit of 500.00."
+    )
+
+    @pytest.mark.parametrize("name", ["tb.csv", "tb.tsv", "tb.xlsx"])
+    def test_credits_all_written_negative_are_credits(self, name):
+        """Debits 1,000 + 500 = 1,500; credits -900 and -600 are 1,500. In balance, with one note."""
+        lines = [line.split(",") for line in self.NEGATIVE_CREDITS.splitlines()]
+        if name.endswith("xlsx"):
+            content = _workbook({"TB": [[float(c) if c.lstrip("-").isdigit() else c for c in r] for r in lines]})
+        else:
+            content = "\n".join(("\t" if "tsv" in name else ",").join(r) for r in lines).encode()
+        auditor = _trial_balance(content, name)
+        assert _totals(auditor) == (1500, 1500)
+        assert auditor.reading_notes == [self.NEGATIVE_CREDITS_NOTE]
+
+    @pytest.mark.parametrize(
+        ("lines", "totals"),
+        [
+            ("Cash,500,\nLoan,,600\nRefund,,-100\n", (500, 500)),  # 600 - 100 = 500
+            ("Cash,-80,\nLoan,,-80\n", (-80, -80)),  # reversals only
+        ],
+    )
+    def test_other_negatives_stay_reversals(self, lines, totals):
+        auditor = _trial_balance(f"Account,Debit,Credit\n{lines}".encode())
+        assert _totals(auditor) == totals and auditor.reading_notes == []
+
+    def test_the_rule_reads_the_columns_the_user_mapped(self):
+        from audit.pipeline import audit_trial_balance_streaming
+
+        content = self.NEGATIVE_CREDITS.replace("Debit,Credit", "Col B,Col C").encode()
+        mapping = {"account_column": "Account", "debit_column": "Col B", "credit_column": "Col C"}
+        result = audit_trial_balance_streaming(content, "tb.csv", 0, column_mapping=mapping)
+        assert result["balanced"] is True and float(result["total_credits"]) == 1500
+        assert result["data_quality"]["reading_notes"] == [self.NEGATIVE_CREDITS_NOTE.replace("Credit”", "Col C”")]
+
+    @pytest.mark.parametrize("kwargs", [{"tool": "trial_balance"}, {"tool": "ar_aging", "dr_cr_marks": True}])
+    def test_the_other_trial_balance_readers_apply_the_rule(self, kwargs):
+        _, rows = parse_uploaded_file(self.NEGATIVE_CREDITS.encode(), "tb.csv", **kwargs)
+        assert [parse_amount(row["Credit"]) for row in rows] == [0, 0, 900, 600]
+        assert reading_notes(rows) == [self.NEGATIVE_CREDITS_NOTE]
 
     def test_the_result_and_the_exports_carry_the_notes(self):
         from audit_engine import audit_trial_balance_streaming

@@ -33,6 +33,7 @@ export const TRIAL_BALANCE_GUIDE: ToolGuide = {
     notes: [
       'Enter materiality before you upload. At the default of 0 there is no material or immaterial split. You can change it after the run, and the results recalculate.',
       'If Paciolus cannot tell which column is which, it asks you to map them. For a workbook with several sheets, you choose which sheets to analyse.',
+      'If every credit is written with a minus sign and no debit is negative, the credits are read as positive credits, and the results say so. Otherwise a negative amount is a reversal.',
       'An amount that cannot be read as a number counts as zero. The results list how many there were, and anything else decided while reading the file.',
       'A totals row equal to the sum of the account rows is left out of the totals, and the results say so.',
     ],

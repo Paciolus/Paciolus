@@ -52,7 +52,14 @@ from shared.file_formats import (
     detect_format,
     get_active_extensions_display,
 )
-from shared.file_reading import NOTES_ATTR, UploadedRows, clean_headers, first_sheet_note, split_marked_balances
+from shared.file_reading import (
+    NOTES_ATTR,
+    UploadedRows,
+    clean_headers,
+    first_sheet_note,
+    read_negative_credits,
+    split_marked_balances,
+)
 from shared.parse_concurrency import limit_parse_concurrency
 from shared.row_limits import (
     DEFAULT_MAX_ROWS,
@@ -799,6 +806,8 @@ def _validate_and_convert_df(
     if dr_cr_marks if dr_cr_marks is not None else tool in _DR_CR_MARK_TOOLS:
         df, mark_notes = split_marked_balances(df, required=tool == TRIAL_BALANCE)
         notes += mark_notes
+    if dr_cr_marks or tool == TRIAL_BALANCE:
+        notes += read_negative_credits(df)
 
     column_names = list(df.columns.astype(str))
     rows = UploadedRows(df.to_dict("records"), notes)

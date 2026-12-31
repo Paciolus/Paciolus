@@ -88,13 +88,13 @@ def _yield_frame_in_chunks(full_df: pd.DataFrame, chunk_size: int) -> Generator[
         gc.collect()
 
 
-def _prepare_tb_frame(df: pd.DataFrame) -> pd.DataFrame:
+def _prepare_tb_frame(df: pd.DataFrame, amount_columns: tuple[str, str] | None = None) -> pd.DataFrame:
     """The reading rules every trial balance shares (``shared.file_reading``), with their notes on the frame."""
-    from shared.file_reading import NOTES_ATTR, clean_headers, split_marked_balances
+    from shared.file_reading import NOTES_ATTR, clean_headers, read_negative_credits, split_marked_balances
 
     notes = [*df.attrs.pop(NOTES_ATTR, []), *clean_headers(df)]
     df, mark_notes = split_marked_balances(df, required=True)
-    df.attrs[NOTES_ATTR] = notes + mark_notes
+    df.attrs[NOTES_ATTR] = notes + mark_notes + read_negative_credits(df, amount_columns)
     return df
 
 
@@ -104,6 +104,7 @@ def read_csv_chunked(
     dtype: type | None = None,
     max_rows: int | None = None,
     refuse_rows: Callable[[int], None] | None = None,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int], None, None]:
     """Yield CSV chunks as (DataFrame, rows_processed) tuples.
 
@@ -117,7 +118,7 @@ def read_csv_chunked(
     full_df = read_delimited(file_bytes, max_rows=None if max_rows is None else max_rows + 1, as_text=dtype is str)
     if refuse_rows is not None:
         refuse_rows(len(full_df))
-    yield from _yield_frame_in_chunks(_prepare_tb_frame(full_df), chunk_size)
+    yield from _yield_frame_in_chunks(_prepare_tb_frame(full_df, amount_columns), chunk_size)
 
 
 def read_excel_chunked(
@@ -127,6 +128,7 @@ def read_excel_chunked(
     dtype: type | None = None,
     max_rows: int | None = None,
     refuse_rows: Callable[[int], None] | None = None,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int], None, None]:
     """Yield .xlsx chunks as (DataFrame, rows_processed) tuples. Reads the sheet first.
 
@@ -136,7 +138,13 @@ def read_excel_chunked(
     """
     sheets = None if sheet_name is None else [sheet_name]
     for chunk, rows_processed, _sheet in _read_xlsx_sheets(
-        file_bytes, sheets, chunk_size, dtype=dtype, max_rows=max_rows, refuse_rows=refuse_rows
+        file_bytes,
+        sheets,
+        chunk_size,
+        dtype=dtype,
+        max_rows=max_rows,
+        refuse_rows=refuse_rows,
+        amount_columns=amount_columns,
     ):
         yield chunk, rows_processed
 
@@ -149,6 +157,7 @@ def _read_xlsx_sheets(
     dtype: type | None,
     max_rows: int | None,
     refuse_rows: Callable[[int], None] | None,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int, str], None, None]:
     """The named sheets (or the one sheet to read) from one open of the workbook."""
     from shared.file_reading import NOTES_ATTR
@@ -170,7 +179,7 @@ def _read_xlsx_sheets(
             if refuse_rows is not None:
                 refuse_rows(len(full_df))
             full_df.attrs[NOTES_ATTR] = [note] if note else []
-            for chunk, rows_processed in _yield_frame_in_chunks(_prepare_tb_frame(full_df), chunk_size):
+            for chunk, rows_processed in _yield_frame_in_chunks(_prepare_tb_frame(full_df, amount_columns), chunk_size):
                 yield chunk, rows_processed, str(sheet.title)
             del full_df
             gc.collect()
@@ -185,6 +194,7 @@ def read_xls_chunked(
     dtype: type | None = None,
     max_rows: int | None = None,
     refuse_rows: Callable[[int], None] | None = None,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int, str | int], None, None]:
     """Bounded chunked read of a legacy .xls.
 
@@ -209,7 +219,7 @@ def read_xls_chunked(
                 raise HTTPException(status_code=400, detail=NO_HEADER_ROW_MESSAGE)
             if len(sheet_names) == 1 and sheet == 0 and len(xls_reader.sheet_names(book)) > 1:
                 full_df.attrs[NOTES_ATTR] = [first_sheet_note(xls_reader.sheet_names(book))]
-            for chunk, end_idx in _yield_frame_in_chunks(_prepare_tb_frame(full_df), chunk_size):
+            for chunk, end_idx in _yield_frame_in_chunks(_prepare_tb_frame(full_df, amount_columns), chunk_size):
                 yield chunk, end_idx, sheet
             del full_df
             gc.collect()
@@ -225,6 +235,7 @@ def read_excel_multi_sheet_chunked(
     engine: str | None = None,
     max_rows: int | None = None,
     refuse_rows: Callable[[int], None] | None = None,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int, str], None, None]:
     """Yield chunks from multiple sheets as (DataFrame, rows_processed, sheet_name) tuples.
 
@@ -239,14 +250,26 @@ def read_excel_multi_sheet_chunked(
 
     if engine == XLS_ENGINE:
         for chunk, rows_processed, sheet in read_xls_chunked(
-            file_bytes, list(sheet_names), chunk_size, dtype=dtype, max_rows=max_rows, refuse_rows=refuse_rows
+            file_bytes,
+            list(sheet_names),
+            chunk_size,
+            dtype=dtype,
+            max_rows=max_rows,
+            refuse_rows=refuse_rows,
+            amount_columns=amount_columns,
         ):
             yield chunk, rows_processed, str(sheet)
         return
     log_secure_operation("read_excel_multi_sheet", f"Reading {len(sheet_names)} sheets: {sheet_names}")
 
     yield from _read_xlsx_sheets(
-        file_bytes, list(sheet_names), chunk_size, dtype=dtype, max_rows=max_rows, refuse_rows=refuse_rows
+        file_bytes,
+        list(sheet_names),
+        chunk_size,
+        dtype=dtype,
+        max_rows=max_rows,
+        refuse_rows=refuse_rows,
+        amount_columns=amount_columns,
     )
 
 
@@ -283,9 +306,14 @@ def _strip_currency_formatting(value: object) -> object:
 
 
 def process_tb_chunked(
-    file_bytes: bytes, filename: str = "", chunk_size: int = DEFAULT_CHUNK_SIZE
+    file_bytes: bytes,
+    filename: str = "",
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int], None, None]:
     """Process trial balance in chunks, auto-detecting format. Yields (chunk, rows_processed).
+
+    ``amount_columns``: the (debit, credit) headers when the user mapped them.
 
     All columns are read as ``str`` to preserve account identifiers (e.g.
     leading-zero codes like ``"0010"``).  Numeric conversion for debit/credit
@@ -316,17 +344,28 @@ def process_tb_chunked(
             dtype=str,
             max_rows=tb_max_rows,
             refuse_rows=enforce_tb_row_cap,
+            amount_columns=amount_columns,
         ):
             yield chunk, rows_processed
         return
     if filename_lower.endswith(".xlsx"):
         yield from read_excel_chunked(
-            file_bytes, chunk_size, dtype=str, max_rows=tb_max_rows, refuse_rows=enforce_tb_row_cap
+            file_bytes,
+            chunk_size,
+            dtype=str,
+            max_rows=tb_max_rows,
+            refuse_rows=enforce_tb_row_cap,
+            amount_columns=amount_columns,
         )
         return
     if filename_lower.endswith(".csv"):
         yield from read_csv_chunked(
-            file_bytes, chunk_size, dtype=str, max_rows=tb_max_rows, refuse_rows=enforce_tb_row_cap
+            file_bytes,
+            chunk_size,
+            dtype=str,
+            max_rows=tb_max_rows,
+            refuse_rows=enforce_tb_row_cap,
+            amount_columns=amount_columns,
         )
         return
 
@@ -338,7 +377,7 @@ def process_tb_chunked(
     if filename_lower.endswith(_NON_TABULAR_EXTS):
         # Lazy import to avoid a circular dependency between
         # security_utils and shared.helpers.
-        from shared.file_reading import NOTES_ATTR
+        from shared.file_reading import NOTES_ATTR, read_negative_credits
         from shared.upload_pipeline import parse_uploaded_file_by_format
 
         try:
@@ -368,19 +407,32 @@ def process_tb_chunked(
         # pandas 2.x deprecates DataFrame.applymap → DataFrame.map.
         for col in df.columns:
             df[col] = df[col].map(_strip_currency_formatting)
-        df.attrs[NOTES_ATTR] = notes
+        df.attrs[NOTES_ATTR] = [*notes, *read_negative_credits(df, amount_columns)]
         yield df, len(df)
         return
 
     # No known extension: the file's signature says whether it is a workbook; anything else is read as CSV.
     if file_bytes[:8] == _OLE_MAGIC:
         for chunk, rows_processed, _sheet in read_xls_chunked(
-            file_bytes, [0], chunk_size, dtype=str, max_rows=tb_max_rows, refuse_rows=enforce_tb_row_cap
+            file_bytes,
+            [0],
+            chunk_size,
+            dtype=str,
+            max_rows=tb_max_rows,
+            refuse_rows=enforce_tb_row_cap,
+            amount_columns=amount_columns,
         ):
             yield chunk, rows_processed
         return
     read_chunked = read_excel_chunked if file_bytes[:4] == b"PK\x03\x04" else read_csv_chunked
-    yield from read_chunked(file_bytes, chunk_size, dtype=str, max_rows=tb_max_rows, refuse_rows=enforce_tb_row_cap)
+    yield from read_chunked(
+        file_bytes,
+        chunk_size,
+        dtype=str,
+        max_rows=tb_max_rows,
+        refuse_rows=enforce_tb_row_cap,
+        amount_columns=amount_columns,
+    )
 
 
 def clear_memory() -> None:

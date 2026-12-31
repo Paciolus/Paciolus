@@ -134,6 +134,11 @@ def _out_of_balance_entry(balanced: Any, difference: Any) -> tuple[Optional[dict
     }, amount
 
 
+def _mapped_amounts(mapping: Optional[ColumnMapping]) -> tuple[str, str] | None:
+    """The (debit, credit) headers the user mapped, for the reader."""
+    return (mapping.debit_column, mapping.credit_column) if mapping else None
+
+
 @limit_parse_concurrency  # Bounded concurrent parses per process
 def audit_trial_balance_streaming(
     file_bytes: bytes,
@@ -172,7 +177,9 @@ def audit_trial_balance_streaming(
     try:
         # ── Stage 1: Ingestion ───────────────────────────────────────
         rows_read = 0
-        for chunk, rows_processed in process_tb_chunked(file_bytes, filename, chunk_size):
+        for chunk, rows_processed in process_tb_chunked(
+            file_bytes, filename, chunk_size, amount_columns=_mapped_amounts(parsed_column_mapping)
+        ):
             rows_read += len(chunk)
             enforce_tb_row_cap(rows_read)
             auditor.process_chunk(chunk, rows_processed)
@@ -749,6 +756,7 @@ def audit_trial_balance_multi_sheet(
                 dtype=str,
                 max_rows=tb_max_rows - rows_before_sheet,
                 refuse_rows=_refuse_sheet,
+                amount_columns=_mapped_amounts(parsed_column_mapping),
             ):
                 rows_read += len(chunk)
                 enforce_tb_row_cap(rows_read)
