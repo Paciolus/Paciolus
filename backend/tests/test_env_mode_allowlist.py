@@ -18,7 +18,7 @@ import pytest
 _BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 # The Render-run production values; mirrors _prod_env in
-# test_security_hardening_2026_04_20.py so production mode loads cleanly.
+# test_passcode_kdf_and_token_transport.py so production mode loads cleanly.
 _PROD_EXTRA = {
     "CORS_ORIGINS": "https://paciolus.com",
     "AUDIT_CHAIN_SECRET_KEY": "z" * 64,

@@ -127,7 +127,7 @@ describe('Toast Notification System', () => {
   })
 })
 
-describe('Sprint 820: raising a toast does not re-render the raisers', () => {
+describe('raising a toast does not re-render the raisers', () => {
   it('an actions-only consumer renders once while toasts come and go', () => {
     let renders = 0
     function Raiser() {

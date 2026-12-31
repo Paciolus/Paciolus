@@ -53,7 +53,7 @@ function renderAs(tier: string) {
   render(<SettingsPage />)
 }
 
-describe('Settings landing — share-link lifetime (Sprint 997, 6D)', () => {
+describe('Settings landing — share-link lifetime', () => {
   it('reads the lifetimes from the plan file', () => {
     expect(shareLinkHours('professional')).toBe(PLANS.tiers.professional.entitlements.share_ttl_hours)
     expect(shareLinkHours('enterprise')).toBe(PLANS.tiers.enterprise.entitlements.share_ttl_hours)
@@ -77,13 +77,13 @@ describe('Settings landing — share-link lifetime (Sprint 997, 6D)', () => {
     expect(screen.queryByText('Export Sharing')).not.toBeInTheDocument()
   })
 
-  it('a Solo user with no links sees no card (Sprint 1041, 36D)', async () => {
+  it('a Solo user with no links sees no card', async () => {
     renderAs('solo')
     await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/export-sharing/', undefined))
     expect(screen.queryByText('Export Sharing')).not.toBeInTheDocument()
   })
 
-  it('a downgraded Solo user with a live link sees the card (Sprint 1041, 36D)', async () => {
+  it('a downgraded Solo user with a live link sees the card', async () => {
     mockApiGet.mockResolvedValue({
       ok: true,
       data: [{

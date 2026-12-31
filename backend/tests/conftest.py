@@ -302,7 +302,7 @@ def _tax_tables_in_grace(monkeypatch):
     """Pin the tax gate's clock to the last day unsigned tables run.
 
     Otherwise every W-2 / 1099 route test would fail after 2026-12-15 while a table awaits sign-off. The
-    real-date check is the season test in ``test_sprint860_tax_tables.py``. A test that needs another date
+    real-date check is the season test in ``test_tax_tables.py``. A test that needs another date
     patches ``tax_figures_status._today`` itself (its patch wins).
     """
     import tax_figures_status as tfs
@@ -321,7 +321,7 @@ def _allow_openpyxl_tempfiles_for_fixtures():
 
     Test fixtures build XLSX *uploads* with ``wb.save()`` / pandas ``to_excel``,
     which go through openpyxl's temp files. That is harmless here, so the guard
-    is lifted for the session. ``tests/test_sprint_879_xlsx_no_disk.py``
+    is lifted for the session. ``tests/test_xlsx_no_disk.py``
     re-enables it to prove it raises, proves the generators write nothing with
     it lifted, and scans production code for any save that bypasses the helper.
     """

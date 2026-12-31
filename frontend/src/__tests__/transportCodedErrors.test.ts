@@ -53,7 +53,7 @@ describe('performFetch with a coded error body', () => {
   })
 })
 
-describe('apiDownload with a coded error body (Sprint 860)', () => {
+describe('apiDownload with a coded error body', () => {
   const realFetch = global.fetch
   afterEach(() => {
     global.fetch = realFetch

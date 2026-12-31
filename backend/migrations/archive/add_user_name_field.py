@@ -31,7 +31,7 @@ def run_migration() -> None:
     cursor.execute("PRAGMA table_info(users)")
     columns = [col[1] for col in cursor.fetchall()]
 
-    if 'name' in columns:
+    if "name" in columns:
         print("Column 'name' already exists in users table. Migration not needed.")
         conn.close()
         return

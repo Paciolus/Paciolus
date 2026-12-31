@@ -5,7 +5,7 @@ The statutory figures asserted here are the **2025** set (SS wage base 176,100; 
 7,500; HSA 4,300/8,550; SIMPLE 16,500), so every run is for `tax_year=2025`.
 
 `tax_year` is the key the limits are resolved by, and a year with no table is refused rather than answered
-with another year's law. `TestSprint811StatutoryYearKeying` below covers the refusal and the override path.
+with another year's law. `TestStatutoryYearKeying` below covers the refusal and the override path.
 """
 
 from decimal import Decimal
@@ -373,7 +373,7 @@ class TestSerialisation:
         assert set(d).issuperset({"employee_discrepancies", "form_941_mismatches", "w3_totals", "summary"})
 
 
-class TestSprint811StatutoryYearKeying:
+class TestStatutoryYearKeying:
     """
     `tax_year` is a required input accepted for any year 2000-2099, so every statutory constant must be
     keyed by it: one fixed set of limits would answer a 2026 engagement with 2025 law.
@@ -476,7 +476,7 @@ class TestSprint811StatutoryYearKeying:
         assert limits.hsa_family == Decimal("8550")
         assert limits.limit_simple_ira == Decimal("16500")
 
-    def test_the_2026_row_comes_from_the_sprint_860_table_with_its_sources(self):
+    def test_the_2026_row_comes_from_the_tax_table_with_its_sources(self):
         """
         The 2026 figures come from the IRS sources, each with the sentence it was read from, and the routes
         refuse the year until a practitioner signs it off.

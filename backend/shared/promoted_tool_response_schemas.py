@@ -12,7 +12,7 @@ Monetary amounts, rates and probabilities are ``str``: the engines emit
 ``str(Decimal)`` so a figure reaches the client exactly as computed, with no
 binary-float rounding. Every model forbids extra keys and validates strictly
 (no str <-> number coercion), so an engine change that adds, drops or retypes
-a field fails ``tests/test_sprint_890_promoted_tool_response_models.py``
+a field fails ``tests/test_promoted_tool_response_models.py``
 instead of reaching the client unannounced.
 """
 

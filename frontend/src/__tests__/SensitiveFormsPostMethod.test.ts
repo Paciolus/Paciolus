@@ -30,7 +30,7 @@ function formTags(source: string): string[] {
 
 const SENSITIVE = /type=["']password["']|type=\{?["']password["']|autoComplete=["'](current|new)-password["']|passcode/i
 
-describe('Sprint 923: sensitive forms submit with POST', () => {
+describe('sensitive forms submit with POST', () => {
   const files = sourceFiles(SRC).filter(f => {
     const s = readFileSync(f, 'utf8')
     return formTags(s).length > 0 && SENSITIVE.test(s)

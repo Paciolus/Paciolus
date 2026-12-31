@@ -37,7 +37,7 @@ function wrapper({ children }: { children: ReactNode }) {
   return <VerificationProvider>{children}</VerificationProvider>
 }
 
-describe('VerificationContext.verifyEmail — 2026-04-09 regression guard', () => {
+describe('VerificationContext.verifyEmail', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockApiPost.mockResolvedValue({

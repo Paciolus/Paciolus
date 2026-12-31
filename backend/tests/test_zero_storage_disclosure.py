@@ -156,7 +156,7 @@ class TestZeroStorageDisclosure:
             f"KNOWN_UNDISCLOSED is non-empty, so some model storing money is undisclosed: {KNOWN_UNDISCLOSED}"
         )
 
-    def test_the_sprint_783_tables_are_disclosed(self):
+    def test_the_workpaper_and_activity_tables_are_disclosed(self):
         """These tables stay listed in §2.2."""
         documented = _documented_tables()
         for table in (

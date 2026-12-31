@@ -378,7 +378,7 @@ class TestBug04ConcurrentSeatEnforcement:
         test shares through its ``get_db`` override, which no production request ever does. Concurrent
         enforcement needs a session per request, which the in-memory test fixture cannot provide. It is
         tested as behaviour, with overlapping requests on PostgreSQL, in
-        ``test_sprint_881_seat_lock_pg.py``.
+        ``test_seat_lock_pg.py``.
         """
         from auth import require_current_user
         from database import get_db

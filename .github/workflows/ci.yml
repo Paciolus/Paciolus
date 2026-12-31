@@ -834,7 +834,7 @@ jobs:
   # Runs every spec in frontend/e2e/ on push to main and on PRs,
   # against a local backend and a fresh SQLite database seeded with one deterministic
   # account (scripts/seed_e2e_user.py). The account exists only on this runner, so its
-  # credentials are not secrets. tests/test_sprint_889_ci_runs_every_e2e_spec.py fails if a
+  # credentials are not secrets. tests/test_ci_runs_every_e2e_spec.py fails if a
   # spec is added without being run here.
   e2e-smoke:
     name: E2E Smoke Tests (Playwright)

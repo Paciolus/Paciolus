@@ -95,7 +95,7 @@ POISSON_RELIABILITY_FACTORS: dict[float, FigureSet] = {
     ),
     # The guide has no 3% column (1, 5, 10, 15, 20, …), so these are computed: the exact
     # Poisson upper limit (P(X <= k; λ) = 0.03), rounded UP to cents — the same computation
-    # reproduces the guide's 5% and 10% rows exactly (test_sprint898_methodology.py).
+    # reproduces the guide's 5% and 10% rows exactly (test_poisson_factor_and_covenant_sign.py).
     0.03: FigureSet(
         values=(3.51, 5.36, 6.99, 8.51, 9.97, 11.38, 12.75, 14.10, 15.43, 16.74, 18.03),
         source="Computed (not from the AICPA guide): exact Poisson upper limits at 3% risk, rounded up",

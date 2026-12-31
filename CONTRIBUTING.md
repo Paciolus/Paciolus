@@ -37,6 +37,10 @@ PR CI runs Python 3.15 on SQLite and PostgreSQL 15. The first of these still rep
 
 **E2E smoke tests (`e2e-smoke`, required):** Run on push to main and PRs targeting main. CI seeds an isolated E2E account and runs both Playwright specifications on the runner (`scripts/seed_e2e_user.py`, a fresh SQLite database and a local backend). No repository secrets are needed.
 
+## Naming Tests
+
+Name a test file, class, function or title for what it protects, never for the sprint, date or phase that added it: `backend/tests/test_<behavior>.py`, `frontend/src/__tests__/<Subject>.test.tsx`. The sprint belongs in the commit message. `scripts/check_comment_history.py` refuses sprint numbers and dates in names, and comments that start with a sprint number; it runs in the required `lint-baseline-gate` job.
+
 ## Architectural Patterns
 
 PRs touching frontend network code, backend route/service boundaries, or

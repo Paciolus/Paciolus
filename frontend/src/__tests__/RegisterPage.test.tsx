@@ -223,7 +223,7 @@ describe('RegisterPage', () => {
     })
   })
 
-  it('lands on verification-pending, not home, when registration signs the user in (Sprint 906, UX-5)', async () => {
+  it('lands on verification-pending, not home, when registration signs the user in', async () => {
     // register() flips isAuthenticated before it resolves; the "already signed in"
     // effect must not send the new user to / instead.
     let authed = false

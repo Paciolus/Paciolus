@@ -133,7 +133,7 @@ describe('FlaggedEntriesTable — cut list', () => {
   })
 })
 
-describe('Representative entries (Sprint 1019, 10E)', () => {
+describe('Representative entries', () => {
   const group = {
     group: "posted by user 'akim'",
     shown: 20,

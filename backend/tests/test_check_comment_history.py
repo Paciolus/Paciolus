@@ -1,4 +1,4 @@
-"""``scripts/check_comment_history.py`` refuses comment lines that start with a sprint number.
+"""``scripts/check_comment_history.py`` refuses comment lines and test names that carry a sprint number.
 
 CI runs the script in the Lint Baseline Gate job. These tests pin what it matches and what it leaves
 alone, and run it once against the real tree.
@@ -92,3 +92,43 @@ def test_a_new_tagged_comment_fails_the_check(tmp_path):
 def test_the_repository_passes():
     result = subprocess.run([sys.executable, str(SCRIPT_PATH)], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "backend/tests/test_sprint" + "123_cap.py",
+        "backend/tests/test_sprint_" + "123_cap.py",
+        "backend/tests/test_prelaunch" + "20_rows.py",
+        "backend/tests/test_audit_2026_" + "04_20.py",
+        "frontend/src/__tests__/Pool" + "Sprint" + "123.test.tsx",
+    ],
+)
+def test_a_file_named_after_a_sprint_or_date_is_found(path):
+    assert cch.has_history_name(path)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "backend/tests/test_sprint_verify_script.py",
+        "backend/tests/test_form_1099_engine.py",
+        "backend/tax_tables/ty2026.py",
+        "backend/migrations/alembic/versions/ab12_index_sprint_" + "987.py",
+        "tasks/archive/sprint" + "12.py",
+    ],
+)
+def test_other_file_names_are_left_alone(path):
+    assert not cch.has_history_name(path)
+
+
+def test_sprint_numbers_in_test_names_and_titles_are_found():
+    assert cch.find_history_names("backend/tests/test_x.py", "class Test" + "Sprint12Pool:\n    pass\n")
+    assert cch.find_history_names("backend/tests/test_x.py", "    async def test_sprint_" + "12_pool(self):\n")
+    assert cch.find_history_names("frontend/src/x.test.ts", f"  it('caps the pool ({TAG})', () => {{\n")
+
+
+def test_names_without_history_are_left_alone():
+    assert not cch.find_history_names("backend/tests/test_x.py", "def test_the_2026_row_is_used():\n")
+    assert not cch.find_history_names("backend/tests/test_x.py", f'x = "{TAG}"\n')
+    assert not cch.find_history_names("frontend/src/x.test.ts", "it('caps the pool', () => {\n")

@@ -27,7 +27,7 @@ and runs it at the moment the response starts to go out:
 
 A worker that dies before the response starts records nothing. The queue only exists while a
 request is in the middleware, so recording early is impossible by construction:
-``tests/test_sprint1044_metered_delivery.py`` also checks that ``consumes_upload=True`` and
+``tests/test_metered_delivery.py`` also checks that ``consumes_upload=True`` and
 ``consume_upload(`` appear nowhere else.
 
 What is recorded for a delivered run is unchanged: the same ``maybe_record_tool_run`` call, with

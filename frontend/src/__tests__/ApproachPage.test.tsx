@@ -20,7 +20,7 @@ jest.mock('next/link', () => ({
   ),
 }))
 
-describe('Approach page (Sprint 952)', () => {
+describe('Approach page', () => {
   it('has one h1, the page title', () => {
     render(<ApproachPage />)
     const h1s = screen.getAllByRole('heading', { level: 1 })

@@ -14,7 +14,7 @@ const base: Form1099Response = {
   summary: {},
 }
 
-describe('Form1099Results — Sprint 837 threshold transparency', () => {
+describe('Form1099Results — threshold transparency', () => {
   it('renders the notice, the below-threshold list and the thresholds applied', () => {
     render(
       <Form1099Results

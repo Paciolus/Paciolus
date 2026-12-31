@@ -196,7 +196,7 @@ describe('PortfolioPage', () => {
     expect(screen.getAllByText('Acme Corp').length).toBeGreaterThanOrEqual(2)
   })
 
-  it('delete confirmation is a named alert dialog that Escape dismisses (Sprint 969, D-12)', async () => {
+  it('delete confirmation is a named alert dialog that Escape dismisses', async () => {
     mockUseWorkspaceContext.mockReturnValue({
       ...defaultContext,
       clients: sampleClients,

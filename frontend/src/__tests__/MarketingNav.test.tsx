@@ -78,7 +78,7 @@ describe('MarketingNav', () => {
     expect(container.querySelector('a[href], button')).toBe(skip)
   })
 
-  it('keeps Start free visible next to the menu button and opens the drawer (Sprint 950)', () => {
+  it('keeps Start free visible next to the menu button and opens the drawer', () => {
     render(<MarketingNav />)
     const toggle = screen.getByRole('button', { name: 'Toggle navigation menu' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -92,7 +92,7 @@ describe('MarketingNav', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('links every page in the bar: Tools, Demo, Pricing, About, Trust, Contact (Sprint 950)', () => {
+  it('links every page in the bar: Tools, Demo, Pricing, About, Trust, Contact', () => {
     render(<MarketingNav />)
     const hrefs = screen.getAllByRole('link').map(a => a.getAttribute('href'))
     for (const href of ['/#tools', '/demo', '/pricing', '/about', '/trust', '/contact', '/login', '/register']) {

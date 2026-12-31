@@ -125,7 +125,7 @@ class TestCashFlowProjectorTierGate:
 
 
 @pytest.mark.usefixtures("bypass_csrf")
-class TestCashFlowProjectorSprint846Inputs:
+class TestCashFlowProjectorInputs:
     @pytest.mark.asyncio
     async def test_overdrawn_opening_balance_is_projected(self, professional_user, db_session):
         """An overdrawn opening balance is projected, not refused with a 400."""

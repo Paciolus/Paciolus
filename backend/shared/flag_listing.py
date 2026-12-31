@@ -9,7 +9,7 @@ by default; a firm can change it). A result whose list was cut carries a ``listi
 and every output that lists the flags says "50 of 812 shown". A list that was
 not cut carries no ``listing``. The wording is built here for the memo and the
 CSV; the screen builds the same text in ``frontend/src/utils/flagListing.ts``
-(``test_sprint1015_round_listing.py`` pins the two to the same words).
+(``test_round_listing.py`` pins the two to the same words).
 
 The cut result also keeps one ``FlagRecord`` per flag (row, severity, amount)
 outside ``to_dict()``, so the composite counts the whole flagged population

@@ -670,7 +670,7 @@ class TestSuspenseKeywordCleanup:
         kw_terms = [kw for kw, _w, _p in SUSPENSE_KEYWORDS]
         assert "general" not in kw_terms
 
-    def test_unidentified_re_added_sprint_670(self):
+    def test_unidentified_is_detected(self):
         """'unidentified' is a suspense term on purpose.
 
         '????-UNIDENTIFIED' style accounts must be detected, at high confidence (0.95) — the word is

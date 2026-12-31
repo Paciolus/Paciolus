@@ -785,7 +785,7 @@ class TestCutoffRisk:
         assert result.entries_flagged == 0
 
 
-class TestSprint683RT09bPriorPeriodTiming:
+class TestRT09bPriorPeriodTiming:
     """RT-09b is separate from RT-09 — prior-period timing is a distinct assertion from period-end cut-off
     risk."""
 
@@ -826,7 +826,7 @@ class TestSprint683RT09bPriorPeriodTiming:
         assert result.entries_flagged == 0
 
 
-class TestSprint683RT17ContractValidity:
+class TestRT17ContractValidity:
     """ASC 606 Step 1 contract validity."""
 
     def test_skipped_when_no_contract_data(self):
@@ -894,7 +894,7 @@ class TestSprint683RT17ContractValidity:
         assert result.entries_flagged == 0
 
 
-class TestSprint683RT07AggregateMarker:
+class TestRT07AggregateMarker:
     """RT-07 aggregate findings carry is_aggregate=True so
     downstream consumers can render them in a separate section."""
 

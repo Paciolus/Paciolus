@@ -122,7 +122,7 @@ class TestForm1099TierGate:
             app.dependency_overrides.clear()
 
 
-class TestSprint837ThresholdTransparency:
+class TestThresholdTransparency:
     """The API and the CSV carry the year's thresholds, notices and
     the payees below the year's threshold."""
 
@@ -154,7 +154,7 @@ class TestSprint837ThresholdTransparency:
             app.dependency_overrides.clear()
 
 
-class TestSprint856TaxFiguresBanner:
+class TestTaxFiguresBanner:
     """The export is what gets filed, so its first line is the same tax-figures banner the page shows."""
 
     @pytest.mark.asyncio

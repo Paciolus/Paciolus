@@ -238,7 +238,7 @@ def test_jwt_expiry_check_ignores_non_auth_minutes(tmp_path):
 
 def test_run_checks_clean_tree_returns_no_violations(tmp_path, monkeypatch):
     # The published retention/lockout/Free-plan check (16E) reads real pages and
-    # sources; it has its own tests in test_sprint1069_published_fact_guard.py.
+    # sources; it has its own tests in test_published_fact_guard.py.
     import guards.doc_consistency_guard as guard
 
     monkeypatch.setattr(guard, "_check_published_facts", lambda project_root: [])

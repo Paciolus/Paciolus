@@ -12,7 +12,7 @@ from and the sentence that states it, plus a practitioner sign-off per tool.
   also serves every earlier year.
 - W-2 refuses a year with no table, unless the caller supplies all eleven required figures (the API
   override; the web form cannot).
-- CI (`backend/tests/test_sprint860_tax_tables.py::test_this_seasons_tables_are_ready`) **warns from
+- CI (`backend/tests/test_tax_tables.py::test_this_seasons_tables_are_ready`) **warns from
   Nov 1** when that year's table is missing or unsigned, and **fails from Jan 1**.
 
 ## Users see the sources
@@ -107,7 +107,7 @@ Run it locally any time (needs `pypdf`): `python scripts/fetch_tax_tables.py --c
    sentence must state the value as the source writes it, e.g. `$184,500`, `6.2%`). Draft IRS
    instructions do not count: leave `sources_final=False` until the final version is out.
 3. Add the year to `TABLES` in `backend/tax_tables/__init__.py`.
-4. Run `pytest tests/test_sprint860_tax_tables.py tests/test_tax_figures_status.py`. The tests check
+4. Run `pytest tests/test_tax_tables.py tests/test_tax_figures_status.py`. The tests check
    that each excerpt states its value, that no figure falls, that every move over 10% is listed in
    `acknowledged_large_moves` with its reason, and the catch-up floors.
 5. The banners name the tabulated years: copy the new text from the failing

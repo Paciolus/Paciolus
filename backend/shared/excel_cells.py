@@ -17,7 +17,7 @@ Here the *Python type* decides, never the content:
 
 Anything else is a ``TypeError``: a caller must convert on purpose.
 
-``tests/test_sprint885_excel_typed_cells.py`` fails the build if an Excel
+``tests/test_excel_typed_cells.py`` fails the build if an Excel
 generator writes a cell any other way.
 """
 

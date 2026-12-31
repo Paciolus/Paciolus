@@ -7,7 +7,7 @@ tables from this generated file, so a promoted tool cannot be missing from one o
     python scripts/generate_tool_catalog_ts.py          # write
     python scripts/generate_tool_catalog_ts.py --check  # exit 1 if out of date
 
-``backend/tests/test_sprint_891_tool_catalog.py`` runs the check.
+``backend/tests/test_tool_catalog.py`` runs the check.
 """
 
 from __future__ import annotations

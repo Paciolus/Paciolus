@@ -4,7 +4,7 @@
  * Interfaces for export share links (Professional+ tier).
  *
  * ExportShareInfo is the backend's ExportShareResponse field for field (list and create). The
- * cross-language check backend/tests/test_sprint_890_frontend_wire_types.py fails when a field
+ * cross-language check backend/tests/test_frontend_wire_types.py fails when a field
  * exists on one side only. The raw share token is never listed: the server stores only its hash.
  */
 

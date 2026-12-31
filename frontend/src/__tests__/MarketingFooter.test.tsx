@@ -50,7 +50,7 @@ describe('MarketingFooter', () => {
     expect(link.closest('a')).toHaveAttribute('href', '/terms')
   })
 
-  it('renders a Start free link to the Free plan (Sprint 903: a bare /register is not a trial)', () => {
+  it('renders a Start free link to the Free plan (a bare /register is not a trial)', () => {
     render(<MarketingFooter />)
     const link = screen.getByText('Start free')
     expect(link.closest('a')).toHaveAttribute('href', '/register')
@@ -62,7 +62,7 @@ describe('MarketingFooter', () => {
     expect(link.closest('a')).toHaveAttribute('href', '/login')
   })
 
-  it('shows the upload line once, with its link, instead of the long storage paragraph (Sprint 950)', () => {
+  it('shows the upload line once, with its link, instead of the long storage paragraph', () => {
     render(<MarketingFooter />)
     expect(screen.getByText(/Your uploaded files are processed in memory and not kept after analysis\./)).toBeInTheDocument()
     expect(screen.queryByText(/We save your account/)).not.toBeInTheDocument()
@@ -81,7 +81,7 @@ describe('MarketingFooter', () => {
     }
   })
 
-  it('states the division of responsibility (Sprint 861)', () => {
+  it('states the division of responsibility', () => {
     render(<MarketingFooter />)
     expect(screen.getByText(/Paciolus is not a workpaper archive/)).toBeInTheDocument()
   })

@@ -111,7 +111,7 @@ describe('TestingScoreCard', () => {
   })
 })
 
-describe('TestingScoreCard score format (Sprint 886)', () => {
+describe('TestingScoreCard score format', () => {
   it('shows one decimal — 10.5 is not rounded to 10 next to a Moderate tier', () => {
     render(<TestingScoreCard {...defaultProps} score={10.5} risk_tier="moderate" />)
     expect(screen.getByText('10.5')).toBeInTheDocument()

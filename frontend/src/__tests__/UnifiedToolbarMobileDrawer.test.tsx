@@ -58,7 +58,7 @@ jest.mock('@/components/shared/UnifiedToolbar/MegaDropdown', () => ({
 
 const CONTAINING_BLOCK_CLASS = /(^|\s)(backdrop-blur|backdrop-filter|transform|filter|blur|will-change)/
 
-describe('UnifiedToolbar mobile drawer (Sprint 919)', () => {
+describe('UnifiedToolbar mobile drawer', () => {
   it('opens a drawer that is not inside the blurred primary nav', () => {
     render(<UnifiedToolbar />)
     const button = screen.getByRole('button', { name: 'Open menu' })
@@ -83,7 +83,7 @@ describe('UnifiedToolbar mobile drawer (Sprint 919)', () => {
     expect(drawer).toHaveTextContent('Sign Out')
   })
 
-  it('marks only the current page link with aria-current (Sprint 973, D-19)', () => {
+  it('marks only the current page link with aria-current', () => {
     render(<UnifiedToolbar />)
     const primary = screen.getByRole('navigation', { name: 'Primary navigation' })
     for (const link of primary.querySelectorAll('a')) {

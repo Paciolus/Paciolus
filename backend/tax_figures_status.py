@@ -14,7 +14,7 @@ Each such tool carries a banner, and a per-year rule decides whether its built-i
   that supplies every required figure uses no built-in table and is not gated.
 * ``season_table_gaps`` is the CI early warning: from Nov 1 of a year, that
   year's table must exist and be signed off for each tool (filings are due the
-  next January). ``tests/test_sprint860_tax_tables.py`` warns from Nov 1 and
+  next January). ``tests/test_tax_tables.py`` warns from Nov 1 and
   fails from Jan 1.
 
 Which tools this covers, verified per tool against the engines:

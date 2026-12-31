@@ -219,7 +219,7 @@ describe('FinancialStatementsPreview — unclassified accounts (D-7)', () => {
     })
   })
 
-  describe('Sprint 867: a balanced pre-closing trial balance', () => {
+  describe('a balanced pre-closing trial balance', () => {
     it('shows BALANCED and says the period result sits in equity', () => {
       // Cash 100,000 Dr; Common Stock 104,699.50 Cr; Revenue 10,000 Cr; Opex 14,699.50 Dr.
       // Debits = credits = 114,699.50; net loss 4,699.50 still on the income accounts.

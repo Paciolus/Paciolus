@@ -152,7 +152,7 @@ describe('TrialBalancePage', () => {
     expect(zone!.className).toContain('has-[input:focus-visible]:outline-2')
   })
 
-  it('says why a picked file was refused (Sprint 924, QE-3)', () => {
+  it('says why a picked file was refused', () => {
     mockUseTrialBalanceAudit.mockReturnValue({ ...defaultHookReturn, fileProblem: 'Unsupported file format. Please upload a CSV file.' })
     render(<TrialBalancePage />)
     expect(screen.getByTestId('file-problem')).toHaveTextContent('Unsupported file format')
@@ -186,7 +186,7 @@ describe('TrialBalancePage', () => {
     expect(screen.getByText('Try again')).toBeInTheDocument()
   })
 
-  it('offers to run a refused duplicate again (Sprint 872)', () => {
+  it('offers to run a refused duplicate again', () => {
     const forceRerunAudit = jest.fn()
     mockUseTrialBalanceAudit.mockReturnValue({
       ...defaultHookReturn,
@@ -202,7 +202,7 @@ describe('TrialBalancePage', () => {
     expect(screen.getByRole('button', { name: 'Upload a different file' })).toBeInTheDocument()
   })
 
-  it('shows the stage and real elapsed time while loading (Sprint 906: no invented row count)', () => {
+  it('shows the stage and real elapsed time while loading (no invented row count)', () => {
     mockUseTrialBalanceAudit.mockReturnValue({ ...defaultHookReturn, auditStatus: 'loading', elapsedSeconds: 72 })
     render(<TrialBalancePage />)
     expect(screen.getByText(/Analyzing…/)).toBeInTheDocument()

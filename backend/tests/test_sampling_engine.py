@@ -178,7 +178,7 @@ class TestMUSSampleSize:
 # ═══════════════════════════════════════════════════════════════
 
 
-class TestSprint805ExpansionFactor:
+class TestExpansionFactor:
     """
     The expansion factor is not a two-dimensional table.
 
@@ -271,7 +271,7 @@ class TestSprint805ExpansionFactor:
 # ═══════════════════════════════════════════════════════════════
 
 
-class TestSprint684NegativeBalanceRejection:
+class TestNegativeBalanceRejection:
     """MUS excludes negative-balance items (AICPA §5.06).
 
     Returns a third tuple element with the excluded items so the memo
@@ -794,7 +794,7 @@ class TestEvaluateSample:
         assert result.errors_found == 0
 
 
-class TestSprint824Evaluation:
+class TestEvaluationInputs:
     """Input handling, sample value and exclusions."""
 
     def test_top_stratum_error_counts_its_actual_misstatement(self):
@@ -865,7 +865,7 @@ class TestSprint824Evaluation:
             self._evaluate("item_id,recorded_amount,audited_amount\nA,50000,see note\n", method=method)
 
 
-class TestSprint825Methodology:
+class TestSamplingMethodology:
     """The tool must never report more assurance than the data supports."""
 
     @staticmethod
@@ -1025,7 +1025,7 @@ class TestSprint825Methodology:
 # ═══════════════════════════════════════════════════════════════
 
 
-class TestSprint995HalfUpOutputs:
+class TestHalfUpOutputs:
     """Built-in round() is half-to-even on an exact binary tie: round(15000.125, 2)
     is 15000.12 where the firm's workpaper (half-up) shows 15000.13. Every amount
     below sits exactly on a half cent."""

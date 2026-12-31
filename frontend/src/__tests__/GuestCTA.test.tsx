@@ -85,7 +85,7 @@ describe('GuestCTA', () => {
   })
 })
 
-describe('GuestCTA while the session is still loading (Sprint 918)', () => {
+describe('GuestCTA while the session is still loading', () => {
   afterEach(() => {
     mockAuthLoading = undefined
   })

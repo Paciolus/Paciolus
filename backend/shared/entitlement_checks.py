@@ -344,7 +344,7 @@ def check_upload_limit(
     See ``uploads_used_this_period`` for the metering unit and the count source.
     Every endpoint that calls this must reach an increment on its success path
     (``maybe_record_tool_run(..., consumes_upload=True)`` or
-    ``increment_upload_count``) - ``tests/test_sprint_790_upload_metering.py``
+    ``increment_upload_count``) - ``tests/test_upload_metering.py``
     enforces that mechanically. Returns the user if allowed, raises 403 if the
     limit is reached.
     """

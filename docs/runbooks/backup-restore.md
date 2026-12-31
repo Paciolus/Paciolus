@@ -262,7 +262,7 @@ Pick the mechanism by what was lost.
    DATABASE_URL=… alembic -c alembic_legacy.ini upgrade d881b3c5e7f9
    DATABASE_URL=… alembic upgrade head
    ```
-   (Rehearsed in `tests/test_migration_baseline_sprint_901.py`. Never run
+   (Rehearsed in `tests/test_migration_baseline_matches_orm.py`. Never run
    `alembic_legacy.ini` past `d881b3c5e7f9` or on a newer database.)
 5. Render `paciolus-api` → Environment → set `DATABASE_URL` to the new
    **pooled** URL → deploy. Confirm the live deploy SHA matches `main`

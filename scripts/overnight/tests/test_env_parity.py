@@ -69,7 +69,7 @@ class TestPins:
         assert "fastapi" in pins
         assert "cryptography" not in pins, "floors must not be treated as pins"
 
-    def test_the_2026_10_28_drift_is_named(self):
+    def test_version_drift_is_named(self):
         """The exact shape of the 10-28 failure: one stale framework pin."""
         sync = {"ok": True, "reason": None, "elapsed_s": 12.0}
         result = env_parity.evaluate(

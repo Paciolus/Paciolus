@@ -21,7 +21,7 @@ jest.mock('next/link', () => ({
   ),
 }))
 
-describe('Trust page (Sprint 952)', () => {
+describe('Trust page', () => {
   it('has one h1', () => {
     render(<TrustAndSecurity />)
     const h1s = screen.getAllByRole('heading', { level: 1 })

@@ -77,7 +77,7 @@ function serve(stats: object, activity: object[]) {
   })
 }
 
-describe('DashboardPage greeting and activity note (Sprint 924)', () => {
+describe('DashboardPage greeting and activity note', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockApiPut.mockResolvedValue({ ok: true, status: 200, data: { favorite_tools: [] } })

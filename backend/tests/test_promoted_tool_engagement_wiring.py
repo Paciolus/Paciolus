@@ -290,7 +290,7 @@ class TestEveryPromotedToolIsCovered:
     silently stops covering it.
     """
 
-    def test_all_six_sprint_689_tools_are_exercised(self):
+    def test_all_six_promoted_tools_are_exercised(self):
         expected = {
             ToolName.SOD_CHECKER,
             ToolName.INTERCOMPANY_ELIMINATION,

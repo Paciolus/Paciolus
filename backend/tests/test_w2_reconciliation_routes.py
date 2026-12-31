@@ -385,7 +385,7 @@ def _hsa_55_payload(tax_year: int, contribution: str) -> dict:
 
 
 @pytest.mark.usefixtures("bypass_csrf")
-class TestSprint826CatchUpLimits:
+class TestCatchUpLimits:
     @pytest.mark.asyncio
     async def test_old_style_full_override_is_still_accepted_and_reports_what_did_not_run(
         self, professional_user, db_session
@@ -442,7 +442,7 @@ class TestSprint826CatchUpLimits:
 # Every caller-supplied cell in the W-2 CSV is formula-safe
 # ---------------------------------------------------------------------------
 @pytest.mark.usefixtures("bypass_csrf")
-class TestSprint838CsvFormulaInjection:
+class TestCsvFormulaInjection:
     @pytest.mark.asyncio
     async def test_discrepancy_rows_neutralise_employee_id_and_name(self, professional_user, db_session):
         import csv as _csv
@@ -513,7 +513,7 @@ def _quarter(n: int) -> dict:
 
 
 @pytest.mark.usefixtures("bypass_csrf")
-class TestSprint846Form941AndW3:
+class TestForm941AndW3:
     @pytest.mark.asyncio
     async def test_w3_compared_and_omitted_941_field_not_compared(self, professional_user, db_session):
         _override(professional_user, db_session)
@@ -558,7 +558,7 @@ class TestSprint846Form941AndW3:
             app.dependency_overrides.clear()
 
 
-class TestSprint856TaxFiguresBanner:
+class TestTaxFiguresBanner:
     """The export is what gets filed, so its first line is the same tax-figures banner the page shows."""
 
     @pytest.mark.asyncio

@@ -80,7 +80,7 @@ describe('TestResultGrid', () => {
     expect(screen.getByText('12')).toBeInTheDocument()
   })
 
-  it('shows "No exceptions flagged" for zero flagged entries (Sprint 887)', () => {
+  it('shows "No exceptions flagged" for zero flagged entries', () => {
     const results = [makeResult({ entries_flagged: 0, flag_rate: 0 })]
     render(
       <TestResultGrid

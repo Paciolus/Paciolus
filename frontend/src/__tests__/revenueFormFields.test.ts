@@ -12,7 +12,7 @@ describe('revenueFormFields', () => {
   })
 })
 
-describe('getCitation (Sprint 977)', () => {
+describe('getCitation', () => {
   it.each(['AS 2501', 'AS 2310', 'AS 2305', 'AS 1105', 'AS 2401', 'AS 2315', 'ASC 360', 'ASC 330'])('%s resolves', code => {
     expect(getCitation(code)?.officialUrl).toMatch(/^https:\/\//)
   })

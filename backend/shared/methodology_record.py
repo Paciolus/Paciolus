@@ -9,7 +9,7 @@ Nothing is stored on the server.
 
 Each tool declares a ``MethodologySpec``: its settings (one ``setting`` per config field its tests
 read), its fixed rules (``fixed``: cut-offs no setting changes) and the standards it cites, as
-``standards_registry`` codes. ``tests/test_sprint1088_methodology_record.py`` fails when a config
+``standards_registry`` codes. ``tests/test_methodology_record.py`` fails when a config
 field is neither declared nor excluded with a reason.
 
 The version identifier

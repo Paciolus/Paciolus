@@ -66,7 +66,7 @@ describe('SharedDownloadPage', () => {
     expect(await screen.findByText(/Download started/i)).toBeInTheDocument()
   })
 
-  it('does not offer "Download again" after a single-use download (council 2026-11-25 D-6)', async () => {
+  it('does not offer "Download again" after a single-use download', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -191,7 +191,7 @@ describe('SharedDownloadPage', () => {
     expect(screen.queryByLabelText(/Passcode/i)).not.toBeInTheDocument()
   })
 
-  it('a GET 404 shows the passcode form: the backend hides passcode shares behind 404 (Sprint 896)', async () => {
+  it('a GET 404 shows the passcode form: the backend hides passcode shares behind 404', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 404,

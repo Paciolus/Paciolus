@@ -27,7 +27,7 @@ declared (``SoftDeleteMixin``) and the chain never built:
 ``ix_uncorrected_misstatements_archived_at``. Production lacks both (they are
 absent from the baseline, which was reflected from production). With them,
 ``create_all()`` and this chain build exactly the same index set, which
-``tests/test_sprint_987_duplicate_indexes.py`` now checks.
+``tests/test_duplicate_indexes.py`` now checks.
 
 SAFETY ON POSTGRESQL (production, Neon)
 ---------------------------------------

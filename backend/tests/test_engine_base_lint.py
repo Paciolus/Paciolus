@@ -113,13 +113,13 @@ class TestKnownMigrated:
 # ---------------------------------------------------------------------------
 
 
-class TestSprint727Triage:
+class TestNonTestingEngineTriage:
     """The lint-flagged engines fall into migration targets, blocklist entries (calculators / aggregators /
     indicators that don't fit the testing-tool pipeline), and borderline cases that need design decisions
     before migration. These tests pin the classification so a future "rip out the blocklist to clean up the
     lint output" PR has to explain why it's removing a per-engine triage decision."""
 
-    def test_sprint_727_blocklist_additions(self):
+    def test_non_testing_engines_are_blocklisted(self):
         # Each of these has a rationale (descriptive stats /
         # calculator / indicator-only). Removing one without re-classifying
         # the engine should fail this test as a forcing function.
@@ -134,7 +134,7 @@ class TestSprint727Triage:
         ):
             assert name in NON_TESTING_ENGINES, f"{name} should be in NON_TESTING_ENGINES (Sprint 727 triage)"
 
-    def test_sprint_727_migration_targets_still_in_findings(self):
+    def test_migration_targets_still_in_findings(self):
         # The A-classified engines are the migration backlog. Each remaining one MUST appear in findings —
         # disappearing without a corresponding migration commit means the lint regressed or someone added it
         # to the blocklist without rationale.

@@ -56,7 +56,7 @@ def _example_rows(template: InputTemplate) -> list[list[Any]]:
     return template.example_rows(_YEAR)
 
 
-def _sprint_942_detectors() -> dict[str, Any]:
+def _template_detectors() -> dict[str, Any]:
     from bank_reconciliation import detect_bank_columns
     from sampling_engine import POPULATION_COLUMN_CONFIGS
     from services.audit.inventory_testing.analysis import detect_inv_columns
@@ -243,7 +243,7 @@ class TestTemplateDefinitions:
             "revenue_testing": detect_revenue_columns,
             "ar_aging": detect_sl_columns,
             "fixed_asset_testing": detect_fa_columns,
-            **_sprint_942_detectors(),
+            **_template_detectors(),
         }
         result = detectors[slug](template.headers)
         detection = result if isinstance(result, dict) else result.to_dict()
@@ -550,7 +550,7 @@ _TESTING_ROUTES_942 = {
 
 
 @pytest.mark.usefixtures("bypass_csrf")
-class TestSprint942TemplateUploads:
+class TestTemplateUploads:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("slug", sorted(_TESTING_ROUTES_942))
     @pytest.mark.parametrize("active", [None, EXAMPLE_SHEET_TITLE])

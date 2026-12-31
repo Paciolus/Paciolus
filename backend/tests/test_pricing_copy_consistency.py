@@ -62,7 +62,7 @@ def test_marketing_test_count_is_derived_not_typed():
 def test_monthly_upload_limits_are_derived_from_the_plan_file():
     """The row reads the plan file both sides load, so it cannot drift.
 
-    (frontend/src/__tests__/Sprint891PlanFile.test.ts pins the values the page shows.)
+    (frontend/src/__tests__/PlanFile.test.ts pins the values the page shows.)
     """
     row = re.search(r"feature: 'Monthly uploads',(.*?)\}", PRICING_TS).group(1)
     for tier in ("free", "solo", "professional", "enterprise"):

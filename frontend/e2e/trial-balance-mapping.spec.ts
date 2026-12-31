@@ -97,7 +97,7 @@ async function countUploads(page: Page, maxAllowed: number) {
   return uploads
 }
 
-test.describe('Sprint 734 — Trial Balance mapping-required handoff', () => {
+test.describe('Trial Balance mapping-required handoff', () => {
   test.skip(!SMOKE_USER || !SMOKE_PASS, 'SMOKE_USER and SMOKE_PASS env vars required')
 
   test('mapping modal renders, user submits mapping, second upload completes without debounce dupes', async ({

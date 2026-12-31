@@ -65,13 +65,15 @@ def _check_posted_terminal(assign_node: ast.Assign | ast.AnnAssign, file_path: s
                 is_empty = True
 
             if not is_empty:
-                violations.append(Violation(
-                    rule=RULE,
-                    file=file_path,
-                    line=key.lineno if hasattr(key, "lineno") else assign_node.lineno,
-                    message="POSTED status is not terminal in VALID_TRANSITIONS.",
-                    severity="error",
-                ))
+                violations.append(
+                    Violation(
+                        rule=RULE,
+                        file=file_path,
+                        line=key.lineno if hasattr(key, "lineno") else assign_node.lineno,
+                        message="POSTED status is not terminal in VALID_TRANSITIONS.",
+                        severity="error",
+                    )
+                )
 
     return violations
 
@@ -111,20 +113,20 @@ def _check_proposed_conditional(func_node: ast.FunctionDef, file_path: str) -> l
                 # Check if PROPOSED is in the initial set
                 for elt in value.elts:
                     if _contains_proposed_ref(elt):
-                        violations.append(Violation(
-                            rule=RULE,
-                            file=file_path,
-                            line=node.lineno,
-                            message="PROPOSED added to valid_statuses unconditionally in apply_adjustments().",
-                            severity="error",
-                        ))
+                        violations.append(
+                            Violation(
+                                rule=RULE,
+                                file=file_path,
+                                line=node.lineno,
+                                message="PROPOSED added to valid_statuses unconditionally in apply_adjustments().",
+                                severity="error",
+                            )
+                        )
 
         # Check for .add(PROPOSED) outside an if-block
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             call = node.value
-            if (isinstance(call.func, ast.Attribute)
-                    and call.func.attr == "add"
-                    and call.args):
+            if isinstance(call.func, ast.Attribute) and call.func.attr == "add" and call.args:
                 if _contains_proposed_ref(call.args[0]):
                     # This .add(PROPOSED) is OK only if it's inside an If node
                     # We check by walking the function body at top level
@@ -139,17 +141,21 @@ def _check_add_in_body(body: list[ast.stmt], file_path: str, violations: list[Vi
     for stmt in body:
         if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
             call = stmt.value
-            if (isinstance(call.func, ast.Attribute)
-                    and call.func.attr == "add"
-                    and call.args
-                    and _contains_proposed_ref(call.args[0])):
-                violations.append(Violation(
-                    rule=RULE,
-                    file=file_path,
-                    line=stmt.lineno,
-                    message="PROPOSED added to valid_statuses unconditionally in apply_adjustments().",
-                    severity="error",
-                ))
+            if (
+                isinstance(call.func, ast.Attribute)
+                and call.func.attr == "add"
+                and call.args
+                and _contains_proposed_ref(call.args[0])
+            ):
+                violations.append(
+                    Violation(
+                        rule=RULE,
+                        file=file_path,
+                        line=stmt.lineno,
+                        message="PROPOSED added to valid_statuses unconditionally in apply_adjustments().",
+                        severity="error",
+                    )
+                )
         elif isinstance(stmt, ast.If):
             # .add(PROPOSED) inside an If is OK — that's conditional
             pass
@@ -171,26 +177,30 @@ def check_adjustment_gating_ast(
     if assign_node is not None:
         violations.extend(_check_posted_terminal(assign_node, file_path))
     else:
-        violations.append(Violation(
-            rule=RULE,
-            file=file_path,
-            line=1,
-            message=f"'{transitions_var}' not found at module level.",
-            severity="error",
-        ))
+        violations.append(
+            Violation(
+                rule=RULE,
+                file=file_path,
+                line=1,
+                message=f"'{transitions_var}' not found at module level.",
+                severity="error",
+            )
+        )
 
     # Check B: PROPOSED conditional in apply_adjustments
     func_node = _find_function(tree, apply_fn)
     if func_node is not None:
         violations.extend(_check_proposed_conditional(func_node, file_path))
     else:
-        violations.append(Violation(
-            rule=RULE,
-            file=file_path,
-            line=1,
-            message=f"Function '{apply_fn}' not found.",
-            severity="error",
-        ))
+        violations.append(
+            Violation(
+                rule=RULE,
+                file=file_path,
+                line=1,
+                message=f"Function '{apply_fn}' not found.",
+                severity="error",
+            )
+        )
 
     return violations
 
@@ -200,13 +210,15 @@ def check_adjustment_gating(config: dict, backend_root: Path) -> list[Violation]
     filename = config.get("file", "adjusting_entries.py")
     filepath = backend_root / filename
     if not filepath.exists():
-        return [Violation(
-            rule=RULE,
-            file=filename,
-            line=1,
-            message=f"File '{filename}' not found.",
-            severity="error",
-        )]
+        return [
+            Violation(
+                rule=RULE,
+                file=filename,
+                line=1,
+                message=f"File '{filename}' not found.",
+                severity="error",
+            )
+        ]
 
     source = filepath.read_text(encoding="utf-8")
     tree = ast.parse(source, filename=filename)

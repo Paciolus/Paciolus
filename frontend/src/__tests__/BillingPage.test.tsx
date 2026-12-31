@@ -190,7 +190,7 @@ describe('BillingSettingsPage', () => {
     expect(screen.queryByRole('button', { name: 'Manage Payment Details' })).not.toBeInTheDocument()
   })
 
-  it('a Professional subscription gets Contact us, not Add Seat, while team tiers are sales-only (Sprint 858)', () => {
+  it('a Professional subscription gets Contact us, not Add Seat, while team tiers are sales-only', () => {
     mockUseAuthSession.mockReturnValue({
       user: { is_verified: true, tier: 'professional' },
       isAuthenticated: true,

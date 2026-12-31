@@ -8,7 +8,7 @@
   changed their password.
 
 (M3 — refresh-token reuse detection surviving cleanup — is in
-``test_sprint201_cleanup.py``.)
+``test_refresh_token_cleanup_and_jti.py``.)
 """
 
 import time

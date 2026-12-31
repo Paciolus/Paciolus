@@ -274,7 +274,7 @@ describe('CancelModal', () => {
     expect(screen.getAllByText(/will not be charged/).length).toBeGreaterThan(0)
   })
 
-  it('says a cancelled trial keeps access until the trial ends (council 2026-11-25 D-4)', () => {
+  it('says a cancelled trial keeps access until the trial ends', () => {
     render(
       <CancelModal isOpen={true} periodEnd={futureDate} status="trialing" onConfirm={onConfirm} onClose={onClose} />
     )
@@ -283,7 +283,7 @@ describe('CancelModal', () => {
     expect(screen.queryByText(/immediately/)).not.toBeInTheDocument()
   })
 
-  it('is a labelled modal dialog that closes on Escape (council 2026-11-25 D-5)', () => {
+  it('is a labelled modal dialog that closes on Escape', () => {
     render(
       <CancelModal isOpen={true} periodEnd={futureDate} status="active" onConfirm={onConfirm} onClose={onClose} />
     )
@@ -516,7 +516,7 @@ describe('UpgradeModal', () => {
   })
 })
 
-describe('UpgradeModal — sales-only plans (Sprint 858)', () => {
+describe('UpgradeModal — sales-only plans', () => {
   const onClose = jest.fn()
 
   beforeEach(() => {

@@ -111,7 +111,7 @@ function withHeaderRenamed(csv: string, index: number): string {
   return lines.join('\n')
 }
 
-describe('CSV input templates (Sprint 942)', () => {
+describe('CSV input templates', () => {
   it('the fixture covers every browser-parsed tool, and every parser is wired', () => {
     expect(new Set(templates.map(t => t.tool))).toEqual(
       new Set(['sod_checker', 'intercompany_elimination', 'w2_reconciliation', 'form_1099']),

@@ -475,7 +475,7 @@ class TestToolNameEnum:
 # =============================================================================
 
 
-class TestSprint995HalfUpRoute:
+class TestHalfUpRoute:
     """round(2.125, 2) is 2.12 (half-to-even on an exact binary tie); the
     workpaper rule is half-up, 2.13. Positive and negative ties."""
 

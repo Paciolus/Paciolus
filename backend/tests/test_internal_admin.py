@@ -700,7 +700,7 @@ class TestCustomerServiceLayer:
         assert customer_with_org["sub"].status == SubscriptionStatus.TRIALING
         assert customer_with_org["sub"].current_period_end is not None
 
-    def test_sprint_607_uses_proxy_aware_ip_helper(self):
+    def test_uses_proxy_aware_ip_helper(self):
         """Audit log IP extraction must use the TRUSTED_PROXY_IPS-aware helper.
 
         Regression: a local helper that blindly trusted X-Forwarded-For would let an attacker

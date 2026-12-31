@@ -7,7 +7,7 @@ generated module.
     python scripts/generate_plans_ts.py          # write
     python scripts/generate_plans_ts.py --check  # exit 1 if out of date
 
-``backend/tests/test_sprint_891_plan_file.py`` runs the check.
+``backend/tests/test_plan_file_single_source.py`` runs the check.
 """
 
 from __future__ import annotations

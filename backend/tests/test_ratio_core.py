@@ -697,7 +697,7 @@ class TestInterestExpenseExtraction:
 # =============================================================================
 
 
-class TestSprint681AverageBalance:
+class TestAverageBalance:
     """ROA / ROE with optional prior-period totals compute
     using the textbook (beginning + ending) / 2 average-balance formula.
 
@@ -1515,7 +1515,7 @@ def insolvent_company_totals():
     )
 
 
-class TestSprint806NegativeEquity:
+class TestNegativeEquity:
     """
     Every equity-based ratio needs a sign guard. A negative ratio satisfies
     `ratio <= DTE_CONSERVATIVE` trivially, so without one an insolvent entity

@@ -26,7 +26,7 @@ jest.mock('next/link', () => ({
   ),
 }))
 
-describe('About page (Sprint 952)', () => {
+describe('About page', () => {
   it('has one h1 and keeps the main landmark id', () => {
     const { container } = render(<AboutPage />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
@@ -42,7 +42,7 @@ describe('About page (Sprint 952)', () => {
     expect(screen.queryByText('Uploads Processed in Memory')).toBeNull()
   })
 
-  it('keeps the founder block exactly as Sprint 948 approved it', () => {
+  it('keeps the founder block exactly as approved', () => {
     render(<AboutPage />)
     expect(screen.getByRole('heading', { level: 2, name: 'Collin McGee, CPA' })).toBeInTheDocument()
     expect(screen.getByText('Founder')).toBeInTheDocument()

@@ -13,7 +13,7 @@ for ACCOUNT_ERASED). SQLite stores the column as VARCHAR, so this is a no-op
 there. ``IF NOT EXISTS`` keeps it safe on a schema built by ``create_all()``.
 
 ``ADDED_ENUM_LABELS`` declares the additions so
-``tests/test_migration_baseline_sprint_901.py`` can apply them to the baseline's
+``tests/test_migration_baseline_matches_orm.py`` can apply them to the baseline's
 labels. PostgreSQL cannot drop an enum label, so the downgrade rebuilds the type
 without them; it refuses while an admin audit entry uses one, because those
 entries are append-only.

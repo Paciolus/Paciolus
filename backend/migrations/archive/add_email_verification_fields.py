@@ -37,25 +37,25 @@ def run_migration() -> None:
     changes_made = False
 
     # Add tier column if missing
-    if 'tier' not in columns:
+    if "tier" not in columns:
         print("Adding 'tier' column to users table...")
         cursor.execute("ALTER TABLE users ADD COLUMN tier VARCHAR(20) DEFAULT 'free'")
         changes_made = True
 
     # Add email_verification_token column if missing
-    if 'email_verification_token' not in columns:
+    if "email_verification_token" not in columns:
         print("Adding 'email_verification_token' column to users table...")
         cursor.execute("ALTER TABLE users ADD COLUMN email_verification_token VARCHAR(64)")
         changes_made = True
 
     # Add email_verification_sent_at column if missing
-    if 'email_verification_sent_at' not in columns:
+    if "email_verification_sent_at" not in columns:
         print("Adding 'email_verification_sent_at' column to users table...")
         cursor.execute("ALTER TABLE users ADD COLUMN email_verification_sent_at DATETIME")
         changes_made = True
 
     # Add email_verified_at column if missing
-    if 'email_verified_at' not in columns:
+    if "email_verified_at" not in columns:
         print("Adding 'email_verified_at' column to users table...")
         cursor.execute("ALTER TABLE users ADD COLUMN email_verified_at DATETIME")
         changes_made = True
@@ -83,11 +83,14 @@ def run_migration() -> None:
 
     # Grandfather existing users as verified
     now = datetime.now(timezone.utc).isoformat()
-    cursor.execute("""
+    cursor.execute(
+        """
         UPDATE users
         SET is_verified = 1, email_verified_at = ?
         WHERE is_verified = 0 OR is_verified IS NULL
-    """, (now,))
+    """,
+        (now,),
+    )
     grandfathered_count = cursor.rowcount
 
     if grandfathered_count > 0:

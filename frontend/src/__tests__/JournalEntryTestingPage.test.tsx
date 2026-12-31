@@ -70,7 +70,7 @@ runStandardToolPageScenarios({
   successTestIds: ['je-score-card', 'test-result-grid', 'flagged-table'],
   infoCardLabels: ['Structural Tests', 'Statistical Tests', 'Advanced Tests'],
   // A body valid against JETestingResponse (checked by
-  // backend/tests/test_sprint_889_frontend_fixtures_match_schemas.py), not empty objects.
+  // backend/tests/test_frontend_fixtures_match_schemas.py), not empty objects.
   mockSuccessResult: jeTestingResponse,
 })
 

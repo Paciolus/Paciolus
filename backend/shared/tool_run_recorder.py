@@ -60,7 +60,7 @@ def maybe_record_tool_run(
     ``check_upload_limit`` pass the flag, so an ungated side-analysis (the TB
     diagnostics behind ``file_tool_scaffold``, multi-period comparisons of
     already-uploaded balances, sampling evaluation) does not draw down a quota
-    it was never checked against. ``tests/test_sprint_790_upload_metering.py``
+    it was never checked against. ``tests/test_upload_metering.py``
     holds both directions of that pairing.
 
     Resolution happens **before** the activity row is written. In the other order the engagement query's

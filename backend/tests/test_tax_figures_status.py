@@ -10,7 +10,7 @@ The tax-figures banner, and the per-year sign-off gate.
    refuses a year after its latest table.
 
 The season check (warn from Nov 1, fail from Jan 1) is in
-``test_sprint860_tax_tables.py``.
+``test_tax_tables.py``.
 """
 
 from __future__ import annotations

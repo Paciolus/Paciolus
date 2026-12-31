@@ -371,14 +371,14 @@ describe('PricingLaunchCheckout', () => {
     mockUseBilling.subscription = NEW_ACCOUNT
   })
 
-  it('keeps Continue disabled until the terms load (council 2026-11-25 D-3)', () => {
+  it('keeps Continue disabled until the terms load', () => {
     mockUseBilling.subscription = null
     render(<CheckoutPage />)
     expect(screen.getByRole('button', { name: 'Continue to Checkout' })).toBeDisabled()
     mockUseBilling.subscription = NEW_ACCOUNT
   })
 
-  it('offers a retry and sign-in when the terms cannot load (council 2026-11-25 D-3)', async () => {
+  it('offers a retry and sign-in when the terms cannot load', async () => {
     mockUseBilling.subscription = null
     mockUseBilling.fetchSubscription = jest.fn().mockResolvedValue(null)
     render(<CheckoutPage />)
@@ -403,7 +403,7 @@ describe('PricingLaunchCheckout', () => {
   })
 })
 
-describe('PricingLaunchCheckout — sales-only plans (Sprint 858)', () => {
+describe('PricingLaunchCheckout — sales-only plans', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockTeamTiersOn = false

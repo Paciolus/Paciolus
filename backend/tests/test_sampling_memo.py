@@ -993,7 +993,7 @@ def _engine_payload(rows, method, tm, population_value, sample_size, interval=No
     return _run_evaluation(csv.encode(), "s.csv", method, 0.95, tm, 0, population_value, sample_size, interval, None)
 
 
-class TestSprint825TwoSidedMemo:
+class TestTwoSidedMemo:
     def test_understatement_driven_fail_is_explained_in_the_intro(self):
         """MUS: a 200% understatement drives the understatement UEL to $65,000
         (> TM $50,000) while the overstatement UEL is $30,000. The intro must
@@ -1046,7 +1046,7 @@ def test_sample_size_change_reads_in_the_right_direction(design_result):
 # ═══════════════════════════════════════════════════════════════
 
 
-class TestSprint995HalfUpMemo:
+class TestHalfUpMemo:
     """``f"{x:,.2f}"`` rounds an exact binary tie half-to-even (2.125 -> 2.12).
     The memo prints every amount half-up, including the ones it derives."""
 

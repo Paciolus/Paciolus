@@ -170,7 +170,7 @@ export interface HolidayCalendar {
 /**
  * US federal holidays (5 U.S.C. 6103), in calendar order. Must match
  * `shared/holiday_calendar.us_federal_holiday_names()` in the backend
- * (`tests/test_sprint_831_methodology.py` checks).
+ * (`tests/test_je_severity_floors_and_holidays.py` checks).
  */
 export const US_FEDERAL_HOLIDAYS = [
   "New Year's Day",

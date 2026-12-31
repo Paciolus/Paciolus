@@ -253,7 +253,7 @@ def test_temporary_reversal_reduces_the_beginning_dtl():
     assert deferred.ending_dta == Decimal("0")
 
 
-class TestSprint826CatalogConsistency:
+class TestCatalogConsistency:
     """A coded adjustment must keep its catalog nature."""
 
     def _with(self, **kwargs):

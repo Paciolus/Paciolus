@@ -14,7 +14,7 @@ module instead:
     python scripts/generate_engine_wording_ts.py          # write
     python scripts/generate_engine_wording_ts.py --check  # exit 1 if out of date
 
-``backend/tests/test_sprint999_engine_wording.py`` runs the check.
+``backend/tests/test_engine_wording.py`` runs the check.
 """
 
 from __future__ import annotations

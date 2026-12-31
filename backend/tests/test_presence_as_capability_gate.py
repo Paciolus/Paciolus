@@ -68,7 +68,7 @@ DOCUMENTED_EXEMPTIONS: dict[str, dict[str, str]] = {
             "still exists is the point of the test."
         ),
     },
-    "test_post_audit_2026_04_20_batch2.py": {
+    "test_upload_limits_and_logo_integrity.py": {
         "callable(getattr(module, name, None))": (
             "The assertion is that an in-body-gate allowlist names functions that "
             "actually exist. 'This name resolves to something callable' is precisely "

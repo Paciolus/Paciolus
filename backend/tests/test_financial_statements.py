@@ -840,7 +840,7 @@ class TestMappingTracePDF:
 # =============================================================================
 
 
-class TestSprint488Ratios:
+class TestAdditionalRatios:
     """Tests for ratio fields and prior period support."""
 
     def test_depreciation_extraction(self, grouping_with_accounts):
@@ -1006,7 +1006,7 @@ def _tb(*rows: tuple[str, float, float]) -> list[dict]:
     return [{"account": name, "debit": Decimal(str(dr)), "credit": Decimal(str(cr))} for name, dr, cr in rows]
 
 
-class TestSprint803DepreciationAddBack:
+class TestDepreciationAddBack:
     """`_extract_depreciation` reads the keys a serialized grouping carries."""
 
     def test_add_back_appears_on_a_production_shaped_grouping(self):

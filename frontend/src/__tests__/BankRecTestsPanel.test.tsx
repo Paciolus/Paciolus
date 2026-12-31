@@ -62,7 +62,7 @@ describe('BankRecTestsPanel', () => {
   })
 })
 
-describe('BankRecTestsPanel — same-day transfer pair groups (Sprint 1004)', () => {
+describe('BankRecTestsPanel — same-day transfer pair groups', () => {
   const withGroups: BankRecResult = {
     ...full,
     rec_tests: [

@@ -8,7 +8,7 @@ response that lacks them. Run after regenerating ``scripts/openapi-snapshot.json
     python scripts/generate_response_required_keys.py          # write
     python scripts/generate_response_required_keys.py --check  # exit 1 if out of date
 
-``backend/tests/test_sprint_890_response_required_keys.py`` runs the check.
+``backend/tests/test_response_required_keys.py`` runs the check.
 """
 
 from __future__ import annotations

@@ -48,7 +48,7 @@ const data: ExpenseCategoryReport = {
   change_thresholds: { pct_both: 20, pct_either: 10, materiality: 10000 },
 }
 
-describe('ExpenseCategorySection change band (Sprint 887)', () => {
+describe('ExpenseCategorySection change band', () => {
   it('shows the engine % change and change band', () => {
     render(<ExpenseCategorySection data={data} />)
     fireEvent.click(screen.getByText('Expense Category Analysis'))

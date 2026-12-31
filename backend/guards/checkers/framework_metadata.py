@@ -37,23 +37,27 @@ def check_framework_metadata_ast(
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name == class_name:
             if not _class_has_field(node, required_field):
-                violations.append(Violation(
-                    rule=RULE,
-                    file=file_path,
-                    line=node.lineno,
-                    message=f"Class '{class_name}' missing '{required_field}' field. Comparison outputs must include framework comparability metadata.",
-                    severity="error",
-                ))
+                violations.append(
+                    Violation(
+                        rule=RULE,
+                        file=file_path,
+                        line=node.lineno,
+                        message=f"Class '{class_name}' missing '{required_field}' field. Comparison outputs must include framework comparability metadata.",
+                        severity="error",
+                    )
+                )
             return violations
 
     # Class not found in file
-    violations.append(Violation(
-        rule=RULE,
-        file=file_path,
-        line=1,
-        message=f"Class '{class_name}' not found in {file_path}.",
-        severity="error",
-    ))
+    violations.append(
+        Violation(
+            rule=RULE,
+            file=file_path,
+            line=1,
+            message=f"Class '{class_name}' not found in {file_path}.",
+            severity="error",
+        )
+    )
     return violations
 
 
@@ -70,20 +74,27 @@ def check_framework_metadata(config: dict, backend_root: Path) -> list[Violation
         if filename not in parsed:
             filepath = backend_root / filename
             if not filepath.exists():
-                violations.append(Violation(
-                    rule=RULE,
-                    file=filename,
-                    line=1,
-                    message=f"File '{filename}' not found.",
-                    severity="error",
-                ))
+                violations.append(
+                    Violation(
+                        rule=RULE,
+                        file=filename,
+                        line=1,
+                        message=f"File '{filename}' not found.",
+                        severity="error",
+                    )
+                )
                 continue
             source = filepath.read_text(encoding="utf-8")
             parsed[filename] = ast.parse(source, filename=filename)
 
         if filename in parsed:
-            violations.extend(check_framework_metadata_ast(
-                parsed[filename], filename, class_name, required_field,
-            ))
+            violations.extend(
+                check_framework_metadata_ast(
+                    parsed[filename],
+                    filename,
+                    class_name,
+                    required_field,
+                )
+            )
 
     return violations

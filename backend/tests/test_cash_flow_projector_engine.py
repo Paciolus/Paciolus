@@ -117,7 +117,7 @@ class TestMinSafeCashBreach:
 
 
 class TestInputValidation:
-    # An overdrawn opening balance is projected (test_sprint_855_cash_flow.py); the input that is refused is
+    # An overdrawn opening balance is projected (test_cash_flow_projector_buckets.py); the input that is refused is
     # a negative aging bucket.
     def test_negative_aging_bucket_rejected(self):
         try:

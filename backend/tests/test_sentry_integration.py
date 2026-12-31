@@ -87,7 +87,7 @@ class TestBeforeSendStripsBody:
         assert set(result["contexts"].keys()) == {"runtime", "os"}
 
 
-class TestSprint840Scrubbing:
+class TestScrubbing:
     """Nothing from a customer's file reaches Sentry."""
 
     def test_sdk_options_turn_off_locals_and_breadcrumbs(self):

@@ -271,7 +271,7 @@ def _zip_claiming_uncompressed_size(claimed: int, compressed_payload: int = 4096
     return bytes(raw)
 
 
-class TestSprint840DecompressionCaps:
+class TestDecompressionCaps:
     def test_limits_were_tightened(self):
         from shared.upload_pipeline import (
             MAX_COMPRESSION_RATIO,

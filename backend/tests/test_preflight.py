@@ -395,7 +395,7 @@ class TestPreflightTestsAffected:
             assert issue.tests_affected > 0, f"Issue {issue.category} has 0 tests_affected"
 
 
-class TestPreflightToDictSprint510:
+class TestPreflightToDictFields:
     """Enhanced to_dict serialization."""
 
     def test_to_dict_has_new_issue_fields(self):

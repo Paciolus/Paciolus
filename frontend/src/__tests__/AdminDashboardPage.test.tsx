@@ -130,7 +130,7 @@ describe('Team Dashboard', () => {
   })
 
   it('shows a seeded firm the numbers the API sends it', async () => {
-    // The bodies the backend returns for a real firm: test_sprint1082_team_dashboard_end_to_end.py.
+    // The bodies the backend returns for a real firm: test_team_dashboard_end_to_end.py.
     mockApi(seededFirm.overview, seededFirm.usage_by_member)
     render(<AdminDashboardPage />)
     expect(await screen.findByText('4 of 500')).toBeInTheDocument()

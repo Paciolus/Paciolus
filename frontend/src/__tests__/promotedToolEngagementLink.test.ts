@@ -121,7 +121,7 @@ function postedUrl(): string {
   return url as string
 }
 
-describe('Sprint 791: promoted-tool hooks carry the engagement link', () => {
+describe('promoted-tool hooks carry the engagement link', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     // jest.clearAllMocks() does not reset mockReturnValue — re-set every time.
@@ -197,7 +197,7 @@ describe('Sprint 791: promoted-tool hooks carry the engagement link', () => {
     })
   })
 
-  it('covers every tool Sprint 787b wired', () => {
+  it('covers every promoted tool', () => {
     // Six routes accept the field this way. If a seventh is wired without a hook case here, these
     // tests silently stop covering it.
     expect(TOOLS.map((t) => t.endpoint).sort()).toEqual(

@@ -1,6 +1,6 @@
 /**
  * The JE page's success state, built from a response that is valid against the backend's
- * JETestingResponse (checked by backend/tests/test_sprint_889_frontend_fixtures_match_schemas.py)
+ * JETestingResponse (checked by backend/tests/test_frontend_fixtures_match_schemas.py)
  * and rendered with the real score card and result grid — not stubs fed empty objects the backend
  * would reject.
  */

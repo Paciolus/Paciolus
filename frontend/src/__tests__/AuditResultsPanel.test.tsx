@@ -227,7 +227,7 @@ describe('AuditResultsPanel', () => {
     expect(screen.getByText('150')).toBeInTheDocument()
   })
 
-  it('says when a TOTAL row was left out of the totals (Sprint 918)', () => {
+  it('says when a TOTAL row was left out of the totals', () => {
     const result: AuditResult = {
       ...baseResult,
       data_quality: { totals_rows_excluded: 1, totals_row_labels: ['TOTAL'] },

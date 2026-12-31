@@ -28,7 +28,7 @@ describe('SODResults unmatched permissions', () => {
   })
 })
 
-describe('SODResults tier basis (Sprint 833)', () => {
+describe('SODResults tier basis', () => {
   it('shows why a single-HIGH-conflict user is tiered high', () => {
     render(
       <SODResults

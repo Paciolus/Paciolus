@@ -26,7 +26,7 @@ from subscription_model import SubscriptionStatus
 @pytest.fixture(autouse=True)
 def _admission():
     """Purchase admission (row lock, Stripe look-ups, attempt row) is covered by
-    test_sprint_881_checkout_admission.py against a real session; these saga tests use a
+    test_checkout_admission.py against a real session; these saga tests use a
     mock session, so admission is stubbed to "nothing open, no customer yet"."""
     attempt = MagicMock(id=1, expires_at=None)
     with (

@@ -226,9 +226,11 @@ class TestStreamingEdgeCases:
 import psutil
 import gc
 
+
 def get_memory_mb():
     gc.collect()
     return psutil.Process().memory_info().rss / 1024 / 1024
+
 
 # Usage
 before = get_memory_mb()
@@ -246,7 +248,7 @@ def sample_csv_bytes():
     data = "Account Name,Debit,Credit\n"
     data += "Cash,1000,\n"
     data += "Revenue,,1000\n"
-    return data.encode('utf-8')
+    return data.encode("utf-8")
 ```
 
 ---

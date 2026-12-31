@@ -274,7 +274,7 @@ class TestFollowUpItemPoints:
     """Section IV: Follow-Up Item Points.
 
     Band edges, the coverage term and a large count are covered in
-    ``test_sprint887_follow_up_points.py``.
+    ``test_follow_up_points.py``.
     """
 
     def test_weights(self):

@@ -1,7 +1,7 @@
 """1099 Vendor Threshold Review engine tests.
 
 For 2026 the 1099-NEC / 1099-MISC threshold is $2,000, so tests of the $600 rules run as 2025, the last year
-those rules apply. The 2026+ behaviour is covered by TestSprint837ThresholdsByYear.
+those rules apply. The 2026+ behaviour is covered by TestThresholdsByYear.
 """
 
 from decimal import Decimal
@@ -279,7 +279,7 @@ class TestThresholdConstants:
         assert FORM_THRESHOLDS[FormType.INT] == Decimal("10")
 
 
-class TestSprint826:
+class TestReportingRules:
     """Box assignment, thresholds and payee grouping."""
 
     def test_royalties_report_at_ten_dollars(self):
@@ -366,7 +366,7 @@ class TestSprint826:
         assert (candidate.form_type, candidate.box_amounts[0].box) == ("1099-MISC", 10)
 
 
-class TestSprint837ThresholdsByYear:
+class TestThresholdsByYear:
     """1099 thresholds are keyed by tax year.
 
     The engine applied $600 to every year. Secondary sources report that the

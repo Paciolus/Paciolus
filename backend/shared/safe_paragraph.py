@@ -20,7 +20,7 @@ arriving inside user data is printed as text:
 
 That filter alone would let user data use those formatting tags, so every value from an upload or a user is
 escaped with ``user_text()`` before it is joined to template markup
-(``tests/test_sprint885_pdf_markup_escape.py`` renders every memo with markup in each free-text input); this
+(``tests/test_pdf_markup_escape.py`` renders every memo with markup in each free-text input); this
 filter stays as the second layer.
 
 If ReportLab still cannot parse the sanitized text (for example an

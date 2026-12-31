@@ -44,7 +44,7 @@ export interface UploadCapabilities {
 
 /**
  * The backend's own default response, written from `upload_capabilities()`;
- * backend/tests/test_sprint_890_upload_capabilities.py fails if it drifts.
+ * backend/tests/test_upload_capabilities.py fails if it drifts.
  */
 export const DEFAULT_UPLOAD_CAPABILITIES: UploadCapabilities = defaultCapabilities
 

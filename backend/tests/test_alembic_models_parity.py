@@ -18,7 +18,7 @@ docstring said "schema must match `Base.metadata`" while comparing only names
 * *Types* — SQLite has no enum type, so a chain-built SQLite database reports
   VARCHAR where PostgreSQL has a native enum. Comparing types on this dialect
   would compare an artifact. Enum **labels** are covered on a real
-  PostgreSQL by ``tests/test_migration_baseline_sprint_901.py``.
+  PostgreSQL by ``tests/test_migration_baseline_matches_orm.py``.
 
 Alembic is the single authority for schema evolution. This test catches the failure mode where a developer
 adds a column to a model without writing the corresponding Alembic migration.

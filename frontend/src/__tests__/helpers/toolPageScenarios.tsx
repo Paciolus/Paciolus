@@ -172,7 +172,7 @@ export function runStandardToolPageScenarios(config: ToolPageTestConfig) {
     })
 
     if (config.memoBodyFields) {
-      it('sends every memo field of the result to the memo export (Sprint 886)', () => {
+      it('sends every memo field of the result to the memo export', () => {
         const handleExportMemo = jest.fn()
         ;(useTestingExport as jest.Mock).mockReturnValue({ exporting: null, handleExportMemo, handleExportCSV: jest.fn() })
         config.getToolHookMock().mockReturnValue({

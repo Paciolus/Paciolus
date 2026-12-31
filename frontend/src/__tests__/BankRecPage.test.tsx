@@ -114,7 +114,7 @@ describe('BankRecPage', () => {
     expect(screen.getByTestId('rec-bridge')).toBeInTheDocument()
   })
 
-  it('shows the split-search disclosure when the API returns one (Sprint 833)', () => {
+  it('shows the split-search disclosure when the API returns one', () => {
     mockUseBankRec.mockReturnValue({
       status: 'success', error: null, reconcile: mockRunReconciliation, reset: mockReset,
       result: {

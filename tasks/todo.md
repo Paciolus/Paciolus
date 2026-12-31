@@ -367,6 +367,7 @@ the full suites after every area. Report: `prelaunch/reports/31-p30-history-out-
 ### Sprints 1180–1181: Required checks and test names (CEO 2026-12-31)
 **Status:** IN PROGRESS on `prelaunch-queue-5`. **Agents:** none convened. **Complexity Score:** 3/10.
 - [x] **1180** The gate manifest in `ci.yml` lists `docker-image-boot`, `openapi-drift-check`, `accounting-policy`, `doc-consistency` and `report-standards` as required; the last four are added to branch protection on `main` with the same change.
+- [x] **1181** 243 test files (241 from the report's list, 2 found after it), the engine snapshot folder, about 40 test classes and functions and about 80 test titles are named for what they protect. Live references updated; dated records keep the old names (old → new list: `prelaunch/reports/31-p30-history-out-of-the-comments.md`). `scripts/check_comment_history.py` now refuses such names. `SPRINT819_UPDATE_SNAPSHOTS` is now `UPDATE_OUTPUT_SNAPSHOTS`. No test added or lost by the renames.
 
 ### Sprint 1140: Homepage hero background video ("Window light")
 **Status:** COMPLETE — MERGED + live 2026-12-29 (#514, `089fde3c`). **Source:** CEO 2026-12-29 (take, palette and brand rules approved; brief: artifact `Tee8ZomuYBBXL22734rjw7`).

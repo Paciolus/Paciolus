@@ -22,7 +22,7 @@ const makeFile = (name = 'tb.csv'): File =>
   new File(['account,debit,credit\n'], name, { type: 'text/csv' })
 
 describe('buildTrialBalanceFormData', () => {
-  it('sends how the threshold was set (Sprint 886, OUT-16)', () => {
+  it('sends how the threshold was set', () => {
     const fd = buildTrialBalanceFormData({ file: makeFile(), materialityThreshold: 1500, materialityOrigin: 'engagement' })
     expect(fd.get('materiality_origin')).toBe('engagement')
     expect(buildTrialBalanceFormData({ file: makeFile(), materialityThreshold: 1 }).get('materiality_origin')).toBeNull()
@@ -219,7 +219,7 @@ describe('duplicate submissions', () => {
 })
 
 
-describe('column mapping required (2026-11-25)', () => {
+describe('column mapping required', () => {
   const detection = {
     account_column: 'Col A',
     debit_column: null,

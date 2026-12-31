@@ -65,7 +65,7 @@ function visibleText(source: string): string[] {
   return pieces.map(p => p.trim()).filter(p => p && !/^[a-z_]+$/.test(p))
 }
 
-describe('result vocabulary (Sprint 887 / OUT-30)', () => {
+describe('result vocabulary', () => {
   const files = RESULT_DIRS.flatMap(d => sourceFiles(path.join(COMPONENTS, d)))
 
   it('finds the result components', () => {

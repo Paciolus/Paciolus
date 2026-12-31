@@ -150,7 +150,7 @@ describe('PricingPage', () => {
     expect(headerTexts).not.toContain('Organization')
   })
 
-  it('comparison table promises no unstaffed support tiers (Sprint 842)', () => {
+  it('comparison table promises no unstaffed support tiers', () => {
     render(<PricingPage />)
     expect(screen.queryByText('Dedicated Account Manager')).not.toBeInTheDocument()
     expect(screen.queryByText(/Custom SLA/)).not.toBeInTheDocument()
@@ -172,7 +172,7 @@ describe('PricingPage', () => {
 
   // ── Not on the page ─────────────────────────────
 
-  it('has no "Plan your cost" wizard or seat calculators (Sprint 953)', () => {
+  it('has no "Plan your cost" wizard or seat calculators', () => {
     const { container } = render(<PricingPage />)
     expect(container.textContent).not.toMatch(/Plan Your Cost/i)
     expect(container.textContent).not.toMatch(/Seat Calculator/i)
@@ -218,7 +218,7 @@ describe('PricingPage', () => {
     expect(screen.getByText(/^Pick the plan that matches your practice\./)).toBeInTheDocument()
   })
 
-  it('hero trial line discloses that a card is required (Sprint 842)', () => {
+  it('hero trial line discloses that a card is required', () => {
     render(<PricingPage />)
     expect(
       screen.getByText(/7-day free trial\. A card is required/)
