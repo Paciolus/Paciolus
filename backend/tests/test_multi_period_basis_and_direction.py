@@ -225,6 +225,27 @@ class TestDisplayBasis:
         assert round(revenue["display_change_percent"], 1) == 11.0
         assert revenue["is_credit_normal"] is True
 
+    def test_a_contra_account_that_grew_is_an_increase(self):
+        # Returns 10 -> 20 Dr: +10, 100%. Accumulated depreciation 100 -> 150 Cr: +50, 50%.
+        # Interest income 40 -> 60 Cr sits with other items: +20, 50%.
+        def period(returns, depreciation, interest):
+            return [
+                {"account": "Sales Returns", "type": "revenue", "debit": returns, "credit": 0},
+                {"account": "Accumulated Depreciation", "type": "asset", "debit": 0, "credit": depreciation},
+                {"account": "Interest Income", "type": "revenue", "debit": 0, "credit": interest},
+            ]
+
+        result = compare_trial_balances(period(10, 100, 40), period(20, 150, 60)).to_dict()
+        for name, amount, percent in (
+            ("Sales Returns", 10.0, 100.0),
+            ("Accumulated Depreciation", 50.0, 50.0),
+            ("Interest Income", 20.0, 50.0),
+        ):
+            movement = _movement(result, name)
+            assert movement["movement_type"] == "increase", name
+            assert float(movement["display_change_amount"]) == amount, name
+            assert movement["display_change_percent"] == percent, name
+
     def test_csv_change_columns_on_display_basis(self):
         summary = compare_trial_balances(PRIOR, CURRENT, materiality_threshold=MATERIALITY)
         rows = list(csv.reader(io.StringIO(export_movements_csv(summary))))

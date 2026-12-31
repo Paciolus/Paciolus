@@ -11,8 +11,9 @@ Materiality cascade (named explicitly for memo consumers):
   * Performance materiality — default **75% of overall** (ISA 320 ¶11 /
     AU-C 320.A12). Reduces the risk that undetected AND uncorrected
     misstatements aggregate above overall materiality.
-  * Clearly-trivial threshold — default **5% of overall** materiality
-    (ISA 320 ¶A20 / AU-C 320.18). Below this, the auditor can pass on
+  * Clearly-trivial threshold — default **5% of overall** materiality.
+    The percentage is a Paciolus default; ISA 450 ¶5 and ¶A2 describe
+    "clearly trivial" without one. Below this, the auditor can pass on
     accumulating individual misstatements. Note: this is 5% of
     OVERALL materiality, NOT 5% of performance materiality — the two
     are frequently confused and the memo text must be precise.

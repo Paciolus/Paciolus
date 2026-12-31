@@ -77,3 +77,33 @@ def test_near_zero_no_false_sign_flip():
     item = result.items[0]
     # 0.001 is below NEAR_ZERO, so sign flip should NOT trigger
     assert item.has_sign_flip is False
+
+
+def test_an_unchanged_account_is_not_a_variance_when_no_threshold_is_set():
+    """100 to 100 is a change of 0, which is not "at least 0"; 100 to 110 is a change of 10."""
+    prior = {"Same": {"net": 100.0, "type": "Asset"}, "Moved": {"net": 100.0, "type": "Asset"}}
+    current = {"Same": {"net": 100.0, "type": "Asset"}, "Moved": {"net": 110.0, "type": "Asset"}}
+
+    result = FluxEngine(materiality_threshold=0.0).compare(current, prior)
+    items = {i.account_name: i for i in result.items}
+    assert items["Same"].risk_level == FluxRisk.LOW
+    assert items["Same"].variance_indicators == []
+    assert items["Moved"].risk_level == FluxRisk.MEDIUM
+    assert result.medium_risk_count == 1
+
+
+def test_a_contra_account_is_read_on_its_own_balance():
+    """Returns 10 to 20 Dr are +10 (100%); accumulated depreciation 100 to 150 Cr is +50 (50%)."""
+    prior = {
+        "Sales Returns": {"net": 10.0, "type": "Revenue"},
+        "Accumulated Depreciation": {"net": -100.0, "type": "Asset"},
+    }
+    current = {
+        "Sales Returns": {"net": 20.0, "type": "Revenue"},
+        "Accumulated Depreciation": {"net": -150.0, "type": "Asset"},
+    }
+
+    items = {i.account_name: i for i in FluxEngine(materiality_threshold=1.0).compare(current, prior).items}
+    returns, depreciation = items["Sales Returns"], items["Accumulated Depreciation"]
+    assert (returns.display_change_amount, returns.display_change_percent) == (10.0, 100.0)
+    assert (depreciation.display_change_amount, depreciation.display_change_percent) == (50.0, 50.0)

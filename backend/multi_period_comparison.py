@@ -28,6 +28,7 @@ from classification_rules import AccountCategory, is_contra_account
 from lead_sheet_mapping import (
     LEAD_SHEET_CATEGORY,
     LEAD_SHEET_NAMES,
+    LeadSheet,
     assign_lead_sheet_following_classifier,
 )
 from ratio_engine import (
@@ -85,7 +86,7 @@ SIGNIFICANT_VARIANCE_AMOUNT = 10000.0  # Flag variances > $10,000
 
 # De minimis floor. A movement is significant only if its absolute change reaches the clearly-trivial amount
 # — the engagement's clearly-trivial threshold when the run is linked to one, otherwise this fraction of the
-# materiality supplied (the ISA 320 / AU-C 320 default: clearly trivial = 5% of overall materiality). New
+# materiality supplied (a Paciolus default: ISA 450 describes clearly trivial without a percentage). New
 # and closed accounts under the floor are minor. With no materiality there is no floor.
 DE_MINIMIS_FRACTION_OF_MATERIALITY = 0.05
 DE_MINIMIS_BASIS_ENGAGEMENT = "engagement_clearly_trivial"
@@ -299,23 +300,22 @@ class AccountMovement:
 
     @property
     def _is_credit_normal(self) -> bool:
-        """Check if the account follows credit-normal conventions.
+        """Whether the account's own balance is normally a credit.
 
-        Contra-equity accounts (treasury stock, accumulated
-        deficit) carry debit-normal balances despite being classified under
-        Equity. Exclude them from the credit-normal sign flip.
+        A contra account is the opposite of its section: accumulated depreciation is credit-normal among
+        the assets, and sales returns are debit-normal within revenue. Its change is therefore read on its
+        own balance, so returns that go from 10 to 20 increased. "Other" holds income and expense, so the
+        account's type decides there.
         """
-        if self.lead_sheet_category not in self._CREDIT_NORMAL_CATEGORIES:
-            return False
-        # Contra-equity accounts are debit-normal — do not flip
-        if self.lead_sheet_category == "Equity":
-            try:
-                acct_type = AccountCategory(self.account_type.lower())
-            except ValueError:
-                acct_type = AccountCategory.UNKNOWN
-            if is_contra_account(self.account_name, acct_type):
-                return False
-        return True
+        try:
+            acct_type = AccountCategory(self.account_type.lower())
+        except ValueError:
+            acct_type = AccountCategory.UNKNOWN
+        if self.lead_sheet_category == LEAD_SHEET_CATEGORY[LeadSheet.O]:
+            credit_section = acct_type == AccountCategory.REVENUE
+        else:
+            credit_section = self.lead_sheet_category in self._CREDIT_NORMAL_CATEGORIES
+        return credit_section != is_contra_account(self.account_name, acct_type)
 
     def to_dict(self) -> dict[str, Any]:
         # display_* fields flip sign for credit-normal accounts
@@ -582,6 +582,26 @@ def normalize_account_name(name: str) -> str:
     return normalized
 
 
+def _combined_account_warnings(names_by_norm: dict[str, list[str]], period: str) -> list[dict]:
+    """One warning per matched name that differently written account names of a period were combined under."""
+    warnings: list[dict] = []
+    for norm, names in names_by_norm.items():
+        unique_names = sorted(set(names))
+        if len(unique_names) > 1:
+            warnings.append(
+                {
+                    "normalized_name": norm,
+                    "original_accounts": unique_names,
+                    "period": period,
+                    "description": (
+                        f"Accounts {', '.join(repr(n) for n in unique_names)} share the "
+                        f"normalized name '{norm}' and were combined for comparison purposes"
+                    ),
+                }
+            )
+    return warnings
+
+
 def match_accounts(
     prior_accounts: list[dict],
     current_accounts: list[dict],
@@ -629,34 +649,8 @@ def match_accounts(
             current_by_norm[norm] = {**acct}
 
     # Detect duplicate account coalescing across both periods
-    for norm, names in prior_names_by_norm.items():
-        unique_names = sorted(set(names))
-        if len(unique_names) > 1:
-            duplicate_account_warnings.append(
-                {
-                    "normalized_name": norm,
-                    "original_accounts": unique_names,
-                    "period": "prior",
-                    "description": (
-                        f"Accounts {', '.join(repr(n) for n in unique_names)} share the "
-                        f"normalized name '{norm}' and were combined for comparison purposes"
-                    ),
-                }
-            )
-    for norm, names in current_names_by_norm.items():
-        unique_names = sorted(set(names))
-        if len(unique_names) > 1:
-            duplicate_account_warnings.append(
-                {
-                    "normalized_name": norm,
-                    "original_accounts": unique_names,
-                    "period": "current",
-                    "description": (
-                        f"Accounts {', '.join(repr(n) for n in unique_names)} share the "
-                        f"normalized name '{norm}' and were combined for comparison purposes"
-                    ),
-                }
-            )
+    duplicate_account_warnings.extend(_combined_account_warnings(prior_names_by_norm, "prior"))
+    duplicate_account_warnings.extend(_combined_account_warnings(current_names_by_norm, "current"))
 
     matched: list[tuple[Optional[dict], Optional[dict], str]] = []
     matched_current_norms: set[str] = set()
@@ -1095,12 +1089,7 @@ class BudgetVariance:
 # is meaningful on the income statement. Balance-sheet categories default
 # to "neutral" because favorability depends on engagement context.
 _INCOME_STATEMENT_CATEGORIES: frozenset[str] = frozenset(
-    {
-        "Revenue",
-        "Cost of Goods Sold",
-        "Operating Expenses",
-        "Other Income and Expense",
-    }
+    LEAD_SHEET_CATEGORY[sheet] for sheet in (LeadSheet.L, LeadSheet.M, LeadSheet.N, LeadSheet.O)
 )
 
 
@@ -1298,19 +1287,19 @@ class ThreeWayMovementSummary:
 
 
 def _economic_budget_position(
-    variance_amount: float, lead_sheet_category: str, tolerance: float = ON_BUDGET_BELOW
+    variance_amount: float, lead_sheet_category: str, credit_normal: bool, tolerance: float = ON_BUDGET_BELOW
 ) -> str:
     """ "over" / "under" / "on" budget on the economic basis.
 
-    Debit-positive ``variance_amount`` is current − budget. Revenue is credit-normal,
-    so revenue above budget is a negative raw variance. Balance-sheet categories
+    Debit-positive ``variance_amount`` is current − budget. For a credit-normal account
+    such as revenue, an amount above budget is a negative raw variance. Balance-sheet categories
     return "neutral" and are not tallied.
     """
     if lead_sheet_category not in _INCOME_STATEMENT_CATEGORIES:
         return "neutral"
     if abs(variance_amount) < tolerance:
         return "on"
-    economic = -variance_amount if lead_sheet_category in AccountMovement._CREDIT_NORMAL_CATEGORIES else variance_amount
+    economic = -variance_amount if credit_normal else variance_amount
     return "over" if economic > 0 else "under"
 
 
@@ -1400,14 +1389,17 @@ def compare_three_periods(
         de_minimis_basis=de_minimis_basis,
     )
 
-    # Step 2: Build budget lookup and pre-compute balances (single pass)
+    # Step 2: Build budget lookup and pre-compute balances (single pass). Lines that share a name are added
+    # together, as they are for the prior and current periods.
     budget_by_norm: dict[str, dict] = {}
     budget_balance_by_norm: dict[str, Decimal] = {}
+    budget_names_by_norm: dict[str, list[str]] = {}
     for acct in budget_accounts:
         name = acct.get("account", "")
         norm = normalize_account_name(name)
-        budget_by_norm[norm] = acct
-        budget_balance_by_norm[norm] = _get_net_balance(acct)
+        budget_by_norm.setdefault(norm, acct)
+        budget_balance_by_norm[norm] = budget_balance_by_norm.get(norm, Decimal("0")) + _get_net_balance(acct)
+        budget_names_by_norm.setdefault(norm, []).append(name)
 
     # Step 3: Enrich all movements with budget variance and build lookups
     enriched_movements: list[dict] = []
@@ -1417,9 +1409,12 @@ def compare_three_periods(
     position_counts = {"over": 0, "under": 0, "on": 0, "neutral": 0}
     direction_counts = {"favorable": 0, "unfavorable": 0}
 
-    def _tally(bv: BudgetVariance, lead_sheet_category: str) -> None:
+    def _tally(bv: BudgetVariance, movement: AccountMovement) -> None:
         budget_sig_counts[bv.variance_significance.value] += 1
-        position_counts[_economic_budget_position(bv.variance_amount, lead_sheet_category)] += 1
+        position = _economic_budget_position(
+            bv.variance_amount, movement.lead_sheet_category, movement._is_credit_normal
+        )
+        position_counts[position] += 1
         if bv.variance_direction in direction_counts:
             direction_counts[bv.variance_direction] += 1
 
@@ -1439,7 +1434,7 @@ def compare_three_periods(
                 floor,
             )
             m_dict["budget_variance"] = bv.to_dict()
-            _tally(bv, movement.lead_sheet_category)
+            _tally(bv, movement)
         else:
             m_dict["budget_variance"] = None
 
@@ -1482,7 +1477,7 @@ def compare_three_periods(
             floor,
         )
         m_dict["budget_variance"] = bv.to_dict()
-        _tally(bv, ls_category)
+        _tally(bv, movement)
         norm_cache[name] = norm
         budget_only.append(movement)
         budget_only_dicts[name] = m_dict
@@ -1579,7 +1574,8 @@ def compare_three_periods(
         budget_only_accounts=[m.account_name for m in budget_only],
         period_balances=[*two_way.period_balances, period_balance("budget", budget_label, budget_accounts)],
         ratio_trends=two_way.ratio_trends,
-        duplicate_account_warnings=two_way.duplicate_account_warnings,
+        duplicate_account_warnings=two_way.duplicate_account_warnings
+        + _combined_account_warnings(budget_names_by_norm, "budget"),
         # The materiality threshold applied is disclosed with the others.
         active_thresholds=two_way.active_thresholds,
         methodology=_methodology(settings, "prior", "budget"),
