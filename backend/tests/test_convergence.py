@@ -389,6 +389,35 @@ class TestConvergenceAggregation:
         assert "Rent Expense" in accounts
         assert "Cash" not in accounts  # From older run
 
+    def test_a_clean_re_run_clears_the_tools_accounts(self, setup_engagement):
+        """AP flags "2000 AP", then an AP run flags nothing; the TB run still flags "2000 AP" and "1000 Cash".
+
+        After the first two runs 2000 AP is listed by 2 tools. The clean AP run leaves the TB run only:
+        both accounts are listed by 1 tool. A clean TB run then leaves nothing.
+        """
+        from engagement_model import ToolName, ToolRunStatus
+
+        manager, engagement, _ = setup_engagement
+
+        def run(tool, accounts, status=ToolRunStatus.COMPLETED):
+            manager.record_tool_run(
+                engagement_id=engagement.id, tool_name=tool, status=status, flagged_accounts=accounts
+            )
+            return {r["account"]: r["tools_flagging_it"] for r in manager.get_convergence_index(engagement.id)}
+
+        run(ToolName.AP_TESTING, ["2000 AP"])
+        assert run(ToolName.TRIAL_BALANCE, ["2000 AP", "1000 Cash"]) == {
+            "2000 AP": ["ap_testing", "trial_balance"],
+            "1000 Cash": ["trial_balance"],
+        }
+        assert run(ToolName.AP_TESTING, []) == {"2000 AP": ["trial_balance"], "1000 Cash": ["trial_balance"]}
+        # A failed run says nothing about the accounts, so the last completed run stands.
+        assert run(ToolName.TRIAL_BALANCE, None, ToolRunStatus.FAILED) == {
+            "2000 AP": ["trial_balance"],
+            "1000 Cash": ["trial_balance"],
+        }
+        assert run(ToolName.TRIAL_BALANCE, None) == {}
+
     def test_failed_run_excluded(self, setup_engagement):
         """Failed runs should be excluded from convergence."""
         from engagement_model import ToolName, ToolRunStatus

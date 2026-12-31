@@ -22,6 +22,7 @@ from engagement_model import Engagement
 from models import Client
 from security_utils import log_secure_operation
 from shared.client_access import RecordNotFound, client_scope, require_destructive_role_for_engagement
+from shared.engagement_lock import lock_open_engagement
 from shared.monetary import quantize_monetary
 from shared.soft_delete import soft_delete
 from uncorrected_misstatements_model import (
@@ -159,6 +160,7 @@ class UncorrectedMisstatementsManager:
         engagement = self._verify_engagement_access(user_id, engagement_id)
         if not engagement:
             raise RecordNotFound("Engagement not found or access denied")
+        lock_open_engagement(self.db, engagement)
 
         if not source_reference or not source_reference.strip():
             raise ValueError("source_reference is required")
@@ -219,7 +221,12 @@ class UncorrectedMisstatementsManager:
             query = query.filter(UncorrectedMisstatement.cpa_disposition == disposition)
 
         total = query.count()
-        items = query.order_by(UncorrectedMisstatement.created_at.asc()).offset(offset).limit(limit).all()
+        items = (
+            query.order_by(UncorrectedMisstatement.created_at.asc(), UncorrectedMisstatement.id.asc())
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
         return items, total
 
     def update_misstatement(
@@ -239,6 +246,7 @@ class UncorrectedMisstatementsManager:
         m = self._verify_misstatement_access(user_id, misstatement_id)
         if m is None:
             return None
+        lock_open_engagement(self.db, m.engagement)
 
         if source_reference is not None:
             if not source_reference.strip():
@@ -278,6 +286,7 @@ class UncorrectedMisstatementsManager:
         m = self._verify_misstatement_access(user_id, misstatement_id)
         if m is None:
             return None
+        lock_open_engagement(self.db, m.engagement)
         require_destructive_role_for_engagement(self.db, user_id, m.engagement.client_id)
         soft_delete(self.db, m, user_id=user_id, reason=reason or "")
         log_secure_operation(

@@ -22,6 +22,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { BenchmarkComparisonResponse } from '@/hooks/useBenchmarks'
+import { benchmarkRatioName } from '@/lib/benchmarkRatios'
 import { staggerContainerTight } from '@/lib/motion'
 import { BenchmarkCard } from './BenchmarkCard'
 
@@ -267,6 +268,20 @@ export function BenchmarkSection({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Ratios whose value cannot be placed among the benchmarks */}
+      {data.not_compared && data.not_compared.length > 0 && (
+        <div className="mt-4 text-xs text-content-secondary">
+          <p className="font-medium text-content-primary">Not compared, and not in the overall score</p>
+          <ul className="mt-1 space-y-1">
+            {data.not_compared.map(({ ratio_name, reason }) => (
+              <li key={ratio_name}>
+                {benchmarkRatioName(ratio_name)}: {reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Footer: Source Attribution & Disclaimer */}
       <motion.div

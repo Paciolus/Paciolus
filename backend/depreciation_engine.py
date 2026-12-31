@@ -417,11 +417,15 @@ def _units_of_production_schedule(config: AssetConfig) -> list[YearEntry]:
             usable = ZERO
         cumulative_units += usable
         annual_charges.append(rate_per_unit * usable)
-    return _emit_year_entries(config, annual_charges)
+    # Usage that stops short of the productive life leaves the unused part undepreciated.
+    return _emit_year_entries(config, annual_charges, fully_used=cumulative_units >= config.units_total)
 
 
-def _emit_year_entries(config: AssetConfig, charges: list[Decimal]) -> list[YearEntry]:
+def _emit_year_entries(config: AssetConfig, charges: list[Decimal], *, fully_used: bool = True) -> list[YearEntry]:
     """Build YearEntry list from a list of annual charges.
+
+    ``fully_used`` is False when the charges stop before the end of the asset's life; the last year is
+    then an ordinary year and the book value stays above salvage.
 
     ROUNDING COMPOSITION — the schedule must foot
     ----------------------------------------------------------
@@ -442,7 +446,7 @@ def _emit_year_entries(config: AssetConfig, charges: list[Decimal]) -> list[Year
     accumulated = ZERO
     for idx, raw_charge in enumerate(charges, start=1):
         is_final = idx == len(charges)
-        if is_final:
+        if is_final and fully_used:
             # Final year absorbs all rounding drift so the asset lands exactly
             # on salvage value.
             charge = book_value - salvage

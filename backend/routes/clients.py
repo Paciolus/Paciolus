@@ -27,6 +27,7 @@ from shared.error_messages import sanitize_error
 from shared.framework_resolution import resolve_reporting_framework
 from shared.pagination import PaginatedResponse, PaginationParams
 from shared.rate_limits import RATE_LIMIT_WRITE, limiter
+from shared.utc_time import utc_iso
 
 router = APIRouter(tags=["clients"])
 
@@ -46,8 +47,8 @@ def _client_to_response(c: Client) -> ClientResponse:
         entity_type=c.entity_type.value if c.entity_type else "other",
         jurisdiction_country=c.jurisdiction_country or "US",
         jurisdiction_state=c.jurisdiction_state,
-        created_at=c.created_at.isoformat() if c.created_at else "",
-        updated_at=c.updated_at.isoformat() if c.updated_at else "",
+        created_at=utc_iso(c.created_at) or "",
+        updated_at=utc_iso(c.updated_at) or "",
         settings=c.settings or "{}",
     )
 
@@ -122,8 +123,8 @@ def get_clients_with_summary(
             entity_type=c.entity_type.value if c.entity_type else "other",
             jurisdiction_country=c.jurisdiction_country or "US",
             jurisdiction_state=c.jurisdiction_state,
-            created_at=c.created_at.isoformat() if c.created_at else "",
-            updated_at=c.updated_at.isoformat() if c.updated_at else "",
+            created_at=utc_iso(c.created_at) or "",
+            updated_at=utc_iso(c.updated_at) or "",
             settings=c.settings or "{}",
             engagement_summary=ClientEngagementSummary(**summary) if summary else None,
         )

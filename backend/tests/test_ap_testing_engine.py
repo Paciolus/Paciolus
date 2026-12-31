@@ -6,6 +6,8 @@ Exercises: instantiation with valid/empty data, result structure,
 and basic duplicate payment detection.
 """
 
+import pytest
+
 from ap_testing_engine import (
     APTestingResult,
     APTestResult,
@@ -129,6 +131,27 @@ class TestDuplicatePaymentSummary:
         # Exact dup recovery = 1 excess * $1,500. Fuzzy pair adds $900.
         assert summary["recovery_value_total"] == 2400.00
         assert summary["distinct_flagged_payments"] == 4
+
+    @pytest.mark.parametrize(
+        ("dates", "recovery"),
+        [
+            # One invoice for 1,234.56 paid three times: two payments are excess, 2 x 1,234.56.
+            (["2025-03-10", "2025-03-10", "2025-03-15"], 2469.12),
+            (["2025-03-10", "2025-03-12", "2025-03-15"], 2469.12),
+            (["2025-03-10", "2025-03-10", "2025-03-10"], 2469.12),
+            # Paid four times, on two dates: three are excess, 3 x 1,234.56.
+            (["2025-03-10", "2025-03-10", "2025-03-15", "2025-03-15"], 3703.68),
+        ],
+    )
+    def test_recovery_value_counts_every_payment_after_the_first_once(self, dates, recovery):
+        columns = ["Vendor Name", "Amount", "Payment Date", "Invoice Number"]
+        rows = [
+            {"Vendor Name": "Acme", "Amount": "1234.56", "Payment Date": day, "Invoice Number": "INV-1"}
+            for day in dates
+        ]
+        summary = run_ap_testing(rows, columns).duplicate_payment_summary
+        assert summary["recovery_value_total"] == recovery
+        assert summary["distinct_flagged_payments"] == len(dates)
 
     def test_vendor_rates_sorted_and_top_vendor_acme(self):
         rows, columns = self._rows_with_fuzzy_and_exact()

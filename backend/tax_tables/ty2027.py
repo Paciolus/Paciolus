@@ -11,7 +11,8 @@ shows it disabled. How to sign off: ``docs/runbooks/annual-tax-tables.md``.
   states the same: "The OASDI contribution and benefit base is $192,300 for
   remuneration paid in 2027".
 * Retirement limits: Notice 2026-66. HSA: Rev. Proc. 2026-24.
-* 1099-NEC box 1 and 1099-MISC boxes 1, 3 and 6: the $2,000 threshold is indexed
+* 1099-NEC box 1, 1099-MISC boxes 1, 3 and 6, and interest paid in the course of a
+  trade or business: the $2,000 threshold is indexed
   from 2027 and becomes $2,100 (Rev. Proc. 2026-35, section 3.52; Publication 15
   (2027) states it for Form 1099-NEC). The instructions still say $2,000, the
   2026 figure.
@@ -22,9 +23,7 @@ shows it disabled. How to sign off: ``docs/runbooks/annual-tax-tables.md``.
 
 Not modelled, as in 2026: the higher SIMPLE limits for certain employers (IRC
 §408(p)(2)(E)(i)(I) or (II); $19,100 deferral and $3,850 age-50 catch-up for 2027
-per Notice 2026-66), and the $2,100 threshold for interest a business pays in its
-trade or business (the tool applies $10 to all interest, so it never hides such a
-payee).
+per Notice 2026-66).
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from tax_tables._schema import Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
+from tax_tables._schema import TRADE_OR_BUSINESS, Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
 
 TAX_YEAR = 2027
 
@@ -208,13 +207,27 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
     ThresholdFigure(
         "1099-INT",
         1,
-        "Interest income",
+        "Interest paid by a bank, broker, insurer or similar payer, or on publicly offered or registered debt",
         Figure(
             Decimal("10"),
             "IRC §6049; IRS Instructions for Forms 1099-INT and 1099-OID (Rev. December 2026)",
             _I1099INT,
             "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10",
         ),
+    ),
+    # Not covered by the recorded sign-off, so each run marks it as a figure to confirm.
+    ThresholdFigure(
+        "1099-INT",
+        1,
+        "Other interest paid in the course of a trade or business",
+        Figure(
+            Decimal("2100"),
+            _INDEXED,
+            _RP26_35,
+            _THRESHOLD_2027,
+        ),
+        needs_confirmation=True,
+        payer=TRADE_OR_BUSINESS,
     ),
 )
 

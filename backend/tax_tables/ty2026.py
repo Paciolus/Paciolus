@@ -33,7 +33,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from tax_tables._schema import Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
+from tax_tables._schema import TRADE_OR_BUSINESS, Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
 
 TAX_YEAR = 2026
 
@@ -205,13 +205,27 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
     ThresholdFigure(
         "1099-INT",
         1,
-        "Interest income",
+        "Interest paid by a bank, broker, insurer or similar payer, or on publicly offered or registered debt",
         Figure(
             Decimal("10"),
             "IRC §6049; IRS Instructions for Forms 1099-INT and 1099-OID (Rev. December 2026)",
             _I1099INT,
             "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10",
         ),
+    ),
+    # Not covered by the recorded sign-off, so each run marks it as a figure to confirm.
+    ThresholdFigure(
+        "1099-INT",
+        1,
+        "Other interest paid in the course of a trade or business",
+        Figure(
+            Decimal("2000"),
+            "IRC §6041 as amended (2025); IRS Instructions for Forms 1099-INT and 1099-OID (Rev. December 2026)",
+            _I1099INT,
+            "at least $2,000 of interest paid in the course of your trade or business",
+        ),
+        needs_confirmation=True,
+        payer=TRADE_OR_BUSINESS,
     ),
 )
 
@@ -227,6 +241,7 @@ TABLE = TaxYearTable(
         "form_1099": _SIGN_OFF,
     },
     acknowledged_large_moves={
+        "1099-INT box 1, trade or business": "One Big Beautiful Bill Act (2025): $600 → $2,000 for payments after 2025.",
         "limit_simple_catchup_50": "Notice 2025-67: increased from $3,500 to $4,000 (14%).",
         "1099-NEC box 1": "One Big Beautiful Bill Act (2025): $600 → $2,000 for payments after 2025.",
         "1099-MISC box 1": "One Big Beautiful Bill Act (2025): $600 → $2,000 for payments after 2025.",

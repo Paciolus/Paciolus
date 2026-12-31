@@ -28,6 +28,7 @@ from starlette.responses import Response
 from logging_config import request_id_var
 from security_utils import log_secure_operation
 from shared.error_responses import error_response, send_error
+from shared.utc_time import utc_iso
 
 logger = logging.getLogger(__name__)
 
@@ -152,19 +153,21 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
 # REQUEST BODY SIZE LIMIT
 # =============================================================================
 
-# 110 MB — slightly above the per-file 100 MB limit to allow multipart overhead
+# 110 MB — slightly above the per-file 100 MB limit to allow multipart overhead. The limit for file
+# uploads; every other kind of request has a smaller one (shared/request_limits.py).
 MAX_REQUEST_BODY_BYTES = 110 * 1024 * 1024
 
 
 class MaxBodySizeMiddleware:
-    """Reject requests whose body exceeds a global threshold.
+    """Reject requests whose body exceeds the limit for their route (``shared.request_limits``).
 
     Two-layer enforcement:
     1. Content-Length fast-reject — catches oversized requests before any
        body bytes are read.
     2. Streaming byte counter — wraps the ASGI ``receive`` callable to count
        bytes as they arrive, enforcing the limit even when Content-Length is
-       absent (e.g., chunked transfer encoding).
+       absent (e.g., chunked transfer encoding), and counts JSON values on the
+       routes that take a large JSON body.
     """
 
     def __init__(self, app: Any, max_bytes: int = MAX_REQUEST_BODY_BYTES) -> None:
@@ -176,13 +179,18 @@ class MaxBodySizeMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # --- Layer 1: Content-Length fast-reject (unchanged) ---
+        from shared.request_limits import body_limit, count_json_values
+
+        # --- Layer 1: Content-Length fast-reject ---
         headers = dict(
             (k.lower(), v) for k, v in ((k.decode("latin-1"), v.decode("latin-1")) for k, v in scope.get("headers", []))
         )
         content_length = headers.get("content-length")
         path = scope.get("path", "")
         method = scope.get("method", "")
+        limit = body_limit(method, path)
+        max_bytes = min(self.max_bytes, limit.max_bytes)
+        max_values = limit.max_json_values
 
         if content_length:
             try:
@@ -201,35 +209,35 @@ class MaxBodySizeMiddleware:
                 )
                 await send_error(send, scope, 400, "Invalid Content-Length header")
                 return
-            if length > self.max_bytes:
+            if length > max_bytes:
                 log_secure_operation(
                     "request_body_too_large",
-                    f"Rejected {method} {path}: Content-Length {content_length} exceeds {self.max_bytes}",
+                    f"Rejected {method} {path}: Content-Length {content_length} exceeds {max_bytes}",
                 )
                 await send_error(send, scope, 413, "Request body too large")
                 return
 
         # --- Layer 2: Streaming byte counter ---
         bytes_received = 0
-        max_bytes = self.max_bytes
+        values_received = 0
         exceeded = False
 
         async def checked_receive() -> dict:
-            nonlocal bytes_received, exceeded
+            nonlocal bytes_received, values_received, exceeded
             message: dict = dict(await receive())
             if message.get("type") == "http.request":
                 chunk = message.get("body", b"")
                 bytes_received += len(chunk)
-                if bytes_received > max_bytes:
+                if max_values is not None:
+                    values_received += count_json_values(chunk)
+                if bytes_received > max_bytes or (max_values is not None and values_received > max_values):
                     exceeded = True
                     log_secure_operation(
                         "streaming_body_too_large",
-                        f"Rejected {method} {path}: streamed body ({bytes_received} bytes) exceeds {max_bytes}",
+                        f"Rejected {method} {path}: streamed body ({bytes_received} bytes, {values_received} values) "
+                        f"exceeds {max_bytes} bytes or {max_values} values",
                     )
-                    raise HTTPException(
-                        status_code=413,
-                        detail=f"Request body exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MB.",
-                    )
+                    raise HTTPException(status_code=413, detail="Request body too large")
             return message
 
         try:
@@ -314,7 +322,7 @@ CSRF_TOKEN_EXPIRY_MINUTES = 30
 #   2. Public forms with alternative protection (honeypot + rate limiting):
 #      /contact/submit, /waitlist
 #   3. Email-link triggered (no session context):
-#      /auth/verify-email
+#      /auth/verify-email, /auth/cancel-email-change
 #   4. Documentation/schema endpoints (read-only):
 #      /docs, /openapi.json, /redoc, /auth/csrf
 #
@@ -330,6 +338,7 @@ CSRF_EXEMPT_PATHS = {
     "/auth/login",
     "/auth/register",
     "/auth/verify-email",
+    "/auth/cancel-email-change",  # Token-authenticated via email link
     "/auth/forgot-password",  # Pre-auth, no CSRF token available
     "/auth/reset-password",  # Pre-auth, token-authenticated via email link
     "/auth/csrf",
@@ -673,7 +682,7 @@ LOCKOUT_DURATION_MINUTES = _load_optional_int("LOCKOUT_DURATION_MINUTES", 15)
 # =============================================================================
 # PER-IP FAILURE TRACKING
 # The backend is `shared/ip_failure_tracker.py`, with a Redis-first / memory-fallback storage strategy.
-# `record_ip_failure`, `check_ip_blocked`, `reset_ip_failures` are the names used across the codebase.
+# `record_ip_failure`, `check_ip_blocked`, `forgive_ip_failures` are the names used across the codebase.
 #
 # Why Redis: with a process-local dict, attackers could distribute attempts across workers to evade the
 # threshold, and every deploy would reset the counters. The in-memory fallback is for local dev /
@@ -686,9 +695,13 @@ IP_FAILURE_WINDOW_SECONDS = _load_optional_int("IP_FAILURE_WINDOW_SECONDS", 900)
 IP_FAILURE_THRESHOLD = _load_optional_int("IP_FAILURE_THRESHOLD", 20)
 
 
-def record_ip_failure(ip: str) -> None:
-    """Record a failed auth attempt from an IP address."""
-    _ip_tracker.record_failure(ip, window_seconds=IP_FAILURE_WINDOW_SECONDS)
+def record_ip_failure(ip: str, user_id: int | None = None) -> None:
+    """Record a failed auth attempt from an IP address, against an account when one was named."""
+    _ip_tracker.record_failure(
+        ip,
+        window_seconds=IP_FAILURE_WINDOW_SECONDS,
+        account=str(user_id) if user_id is not None else None,
+    )
 
 
 def check_ip_blocked(ip: str) -> bool:
@@ -700,8 +713,18 @@ def check_ip_blocked(ip: str) -> bool:
     )
 
 
+def forgive_ip_failures(ip: str, user_id: int) -> None:
+    """After a successful sign-in, clear the failures this IP recorded against that account only.
+
+    Failures against other accounts keep counting towards ``IP_FAILURE_THRESHOLD``. People sharing an
+    office address are unaffected by each other's typos, because a typo followed by the right password
+    leaves nothing behind.
+    """
+    _ip_tracker.forgive(ip, str(user_id))
+
+
 def reset_ip_failures(ip: str) -> None:
-    """Clear failure history for an IP (e.g. after successful login)."""
+    """Clear the whole failure history for an IP."""
     _ip_tracker.reset(ip)
 
 
@@ -853,7 +876,7 @@ def get_lockout_info(db: Session, user_id: int) -> dict:
 
     return {
         "is_locked": is_locked,
-        "locked_until": locked_until.isoformat() if locked_until else None,
+        "locked_until": utc_iso(locked_until),
         "remaining_attempts": remaining if not is_locked else 0,
         "max_attempts": MAX_FAILED_ATTEMPTS,
         "lockout_duration_minutes": LOCKOUT_DURATION_MINUTES,

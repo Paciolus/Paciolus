@@ -24,6 +24,7 @@ export const FORM_1099_GUIDE: ToolGuide = {
       'Vendors file: vendor ID and vendor name',
       'Payments file: vendor ID and amount paid',
       'The tax year, chosen on the page',
+      'Who pays any interest, chosen on the page: a business in the course of its trade (the default), or a bank or similar payer',
     ],
     optional: [
       { column: 'TIN (EIN or SSN)', usedFor: 'combining vendor records that share a TIN, and the W-9 queue' },
@@ -43,7 +44,7 @@ export const FORM_1099_GUIDE: ToolGuide = {
     '1099-MISC rents, medical, other income': 'A 1099-MISC is needed when rents, other income or medical payments to a payee each reach the year\'s threshold on their own; the boxes are not added together.',
     '1099-MISC royalties': 'Royalties to a payee of $10 or more need a 1099-MISC.',
     '1099-MISC attorney gross proceeds': 'Gross proceeds paid to an attorney, such as a settlement paid through the attorney, of $600 or more need a 1099-MISC.',
-    '1099-INT threshold': 'Interest paid to a payee of $10 or more needs a 1099-INT.',
+    '1099-INT threshold': 'Interest a business pays in the course of its trade needs a 1099-INT from the year\'s general threshold ($600 through 2025, $2,000 for 2026, $2,100 for 2027). Interest paid by a bank, broker, insurer or similar payer, or on publicly offered or registered debt, needs one from $10. You choose which payer it is.',
     'Corporate payee exemption': 'Payments to corporations are left out, except medical payments and payments to attorneys, which stay reportable.',
     'Government and tax-exempt payees': 'Payments to governments and tax-exempt organisations are left out.',
     'Card and third-party network payments': 'Payments by credit card or PayPal are left out because the payment processor reports them on Form 1099-K.',

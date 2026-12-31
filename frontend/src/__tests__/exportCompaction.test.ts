@@ -25,6 +25,12 @@ describe('compactExportBody', () => {
     expect(compactExportBody('/export/csv/sampling-selection', body)).toBe(body)
   })
 
+  it.each(Object.keys(EXPORT_SPECS))('%s keeps the notes on how the files were read', route => {
+    const quality = { data_quality: { detected_issues: ['a note'], reading_notes: ['a note'] } }
+    const detection = { bank_column_detection: { detection_notes: ['a note'] } }
+    expect(compactExportBody(route, { ...quality, ...detection })).toMatchObject({ ...quality, ...detection })
+  })
+
   it('does not change the body it was given', () => {
     const c = (golden as GoldenCase[])[0]
     const before = JSON.stringify(c.body)

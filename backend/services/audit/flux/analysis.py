@@ -72,14 +72,12 @@ class FluxItem:
 
     @property
     def is_credit_normal(self) -> bool:
-        """The multi-period comparison's rule: liability, equity and revenue, except contra-equity."""
+        """The multi-period comparison's rule: liability, equity and revenue, with contra accounts the opposite."""
         try:
             category = AccountCategory(self.account_type.lower())
         except ValueError:
             return False
-        if category not in _CREDIT_NORMAL_TYPES:
-            return False
-        return not (category == AccountCategory.EQUITY and is_contra_account(self.name or self.account_name, category))
+        return (category in _CREDIT_NORMAL_TYPES) != is_contra_account(self.name or self.account_name, category)
 
     @property
     def display_change_amount(self) -> float:
@@ -121,6 +119,9 @@ class FluxResult:
     # Reclassification detection
     reclassification_count: int = 0
 
+    # How each file was read, and the amounts in it that could not be
+    reading_notes: list[str] = field(default_factory=list)
+
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for API response."""
         return {
@@ -146,6 +147,7 @@ class FluxResult:
                 }
                 for item in self.items
             ],
+            "reading_notes": self.reading_notes,
             "summary": {
                 "total_items": self.total_items,
                 "high_risk_count": self.high_risk_count,
@@ -252,8 +254,8 @@ class FluxEngine:
 
             abs_delta = abs(delta_amt)
 
-            # Threshold Check
-            if abs_delta >= self.materiality_threshold:
+            # Threshold Check. An account that did not change is never a variance, whatever the threshold.
+            if abs_delta > NEAR_ZERO and abs_delta >= self.materiality_threshold:
                 # Material change
                 if is_new or is_removed:
                     risk = FluxRisk.HIGH

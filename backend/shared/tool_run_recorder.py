@@ -67,11 +67,12 @@ def maybe_record_tool_run(
     autoflush would push the pending insert, so a nonexistent or stale id would violate the
     ``tool_activity.engagement_id`` foreign key and surface as an unhandled ``IntegrityError`` (a 500).
 
-    An id that does not resolve now degrades to an **unlinked** activity row,
+    An id that does not resolve, or an engagement no longer active, now degrades to an **unlinked** activity row,
     which is the same "skip the workpaper trail" semantics the function already
     applied to an engagement belonging to another user.
     """
     from engagement_manager import EngagementManager
+    from engagement_model import EngagementStatus
 
     engagement = None
     manager = None
@@ -83,6 +84,14 @@ def maybe_record_tool_run(
                 "tool_run_skip",
                 f"Engagement {engagement_id} not found for user {user_id}; skipping tool run",
             )
+        elif engagement.status != EngagementStatus.ACTIVE:
+            # The route refused a closed engagement before the run (shared.engagement_lock), so it was
+            # closed while the run was in progress. The run is kept in the user's feed, unlinked.
+            log_secure_operation(
+                "tool_run_skip",
+                f"Engagement {engagement_id} is {engagement.status.value}; skipping tool run",
+            )
+            engagement = None
 
     _log_tool_activity(
         db,
@@ -104,21 +113,28 @@ def maybe_record_tool_run(
 
     from engagement_model import ToolName, ToolRunStatus
     from shared.activity_summary import DIAGNOSTIC_TOOLS
+    from shared.engagement_lock import EngagementClosed
 
     # Pre-flight and the other file diagnostics are not engagement tools: the workpaper trail and
     # its index list the tools only. The activity row above carries the engagement.
     if tool_name in DIAGNOSTIC_TOOLS:
         return None
 
-    run = manager.record_tool_run(
-        engagement_id=engagement_id,
-        tool_name=ToolName(tool_name),
-        status=ToolRunStatus.COMPLETED if success else ToolRunStatus.FAILED,
-        composite_score=composite_score if success else None,
-        flagged_accounts=flagged_accounts if success else None,
-        # Items the run flagged (None = this tool reports no count).
-        flag_count=flag_count if success else None,
-    )
+    try:
+        run = manager.record_tool_run(
+            engagement_id=engagement_id,
+            tool_name=ToolName(tool_name),
+            status=ToolRunStatus.COMPLETED if success else ToolRunStatus.FAILED,
+            composite_score=composite_score if success else None,
+            flagged_accounts=flagged_accounts if success else None,
+            # Items the run flagged (None = this tool reports no count).
+            flag_count=flag_count if success else None,
+        )
+    except EngagementClosed:
+        # Closed since the check above: the finished analysis is still returned, without a run.
+        db.rollback()
+        log_secure_operation("tool_run_skip", f"Engagement {engagement_id} closed before its run was saved")
+        return None
     return run.id
 
 

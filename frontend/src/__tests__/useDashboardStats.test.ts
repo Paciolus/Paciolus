@@ -30,9 +30,24 @@ describe('useDashboardStats', () => {
     const { result } = renderHook(() => useDashboardStats('tok'))
     expect(result.current.loading).toBe(true)
     await waitFor(() => expect(result.current.loading).toBe(false))
-    expect(mockApiGet).toHaveBeenCalledWith('/dashboard/stats', 'tok')
+    expect(mockApiGet).toHaveBeenCalledWith(expect.stringMatching(/^\/dashboard\/stats\?day_start=/), 'tok')
     expect(result.current.stats).toEqual(sample)
     expect(result.current.error).toBe(false)
+  })
+
+  it("asks for the reader's own day, not the UTC day", async () => {
+    // The suite runs in US Eastern (jest.config.js). 8:30 PM on 31 December is
+    // 01:30 UTC on 1 January; that day began at midnight Eastern = 05:00 UTC on the 31st.
+    jest.useFakeTimers().setSystemTime(new Date('2027-01-01T01:30:00Z'))
+    try {
+      mockApiGet.mockResolvedValue({ ok: true, status: 200, data: sample })
+      renderHook(() => useDashboardStats('tok'))
+      const [path] = mockApiGet.mock.calls[0]
+      expect(new URLSearchParams(path.split('?')[1]).get('day_start')).toBe('2026-12-31T05:00:00.000Z')
+      await act(async () => {})
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('does not fetch when token is null', async () => {

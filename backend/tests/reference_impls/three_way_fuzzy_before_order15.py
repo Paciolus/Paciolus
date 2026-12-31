@@ -151,5 +151,5 @@ def run_three_way_match_reference(
     if config.enable_fuzzy_matching:
         _match_fuzzy(pos, invoices, receipts, config, state)
     _collect_unmatched(pos, invoices, receipts, state)
-    state.result.summary = _build_match_summary(pos, invoices, receipts, state.result)
+    state.result.summary = _build_match_summary(pos, invoices, receipts, state)
     return state.result

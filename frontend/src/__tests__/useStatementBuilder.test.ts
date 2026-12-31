@@ -187,7 +187,7 @@ describe('useStatementBuilder', () => {
       expect(labels).toContain('Cash and Cash Equivalents')
       expect(labels).toContain('Receivables')
       expect(labels).toContain('Inventory')
-      expect(labels).toContain('Prepaid Expenses')
+      expect(labels).toContain('Prepaid Expenses & Other Current Assets')
       expect(labels).toContain('Total Current Assets')
       expect(labels).toContain('Non-Current Assets')
       expect(labels).toContain('Property, Plant & Equipment')
@@ -548,7 +548,7 @@ describe('useStatementBuilder', () => {
       const invChange = opItems.find(i => i.label === 'Change in Inventory')
       expect(invChange?.amount).toBe(-2000)
 
-      const prepaidChange = opItems.find(i => i.label === 'Change in Prepaid Expenses')
+      const prepaidChange = opItems.find(i => i.label === 'Change in Prepaid Expenses & Other Current Assets')
       expect(prepaidChange?.amount).toBe(-2000)
 
       const apChange = opItems.find(i => i.label === 'Change in Accounts Payable')
@@ -592,7 +592,8 @@ describe('useStatementBuilder', () => {
       // change('I') = -30000 - (-28000) = -2000; displayed as -(-2000) = 2000
       expect(debtChange?.amount).toBe(2000)
 
-      const otherLt = finItems.find(i => i.label === 'Change in Other Long-Term Liabilities')
+      // A long-term liability that is not a borrowing is an operating item.
+      const otherLt = result.current.cashFlow.operating.items.find(i => i.label === 'Change in Other Long-Term Liabilities')
       expect(otherLt?.amount).toBe(1000)
     })
 

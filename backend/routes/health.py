@@ -31,8 +31,7 @@ from database import get_db
 from models import WaitlistSignup
 from security_utils import log_secure_operation
 from shared.log_sanitizer import mask_email
-from shared.rate_limits import RATE_LIMIT_HEALTH, limiter
-from version import __version__
+from shared.rate_limits import RATE_LIMIT_HEALTH, get_ip_rate_limit_key, limiter
 
 router = APIRouter(tags=["health"])
 
@@ -76,7 +75,6 @@ class DependencyStatus(BaseModel):
 class ReadinessResponse(BaseModel):
     status: Literal["healthy", "degraded", "unhealthy"]
     timestamp: str
-    version: str
     dependencies: dict[str, DependencyStatus]
 
 
@@ -262,7 +260,6 @@ def readiness_probe(request: Request) -> ReadinessResponse:
         return ReadinessResponse(
             status="degraded" if soft_degraded else "healthy",
             timestamp=datetime.now(UTC).isoformat(),
-            version=__version__,
             dependencies={"database": db_dep, **soft_deps},
         )
 
@@ -278,7 +275,6 @@ def readiness_probe(request: Request) -> ReadinessResponse:
             detail=ReadinessResponse(
                 status="unhealthy",
                 timestamp=datetime.now(UTC).isoformat(),
-                version=__version__,
                 dependencies={"database": db_dep, **soft_deps},
             ).model_dump(),
         )
@@ -406,7 +402,7 @@ def r2_probe(request: Request) -> DependencyStatus:
         return DependencyStatus(
             status="healthy",
             latency_ms=round(latency_ms, 2),
-            details={"r2": "reachable", "bucket": bucket},
+            details={"r2": "reachable"},
         )
     except Exception as exc:  # noqa: BLE001 — botocore raises many subclasses
         latency_ms = (time.perf_counter() - start) * 1000
@@ -470,7 +466,7 @@ def deletion_job_probe(request: Request, response: Response) -> DeletionJobHealt
 
 
 @router.post("/waitlist", response_model=WaitlistResponse, status_code=201)
-@limiter.limit("3/minute")
+@limiter.limit("3/minute", key_func=get_ip_rate_limit_key)
 def join_waitlist(request: Request, entry: WaitlistRequest, db: Session = Depends(get_db)) -> WaitlistResponse:
     """Add email to waitlist (database-backed with dedup)."""
     try:

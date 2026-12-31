@@ -30,8 +30,14 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from auth import _revoke_all_user_tokens, get_user_by_email, hash_password, hash_token
-from email_service import VerificationTokenResult, generate_password_reset_token
+from auth import (
+    _revoke_all_user_tokens,
+    discard_pending_email_change,
+    get_user_by_email,
+    hash_password,
+    hash_token,
+)
+from email_service import VerificationTokenResult, can_resend_verification, generate_password_reset_token
 from models import PasswordResetToken, User
 from security_utils import log_secure_operation
 from shared.db_unit_of_work import db_transaction
@@ -50,7 +56,7 @@ class PasswordResetInitiation:
     Outcome of `initiate_password_reset`.
 
     `user` and `token_result` are populated only when the email belongs to
-    an active account that should receive a reset email. Otherwise both
+    an active account that should receive a reset email now. Otherwise both
     are None and the caller must still return the generic enumeration-safe
     response.
     """
@@ -65,8 +71,9 @@ def initiate_password_reset(db: Session, email: str) -> PasswordResetInitiation:
 
     Returns a `PasswordResetInitiation`:
       - Both fields populated → caller schedules the email.
-      - Both None → unknown email or inactive account; caller still returns
-        the generic response (enumeration-safe).
+      - Both None → unknown email, inactive account, or a link was sent to this
+        account in the last few minutes; caller still returns the generic
+        response (enumeration-safe).
 
     When the email lookup fails, log the total user row count so we can distinguish "DB was wiped" (count=0)
     from "stored email does not match typed email" (count>0). No PII is leaked.
@@ -90,6 +97,11 @@ def initiate_password_reset(db: Session, email: str) -> PasswordResetInitiation:
         logger.info("Password reset requested for inactive account: %s", masked)
         return PasswordResetInitiation(user=None, token_result=None)
 
+    # One reset email per account every RESEND_COOLDOWN_MINUTES. The link already sent keeps working.
+    if _reset_link_sent_recently(db, user.id):
+        logger.info("Password reset requested again within the cooldown: %s", masked)
+        return PasswordResetInitiation(user=None, token_result=None)
+
     # Only the newest link works. Earlier unused links are retired so a leaked older email cannot be used.
     _retire_outstanding_reset_tokens(db, user.id)
 
@@ -107,6 +119,26 @@ def initiate_password_reset(db: Session, email: str) -> PasswordResetInitiation:
         db.add(reset_token)
 
     return PasswordResetInitiation(user=user, token_result=token_result)
+
+
+def _reset_link_sent_recently(db: Session, user_id: int) -> bool:
+    """True while the account's newest unused reset link is inside the resend cooldown.
+
+    A used or retired link does not count: after a completed reset the next request sends a new one.
+    """
+    newest = (
+        db.query(PasswordResetToken.created_at)
+        .filter(
+            PasswordResetToken.user_id == user_id,
+            PasswordResetToken.used_at == None,  # noqa: E711
+        )
+        .order_by(PasswordResetToken.created_at.desc())
+        .first()
+    )
+    if newest is None:
+        return False
+    can_send, _seconds = can_resend_verification(newest[0])
+    return not can_send
 
 
 def _retire_outstanding_reset_tokens(db: Session, user_id: int) -> None:
@@ -128,7 +160,8 @@ def complete_password_reset(db: Session, token: str, new_password: str) -> User:
       - associated user missing or inactive
 
     On success: persists the new password, marks the token used, revokes all
-    existing refresh tokens, resets lockout state, and returns the user.
+    existing refresh tokens, drops an unfinished email change, resets lockout
+    state, and returns the user.
     """
     token_hash = hash_token(token)
     reset_token = db.query(PasswordResetToken).filter(PasswordResetToken.token_hash == token_hash).first()
@@ -164,6 +197,7 @@ def complete_password_reset(db: Session, token: str, new_password: str) -> User:
 
     # Revoke all existing refresh tokens (force re-login on all devices)
     _revoke_all_user_tokens(db, user.id)
+    discard_pending_email_change(db, user)
 
     # Reset lockout state
     user.failed_login_attempts = 0

@@ -77,8 +77,9 @@ export function BookToTaxResults({ result }: Props) {
           {tax_provision.is_complete ? 'Tax Provision' : 'Tax Provision (not complete)'}
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm font-sans">
-          <Stat label="Current federal" value={formatAmount(tax_provision.current_federal_tax)} />
           <Stat label="Current state" value={formatAmount(tax_provision.current_state_tax)} />
+          <Stat label="Taxable income less state tax" value={formatAmount(tax_provision.federal_taxable_income)} />
+          <Stat label="Current federal" value={formatAmount(tax_provision.current_federal_tax)} />
           <Stat label="Deferred expense" value={formatAmount(tax_provision.deferred_tax_expense)} />
           <Stat label="Total tax expense" value={formatAmount(tax_provision.total_tax_expense)} />
           <Stat label="Effective rate" value={formatRate(tax_provision.effective_rate)} />

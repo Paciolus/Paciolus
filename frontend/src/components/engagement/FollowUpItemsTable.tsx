@@ -27,6 +27,8 @@ interface FollowUpItemsTableProps {
   onUpdateItem: (itemId: number, data: FollowUpItemUpdateInput) => Promise<FollowUpItem | null>;
   onDeleteItem: (itemId: number) => Promise<boolean>;
   currentUserId?: number | null;
+  /** The engagement is closed: items can be read and filtered, not changed. */
+  readOnly?: boolean;
 }
 
 type SortField = 'created_at' | 'severity' | 'disposition' | 'tool_source';
@@ -44,6 +46,7 @@ export function FollowUpItemsTable({
   onUpdateItem,
   onDeleteItem,
   currentUserId,
+  readOnly = false,
 }: FollowUpItemsTableProps) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [editingNotes, setEditingNotes] = useState<Record<number, string>>({});
@@ -322,12 +325,13 @@ export function FollowUpItemsTable({
                                 <textarea
                                   id={`auditor-notes-${item.id}`}
                                   value={editingNotes[item.id] ?? item.auditor_notes ?? ''}
+                                  readOnly={readOnly}
                                   onChange={(e) => setEditingNotes(prev => ({ ...prev, [item.id]: e.target.value }))}
                                   placeholder="Add investigation notes..."
                                   className="w-full px-3 py-2 bg-surface-input border border-oatmeal-400 rounded-xs text-sm text-content-primary placeholder-content-tertiary font-sans focus:border-obsidian-800 focus:outline-hidden transition-colors resize-y min-h-[60px]"
                                   rows={2}
                                 />
-                                {editingNotes[item.id] !== undefined && editingNotes[item.id] !== (item.auditor_notes ?? '') && (
+                                {!readOnly && editingNotes[item.id] !== undefined && editingNotes[item.id] !== (item.auditor_notes ?? '') && (
                                   <button
                                     onClick={() => handleSaveNotes(item.id)}
                                     disabled={savingId === item.id}
@@ -345,7 +349,7 @@ export function FollowUpItemsTable({
                                   id={`disposition-${item.id}`}
                                   value={item.disposition}
                                   onChange={(d) => handleDispositionChange(item.id, d)}
-                                  disabled={savingId === item.id}
+                                  disabled={readOnly || savingId === item.id}
                                 />
                               </div>
 
@@ -357,14 +361,18 @@ export function FollowUpItemsTable({
                                     <span className="text-xs font-sans font-bold text-content-primary">
                                       {item.assigned_to === currentUserId ? 'You' : `User #${item.assigned_to}`}
                                     </span>
-                                    <button
-                                      onClick={() => onUpdateItem(item.id, { assigned_to: null })}
-                                      disabled={savingId === item.id}
-                                      className="text-xs font-sans text-content-secondary hover:text-obsidian-800 underline underline-offset-2 transition-colors"
-                                    >
-                                      Unassign
-                                    </button>
+                                    {!readOnly && (
+                                      <button
+                                        onClick={() => onUpdateItem(item.id, { assigned_to: null })}
+                                        disabled={savingId === item.id}
+                                        className="text-xs font-sans text-content-secondary hover:text-obsidian-800 underline underline-offset-2 transition-colors"
+                                      >
+                                        Unassign
+                                      </button>
+                                    )}
                                   </div>
+                                ) : readOnly ? (
+                                  <span className="text-xs font-sans text-content-primary">Unassigned</span>
                                 ) : (
                                   <button
                                     onClick={() => currentUserId && onUpdateItem(item.id, { assigned_to: currentUserId })}
@@ -377,16 +385,18 @@ export function FollowUpItemsTable({
                               </div>
 
                               {/* Comments */}
-                              <CommentThread itemId={item.id} />
+                              <CommentThread itemId={item.id} readOnly={readOnly} />
 
                               {/* Delete */}
-                              <button
-                                onClick={() => handleDelete(item.id)}
-                                disabled={savingId === item.id}
-                                className="text-xs font-sans font-bold text-clay-700 hover:text-obsidian-800 underline underline-offset-2 transition-colors disabled:opacity-50"
-                              >
-                                {savingId === item.id ? 'Deleting...' : 'Delete Item'}
-                              </button>
+                              {!readOnly && (
+                                <button
+                                  onClick={() => handleDelete(item.id)}
+                                  disabled={savingId === item.id}
+                                  className="text-xs font-sans font-bold text-clay-700 hover:text-obsidian-800 underline underline-offset-2 transition-colors disabled:opacity-50"
+                                >
+                                  {savingId === item.id ? 'Deleting...' : 'Delete Item'}
+                                </button>
+                              )}
                             </div>
                           </motion.div>
                         )}

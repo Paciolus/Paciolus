@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from routes.bulk_upload import BULK_MAX_FILES
 from security_middleware import MAX_REQUEST_BODY_BYTES
 from shared.file_formats import FORMAT_PROFILES, is_format_enabled
+from shared.request_limits import RESULTS_BODY_BYTES
 from shared.row_limits import DEFAULT_MAX_ROWS, TRIAL_BALANCE, capabilities_rows, max_rows_for
 from shared.upload_pipeline import MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_MB
 
@@ -52,9 +53,10 @@ class UploadCapabilitiesResponse(BaseModel):
     trial_balance_max_rows: int
     row_limits: list[ToolRowLimitResponse]
     bulk_max_files: int
-    # The largest request body the server accepts (MaxBodySizeMiddleware). The
-    # browser checks an export request against it before sending.
+    # The largest file upload request the server accepts (MaxBodySizeMiddleware).
     max_request_body_bytes: int
+    # The largest export request it accepts. The browser checks an export against it before sending.
+    max_export_request_bytes: int
     formats: list[UploadFormatResponse]
 
 
@@ -78,6 +80,7 @@ def upload_capabilities() -> UploadCapabilitiesResponse:
         row_limits=[ToolRowLimitResponse.model_validate(row) for row in capabilities_rows()],
         bulk_max_files=BULK_MAX_FILES,
         max_request_body_bytes=MAX_REQUEST_BODY_BYTES,
+        max_export_request_bytes=RESULTS_BODY_BYTES,
         formats=formats,
     )
 

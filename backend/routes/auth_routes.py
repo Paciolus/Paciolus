@@ -57,6 +57,7 @@ from services.auth.registration import (
     EmailVerificationError,
     RegistrationError,
     VerificationCooldownError,
+    cancel_email_change,
     complete_email_verification,
     register_user,
     resend_verification_email,
@@ -68,13 +69,15 @@ from services.auth.sessions import (
     revoke_session_by_id,
 )
 from shared.background_email import safe_background_email
-from shared.rate_limits import RATE_LIMIT_AUTH, limiter
+from shared.rate_limits import RATE_LIMIT_AUTH, RATE_LIMIT_SIGN_IN, get_ip_rate_limit_key, limiter
 from shared.response_schemas import SuccessResponse
 
 router = APIRouter(tags=["auth"])
 
 
 from typing import Optional
+
+from shared.utc_time import utc_iso
 
 # Opt-in header for non-browser API clients to receive the access token in
 # the JSON body. Browser clients omit this header and rely solely on the
@@ -195,7 +198,7 @@ class VerificationStatusResponse(BaseModel):
 
 
 @router.post("/auth/register", response_model=AuthResponse, status_code=201)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def register(
     request: Request,
     user_data: UserCreate,
@@ -242,7 +245,7 @@ def register(
 
 
 @router.post("/auth/login", response_model=AuthResponse)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def login(request: Request, credentials: UserLogin, response: Response, db: Session = Depends(get_db)) -> AuthResponse:
     """Authenticate user and return JWT token."""
     log_secure_operation("auth_login_attempt", f"Login attempt: {mask_email(credentials.email)}")
@@ -285,7 +288,7 @@ def get_csrf_token(current_user: User = Depends(require_current_user)) -> dict[s
 
 
 @router.post("/auth/verify-email", response_model=EmailVerifyResponse)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def verify_email(
     request: Request, request_data: VerifyEmailRequest, db: Session = Depends(get_db)
 ) -> dict[str, object]:
@@ -296,6 +299,25 @@ def verify_email(
         raise HTTPException(status_code=400, detail=str(e)) from e
 
     return {"message": "Email verified successfully", "user": UserResponse.model_validate(user)}
+
+
+class CancelEmailChangeRequest(BaseModel):
+    """Request body for cancelling an email change from the current address."""
+
+    token: str = Field(..., min_length=1, max_length=2000)
+
+
+@router.post("/auth/cancel-email-change", response_model=SuccessResponse)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
+def cancel_pending_email_change(
+    request: Request, body: CancelEmailChangeRequest, db: Session = Depends(get_db)
+) -> dict[str, object]:
+    """Cancel a pending email change with the link sent to the current address."""
+    try:
+        cancel_email_change(db, body.token)
+    except EmailVerificationError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return {"success": True, "message": "The email change was cancelled."}
 
 
 # =============================================================================
@@ -334,7 +356,7 @@ class ResetPasswordResponse(BaseModel):
 
 
 @router.post("/auth/forgot-password", response_model=ForgotPasswordResponse)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def forgot_password(
     request: Request,
     body: ForgotPasswordRequest,
@@ -363,7 +385,7 @@ def forgot_password(
 
 
 @router.post("/auth/reset-password", response_model=ResetPasswordResponse)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SIGN_IN, key_func=get_ip_rate_limit_key)
 def reset_password(
     request: Request,
     body: ResetPasswordRequest,
@@ -421,7 +443,7 @@ def get_verification_status(current_user: User = Depends(require_current_user)) 
     return {
         "is_verified": current_user.is_verified,
         "email": current_user.email,
-        "verified_at": current_user.email_verified_at.isoformat() if current_user.email_verified_at else None,
+        "verified_at": utc_iso(current_user.email_verified_at),
         "can_resend": can_resend,
         "resend_cooldown_seconds": seconds_remaining if not can_resend else 0,
         "email_service_configured": is_email_service_configured(),

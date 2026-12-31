@@ -78,6 +78,13 @@ export function useMultiPeriodMemoExport(token: string | null): UseMultiPeriodMe
             // MP-8 each period's balance check for the memo scope.
             ratio_trends: comparison.ratio_trends ?? null,
             period_balances: comparison.period_balances ?? [],
+            // Lines added together under one name: the first 500, and how many there are.
+            duplicate_account_warnings: (comparison.duplicate_account_warnings ?? []).slice(0, 500).map(c => ({
+              period: c.period,
+              original_accounts: c.original_accounts.slice(0, 500),
+              line_count: c.line_count,
+            })),
+            combined_account_count: comparison.duplicate_account_warnings?.length ?? 0,
             // A blank field is left out, so the server can fill the client and the
             // period from the linked engagement; with none linked the cover shows a dash.
             ...(metadata.clientName ? { client_name: metadata.clientName } : {}),

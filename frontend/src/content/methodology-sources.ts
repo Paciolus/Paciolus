@@ -223,7 +223,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Stratified sample selection',
-        rule: 'Optionally selects a random sample stratified by account, amount range, period and/or user, using a cryptographically secure random generator with a recorded seed. Default rate 10% per stratum (1%-100%), or a fixed count per stratum.',
+        rule: 'Optionally selects a random sample stratified by account, amount range, period and/or user, from a cryptographically random seed that is recorded. Each entry is ranked by the SHA-256 digest of the seed and its file row (seed:row), and the lowest ranks in each stratum are selected, so the seed repeats the selection. Default rate 10% per stratum (1%-100%), or a fixed count per stratum.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -703,7 +703,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'AR-05 Aging Bucket Concentration',
-        rule: 'Groups the sub-ledger into aging buckets (Current 0-30, 31-60, 61-90, 91-120, over 120 days) and flags the top 5 items of any bucket holding more than 60% of total AR. HIGH when that bucket is 91-120 or over 120, otherwise MEDIUM.',
+        rule: 'Groups the sub-ledger into aging buckets (Current 0-30, 31-60, 61-90, 91-120, over 120 days, and Not aged for items whose age cannot be read) and flags the top 5 items of any bucket holding more than 60% of total AR. HIGH when that bucket is 91-120 or over 120, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -969,7 +969,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Phase 1: PO-number match',
-        rule: 'Links each purchase-order line to invoices and receipts that carry the same PO number (case-insensitive). On a multi-line PO, each line takes the closest invoice or receipt line, by description first, then quantity, then unit price. Several receipts against one line are combined as partial deliveries. When no receipt references the PO, a receipt that references the linked invoice number is used.',
+        rule: 'Links each purchase-order line to invoices and receipts that carry the same PO number (case-insensitive). On a multi-line PO, each line takes the closest invoice or receipt line, by description first, then quantity, then unit price. Several receipts against one line are combined as partial deliveries, and several invoices for the same item as part billings: quantities and amounts are added, and the unit price furthest from the PO price is compared. An invoice that repeats the number, quantity and total of another is not combined. When no receipt references the PO, the receipts that reference the linked invoice numbers are used.',
         kind: 'convention',
         sources: ['ISA 500'],
         configurable: false,
@@ -1033,7 +1033,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Overall risk assessment',
-        rule: 'Match rate = full matches / largest document population + 0.5 x partial matches / largest population. Material variances are those rated HIGH or MEDIUM. LOW: match rate at least 90% and no material variances. MEDIUM: match rate at least 70% and no more than 5 material variances. Otherwise HIGH.',
+        rule: 'Match rate = full matches / largest document population + 0.5 x partial matches / largest population. The populations are the PO, invoice and receipt lines; invoices or receipts combined against one PO line count as one. Material variances are those rated HIGH or MEDIUM. LOW: match rate at least 90% and no material variances. MEDIUM: match rate at least 70% and no more than 5 material variances. Otherwise HIGH.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1245,7 +1245,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Financial ratios',
-        rule: '17 core ratios (current, quick, debt-to-equity, gross, net and operating margin, interest coverage, ROA, ROE, DSO, DPO, DIO, cash conversion cycle, equity ratio, long-term debt ratio, asset, inventory and receivables turnover) are computed with textbook formulas. ROA and ROE use average balances when prior-period totals are supplied, otherwise ending balances. Equity includes current-period earnings that have not yet been closed to retained earnings.',
+        rule: '17 core ratios (current, quick, debt-to-equity, gross, net and operating margin, interest coverage, ROA, ROE, DSO, DPO, DIO, cash conversion cycle, equity ratio, long-term debt ratio, asset, inventory and receivables turnover) are computed with textbook formulas. Operating income is net sales less cost of sales and operating expenses, before interest, investment gains and losses, and income tax. The quick ratio is current assets less inventory, over current liabilities. ROA and ROE use average balances when prior-period totals are supplied, otherwise ending balances. Equity includes current-period earnings that have not yet been closed to retained earnings.',
         kind: 'convention',
         sources: ['ISA 520', 'AS 2305'],
         configurable: false,
@@ -1307,14 +1307,14 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Account matching',
-        rule: 'Accounts are matched across periods by normalised name; rows sharing a normalised name are summed and reported as a duplicate warning.',
+        rule: 'Accounts are matched across periods by normalised name; rows sharing a normalised name are summed, in the budget too, and reported as a duplicate warning.',
         kind: 'convention',
         sources: [],
         configurable: false,
       },
       {
         test: 'Variance formula',
-        rule: 'Change % = (current - prior) / |prior| x 100. No percentage is shown when the prior balance is under half a cent.',
+        rule: 'Change % = (current - prior) / |prior| x 100. No percentage is shown when the prior balance is under half a cent. Each account is read on its own balance, so sales returns or accumulated depreciation that grew are an increase.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1396,7 +1396,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'High-value stratum',
-        rule: 'Items at or above a stratification threshold you set are selected 100%; the remainder is sampled.',
+        rule: 'Items at or above a stratification threshold you set are selected 100%; the remainder is sampled. In the evaluation, misstatements of high-value items are added as found, and only those of the sampled items are projected, to the value of the remainder. A stratified sample needs the threshold and the high-value total; without them it is not evaluated.',
         kind: 'guidance',
         sources: ['ISA 530'],
         configurable: true,
@@ -1427,7 +1427,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'MUS evaluation (upper error limit)',
-        rule: 'Upper error limit = basic precision (reliability factor x interval) + projected misstatement (tainting x interval for each sampled error, largest first) + incremental allowance from the reliability-factor series. Errors in items at or above the interval are added at face value with no projection or allowance. Pass when the limit does not exceed tolerable misstatement.',
+        rule: 'Upper error limit = basic precision (reliability factor x interval) + projected misstatement (tainting x interval for each sampled error, largest first) + incremental allowance from the reliability-factor series. Errors in items of the high-value stratum, or at or above the interval, are added at face value with no projection or allowance. Pass when the limit does not exceed tolerable misstatement.',
         kind: 'published-method',
         sources: ['ISA 530', 'AS 2315', 'AICPA Audit Sampling Guide'],
         configurable: false,
@@ -1594,7 +1594,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Elimination entries',
-        rule: 'One elimination entry per reconciling pair, for the smaller of the two amounts, reversing each side\'s natural balance. Non-reconciling pairs get no entry and are listed for manual reconciliation.',
+        rule: 'One elimination entry per reconciling pair, for the smaller of the two amounts, reversing the balance each side carries. Non-reconciling pairs get no entry and are listed for manual reconciliation.',
         kind: 'convention',
         sources: ['ASC 810', 'IFRS 10'],
         configurable: false,
@@ -1663,7 +1663,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'HSA contribution limit',
-        rule: 'HSA contributions above the year\'s limit for the employee\'s coverage ($4,300 self-only and $8,550 family for 2025; $4,400 and $8,750 for 2026; $4,500 and $9,000 for 2027) are flagged HIGH. The age-55 catch-up is an optional input; when it is not supplied the catch-up check is reported as not run.',
+        rule: 'HSA contributions above the year\'s limit for the employee\'s coverage ($4,300 self-only and $8,550 family for 2025; $4,400 and $8,750 for 2026; $4,500 and $9,000 for 2027) are flagged HIGH. The age-55 catch-up is an optional input; when it is not supplied the catch-up check is reported as not run. Contributions of an employee with no coverage given are reported as not checked.',
         kind: 'requirement',
         sources: ['IRC §223', 'IRC §223(b)(3)'],
         configurable: false,
@@ -1671,7 +1671,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Form 941 quarters versus payroll and the W-3',
-        rule: 'The sum of the four quarterly Forms 941 (federal wages, federal withholding, Social Security wages, Medicare wages) is compared with payroll year-to-date totals and, when draft W-2s are supplied, with their W-3 totals. It runs only with exactly one 941 per quarter (a missing or duplicated quarter is reported as a check not run), and only for figures every quarter supplies. MEDIUM beyond tolerance, HIGH beyond 100x tolerance.',
+        rule: 'The sum of the four quarterly Forms 941 (federal wages, federal withholding, Social Security wages, Medicare wages) is compared with payroll year-to-date totals (each employee\'s Social Security wages up to the wage base) and, when draft W-2s are supplied, with their W-3 totals. It runs only with exactly one 941 per quarter (a missing or duplicated quarter is reported as a check not run), and only for figures every quarter supplies. MEDIUM beyond tolerance, HIGH beyond 100x tolerance.',
         kind: 'convention',
         sources: ['Form 941', 'Form W-3'],
         configurable: true,
@@ -1716,10 +1716,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: '1099-INT threshold',
-        rule: 'Interest of $10 or more per payee produces a 1099-INT.',
+        rule: 'Interest a business pays in the course of its trade produces a 1099-INT from the general threshold of the year: $600 through tax year 2025, $2,000 for 2026, $2,100 for 2027. Interest paid by a bank, broker, insurer or similar payer, or on publicly offered or registered debt, produces one from $10.',
         kind: 'requirement',
-        sources: ['IRC §6049'],
-        configurable: false,
+        sources: ['IRC §6041', 'IRC §6049'],
+        configurable: true,
+        note: 'You choose the kind of payer; the default is a business paying interest in the course of its trade. Figures from the IRS Instructions for Forms 1099-INT and 1099-OID and, for 2027, Rev. Proc. 2026-35, section 3.52.',
       },
       {
         test: 'Corporate payee exemption',
@@ -1780,11 +1781,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'requirement',
         sources: ['Form 1120 Schedule M-1', 'Form 1120 Schedule M-3'],
         configurable: true,
-        note: 'Simplified layout: the bridge starts from pretax book income with the federal-income-tax-per-books line left at zero for you to complete.',
+        note: 'Simplified layout: the bridge starts from pretax book income with the federal-income-tax-per-books line left at zero for you to complete. The dividends received deduction is a special deduction (Form 1120 line 29b), not an M-1 item; when you enter one, the provision notes give the M-1 line 10 amount before it.',
       },
       {
         test: 'Permanent versus temporary catalog',
-        rule: 'A built-in catalog classifies common items: permanent (50% meals disallowance, fines and penalties, officer life insurance, tax-exempt interest, political and lobbying costs, dividends received deduction) and temporary (depreciation, bad debt reserve, prepaids, accrued vacation, UNICAP, stock compensation, warranty reserve). A catalog-coded item cannot be entered with the opposite nature.',
+        rule: 'A built-in catalog classifies common items: permanent (50% meals disallowance, fines and penalties, officer life insurance, tax-exempt interest, political and lobbying costs, dividends received deduction) and temporary (depreciation, bad debt reserve, prepaids, accrued vacation, UNICAP, stock compensation, warranty reserve). A catalog-coded item cannot be entered with the opposite nature. Prepaid expenses have no preset direction: you choose add or subtract.',
         kind: 'convention',
         sources: ['ASC 740'],
         configurable: true,
@@ -1800,7 +1801,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Current tax and effective rate',
-        rule: 'Current tax = taxable income (floored at zero) x federal rate, plus x state rate; total tax expense = current + deferred; effective rate = total tax / book pretax income.',
+        rule: 'State tax = taxable income (floored at zero) x state rate. Federal tax = (taxable income - state tax) x federal rate. Total tax expense = current + deferred; effective rate = total tax / book pretax income.',
         kind: 'convention',
         sources: ['ASC 740'],
         configurable: true,
@@ -1843,7 +1844,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Recurring flows',
-        rule: 'Recurring inflows and outflows you enter are placed on their weekly, biweekly, monthly or quarterly dates; monthly and quarterly dates follow calendar months.',
+        rule: 'Recurring inflows and outflows you enter are placed on their weekly, biweekly, monthly or quarterly dates; monthly and quarterly dates follow calendar months. Horizon totals count every receipt as inflow and every payment as outflow.',
         kind: 'convention',
         sources: [],
         configurable: true,

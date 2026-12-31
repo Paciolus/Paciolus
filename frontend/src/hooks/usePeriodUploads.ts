@@ -14,7 +14,7 @@
  */
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useOptionalMappings } from '@/contexts/MappingContext'
 import { type PeriodState } from '@/components/multiPeriod'
 import { uploadTrialBalance } from '@/utils/trialBalanceUpload'
@@ -25,6 +25,8 @@ const INITIAL_PERIOD: PeriodState = {
   result: null,
   error: null,
 }
+
+type PeriodSlot = 'prior' | 'current' | 'budget'
 
 export interface UsePeriodUploadsOptions {
   token: string | null
@@ -61,14 +63,20 @@ export function usePeriodUploads(options: UsePeriodUploadsOptions): UsePeriodUpl
   // The TB tool's Account Type mappings apply to every period.
   const getOverrides = useOptionalMappings()?.getOverridesForApi
 
+  // The newest upload of each slot; an answer for an earlier one, or for a slot cleared since, is ignored.
+  const latestUpload = useRef<Record<PeriodSlot, symbol | null>>({ prior: null, current: null, budget: null })
+
   const auditFile = useCallback(
-    async (file: File, setPeriod: React.Dispatch<React.SetStateAction<PeriodState>>) => {
+    async (file: File, slot: PeriodSlot, setPeriod: React.Dispatch<React.SetStateAction<PeriodState>>) => {
+      const uploadId = Symbol(slot)
+      latestUpload.current[slot] = uploadId
       setPeriod(prev => ({ ...prev, file, status: 'loading', result: null, error: null }))
 
       const outcome = await uploadTrialBalance(
         { file, materialityThreshold, engagementId, accountTypeOverrides: getOverrides?.() ?? {} },
         token,
       )
+      if (latestUpload.current[slot] !== uploadId) return
 
       if (outcome.kind === 'success') {
         setPeriod(prev => ({ ...prev, status: 'success', result: outcome.result }))
@@ -82,7 +90,7 @@ export function usePeriodUploads(options: UsePeriodUploadsOptions): UsePeriodUpl
   const handlePriorFile = useCallback(
     (file: File) => {
       onBeforeUpload?.()
-      void auditFile(file, setPrior)
+      void auditFile(file, 'prior', setPrior)
     },
     [auditFile, onBeforeUpload],
   )
@@ -90,7 +98,7 @@ export function usePeriodUploads(options: UsePeriodUploadsOptions): UsePeriodUpl
   const handleCurrentFile = useCallback(
     (file: File) => {
       onBeforeUpload?.()
-      void auditFile(file, setCurrent)
+      void auditFile(file, 'current', setCurrent)
     },
     [auditFile, onBeforeUpload],
   )
@@ -98,12 +106,13 @@ export function usePeriodUploads(options: UsePeriodUploadsOptions): UsePeriodUpl
   const handleBudgetFile = useCallback(
     (file: File) => {
       onBeforeUpload?.()
-      void auditFile(file, setBudget)
+      void auditFile(file, 'budget', setBudget)
     },
     [auditFile, onBeforeUpload],
   )
 
   const toggleBudget = useCallback(() => {
+    latestUpload.current.budget = null
     setShowBudget(prev => {
       // Toggling OFF clears any in-flight or successful budget upload so the
       // comparison snapshot doesn't carry stale 3rd-period data.
@@ -113,6 +122,7 @@ export function usePeriodUploads(options: UsePeriodUploadsOptions): UsePeriodUpl
   }, [])
 
   const reset = useCallback(() => {
+    latestUpload.current = { prior: null, current: null, budget: null }
     setPrior(INITIAL_PERIOD)
     setCurrent(INITIAL_PERIOD)
     setBudget(INITIAL_PERIOD)

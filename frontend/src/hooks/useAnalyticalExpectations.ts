@@ -11,11 +11,11 @@ import { useState, useCallback } from 'react';
 import { useAuthSession } from '@/contexts/AuthSessionContext';
 import type {
   AnalyticalExpectation,
-  AnalyticalExpectationListResponse,
   AnalyticalExpectationCreateInput,
   AnalyticalExpectationUpdateInput,
 } from '@/types/analytical-expectations';
-import { apiGet, apiPost, apiPatch, apiDelete } from '@/utils';
+import { fetchAllPages } from '@/utils/fetchAllPages';
+import { apiPost, apiPatch, apiDelete } from '@/utils';
 
 export interface UseAnalyticalExpectationsReturn {
   items: AnalyticalExpectation[];
@@ -53,15 +53,10 @@ export function useAnalyticalExpectations(): UseAnalyticalExpectationsReturn {
       setIsLoading(true);
       setError(null);
 
-      const params = new URLSearchParams();
-      if (resultStatus) params.append('result_status', resultStatus);
-      if (targetType) params.append('target_type', targetType);
-      const qs = params.toString();
-      const url = `/engagements/${engagementId}/analytical-expectations${qs ? `?${qs}` : ''}`;
-
-      const { data, error: apiError, ok } = await apiGet<AnalyticalExpectationListResponse>(
-        url,
+      const { data, error: apiError, ok } = await fetchAllPages<AnalyticalExpectation>(
+        `/engagements/${engagementId}/analytical-expectations`,
         token,
+        { result_status: resultStatus, target_type: targetType },
         { skipCache: true },
       );
 
@@ -71,7 +66,7 @@ export function useAnalyticalExpectations(): UseAnalyticalExpectationsReturn {
         setTotalCount(0);
       } else if (data) {
         setItems(data.items);
-        setTotalCount(data.total_count);
+        setTotalCount(data.totalCount);
       }
       setIsLoading(false);
     },

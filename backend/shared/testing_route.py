@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 from database import SessionScope
 from models import User, UserTier
 from security_utils import log_secure_operation
+from shared.engagement_lock import ensure_run_can_link
 from shared.entitlement_checks import check_upload_limit, get_effective_entitlements
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
@@ -35,7 +36,7 @@ from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
-    validate_file_size,
+    read_upload,
 )
 
 
@@ -93,7 +94,8 @@ def run_json_tool(
 ) -> _R:
     """Gate, run and record one JSON-body tool run.
 
-    1. ``enforce_tool_access`` then ``check_upload_limit`` (tier + quota).
+    1. ``enforce_tool_access`` then ``check_upload_limit`` (tier + quota), then
+       ``ensure_run_can_link`` (a completed or archived engagement takes no new runs).
     2. ``compute()`` — builds the engine config from the request and runs it.
     3. On failure, a FAILED ToolRun is recorded against ``engagement_id`` and:
        - ``input_errors`` (the engine's own input-error type) -> 400, ``str(e)``;
@@ -115,6 +117,7 @@ def run_json_tool(
     """
     enforce_tool_access(current_user, tool_name, db)
     check_upload_limit(current_user, db)
+    ensure_run_can_link(db, current_user.id, engagement_id)
 
     try:
         result = compute()
@@ -194,7 +197,7 @@ async def run_single_file_testing(
 
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, current_user, session_scope)
             filename = file.filename or ""
 
             def _process_and_record() -> dict:

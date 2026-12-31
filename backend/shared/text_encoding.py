@@ -4,7 +4,8 @@ Text files were read as UTF-8 with a Latin-1 fallback. Excel's "Unicode Text" ex
 UTF-16 with a byte-order mark: Latin-1 decodes any bytes, so the file "succeeded" with a NUL
 after every character and the user landed in column mapping with nonsense header names (or the
 upload sniff refused the NUL bytes outright). A UTF-16 or UTF-32 byte-order mark is now read
-first and decides the encoding; files without one keep the UTF-8 then Latin-1 order.
+first and decides the encoding; files without one are tried as UTF-8, then as Windows-1252
+(what Excel's plain "CSV" writes, with the euro sign and curly quotes), then as Latin-1.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ _BOMS: tuple[tuple[bytes, str], ...] = (
     (b"\xfe\xff", "utf-16"),
 )
 
-_FALLBACK: tuple[str, ...] = ("utf-8", "latin-1")
+_FALLBACK: tuple[str, ...] = ("utf-8", "cp1252", "latin-1")
 
 
 def bom_encoding(data: bytes) -> str | None:
@@ -29,7 +30,7 @@ def bom_encoding(data: bytes) -> str | None:
 
 
 def text_encodings(data: bytes) -> tuple[str, ...]:
-    """Encodings to try, in order: the byte-order mark's alone, else UTF-8 then Latin-1."""
+    """Encodings to try, in order: the byte-order mark's alone, else UTF-8, Windows-1252, Latin-1."""
     codec = bom_encoding(data)
     return (codec,) if codec else _FALLBACK
 

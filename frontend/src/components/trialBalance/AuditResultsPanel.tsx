@@ -12,6 +12,7 @@ import { MappingToolbar } from '@/components/mapping'
 import { RiskDashboard } from '@/components/risk'
 import type { DisplayMode } from '@/components/sensitivity'
 import { SensitivityToolbar } from '@/components/sensitivity'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
 import { AccrualCompletenessSection } from '@/components/trialBalance/AccrualCompletenessSection'
 import { CurrencyConversionSection } from '@/components/trialBalance/CurrencyConversionSection'
 import { ExpenseCategorySection } from '@/components/trialBalance/ExpenseCategorySection'
@@ -41,7 +42,9 @@ interface AuditResultsPanelProps {
   comparisonResults: BenchmarkComparisonResponse | null
   isLoadingComparison: boolean
   onIndustryChange: (industry: string) => Promise<void>
-  onRerunAudit: () => void
+  onRerunAudit: (overrides?: Record<string, string>) => void
+  /** Account types changed since the run on screen; the page then asks for a re-run. */
+  typeChangesPending?: boolean
   onReset: () => void
   onExportPopulationProfilePDF?: () => void
   onExportPopulationProfileCSV?: () => void
@@ -69,6 +72,7 @@ export function AuditResultsPanel({
   isLoadingComparison,
   onIndustryChange,
   onRerunAudit,
+  typeChangesPending = false,
   onReset,
   onExportPopulationProfilePDF,
   onExportPopulationProfileCSV,
@@ -91,7 +95,7 @@ export function AuditResultsPanel({
         <div className="space-y-4">
           <div className="flex items-center justify-center gap-2 border-y border-obsidian-800 px-4 py-2">
             <div className="w-4 h-4 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin"></div>
-            <span className="text-content-primary text-sm font-sans font-bold">Recalculating with new threshold...</span>
+            <span className="text-content-primary text-sm font-sans font-bold">Recalculating with the new settings...</span>
           </div>
           <div className="flex flex-col items-center">
             <div className="w-16 h-16 rounded-full bg-oatmeal-200 animate-pulse relative overflow-hidden">
@@ -119,6 +123,7 @@ export function AuditResultsPanel({
       )}
 
       <div className={isRecalculating ? 'hidden' : ''}>
+        <FileReadingNotes notes={result.data_quality?.reading_notes} className="mb-4" />
         {/* The status over a ruled totals table —
             Difference is the total line, with a single rule above and a double underline. */}
         <div className="border-t-4 border-obsidian-800 pt-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] gap-x-10 gap-y-4 items-start">
@@ -193,6 +198,17 @@ export function AuditResultsPanel({
               disabled={isRecalculating}
               onRerunAudit={onRerunAudit}
             />
+          </div>
+        )}
+
+        {typeChangesPending && (
+          <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-clay-700 bg-oatmeal-100 px-4 py-3">
+            <p className="m-0 text-sm font-sans text-content-primary">
+              You changed account types after this run. The results and exports still use the earlier types.
+            </p>
+            <button type="button" onClick={() => onRerunAudit()} disabled={isRecalculating} className="ledger-link text-sm">
+              Re-run with the new types
+            </button>
           </div>
         )}
 

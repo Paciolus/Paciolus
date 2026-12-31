@@ -332,8 +332,9 @@ class TestTemplateDefinitions:
             parse_uploaded_file(content, template.filename)
         assert excinfo.value.status_code == 400
         assert "Instructions and Example" in str(excinfo.value.detail)
-        with pytest.raises(ValueError):
+        with pytest.raises(HTTPException) as excinfo:
             list(process_tb_chunked(content, template.filename, 1000))
+        assert "Instructions and Example" in str(excinfo.value.detail)
 
     def test_trial_balance_rows_with_a_name_and_no_number_are_analysed(self) -> None:
         """The template asks for a number or a name; name-only rows must count."""

@@ -28,6 +28,8 @@ from typing import Any
 
 import pandas as pd
 
+from shared.delimited_text import MISSING_MARKERS
+
 logger = logging.getLogger(__name__)
 
 #: The pandas engine for .xls. Application code passes this explicitly everywhere.
@@ -167,7 +169,15 @@ def read_sheet(
             # Wrapped in an ExcelFile: read_excel releases a workbook it opened itself when it
             # returns, and callers read several sheets from one open (then release it).
             workbook = pd.ExcelFile(book, engine=XLS_ENGINE)
-            return pd.read_excel(workbook, engine=XLS_ENGINE, sheet_name=sheet, nrows=nrows, dtype=dtype)
+            return pd.read_excel(
+                workbook,
+                engine=XLS_ENGINE,
+                sheet_name=sheet,
+                nrows=nrows,
+                dtype=dtype,
+                keep_default_na=False,
+                na_values=list(MISSING_MARKERS),
+            )
     except Exception as exc:  # noqa: BLE001
         _reraise_unless_parse_error(exc)
         raise XlsReadError(_describe(exc)) from exc

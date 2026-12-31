@@ -28,6 +28,7 @@ from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.file_reading import NetAmount, detect_with_net_amount, net_two_columns
 from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
 from shared.keyword_match import contains_keyword
 from shared.methodology_record import MethodologyRecord
@@ -2643,9 +2644,10 @@ class RevenueTestingEngine(AuditEngineBase):
     def __init__(self, config: Optional[RevenueTestingConfig] = None):
         super().__init__(config or RevenueTestingConfig())
         self.evidence: Any = None
+        self.net_amount: Optional[NetAmount] = None
 
     def detect_columns(self, column_names: list[str]) -> Any:
-        return detect_revenue_columns(column_names)
+        return detect_with_net_amount(detect_revenue_columns, column_names, self.net_amount)
 
     def parse_data(self, rows: list[dict], detection: Any) -> list:
         return parse_revenue_entries(rows, detection)
@@ -2700,6 +2702,12 @@ def run_revenue_testing(
         RevenueTestingResult with composite score, test results, data quality.
     """
     engine = RevenueTestingEngine(config)
+    engine.net_amount = net_two_columns(
+        rows,
+        column_names,
+        debit_is_positive=False,
+        result="an entry on the credit side is positive and one on the debit side is negative",
+    )
     result: RevenueTestingResult = engine.run_pipeline(rows, column_names, column_mapping)
     return result
 

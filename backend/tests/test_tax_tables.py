@@ -21,7 +21,7 @@ import pytest
 
 import tax_figures_status as tfs
 import tax_tables
-from form_1099_engine import THRESHOLDS_BY_TABLE_YEAR
+from form_1099_engine import THRESHOLDS_BY_TABLE_YEAR, InterestPayer
 from w2_reconciliation_engine import STATUTORY_LIMITS_BY_YEAR
 
 LARGE_MOVE = Decimal("0.10")
@@ -139,7 +139,11 @@ def test_engines_apply_exactly_what_the_tables_hold(year):
     limits = STATUTORY_LIMITS_BY_YEAR[year]
     for name, figure in _w2_figures(year).items():
         assert getattr(limits, name) == figure.value, name
-    applied = {f"{i.form_type.value} box {i.box}": i.amount for i in THRESHOLDS_BY_TABLE_YEAR[year]}
+    applied = {
+        f"{i.form_type.value} box {i.box}"
+        + (", trade or business" if i.interest_payer == InterestPayer.TRADE_OR_BUSINESS else ""): i.amount
+        for i in THRESHOLDS_BY_TABLE_YEAR[year]
+    }
     assert applied == {k: f.value for k, f in _1099_figures(year).items()}
 
 

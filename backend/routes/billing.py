@@ -48,6 +48,8 @@ router = APIRouter(prefix="/billing", tags=["billing"])
 from collections.abc import Generator
 from contextlib import contextmanager
 
+from shared.utc_time import utc_iso
+
 
 @contextmanager
 def stripe_endpoint_guard(user_id: int, operation: str) -> Generator[None, None, None]:
@@ -190,13 +192,13 @@ def get_subscription_status(
         tier=sub.tier,
         status=sub.status.value if sub.status else "active",
         billing_interval=sub.billing_interval.value if sub.billing_interval else None,
-        current_period_start=sub.current_period_start.isoformat() if sub.current_period_start else None,
-        current_period_end=sub.current_period_end.isoformat() if sub.current_period_end else None,
+        current_period_start=utc_iso(sub.current_period_start),
+        current_period_end=utc_iso(sub.current_period_end),
         cancel_at_period_end=sub.cancel_at_period_end,
         seat_count=sub.seat_count or 1,
         additional_seats=sub.additional_seats or 0,
         total_seats=sub.total_seats,
-        dpa_accepted_at=sub.dpa_accepted_at.isoformat() if sub.dpa_accepted_at else None,
+        dpa_accepted_at=utc_iso(sub.dpa_accepted_at),
         dpa_version=sub.dpa_version,
         trial_eligible=trial_days > 0,
         trial_days=trial_days,

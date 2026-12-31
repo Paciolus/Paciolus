@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
           The link will expire in 1 hour.
         </p>
         <p className="text-oatmeal-500 font-sans text-center text-sm mb-8">
-          Didn&apos;t receive an email? Check your spam folder or try again.
+          Didn&apos;t receive an email? Check your spam folder. You can ask for another link after 5 minutes.
         </p>
 
         <div className="flex flex-col gap-3">

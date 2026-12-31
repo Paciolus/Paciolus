@@ -8,12 +8,18 @@
  * Uses content-tertiary/sage-500 colors per Oat & Obsidian mandate.
  */
 
+import { useSyncExternalStore } from 'react'
 import { useSonification } from '@/hooks/useSonification'
 
+const noChanges = () => () => {}
+
 export function SonificationToggle() {
+  // Whether it shows, and which icon, depend on the browser's motion and sound settings, which the server
+  // cannot know. It renders in the browser only, so the server's page and the browser's first one agree.
+  const inBrowser = useSyncExternalStore(noChanges, () => true, () => false)
   const { isMuted, toggleMute, enabled } = useSonification()
 
-  if (!enabled) return null
+  if (!inBrowser || !enabled) return null
 
   return (
     <button

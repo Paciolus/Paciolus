@@ -32,6 +32,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from shared.soft_delete import SoftDeleteMixin
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from engagement_model import Engagement
@@ -186,10 +187,10 @@ class UncorrectedMisstatement(SoftDeleteMixin, Base):
             "cpa_disposition": (self.cpa_disposition.value if self.cpa_disposition else None),
             "cpa_notes": self.cpa_notes,
             "created_by": self.created_by,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
             "updated_by": self.updated_by,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "updated_at": utc_iso(self.updated_at),
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }

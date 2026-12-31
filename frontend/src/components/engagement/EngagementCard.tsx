@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import type { Engagement, MaterialityCascade } from '@/types/engagement';
-import { ENGAGEMENT_STATUS_COLORS } from '@/types/engagement';
+import { ENGAGEMENT_STATUS_COLORS, ENGAGEMENT_STATUS_LABELS } from '@/types/engagement';
 import { formatCurrency } from '@/utils/formatting';
 import { fadeUp } from '@/lib/motion';
 
@@ -65,7 +65,7 @@ export function EngagementCard({
             inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-sans font-medium
             ${statusColors.bg} ${statusColors.text} border ${statusColors.border}
           `}>
-            {engagement.status === 'active' ? 'Active' : 'Archived'}
+            {ENGAGEMENT_STATUS_LABELS[engagement.status]}
           </span>
         </div>
 

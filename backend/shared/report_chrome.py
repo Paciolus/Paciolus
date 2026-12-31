@@ -100,14 +100,9 @@ class CoverBands(Flowable):
         c = self.canv
         page_w, page_h = c._pagesize
 
-        # Determine canvas-to-page coordinate offset.
-        frame = getattr(c, "_frame", None)
-        if frame is not None:
-            off_x = frame._x1
-            off_y = frame._y2
-        else:
-            off_x = 0.75 * 72  # fallback: 0.75" left margin
-            off_y = page_h - 1.0 * 72  # fallback: 1" top margin
+        # Where the drawing origin is on the page. The canvas tracks it, so this holds whatever margins,
+        # frame padding or preceding space the document has.
+        off_x, off_y = c.absolutePosition(0, 0)
 
         # Solid dark background fill
         c.saveState()

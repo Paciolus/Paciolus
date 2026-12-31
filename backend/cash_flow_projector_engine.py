@@ -443,7 +443,9 @@ def _run_scenario(
     assumptions = SCENARIOS[scenario]
     ar_schedule = _ar_inflow_schedule(config.ar_aging, assumptions)
     ap_schedule = _ap_outflow_schedule(config.ap_aging, assumptions)
-    rec_schedule = _recurring_schedule(config.recurring_flows, config.start_date)
+    # Receipts and payments are kept apart: two that fall on one day are an inflow and an outflow, not their net.
+    receipts = _recurring_schedule([f for f in config.recurring_flows if f.amount > ZERO], config.start_date)
+    payments = _recurring_schedule([f for f in config.recurring_flows if f.amount < ZERO], config.start_date)
 
     daily: list[DailyPoint] = []
     # Every displayed figure foots. Each component is shown as
@@ -463,8 +465,8 @@ def _run_scenario(
     cumulative_out = ZERO
     horizon: dict[int, HorizonSummary] = {}
 
-    exact_totals = {"ar": ZERO, "ap": ZERO, "rec": ZERO}
-    shown_totals = {"ar": ZERO, "ap": ZERO, "rec": ZERO}
+    exact_totals = {"ar": ZERO, "ap": ZERO, "receipts": ZERO, "payments": ZERO}
+    shown_totals = dict(exact_totals)
 
     def _displayed(key: str, amount: Decimal) -> Decimal:
         exact_totals[key] += amount
@@ -475,7 +477,9 @@ def _run_scenario(
     for d in range(FORECAST_DAYS):
         ar_in = _displayed("ar", ar_schedule.get(d, ZERO))
         ap_out = _displayed("ap", ap_schedule.get(d, ZERO))
-        rec_net = _displayed("rec", rec_schedule.get(d, ZERO))
+        rec_in = _displayed("receipts", receipts.get(d, ZERO))
+        rec_out = -_displayed("payments", payments.get(d, ZERO))
+        rec_net = rec_in - rec_out
 
         net_change = ar_in - ap_out + rec_net
         balance += net_change
@@ -493,12 +497,8 @@ def _run_scenario(
         if config.min_safe_cash is not None and balance < config.min_safe_cash:
             breach_min_safe_cash = True
 
-        cumulative_in += ar_in
-        if rec_net > ZERO:
-            cumulative_in += rec_net
-        cumulative_out += ap_out
-        if rec_net < ZERO:
-            cumulative_out += -rec_net
+        cumulative_in += ar_in + rec_in
+        cumulative_out += ap_out + rec_out
 
         point = DailyPoint(
             day_index=d,

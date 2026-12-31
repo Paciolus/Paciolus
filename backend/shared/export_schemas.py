@@ -70,6 +70,7 @@ class FluxResultSummary(BaseModel):
 class FluxResultInput(BaseModel):
     items: list[FluxItemInput]
     summary: FluxResultSummary
+    reading_notes: list[str] = []
 
 
 class ReconScoreInput(BaseModel):
@@ -488,6 +489,14 @@ class MultiPeriodPeriodBalanceInput(BaseModel):
     balanced: bool
 
 
+class MultiPeriodCombinedAccountInput(BaseModel):
+    """Lines of one file that the comparison added together under one name."""
+
+    period: str = Field(max_length=16)
+    original_accounts: list[str] = Field(default_factory=list, max_length=500)
+    line_count: int = Field(default=0, ge=0)
+
+
 class MultiPeriodRatioInputsInput(BaseModel):
     """One period's ratio inputs, as the comparison reports them."""
 
@@ -530,6 +539,9 @@ class MultiPeriodMemoInput(MethodologyCarrier, WorkpaperMetadata):
     # MP-8 each period's balance check (a line in the scope).
     ratio_trends: Optional[MultiPeriodRatioTrendsInput] = None
     period_balances: list[MultiPeriodPeriodBalanceInput] = Field(default_factory=list, max_length=3)
+    # Lines added together under one name; the memo names the first of them and states how many there are.
+    duplicate_account_warnings: list[MultiPeriodCombinedAccountInput] = Field(default_factory=list, max_length=500)
+    combined_account_count: int = Field(default=0, ge=0)
     filename: str = "multi_period_comparison"
 
 
@@ -579,6 +591,7 @@ class SamplingDesignMemoInput(MethodologyCarrier, WorkpaperMetadata):
     # Declared here or model_dump() drops them before the generator sees them.
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: float = 0.0
+    reading_notes: list[str] = []
     filename: str = "sampling_design"
 
 
@@ -612,8 +625,14 @@ class SamplingEvaluationMemoInput(MethodologyCarrier, WorkpaperMetadata):
     understatement_errors_found: Optional[int] = None
     total_overstatement: Optional[float] = None
     total_understatement: Optional[float] = None
+    # A stratified sample: the threshold and one row per stratum.
+    stratification_threshold: Optional[float] = None
+    strata: list = []
+    evaluated_count: Optional[int] = None
+    missing_audited_warning: Optional[str] = None
     # Optional design context for combined memo
     design_result: Optional[dict] = None
+    reading_notes: list[str] = []
     filename: str = "sampling_evaluation"
 
     @field_validator("design_result")
@@ -633,6 +652,11 @@ class SamplingSelectionCSVInput(MethodologyCarrier):
     method: str = "mus"
     population_size: int = 0
     population_value: float = 0.0
+    sampling_interval: Optional[float] = None  # MUS: the evaluation needs it
+    # Printed when the sample is stratified: the evaluation needs both figures.
+    stratification_threshold: Optional[float] = None
+    high_value_total: Optional[float] = None
+    reading_notes: list[str] = []
     filename: str = "sampling_selection"
 
 
@@ -688,6 +712,7 @@ class PopulationProfileMemoInput(MethodologyCarrier, WorkpaperMetadata):
     exception_flags: Optional[dict] = None
     suggested_procedures: list = []
     data_quality: Optional[dict] = None
+    reading_notes: list[str] = []
     filename: str = "population_profile"
 
 
@@ -707,6 +732,7 @@ class PopulationProfileCSVInput(MethodologyCarrier):
     gini_interpretation: str = "Low"
     buckets: list = []
     top_accounts: list = []
+    reading_notes: list[str] = []
     filename: str = "population_profile"
 
 
@@ -725,6 +751,7 @@ class ExpenseCategoryMemoInput(MethodologyCarrier, WorkpaperMetadata):
     category_count: int = 0
     # The thresholds behind each category's change_band (absent → not printed).
     change_thresholds: Optional[dict] = None
+    reading_notes: list[str] = []
     filename: str = "expense_category"
 
 
@@ -740,6 +767,7 @@ class ExpenseCategoryCSVInput(MethodologyCarrier):
     category_count: int = 0
     # The thresholds behind each category's change_band (absent → not printed).
     change_thresholds: Optional[dict] = None
+    reading_notes: list[str] = []
     filename: str = "expense_category"
 
 
@@ -769,6 +797,7 @@ class AccrualCompletenessMemoInput(MethodologyCarrier, WorkpaperMetadata):
     deferred_revenue_analysis: Optional[dict] = None
     findings: list = []
     suggested_procedures: list = []
+    reading_notes: list[str] = []
     filename: str = "accrual_completeness"
 
 
@@ -790,4 +819,5 @@ class AccrualCompletenessCSVInput(MethodologyCarrier):
     narrative: str = ""
     reasonableness_results: list = []
     findings: list = []
+    reading_notes: list[str] = []
     filename: str = "accrual_completeness"

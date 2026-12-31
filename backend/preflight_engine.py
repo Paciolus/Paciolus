@@ -20,6 +20,7 @@ from column_detector import (
     account_display_name,
     detect_columns,
 )
+from shared.file_reading import reading_notes
 from shared.intake_utils import (
     IntakeSummary,
     detect_subtotal_rows,
@@ -27,7 +28,7 @@ from shared.intake_utils import (
     subtotal_id_columns,
     subtotal_row_label,
 )
-from shared.parsing_helpers import InvalidAmountError, parse_amount, safe_decimal
+from shared.parsing_helpers import is_unreadable_amount, parse_amount, safe_decimal
 from shared.plurals import counted, pick
 
 # ═══════════════════════════════════════════════════════════════
@@ -158,6 +159,7 @@ class PreFlightReport:
     score_breakdown: list[ScoreComponent] = field(default_factory=list)
     intake: IntakeSummary | None = None  # Row reconciliation + totals-row disposition
     category_completeness: CategoryCompleteness | None = None
+    reading_notes: list[str] = field(default_factory=list)  # How the file was read (shared.file_reading)
 
     def to_dict(self) -> dict:
         """Convert to dictionary for API response."""
@@ -167,6 +169,7 @@ class PreFlightReport:
             "column_count": self.column_count,
             "readiness_score": round(self.readiness_score, 1),
             "readiness_label": self.readiness_label,
+            "reading_notes": self.reading_notes,
             "columns": [
                 {
                     "role": c.role,
@@ -352,6 +355,8 @@ def run_preflight(
     detection = detect_columns(column_names)
     _check_column_detection(detection, columns_quality, issues)
 
+    file_notes = reading_notes(rows)
+
     # Resolve column names for subsequent checks
     account_col = detection.account_column
     debit_col = detection.debit_column
@@ -511,6 +516,7 @@ def run_preflight(
 
     return PreFlightReport(
         filename=filename,
+        reading_notes=file_notes,
         row_count=row_count,
         column_count=col_count,
         readiness_score=readiness_score,
@@ -1097,9 +1103,7 @@ def _check_unreadable_amounts(
     affected: list[str] = []
     for i, row in enumerate(rows):
         for col in amount_cols:
-            try:
-                parse_amount(row.get(col), on_invalid="error")
-            except InvalidAmountError:
+            if is_unreadable_amount(row.get(col)):
                 affected.append(f"{_row_identifier(row, account_col, i)} ({col}: {str(row.get(col)).strip()[:40]})")
     if not affected:
         return

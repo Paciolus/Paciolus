@@ -12,7 +12,7 @@
 """
 
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import HTTPException
@@ -180,6 +180,9 @@ def _reset_row(db_session, raw: str) -> PasswordResetToken:
 class TestOnlyNewestResetLinkWorks:
     def test_new_request_retires_older_link(self, db_session, user):
         first = initiate_password_reset(db_session, user.email).token_result.token
+        # Past the five minutes during which a second request sends nothing.
+        _reset_row(db_session, first).created_at = datetime.now(UTC) - timedelta(minutes=6)
+        db_session.commit()
         second = initiate_password_reset(db_session, user.email).token_result.token
 
         assert _reset_row(db_session, first).used_at is not None

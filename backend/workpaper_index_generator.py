@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from engagement_model import Engagement, ToolName, ToolRun
 from follow_up_items_model import FollowUpItem
 from models import Client
+from shared.utc_time import utc_iso
 
 # ---------------------------------------------------------------------------
 # Display maps
@@ -133,7 +134,7 @@ class WorkpaperIndexGenerator:
                     "tool_name": tool_name.value,
                     "tool_label": TOOL_LABELS.get(tool_name, tool_name.value),
                     "run_count": len(runs),
-                    "last_run_date": latest.run_at.isoformat() if latest and latest.run_at else None,
+                    "last_run_date": utc_iso(latest.run_at) if latest else None,
                     "status": "completed" if runs else "not_started",
                     "lead_sheet_refs": TOOL_LEAD_SHEET_REFS.get(tool_name, []),
                 }

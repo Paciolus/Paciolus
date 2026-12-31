@@ -14,6 +14,11 @@ Storage strategy:
     - Else → in-memory dict fallback.
       Acceptable for local dev / single-worker.
 
+Which failures a success clears:
+    Each failure can carry the account it was for. A successful sign-in clears only that account's
+    failures from that address (``forgive``), so somebody's typo leaves nothing behind while failures
+    against other accounts keep counting. Only an administrator's unlock clears a whole address.
+
 The pattern mirrors ``shared/impersonation_revocation.py`` for consistency.
 """
 
@@ -22,6 +27,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+import uuid
 from typing import Final
 
 _logger = logging.getLogger(__name__)
@@ -37,6 +43,18 @@ _redis_lock = threading.Lock()
 # worker to its private in-memory store for the life of the process after one Redis blip.
 _REDIS_RETRY_SECONDS = 30.0
 _redis_retry_at = 0.0
+
+
+class _Failure(float):
+    """The time of one failure, with the account it was for (None when not known)."""
+
+    account: str | None
+
+    def __new__(cls, at: float, account: str | None = None) -> _Failure:
+        entry = super().__new__(cls, at)
+        entry.account = account
+        return entry
+
 
 _memory_store: dict[str, list[float]] = {}
 _memory_lock = threading.Lock()
@@ -115,8 +133,8 @@ def _memory_recent_count(ip: str, cutoff: float) -> int:
         return len(recent)
 
 
-def record_failure(ip: str, *, window_seconds: int) -> None:
-    """Record one failed attempt from ``ip``.
+def record_failure(ip: str, *, window_seconds: int, account: str | None = None) -> None:
+    """Record one failed attempt from ``ip``, against ``account`` when it is known.
 
     Window is enforced by the storage layer (Redis ZREMRANGEBYSCORE or
     in-memory list pruning). Caller passes window so the module stays
@@ -133,7 +151,7 @@ def record_failure(ip: str, *, window_seconds: int) -> None:
             key = f"{_KEY_PREFIX}{ip}"
             pipe = client.pipeline()
             pipe.zremrangebyscore(key, "-inf", cutoff)
-            pipe.zadd(key, {f"{now}:{id(now)}": now})
+            pipe.zadd(key, {f"{now}:{uuid.uuid4().hex}:{account or ''}": now})
             pipe.expire(key, window_seconds + 60)  # small grace
             pipe.execute()
             return
@@ -147,7 +165,7 @@ def record_failure(ip: str, *, window_seconds: int) -> None:
                 _evict_stale_in_memory(cutoff)
             _memory_store[ip] = []
         entries = [t for t in _memory_store[ip] if t > cutoff]
-        entries.append(now)
+        entries.append(_Failure(now, account))
         _memory_store[ip] = entries
 
 
@@ -175,8 +193,31 @@ def is_blocked(ip: str, *, window_seconds: int, threshold: int) -> bool:
     return _memory_recent_count(ip, cutoff) >= threshold
 
 
+def forgive(ip: str, account: str) -> None:
+    """Clear the failures ``ip`` recorded against ``account``; every other failure stays."""
+    if not ip or not account:
+        return
+    client = _get_redis()
+    if client is not None:
+        try:
+            key = f"{_KEY_PREFIX}{ip}"
+            suffix = f":{account}"
+            members = [m.decode() if isinstance(m, bytes) else str(m) for m in client.zrange(key, 0, -1)]
+            own = [m for m in members if m.endswith(suffix)]
+            if own:
+                client.zrem(key, *own)
+        except Exception as exc:  # noqa: BLE001
+            _logger.warning("IP failure tracker: Redis forgive failed (%s)", exc)
+    with _memory_lock:
+        kept = [t for t in _memory_store.get(ip, []) if getattr(t, "account", None) != account]
+        if kept:
+            _memory_store[ip] = kept
+        else:
+            _memory_store.pop(ip, None)
+
+
 def reset(ip: str) -> None:
-    """Clear all recorded failures for ``ip`` (e.g. after a successful login or admin unlock)."""
+    """Clear all recorded failures for ``ip`` (admin unlock)."""
     if not ip:
         return
     client = _get_redis()

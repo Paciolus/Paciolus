@@ -31,17 +31,18 @@ STATISTICAL_SAMPLING_METHODOLOGY = MethodologySpec(
         BatteryTest(sampling.EVALUATION_STEP, "Sample evaluation", "statistical"),
     ),
     groups=(PARAMETERS,),
-    run_inputs=frozenset({"population_value", "sample_size", "sampling_interval"}),
+    run_inputs=frozenset({"population_value", "sample_size", "sampling_interval", "high_value_total"}),
     settings=(
         setting("method", PARAMETERS, "Method: mus is monetary unit sampling, random is simple random", "method"),
         setting("confidence_level", PARAMETERS, "Confidence level", SHARE),
         setting("tolerable_misstatement", PARAMETERS, "Tolerable misstatement", AMOUNT),
         setting("expected_misstatement", PARAMETERS, "Expected misstatement", AMOUNT),
-        setting("stratification_threshold", sampling.DESIGN_STEP, "Every item selected from", AMOUNT),
+        setting("stratification_threshold", PARAMETERS, "Every item selected from", AMOUNT),
         setting("sample_size_override", sampling.DESIGN_STEP, "Sample size entered for random selection", "items"),
         setting("population_value", sampling.EVALUATION_STEP, "Population value", AMOUNT),
         setting("sample_size", sampling.EVALUATION_STEP, "Sample size", "items"),
         setting("sampling_interval", sampling.EVALUATION_STEP, "Sampling interval", AMOUNT),
+        setting("high_value_total", sampling.EVALUATION_STEP, "Value of the items at or above the threshold", AMOUNT),
     ),
     fixed_rules=(
         fixed(
@@ -81,6 +82,16 @@ STATISTICAL_SAMPLING_METHODOLOGY = MethodologySpec(
             SHARE,
             sampling,
             "MISSING_AUDITED_THRESHOLD",
+        ),
+        fixed(
+            "strata",
+            sampling.EVALUATION_STEP,
+            "Stratified sample",
+            "",
+            lambda: (
+                "misstatements of items at or above the threshold are added as found; only those of the sampled "
+                "items are projected, to the value of the items below the threshold"
+            ),
         ),
         fixed(
             "conclusion",

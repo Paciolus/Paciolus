@@ -48,9 +48,11 @@ function designMemoFields(design: SamplingDesignResult) {
     remainder_count: design.remainder_count,
     remainder_sample_size: design.remainder_sample_size,
     strata_summary: design.strata_summary,
+    stratification_threshold: design.stratification_threshold ?? null,
     // The memo discloses credit balances MUS could not select.
     mus_negative_excluded_count: design.mus_negative_excluded_count ?? 0,
     mus_negative_excluded_value: design.mus_negative_excluded_value ?? 0,
+    reading_notes: design.reading_notes ?? [],
     methodology: design.methodology ?? null,
   }
 }
@@ -120,6 +122,10 @@ export default function StatisticalSamplingPage() {
       method: designResult.method,
       population_size: designResult.population_size,
       population_value: designResult.population_value,
+      sampling_interval: designResult.sampling_interval,
+      stratification_threshold: designResult.stratification_threshold ?? null,
+      high_value_total: designResult.high_value_total,
+      reading_notes: designResult.reading_notes ?? [],
       methodology: designResult.methodology ?? null,
       filename: 'sampling_selection',
     })
@@ -154,9 +160,14 @@ export default function StatisticalSamplingPage() {
       understatement_errors_found: evalResult.understatement_errors_found,
       total_overstatement: evalResult.total_overstatement,
       total_understatement: evalResult.total_understatement,
+      stratification_threshold: evalResult.stratification_threshold ?? null,
+      strata: evalResult.strata ?? [],
+      evaluated_count: evalResult.evaluated_count,
+      missing_audited_warning: evalResult.missing_audited_warning ?? null,
       design_result: designResult ? {
         ...designMemoFields(designResult),
       } : null,
+      reading_notes: evalResult.reading_notes ?? [],
       methodology: evalResult.methodology ?? null,
       filename: 'sampling_evaluation',
     })

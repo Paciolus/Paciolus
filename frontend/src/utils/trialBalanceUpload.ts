@@ -18,6 +18,7 @@ import type {
   AuditRunResponse,
 } from '@/types/diagnostic'
 import { isAuditErrorResponse } from '@/types/diagnostic'
+import { isEngagementClosedCode } from '@/utils/transport'
 import { getActionableError } from '@/utils/uploadErrors'
 import { uploadFetch, type UploadTransportResult } from '@/utils/uploadTransport'
 
@@ -115,7 +116,11 @@ export function classifyTrialBalanceFailure(
   if (raw.status === 403) {
     return { kind: 'forbidden', message: 'Access denied.' }
   }
-  // /audit/trial-balance answers 409 only for an identical request
+  // The linked engagement is completed or archived: the server's text says what to do.
+  if (isEngagementClosedCode(raw.errorCode)) {
+    return { kind: 'transport', status: raw.status, message: raw.error || 'This engagement is closed.' }
+  }
+  // Any other 409 from /audit/trial-balance is an identical request
   // (same file and settings) within 5 minutes. Its own text tells API clients to
   // "re-submit with force_resubmit=true", which means nothing to an auditor.
   if (raw.status === 409) {

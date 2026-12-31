@@ -28,10 +28,12 @@ import {
   SumSchedulePanel,
 } from '@/components/engagement';
 import { PageMasthead } from '@/components/ui/ledger';
+import { ModalShell } from '@/components/ui/ModalShell';
 import { useAnalyticalExpectations } from '@/hooks/useAnalyticalExpectations';
 import { useFollowUpItems } from '@/hooks/useFollowUpItems';
 import { useUncorrectedMisstatements } from '@/hooks/useUncorrectedMisstatements';
 import { MARKETING_AUDIT_TOOL_COUNT } from '@/content/tool-catalog.generated'
+import { ENGAGEMENT_STATUS_LABELS } from '@/types/engagement';
 import type { Engagement, ToolRun, MaterialityCascade, WorkpaperIndex as WorkpaperIndexType, ConvergenceResponse } from '@/types/engagement';
 import { deliverDownload } from '@/utils/deliverDownload';
 import { formatCurrency } from '@/utils/formatting';
@@ -71,11 +73,13 @@ export default function WorkspaceDetailPage() {
     getConvergence,
     downloadConvergenceCsv,
     archiveEngagement,
+    reopenEngagement,
   } = useWorkspaceContext();
 
   const {
     items: followUpItems,
     isLoading: followUpLoading,
+    error: followUpError,
     fetchItems: fetchFollowUpItems,
     updateItem: updateFollowUpItem,
     deleteItem: deleteFollowUpItem,
@@ -84,6 +88,7 @@ export default function WorkspaceDetailPage() {
   const {
     items: expectations,
     isLoading: expectationsLoading,
+    error: expectationsError,
     fetchItems: fetchExpectations,
     createItem: createExpectation,
     updateItem: updateExpectation,
@@ -93,6 +98,7 @@ export default function WorkspaceDetailPage() {
   const {
     schedule: sumSchedule,
     isLoading: sumLoading,
+    error: sumError,
     fetchSchedule: fetchSumSchedule,
     createItem: createMisstatement,
     updateItem: updateMisstatement,
@@ -107,6 +113,9 @@ export default function WorkspaceDetailPage() {
   const [convergenceExporting, setConvergenceExporting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('tools');
+  const [confirmReopen, setConfirmReopen] = useState(false);
+  const [reopening, setReopening] = useState(false);
+  const [reopenFailed, setReopenFailed] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Left/Right (and Home/End) move between tabs and select
@@ -173,6 +182,20 @@ export default function WorkspaceDetailPage() {
     }
   }, [engagement, archiveEngagement]);
 
+  const handleReopen = useCallback(async () => {
+    if (!engagement) return;
+    setReopening(true);
+    setReopenFailed(false);
+    const reopened = await reopenEngagement(engagement.id);
+    setReopening(false);
+    if (reopened) {
+      setEngagement(reopened);
+      setConfirmReopen(false);
+    } else {
+      setReopenFailed(true);
+    }
+  }, [engagement, reopenEngagement]);
+
   const clientName = clients.find(c => c.id === clientId)?.name || `Client #${clientId}`;
 
   if (loading) {
@@ -197,6 +220,10 @@ export default function WorkspaceDetailPage() {
     );
   }
 
+  // The server refuses changes to a completed or archived engagement; the page does not offer them.
+  const readOnly = engagement.status !== 'active';
+  const tabError = { 'follow-up': followUpError, expectations: expectationsError, sum: sumError }[activeTab as string];
+
   const renderPanel = (tab: WorkspaceTab) => {
     switch (tab) {
       case 'tools':
@@ -219,6 +246,7 @@ export default function WorkspaceDetailPage() {
               onUpdateItem={updateFollowUpItem}
               onDeleteItem={deleteFollowUpItem}
               currentUserId={user?.id ?? null}
+              readOnly={readOnly}
             />
           </div>
         );
@@ -232,6 +260,7 @@ export default function WorkspaceDetailPage() {
             onCreate={createExpectation}
             onUpdate={updateExpectation}
             onArchive={archiveExpectation}
+            readOnly={readOnly}
             onDownload={async () => {
               if (!token) return;
               const res = await apiDownload(
@@ -253,6 +282,7 @@ export default function WorkspaceDetailPage() {
             onCreate={createMisstatement}
             onUpdate={updateMisstatement}
             onArchive={archiveMisstatement}
+            readOnly={readOnly}
             onDownload={async () => {
               if (!token) return;
               const res = await apiDownload(
@@ -332,6 +362,14 @@ export default function WorkspaceDetailPage() {
                   </svg>
                   Archive
                 </button>
+              ) : engagement.status === 'completed' ? (
+                <button
+                  type="button"
+                  onClick={() => { setReopenFailed(false); setConfirmReopen(true); }}
+                  className="btn-secondary px-4 py-2 text-sm"
+                >
+                  Reopen engagement
+                </button>
               ) : undefined
             }
           >
@@ -344,7 +382,7 @@ export default function WorkspaceDetailPage() {
               <span className={`inline-flex items-center px-2 py-0.5 rounded-xs border border-oatmeal-400 text-xs font-sans font-bold ${
                 engagement.status === 'active' ? 'text-sage-700' : 'text-content-secondary'
               }`}>
-                {engagement.status === 'active' ? 'Active' : 'Archived'}
+                {ENGAGEMENT_STATUS_LABELS[engagement.status]}
               </span>
               <span className="inline-flex items-center gap-1.5 text-xs font-mono text-content-secondary">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -354,6 +392,22 @@ export default function WorkspaceDetailPage() {
               </span>
             </div>
           </PageMasthead>
+
+          {readOnly && (
+            <p role="status" className="mt-4 mb-0 border-l-4 border-obsidian-800 bg-oatmeal-100 px-4 py-3 text-sm font-sans text-content-primary">
+              {engagement.status === 'completed' ? (
+                <>
+                  This engagement was completed
+                  {engagement.completed_at && (
+                    <> on <span className="font-mono">{new Date(engagement.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span></>
+                  )}
+                  . Its details, follow-up items, workpapers and linked runs cannot be changed until it is reopened.
+                </>
+              ) : (
+                'This engagement is archived. It can be read and exported, not changed.'
+              )}
+            </p>
+          )}
 
           {/* Materiality cascade */}
           {materiality && (
@@ -431,10 +485,46 @@ export default function WorkspaceDetailPage() {
             tabIndex={activeTab === tab ? 0 : -1}
             className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sage-700"
           >
+            {activeTab === tab && tabError && (
+              <p role="alert" className="mb-4 border-l-4 border-clay-700 bg-clay-50 px-4 py-2 text-sm font-sans text-clay-700">
+                {tabError}
+              </p>
+            )}
             {activeTab === tab && renderPanel(tab)}
           </div>
         ))}
       </div>
+
+      {confirmReopen && (
+        <ModalShell
+          role="alertdialog"
+          labelledBy="reopen-title"
+          describedBy="reopen-description"
+          onClose={() => setConfirmReopen(false)}
+          panelClassName="max-w-md p-6"
+        >
+          <h3 id="reopen-title" className="text-lg font-serif font-bold text-content-primary mb-3">
+            Reopen this engagement?
+          </h3>
+          <p id="reopen-description" className="text-sm font-sans text-content-secondary mb-4">
+            It becomes active again, and its details, follow-up items, workpapers and linked runs can be changed.
+            The reopening is recorded with your account and the time.
+          </p>
+          {reopenFailed && (
+            <p role="alert" className="text-sm font-sans text-clay-700 mb-4">
+              The engagement was not reopened. Reload the page to see its current status, then try again.
+            </p>
+          )}
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setConfirmReopen(false)} disabled={reopening} className="btn-secondary flex-1">
+              Cancel
+            </button>
+            <button type="button" onClick={handleReopen} disabled={reopening} className="btn-primary flex-1">
+              {reopening ? 'Reopening…' : 'Reopen engagement'}
+            </button>
+          </div>
+        </ModalShell>
+      )}
     </div>
   );
 }

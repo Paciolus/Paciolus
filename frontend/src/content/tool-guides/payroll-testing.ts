@@ -1,5 +1,6 @@
 import { riskTierBands } from './riskTierBands'
 import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Payroll Testing — reviewed against `backend/services/audit/payroll_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -37,6 +38,7 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
       'Benford\'s Law on gross pay needs at least 500 amounts spanning two orders of magnitude. That minimum is a Paciolus convention.',
       'Unusual pay is measured only in departments with at least 5 pay entries, also a Paciolus convention.',
       'Some thresholds can be changed in this tool\'s saved settings. The results say which settings were applied.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {

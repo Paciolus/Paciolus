@@ -117,6 +117,23 @@ describe('useClients', () => {
     )
   })
 
+  it('loads every client, so a search over the list covers all of them', async () => {
+    // 120 clients, 100 to a page: "Zeta" is on the second page.
+    const all = Array.from({ length: 120 }, (_, i) => ({ ...mockClient, id: i + 1, name: i === 119 ? 'Zeta' : `Client ${i}` }))
+    mockApiGet.mockImplementation(async (url: string) => {
+      const page = Number(new URLSearchParams(url.split('?')[1]).get('page'))
+      return { ok: true, data: { items: all.slice((page - 1) * 100, page * 100), total_count: 120, page } }
+    })
+    const { result } = renderHook(() => useClients({ autoFetch: false }))
+    await act(async () => { await result.current.fetchClients() })
+    expect(result.current.clients).toHaveLength(120)
+    expect(result.current.clients.some(c => c.name === 'Zeta')).toBe(true)
+
+    let enriched: unknown[] = []
+    await act(async () => { enriched = await result.current.fetchClientsWithSummary() })
+    expect(enriched).toHaveLength(120)
+  })
+
   it('sets error on failed fetch', async () => {
     mockApiGet.mockResolvedValue({ ok: false, error: 'Server error', status: 500 })
 

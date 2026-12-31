@@ -38,6 +38,7 @@ from database import get_db
 from models import EmailVerificationToken, RefreshToken, User
 from security_utils import log_secure_operation
 from shared.log_sanitizer import mask_email
+from shared.utc_time import UtcDatetime
 
 # Bcrypt cost factor — 12 rounds (2^12 iterations)
 BCRYPT_ROUNDS = 12
@@ -542,7 +543,7 @@ class UserResponse(BaseModel):
     is_active: bool
     is_verified: bool
     tier: str = "free"  # User subscription tier
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class UserProfileUpdate(BaseModel):
@@ -747,12 +748,28 @@ def update_user_profile(db: Session, user: User, profile_data: UserProfileUpdate
     return user, verification_token
 
 
+def discard_pending_email_change(db: Session, user: User) -> bool:
+    """Drop an unfinished email change and the links that would complete it (no commit).
+
+    Returns False when nothing was pending. An account that never verified its first address and has no
+    change pending keeps its verification link.
+    """
+    if not user.pending_email:
+        return False
+    user.pending_email = None
+    db.query(EmailVerificationToken).filter(
+        EmailVerificationToken.user_id == user.id,
+        EmailVerificationToken.used_at == None,  # noqa: E711
+    ).update({"used_at": datetime.now(UTC)}, synchronize_session=False)
+    return True
+
+
 def change_user_password(db: Session, user: User, current_password: str, new_password: str) -> bool:
     """
     Change user password after verifying current password.
 
-    Also sets password_changed_at and revokes all refresh tokens,
-    forcing all existing sessions to re-authenticate.
+    Also sets password_changed_at, revokes all refresh tokens (forcing all
+    existing sessions to re-authenticate) and drops an unfinished email change.
 
     Returns True if successful, False if current password is incorrect.
     """
@@ -767,6 +784,7 @@ def change_user_password(db: Session, user: User, current_password: str, new_pas
 
     # Revoke all refresh tokens — forces re-login on all devices
     _revoke_all_user_tokens(db, user.id)
+    discard_pending_email_change(db, user)
 
     db.commit()
 

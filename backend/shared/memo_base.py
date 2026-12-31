@@ -30,6 +30,7 @@ from pdf import (
     format_classical_date,
 )
 from shared.document_properties import pdf_document_properties
+from shared.file_notes import build_file_notes
 from shared.flag_listing import cut_listings, memo_listing_line, memo_representative_line, representative_tests
 from shared.pdf_fonts import build_pdf
 from shared.report_styles import ledger_table_style
@@ -920,6 +921,7 @@ def build_proof_summary_section(
         )
     )
     story.append(proof_table)
+    build_file_notes(story, styles, result)
     story.append(Spacer(1, 8))
 
 

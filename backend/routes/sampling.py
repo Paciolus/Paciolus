@@ -17,6 +17,7 @@ from auth import require_verified_user
 from database import SessionScope, get_session_scope
 from models import User
 from sampling_engine import InsufficientPopulationResult, SamplingConfig, design_sample, evaluate_sample
+from shared.engagement_lock import require_linkable_engagement
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
 from shared.metered_delivery import record_run_on_delivery
@@ -26,7 +27,7 @@ from shared.testing_response_schemas import SamplingDesignResponse, SamplingEval
 from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
-    validate_file_size,
+    read_upload,
 )
 
 logger = logging.getLogger(__name__)
@@ -71,15 +72,9 @@ def _run_design(
         column_mapping=column_mapping,
     )
 
-    # Handle insufficient population
+    # No sample can be designed: say why, with what the reader found (amounts it could not read are not items).
     if isinstance(result, InsufficientPopulationResult):
-        return {
-            "status": result.status,
-            "non_zero_count": result.non_zero_count,
-            "minimum_required": result.minimum_required,
-            "total_row_count": result.total_row_count,
-            "message": result.message,
-        }
+        raise HTTPException(status_code=422, detail=" ".join([result.message, *result.reading_notes]))
 
     # Convert to dict for JSON serialization
     selected_items = []
@@ -113,9 +108,11 @@ def _run_design(
         "remainder_sample_size": result.remainder_sample_size,
         "selected_items": selected_items,
         "random_start": result.random_start,
+        "stratification_threshold": stratification_threshold if result.strata_summary else None,
         "strata_summary": result.strata_summary,
         "mus_negative_excluded_count": result.mus_negative_excluded_count,
         "mus_negative_excluded_value": result.mus_negative_excluded_value,
+        "reading_notes": result.reading_notes,
         "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
@@ -131,6 +128,8 @@ def _run_evaluation(
     sample_size: int,
     sampling_interval: Optional[float],
     column_mapping: Optional[dict[str, str]],
+    stratification_threshold: Optional[float] = None,
+    high_value_total: Optional[float] = None,
 ) -> dict:
     """CPU-bound: parse completed sample and evaluate."""
     config = SamplingConfig(
@@ -138,6 +137,7 @@ def _run_evaluation(
         confidence_level=confidence_level,
         tolerable_misstatement=tolerable_misstatement,
         expected_misstatement=expected_misstatement,
+        stratification_threshold=stratification_threshold,
     )
 
     result = evaluate_sample(
@@ -148,6 +148,7 @@ def _run_evaluation(
         sample_size=sample_size,
         sampling_interval=sampling_interval,
         column_mapping=column_mapping,
+        high_value_total=high_value_total,
     )
 
     errors_list = []
@@ -160,6 +161,7 @@ def _run_evaluation(
                 "audited_amount": _money(err.audited_amount),
                 "misstatement": _money(err.misstatement),
                 "tainting": round(err.tainting, 4),
+                "stratum": err.stratum if result.strata else None,
             }
         )
 
@@ -194,6 +196,9 @@ def _run_evaluation(
         "understatement_incremental_allowance": _money(result.understatement_incremental_allowance),
         "understatement_upper_error_limit": _money(result.understatement_upper_error_limit),
         "understatement_taintings_ranked": [round(t, 4) for t in result.understatement_taintings_ranked],
+        "stratification_threshold": result.stratification_threshold,
+        "strata": result.strata,
+        "reading_notes": result.reading_notes,
         "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
@@ -210,7 +215,9 @@ def _require_finite(**values: Optional[float]) -> None:
         raise HTTPException(status_code=422, detail=f"Must be a finite number: {', '.join(sorted(bad))}")
 
 
-@router.post("/audit/sampling/design", response_model=SamplingDesignResponse)
+@router.post(
+    "/audit/sampling/design", response_model=SamplingDesignResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def sampling_design(
     request: Request,
@@ -259,7 +266,7 @@ async def sampling_design(
     if confidence_level < 0.50 or confidence_level > 0.99:
         raise HTTPException(status_code=422, detail="Confidence level must be between 0.50 and 0.99")
 
-    file_bytes = await validate_file_size(file)
+    file_bytes = await read_upload(file, current_user, session_scope)
     mapping = parse_json_mapping(column_mapping, "sampling_design_mapping")
 
     try:
@@ -306,7 +313,11 @@ async def sampling_design(
         )
 
 
-@router.post("/audit/sampling/evaluate", response_model=SamplingEvaluationResponse)
+@router.post(
+    "/audit/sampling/evaluate",
+    response_model=SamplingEvaluationResponse,
+    dependencies=[Depends(require_linkable_engagement)],
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def sampling_evaluate(
     request: Request,
@@ -318,6 +329,8 @@ async def sampling_evaluate(
     population_value: float = Form(default=0.0),
     sample_size: int = Form(default=0),
     sampling_interval: Optional[float] = Form(default=None),
+    stratification_threshold: Optional[float] = Form(default=None),
+    high_value_total: Optional[float] = Form(default=None),
     column_mapping: Optional[str] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
@@ -328,7 +341,9 @@ async def sampling_evaluate(
     ISA 530 / PCAOB AS 2315: Sample evaluation using Stringer bound (MUS)
     or ratio estimation (random).
 
-    Phase 2 of 2: Upload completed sample with audited amounts.
+    Phase 2 of 2: Upload completed sample with audited amounts. For a stratified
+    sample, also give the threshold and the recorded value of the population's
+    items at or above it; only the items below it are projected.
     Returns projected misstatement, upper error limit, and conclusion.
     """
     # The run recording runs in the thread pool, in a session of its own.
@@ -339,6 +354,8 @@ async def sampling_evaluate(
         expected_misstatement=expected_misstatement,
         population_value=population_value,
         sampling_interval=sampling_interval,
+        stratification_threshold=stratification_threshold,
+        high_value_total=high_value_total,
     )
     if method not in ("mus", "random"):
         raise HTTPException(status_code=422, detail="Method must be 'mus' or 'random'")
@@ -347,7 +364,7 @@ async def sampling_evaluate(
     if sample_size <= 0:
         raise HTTPException(status_code=422, detail="Sample size must be positive")
 
-    file_bytes = await validate_file_size(file)
+    file_bytes = await read_upload(file, current_user, session_scope)
     mapping = parse_json_mapping(column_mapping, "sampling_evaluate_mapping")
 
     try:
@@ -364,6 +381,8 @@ async def sampling_evaluate(
                 sample_size,
                 sampling_interval,
                 mapping,
+                stratification_threshold,
+                high_value_total,
             )
 
         def _record() -> None:

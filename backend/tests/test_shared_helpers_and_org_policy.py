@@ -94,12 +94,12 @@ class TestHelpersReExports:
         # These four are the upload pipeline — every tool's entry point — so a renamed parameter here breaks
         # all of them. A `callable` check would not notice.
         assert_signature(validate_file_size, ["file"])
-        assert_signature(parse_uploaded_file, ["file_bytes", "filename", "max_rows", "tool"])
+        assert_signature(parse_uploaded_file, ["file_bytes", "filename", "max_rows", "tool", "dr_cr_marks"])
         assert_signature(
             parse_uploaded_file_by_format,
-            ["file_bytes", "filename", "content_type", "max_rows", "tool"],
+            ["file_bytes", "filename", "content_type", "max_rows", "tool", "dr_cr_marks"],
         )
-        assert_signature(_validate_and_convert_df, ["df", "max_rows", "tool"])
+        assert_signature(_validate_and_convert_df, ["df", "max_rows", "tool", "dr_cr_marks"])
         assert _XLSX_MAGIC
         assert _XLS_MAGIC
         assert MAX_CELL_LENGTH > 0

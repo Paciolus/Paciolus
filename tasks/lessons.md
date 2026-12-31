@@ -672,3 +672,7 @@
 - **2026-12-31 (Sprint 1179, pre-launch order 31):** rewrapping a comment broke a test: `test_ci_gate_manifest.py` reads the header of
   `ci.yml`, and a line holding only the word "coverage" became a job name. Rule: a comment that a test reads is data; after touching one,
   run the tests that read that file (`grep -l` its name in `backend/tests`) before the full suite.
+- **2026-12-31 (Sprint 1185):** the sampling evaluation took its interval from the design, so it was right only in the session that made
+  the design. Evaluated later, it assumed one from tolerable misstatement, and any error at all failed. Unit tests passed; running
+  the page by hand with round numbers showed it. Rules: try each tool the way it is used, including coming back another day; when an
+  input is missing, ask for it; a guessed one decides the result by itself.

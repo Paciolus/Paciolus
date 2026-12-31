@@ -75,7 +75,7 @@ describe('useAnalyticalExpectations', () => {
       await result.current.fetchItems(10);
     });
     expect(mockApiGet).toHaveBeenCalledWith(
-      '/engagements/10/analytical-expectations',
+      '/engagements/10/analytical-expectations?page=1&page_size=100',
       'test-token',
       { skipCache: true },
     );
@@ -89,7 +89,7 @@ describe('useAnalyticalExpectations', () => {
       await result.current.fetchItems(10, 'not_evaluated', 'account');
     });
     expect(mockApiGet).toHaveBeenCalledWith(
-      '/engagements/10/analytical-expectations?result_status=not_evaluated&target_type=account',
+      '/engagements/10/analytical-expectations?page=1&page_size=100&result_status=not_evaluated&target_type=account',
       'test-token',
       { skipCache: true },
     );

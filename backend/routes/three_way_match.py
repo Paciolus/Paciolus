@@ -16,8 +16,10 @@ from auth import require_verified_user
 from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
+from shared.engagement_lock import require_linkable_engagement
 from shared.error_messages import sanitize_error
 from shared.exact_json import exact_numbers
+from shared.file_reading import apply_reading_rules
 from shared.json_response_builder import prebuilt_json_response
 from shared.metered_delivery import record_run_on_delivery
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
@@ -32,7 +34,7 @@ from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
-    validate_file_size,
+    read_upload,
 )
 from three_way_match_engine import (
     ColumnMappingError,
@@ -135,7 +137,9 @@ def _parse_column_mapping(raw: Optional[str], detection_cls: type, label: str) -
     return {str(k): str(v) for k, v in mapping.items()}
 
 
-@router.post("/audit/three-way-match", response_model=ThreeWayMatchResponse)
+@router.post(
+    "/audit/three-way-match", response_model=ThreeWayMatchResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_three_way_match(
     request: Request,
@@ -216,9 +220,9 @@ async def audit_three_way_match(
     with memory_cleanup():
         try:
             # Read file bytes (async I/O)
-            po_bytes = await validate_file_size(po_file)
-            inv_bytes = await validate_file_size(invoice_file)
-            rec_bytes = await validate_file_size(receipt_file)
+            po_bytes = await read_upload(po_file, current_user, session_scope)
+            inv_bytes = await read_upload(invoice_file, current_user, session_scope)
+            rec_bytes = await read_upload(receipt_file, current_user, session_scope)
             po_filename = po_file.filename or ""
             inv_filename = invoice_file.filename or ""
             rec_filename = receipt_file.filename or ""
@@ -236,11 +240,17 @@ async def audit_three_way_match(
                     # The message names only the user's own column headers.
                     raise HTTPException(status_code=400, detail=str(e))
 
+                notes = [
+                    *apply_reading_rules(po_rows, po_detection, "Purchase orders"),
+                    *apply_reading_rules(inv_rows, inv_detection, "Invoices"),
+                    *apply_reading_rules(rec_rows, rec_detection, "Receipts"),
+                ]
                 pos = parse_purchase_orders(po_rows, po_detection)
                 invoices = parse_invoices(inv_rows, inv_detection)
                 receipts = parse_receipts(rec_rows, rec_detection)
 
                 data_quality = assess_three_way_data_quality(pos, invoices, receipts)
+                data_quality.detected_issues = [*notes, *data_quality.detected_issues]
 
                 result = run_three_way_match(pos, invoices, receipts, config)
 

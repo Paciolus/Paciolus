@@ -16,21 +16,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.schema import ForeignKey
 
 from database import Base
+from shared.utc_time import utc_iso
 
 DEFAULT_SHARE_EXPIRY_HOURS = 24
-
-
-def _utc_iso(value: datetime | None) -> str | None:
-    """ISO 8601 in UTC with an explicit ``+00:00``.
-
-    The timestamp columns have no time zone, so a value read back is naive. It
-    holds UTC (written as ``datetime.now(UTC)``; the expiry check reads it the
-    same way), but without an offset a browser parses it as local time.
-    """
-    if value is None:
-        return None
-    aware = value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
-    return aware.isoformat()
 
 
 class ExportShare(Base):
@@ -105,9 +93,9 @@ class ExportShare(Base):
             "tool_name": self.tool_name,
             "export_format": self.export_format,
             "shared_by_name": self.shared_by_name,
-            "created_at": _utc_iso(self.created_at),
-            "expires_at": _utc_iso(self.expires_at),
-            "revoked_at": _utc_iso(self.revoked_at),
+            "created_at": utc_iso(self.created_at),
+            "expires_at": utc_iso(self.expires_at),
+            "revoked_at": utc_iso(self.revoked_at),
             "access_count": self.access_count,
             "single_use": self.single_use,
             "has_passcode": self.passcode_hash is not None,

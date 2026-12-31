@@ -35,6 +35,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from shared.soft_delete import SoftDeleteMixin
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from engagement_model import Engagement, ToolRun
@@ -195,13 +196,13 @@ class AnalyticalExpectation(SoftDeleteMixin, Base):
             "result_status": self.result_status.value if self.result_status else None,
             "actual_source": self.actual_source,
             "actual_source_tool_run_id": self.actual_source_tool_run_id,
-            "actual_captured_at": self.actual_captured_at.isoformat() if self.actual_captured_at else None,
+            "actual_captured_at": utc_iso(self.actual_captured_at),
             "actual_captured_by": self.actual_captured_by,
             "created_by": self.created_by,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
             "updated_by": self.updated_by,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "updated_at": utc_iso(self.updated_at),
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }

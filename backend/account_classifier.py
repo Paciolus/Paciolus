@@ -20,6 +20,7 @@ from classification_rules import (
     CONFIDENCE_HIGH,
     CONFIDENCE_MEDIUM,
     DEFAULT_RULES,
+    EXPENSE_PHRASE_CONFIDENCE,
     NORMAL_BALANCE_MAP,
     NUMBER_ONLY_CONFIDENCE,
     OBJECT_NOUN_WEAK_RIVALS,
@@ -30,6 +31,7 @@ from classification_rules import (
     ClassificationRule,
     ClassificationSuggestion,
     NormalBalance,
+    expense_phrase,
 )
 
 # Threshold for generating suggestions
@@ -275,6 +277,14 @@ class AccountClassifier:
                     best_category = qualifier_category
                     best_score = keyword_scores[qualifier_category]
                     break
+
+        # 5a-exp. A phrase that says the account is a cost of the period outranks the noun after it.
+        phrase = expense_phrase(account_name) if best_category != AccountCategory.EXPENSE else None
+        if phrase is not None:
+            if phrase not in matched_keywords:
+                matched_keywords.insert(0, phrase)
+            best_category = AccountCategory.EXPENSE
+            best_score = max(keyword_scores[AccountCategory.EXPENSE], EXPENSE_PHRASE_CONFIDENCE)
 
         # 5b. An ambiguous keyword alone ("Deposits") does not outvote
         # the chart's number range — 2450 Deposits is a customer-deposit liability,

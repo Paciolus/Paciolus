@@ -88,9 +88,13 @@ export interface SamplingDesignResult {
   selected_items: SelectedSampleItem[]
   random_start: number | null
   strata_summary: StratumSummary[]
+  /** Set when the sample was stratified; the evaluation needs it with high_value_total. */
+  stratification_threshold?: number | null
   /** Credit balances MUS could not select (disclosed in the memo). */
   mus_negative_excluded_count?: number
   mus_negative_excluded_value?: number
+  /** How the file was read, and what in it could not be. */
+  reading_notes?: string[]
   /** Order 22: what this run applied. */
   methodology?: MethodologyRecord | null
 }
@@ -107,6 +111,23 @@ export interface SamplingEvaluationConfig {
   population_value: number
   sample_size: number
   sampling_interval: number | null
+  /** A stratified sample: items at or above this amount are all tested. Null when not stratified. */
+  stratification_threshold: number | null
+  /** Recorded value of every population item at or above the threshold. */
+  high_value_total: number | null
+}
+
+export interface EvaluatedStratum {
+  stratum: 'high_value' | 'remainder'
+  population_value: number
+  items_evaluated: number
+  sample_value: number
+  errors_found: number
+  overstatement_found: number
+  understatement_found: number
+  /** The high-value stratum is tested in full, so these equal what was found. */
+  overstatement_projected: number
+  understatement_projected: number
 }
 
 export interface SamplingError {
@@ -116,6 +137,7 @@ export interface SamplingError {
   audited_amount: number
   misstatement: number
   tainting: number
+  stratum?: 'high_value' | 'remainder' | null
 }
 
 export interface SamplingEvaluationResult {
@@ -138,6 +160,8 @@ export interface SamplingEvaluationResult {
   incremental_allowance: number
   upper_error_limit: number
   conclusion: SamplingConclusion
+  /** How the file was read, and what in it could not be. */
+  reading_notes?: string[]
   conclusion_detail: string
   errors: SamplingError[]
   taintings_ranked: number[]
@@ -150,6 +174,13 @@ export interface SamplingEvaluationResult {
   understatement_incremental_allowance?: number
   understatement_upper_error_limit?: number
   understatement_taintings_ranked?: number[]
+  /** Rows whose audited amount could not be read are unassessed; the warning is set past 10%. */
+  evaluated_count?: number
+  skipped_missing_audited?: number
+  missing_audited_warning?: string | null
+  stratification_threshold?: number | null
+  /** Both strata of a stratified sample; empty otherwise. */
+  strata?: EvaluatedStratum[]
   /** Order 22: what this run applied. */
   methodology?: MethodologyRecord | null
 }

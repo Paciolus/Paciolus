@@ -67,7 +67,15 @@ def _pair(case: str) -> tuple[bytes, bytes]:
     raise KeyError(case)
 
 
+#: The one difference in how the two are read, and the note that states it: an .xls is read from its first
+#: sheet and an .xlsx from the sheet it opens on. In the fixtures that is the same sheet.
+_SHEET_RULE_XLS = "Only the first, “January”, was read."
+_SHEET_RULE_XLSX = "Only the sheet “January”, the one it opens on, was read."
+
+
 def _normalise(value: Any) -> Any:
+    if isinstance(value, str):
+        return value.replace(_SHEET_RULE_XLSX, _SHEET_RULE_XLS)
     if isinstance(value, dict):
         return {k: _normalise(v) for k, v in value.items() if k not in _VOLATILE}
     if isinstance(value, list):
@@ -115,6 +123,8 @@ class TestRouteParity:
         r_xlsx = await _post(route, "upload.xlsx", xlsx)
         assert r_xls.status_code == r_xlsx.status_code == 200, (r_xls.text, r_xlsx.text)
         assert _normalise(r_xls.json()) == _normalise(r_xlsx.json())
+        if case == "multi_sheet" and route in ("trial_balance", "journal_entries"):
+            assert _SHEET_RULE_XLS in r_xls.text and _SHEET_RULE_XLSX in r_xlsx.text
         if route == "inspect":
             assert r_xls.json()["format"] == "xls"
 

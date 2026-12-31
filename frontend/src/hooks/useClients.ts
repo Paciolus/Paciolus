@@ -17,27 +17,22 @@ import type {
   Client,
   ClientCreateInput,
   ClientUpdateInput,
-  ClientListResponse,
   ClientWithSummary,
-  ClientWithSummaryListResponse,
   IndustryOption,
 } from '@/types/client';
+import { fetchAllPages } from '@/utils/fetchAllPages';
 import { apiGet, apiPost, apiPut, apiDelete, isAuthError } from '@/utils';
 
 interface UseClientsOptions {
   /** Auto-fetch clients on mount (default: true) */
   autoFetch?: boolean;
-  /** Page size for pagination (default: 50) */
-  pageSize?: number;
 }
 
 interface UseClientsReturn {
-  /** List of clients */
+  /** Every client, not one page of them */
   clients: Client[];
-  /** Total count of clients (for pagination) */
+  /** Total count of clients */
   totalCount: number;
-  /** Current page number */
-  page: number;
   /** Loading state */
   isLoading: boolean;
   /** Error message if any */
@@ -45,9 +40,9 @@ interface UseClientsReturn {
   /** Industry options for dropdowns */
   industries: IndustryOption[];
   /** Fetch clients (with optional search) */
-  fetchClients: (search?: string, page?: number) => Promise<void>;
+  fetchClients: (search?: string) => Promise<void>;
   /** Fetch clients with engagement summary data */
-  fetchClientsWithSummary: (page?: number) => Promise<ClientWithSummary[]>;
+  fetchClientsWithSummary: () => Promise<ClientWithSummary[]>;
   /** Create a new client */
   createClient: (data: ClientCreateInput) => Promise<Client | null>;
   /** Update an existing client */
@@ -79,13 +74,12 @@ interface UseClientsReturn {
  * ```
  */
 export function useClients(options: UseClientsOptions = {}): UseClientsReturn {
-  const { autoFetch = true, pageSize = 50 } = options;
+  const { autoFetch = true } = options;
   const { token, isAuthenticated } = useAuthSession();
 
   // State
   const [clients, setClients] = useState<Client[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [industries, setIndustries] = useState<IndustryOption[]>([]);
@@ -120,7 +114,7 @@ export function useClients(options: UseClientsOptions = {}): UseClientsReturn {
   /**
    * Fetch clients from API.
    */
-  const fetchClients = useCallback(async (search?: string, newPage: number = 1) => {
+  const fetchClients = useCallback(async (search?: string) => {
     if (!isAuthenticated || !token) {
       setClients([]);
       setTotalCount(0);
@@ -130,19 +124,7 @@ export function useClients(options: UseClientsOptions = {}): UseClientsReturn {
     setIsLoading(true);
     setError(null);
 
-    const params = new URLSearchParams({
-      page: newPage.toString(),
-      page_size: pageSize.toString(),
-    });
-
-    if (search) {
-      params.append('search', search);
-    }
-
-    const { data, error: apiError, ok, status } = await apiGet<ClientListResponse>(
-      `/clients?${params}`,
-      token
-    );
+    const { data, error: apiError, ok, status } = await fetchAllPages<Client>('/clients', token, { search });
 
     if (!ok) {
       if (isAuthError(status)) {
@@ -157,12 +139,11 @@ export function useClients(options: UseClientsOptions = {}): UseClientsReturn {
 
     if (data) {
       setClients(data.items);
-      setTotalCount(data.total_count);
-      setPage(data.page);
+      setTotalCount(data.totalCount);
     }
 
     setIsLoading(false);
-  }, [isAuthenticated, token, pageSize]);
+  }, [isAuthenticated, token]);
 
   /**
    * Create a new client.
@@ -277,41 +258,32 @@ export function useClients(options: UseClientsOptions = {}): UseClientsReturn {
    * Fetch clients with engagement summary data.
    * Returns ClientWithSummary[] for the unified portfolio view.
    */
-  const fetchClientsWithSummary = useCallback(async (newPage: number = 1): Promise<ClientWithSummary[]> => {
+  const fetchClientsWithSummary = useCallback(async (): Promise<ClientWithSummary[]> => {
     if (!isAuthenticated || !token) return [];
 
     setIsLoading(true);
     setError(null);
 
-    const params = new URLSearchParams({
-      page: newPage.toString(),
-      page_size: pageSize.toString(),
-    });
-
-    const { data, ok } = await apiGet<ClientWithSummaryListResponse>(
-      `/clients/with-engagement-summary?${params}`,
-      token
-    );
+    const { data, ok } = await fetchAllPages<ClientWithSummary>('/clients/with-engagement-summary', token);
 
     setIsLoading(false);
 
     if (ok && data) {
       // Also update the base clients state for backward compat
       setClients(data.items);
-      setTotalCount(data.total_count);
-      setPage(data.page);
+      setTotalCount(data.totalCount);
       return data.items;
     }
 
     return [];
-  }, [isAuthenticated, token, pageSize]);
+  }, [isAuthenticated, token]);
 
   /**
    * Refresh the client list.
    */
   const refresh = useCallback(async () => {
-    await fetchClients(undefined, page);
-  }, [fetchClients, page]);
+    await fetchClients();
+  }, [fetchClients]);
 
   // Auto-fetch on mount and auth changes
   useEffect(() => {
@@ -329,7 +301,6 @@ export function useClients(options: UseClientsOptions = {}): UseClientsReturn {
   return {
     clients,
     totalCount,
-    page,
     isLoading,
     error,
     industries,

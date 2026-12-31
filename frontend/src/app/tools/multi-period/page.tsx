@@ -10,6 +10,7 @@ import {
   AccountMovementTable,
   BudgetSummaryCards,
   CategoryMovementSection,
+  CombinedAccountsNotice,
   fadeIn,
   MOVEMENT_TYPE_LABELS,
   MovementSummaryCards,
@@ -95,19 +96,7 @@ export default function MultiPeriodPage() {
     }
   }, [prior.result, current.result, budget.result, priorLabel, currentLabel, budgetLabel, materialityThreshold, token, showBudget, compareResults, engagement])
 
-  const handleExportCsv = useCallback(async () => {
-    if (!prior.result || !current.result) return
-    await exportCsv(
-      prior.result,
-      current.result,
-      priorLabel,
-      currentLabel,
-      materialityThreshold,
-      token,
-      showBudget && budget.result ? budget.result : null,
-      budgetLabel,
-    )
-  }, [prior.result, current.result, budget.result, priorLabel, currentLabel, budgetLabel, materialityThreshold, token, showBudget, exportCsv])
+  const handleExportCsv = useCallback(() => exportCsv(token), [exportCsv, token])
 
   const handleExportMemo = useCallback(async () => {
     if (!comparison) return
@@ -359,6 +348,7 @@ export default function MultiPeriodPage() {
 
                   {/* An out-of-balance period is never compared silently */}
                   <PeriodBalanceBanner periods={comparison.period_balances} />
+                  <CombinedAccountsNotice comparison={comparison} />
 
                   <MovementSummaryCards comparison={comparison} />
 

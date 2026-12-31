@@ -11,6 +11,7 @@ from auth import require_verified_user
 from database import SessionScope, call_in_session, get_session_scope
 from fixed_asset_testing_engine import FixedAssetTestingConfig, run_fixed_asset_testing
 from models import User
+from shared.engagement_lock import require_linkable_engagement
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.reference_date import resolve_reference_date
 from shared.testing_response_schemas import FATestingResponse
@@ -19,7 +20,9 @@ from shared.testing_route import run_single_file_testing
 router = APIRouter(tags=["fixed_asset_testing"])
 
 
-@router.post("/audit/fixed-assets", response_model=FATestingResponse)
+@router.post(
+    "/audit/fixed-assets", response_model=FATestingResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_fixed_assets(
     request: Request,

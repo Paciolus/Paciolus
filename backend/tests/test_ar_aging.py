@@ -23,6 +23,7 @@ from ar_aging_engine import (
     _classify_account,
     _parse_aging_bucket_to_days,
     classify_aging_bucket,
+    compute_aging_schedule,
     # Pipeline
     run_ar_aging,
     # Battery and scoring
@@ -395,6 +396,33 @@ class TestParsingUtilities:
     def test_parse_bucket_to_days_over(self):
         result = _parse_aging_bucket_to_days("Over 120")
         assert result == 150
+
+    @pytest.mark.parametrize(
+        ("label", "days"),
+        [
+            ("31 to 60", 45),
+            ("31 - 60 days", 45),
+            ("31\u201360", 45),
+            ("61 days through 90 days", 75),
+            ("Past due 91-120", 105),
+            ("1-30 days past due", 15),
+            ("0-30", 15),
+            ("Current month", 15),
+            ("Not yet due", 15),
+            ("30 days or less", 15),
+            ("Older than 120", 150),
+            ("121 and up", 151),
+            (">120", 150),
+        ],
+    )
+    def test_bucket_labels_in_common_spellings_are_read(self, label, days):
+        assert _parse_aging_bucket_to_days(label) == days
+
+    @pytest.mark.parametrize(
+        "label", ["Disputed", "Non-current", "2025-01-31", "1-2 months", "over 3 months", "Bucket 4", "2026"]
+    )
+    def test_labels_that_do_not_state_an_age_are_not_guessed(self, label):
+        assert _parse_aging_bucket_to_days(label) is None
 
     def test_parse_bucket_to_days_none(self):
         assert _parse_aging_bucket_to_days(None) is None
@@ -1288,3 +1316,83 @@ class TestToolNameEnum:
         from workpaper_index_generator import TOOL_LEAD_SHEET_REFS
 
         assert ToolName.AR_AGING in TOOL_LEAD_SHEET_REFS
+
+
+# =============================================================================
+# ITEMS WHOSE AGE CANNOT BE READ
+# =============================================================================
+
+
+class TestAgingScheduleFootsToTheLedger:
+    """100 at "31 to 60", 200 at "Disputed", 300 at "Over 120" and 400 not yet due: 1,000 in all."""
+
+    @staticmethod
+    def _run():
+        tb = [
+            {"Account Name": "Accounts Receivable", "Account Number": "1200", "Balance": "1000"},
+            {"Account Name": "Allowance for Doubtful Accounts", "Account Number": "1210", "Balance": "-50"},
+            {"Account Name": "Sales Revenue", "Account Number": "4000", "Balance": "-9000"},
+        ]
+        ledger = [
+            {"Customer Name": name, "Invoice Number": str(n), "Amount": amount, "Aging Bucket": bucket}
+            for n, (name, amount, bucket) in enumerate(
+                [("A", "100", "31 to 60"), ("B", "200", "Disputed"), ("C", "300", "Over 120"), ("D", "400", "Current")]
+            )
+        ]
+        return run_ar_aging(tb, list(tb[0]), ledger, list(ledger[0]))
+
+    def test_each_age_is_in_its_bucket_and_an_unreadable_one_is_shown_as_not_aged(self):
+        schedule = self._run().aging_schedule
+        assert {b["bucket"]: (b["count"], float(b["amount"]), float(b["percentage"])) for b in schedule} == {
+            "Current (0-30)": (1, 400, 40),
+            "31-60": (1, 100, 10),
+            "61-90": (0, 0, 0),
+            "91-120": (0, 0, 0),
+            "120+": (1, 300, 30),
+            "Not aged": (1, 200, 20),
+        }
+
+    def test_summary_groups_by_the_same_buckets_and_the_gap_is_disclosed(self):
+        result = self._run()
+        distribution = {k: float(v) for k, v in result.ar_summary["aging_distribution"].items()}
+        assert distribution == {"31-60": 100, "Not aged": 200, "current": 400, "over_120": 300}
+        assert any(
+            "Not aged" in issue and issue.startswith("1 sub-ledger item")
+            for issue in result.data_quality.detected_issues
+        )
+
+    def test_schedule_has_no_not_aged_row_when_every_age_is_read(self):
+        entries = [ARSubledgerEntry(customer_name="A", amount=100, aging_days=0, row_number=1)]
+        assert [b["bucket"] for b in compute_aging_schedule(entries)][-1] == "120+"
+
+    def test_concentration_in_an_old_bucket_is_high_however_the_file_spells_it(self):
+        """90% of the balance is over 120 days old, in a file that says "Older than 120"."""
+        entries = [
+            ARSubledgerEntry(
+                customer_name="A", amount=900, aging_days=150, aging_bucket="Older than 120", row_number=1
+            ),
+            ARSubledgerEntry(customer_name="B", amount=100, aging_days=15, aging_bucket="Current", row_number=2),
+        ]
+        result = run_bucket_concentration(entries, ARAgingConfig())
+        assert [f.severity.value for f in result.flagged_entries] == ["high"]
+
+    def test_memo_and_csv_show_not_aged_apart_from_past_due(self):
+        """Past due is 100 + 300 = 400 of 1,000, 40.0%; the 200 not aged is stated beside it."""
+        import csv
+        import io
+        import json
+
+        from ar_aging_memo_generator import generate_ar_aging_memo
+        from routes.export_testing import _ar_aging_summary_writer
+        from shared.export_schemas import ARAgingBucketInput
+        from tests.helpers.methodology_outputs import pdf_text, squash
+
+        result = json.loads(json.dumps(self._run().to_dict(), default=float))  # numbers, as the API sends them
+        text = pdf_text(generate_ar_aging_memo(result))
+        assert squash("represent 40.0% of total outstanding balances ($400.00 of $1,000.00)") in text
+        assert squash("Items whose age could not be read ($200.00) are listed as Not aged") in text
+
+        out = io.StringIO()
+        schedule = [ARAgingBucketInput(**b) for b in result["aging_schedule"]]
+        _ar_aging_summary_writer(csv.writer(out), result["composite_score"], schedule)
+        assert "Not aged,1,200.00,20.0" in out.getvalue()

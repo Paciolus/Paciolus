@@ -4,7 +4,7 @@ on csv_export_handler from backend/shared/csv_export.py.
 """
 
 import logging
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
@@ -14,6 +14,7 @@ from models import User
 from shared.csv_export import ColumnSpec, csv_export_handler, diagnostic_csv_export
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import write_testing_csv_summary
+from shared.file_notes import write_file_notes_csv
 from shared.filenames import number_cell, sanitize_csv_value
 from shared.flag_listing import cut_listings
 from shared.rate_limits import RATE_LIMIT_EXPORT, limiter
@@ -21,6 +22,7 @@ from shared.rate_limits import RATE_LIMIT_EXPORT, limiter
 logger = logging.getLogger(__name__)
 from shared.export_schemas import (
     APTestingExportInput,
+    ARAgingBucketInput,
     ARAgingExportInput,
     FixedAssetExportInput,
     InventoryExportInput,
@@ -270,8 +272,10 @@ INVENTORY_COLUMNS: list[ColumnSpec] = _build_schema(
 # ---------------------------------------------------------------------------
 
 
-def _ar_aging_summary_writer(writer: Any, composite_score: dict[str, Any]) -> None:
-    """AR Aging has a custom summary layout including has_subledger."""
+def _ar_aging_summary_writer(
+    writer: Any, composite_score: dict[str, Any], aging_schedule: Optional[list[ARAgingBucketInput]] = None
+) -> None:
+    """AR Aging has a custom summary layout including has_subledger and, with a sub-ledger, the schedule."""
     writer.writerow([])
     writer.writerow(["SUMMARY"])
     writer.writerow(["Composite Score", number_cell(composite_score.get("score", 0), ".1f")])
@@ -284,6 +288,19 @@ def _ar_aging_summary_writer(writer: Any, composite_score: dict[str, Any]) -> No
     writer.writerow(["Tests Run", composite_score.get("tests_run", 0)])
     writer.writerow(["Tests Skipped", composite_score.get("tests_skipped", 0)])
     writer.writerow(["Has Sub-Ledger", composite_score.get("has_subledger", False)])
+    if aging_schedule:
+        writer.writerow([])
+        writer.writerow(["AGING SCHEDULE"])
+        writer.writerow(["Aging Bucket", "Count", "Amount", "% of Total"])
+        for row in aging_schedule:
+            writer.writerow(
+                [
+                    sanitize_csv_value(row.bucket),
+                    row.count,
+                    number_cell(row.amount, ".2f"),
+                    number_cell(row.percentage, ".1f"),
+                ]
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -301,6 +318,7 @@ def export_csv_je_testing(
     """Export flagged journal entries as CSV."""
     return csv_export_handler(
         test_results=je_input.test_results,
+        data_quality=je_input.data_quality,
         schema=JE_COLUMNS,
         composite_score=je_input.composite_score,
         filename_raw=je_input.filename,
@@ -324,6 +342,7 @@ def export_csv_ap_testing(
     """Export flagged AP payments as CSV."""
     return csv_export_handler(
         test_results=ap_input.test_results,
+        data_quality=ap_input.data_quality,
         schema=AP_COLUMNS,
         composite_score=ap_input.composite_score,
         filename_raw=ap_input.filename,
@@ -345,6 +364,7 @@ def export_csv_payroll_testing(
     """Export flagged payroll entries as CSV."""
     return csv_export_handler(
         test_results=payroll_input.test_results,
+        data_quality=payroll_input.data_quality,
         schema=PAYROLL_COLUMNS,
         composite_score=payroll_input.composite_score,
         filename_raw=payroll_input.filename,
@@ -366,6 +386,7 @@ def export_csv_revenue_testing(
     """Export flagged revenue entries as CSV."""
     return csv_export_handler(
         test_results=revenue_input.test_results,
+        data_quality=revenue_input.data_quality,
         schema=REVENUE_COLUMNS,
         composite_score=revenue_input.composite_score,
         filename_raw=revenue_input.filename,
@@ -387,6 +408,7 @@ def export_csv_ar_aging(
     """Export flagged AR aging items as CSV."""
     return csv_export_handler(
         test_results=ar_input.test_results,
+        data_quality=ar_input.data_quality,
         schema=AR_COLUMNS,
         composite_score=ar_input.composite_score,
         filename_raw=ar_input.filename,
@@ -395,7 +417,7 @@ def export_csv_ar_aging(
         error_log_prefix="AR Aging",
         error_code="ar_aging_csv_export_error",
         methodology=ar_input.methodology,
-        summary_writer=_ar_aging_summary_writer,
+        summary_writer=lambda writer, score: _ar_aging_summary_writer(writer, score, ar_input.aging_schedule),
     )
 
 
@@ -409,6 +431,7 @@ def export_csv_fixed_assets(
     """Export flagged fixed assets as CSV."""
     return csv_export_handler(
         test_results=fa_input.test_results,
+        data_quality=fa_input.data_quality,
         schema=FA_COLUMNS,
         composite_score=fa_input.composite_score,
         filename_raw=fa_input.filename,
@@ -430,6 +453,7 @@ def export_csv_inventory(
     """Export flagged inventory items as CSV."""
     return csv_export_handler(
         test_results=inv_input.test_results,
+        data_quality=inv_input.data_quality,
         schema=INVENTORY_COLUMNS,
         composite_score=inv_input.composite_score,
         filename_raw=inv_input.filename,
@@ -510,6 +534,7 @@ def export_csv_three_way_match(
         # The engine's classification, worded as on screen and in the memo.
         risk = s.get("risk_assessment")
         writer.writerow(["Risk Assessment", str(risk).upper() if risk else "Not available"])
+        write_file_notes_csv(writer, {"data_quality": twm_input.data_quality})
 
     return diagnostic_csv_export(
         body_writer=_body,
@@ -563,7 +588,13 @@ def export_csv_sampling_selection(
         writer.writerow(["Sampling Method", sampling_input.method.upper()])
         writer.writerow(["Population Size", f"{sampling_input.population_size:,}"])
         writer.writerow(["Population Value", f"${sampling_input.population_value:,.2f}"])
+        if sampling_input.sampling_interval:
+            writer.writerow(["Sampling Interval", f"${sampling_input.sampling_interval:,.2f}"])
+        if sampling_input.stratification_threshold:
+            writer.writerow(["Stratification Threshold", f"${sampling_input.stratification_threshold:,.2f}"])
+            writer.writerow(["High-Value Total", f"${sampling_input.high_value_total or 0:,.2f}"])
         writer.writerow(["Items Selected", len(sampling_input.selected_items)])
+        write_file_notes_csv(writer, {"reading_notes": sampling_input.reading_notes})
 
     return diagnostic_csv_export(
         body_writer=_body,

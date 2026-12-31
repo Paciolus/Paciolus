@@ -14,6 +14,7 @@ import type {
   HeatmapResponse,
 } from '@/types/accountRiskHeatmap'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
+import { useResultInputs } from './useResultInputs'
 
 export type HeatmapStatus = 'idle' | 'loading' | 'success' | 'error'
 
@@ -33,12 +34,14 @@ export function useAccountRiskHeatmap(): UseAccountRiskHeatmapReturn {
   const [result, setResult] = useState<HeatmapResponse | null>(null)
   const [error, setError] = useState('')
   const [exporting, setExporting] = useState(false)
+  const { remember, forExport } = useResultInputs<HeatmapRequest>()
 
   const generate = useCallback(
     async (payload: HeatmapRequest) => {
       setStatus('loading')
       setError('')
       setResult(null)
+      remember(null)
       const { data, ok, error: apiError } = await apiPost<HeatmapResponse>(
         '/audit/account-risk-heatmap',
         token,
@@ -46,13 +49,14 @@ export function useAccountRiskHeatmap(): UseAccountRiskHeatmapReturn {
       )
       if (ok && data) {
         setResult(data)
+        remember(payload)
         setStatus('success')
         return
       }
       setError(apiError ?? 'Failed to build account risk heatmap')
       setStatus('error')
     },
-    [token],
+    [token, remember],
   )
 
   const downloadCsv = useCallback(
@@ -66,7 +70,7 @@ export function useAccountRiskHeatmap(): UseAccountRiskHeatmapReturn {
         const result = await apiDownload(
           '/audit/account-risk-heatmap/export.csv',
           token,
-          { method: 'POST', body: payload },
+          { method: 'POST', body: forExport(payload) },
         )
         if (!result.ok || !result.blob) {
           setError(result.error ?? 'CSV export failed')
@@ -81,14 +85,15 @@ export function useAccountRiskHeatmap(): UseAccountRiskHeatmapReturn {
         setExporting(false)
       }
     },
-    [token],
+    [token, forExport],
   )
 
   const reset = useCallback(() => {
     setStatus('idle')
     setResult(null)
+    remember(null)
     setError('')
-  }, [])
+  }, [remember])
 
   return { status, result, error, exporting, generate, downloadCsv, reset }
 }

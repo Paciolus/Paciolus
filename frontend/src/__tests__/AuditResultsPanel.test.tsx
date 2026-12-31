@@ -10,7 +10,7 @@ import { AuditResultsPanel } from '@/components/trialBalance/AuditResultsPanel'
 import type { AuditResult } from '@/types/diagnostic'
 import type { LeadSheetGrouping } from '@/types/leadSheet'
 import type { Analytics } from '@/types/mapping'
-import { render, screen } from '@/test-utils'
+import { fireEvent, render, screen } from '@/test-utils'
 
 // Mock MappingContext
 jest.mock('@/contexts/MappingContext', () => ({
@@ -190,7 +190,16 @@ describe('AuditResultsPanel', () => {
 
   it('shows recalculating skeleton when isRecalculating is true', () => {
     render(<AuditResultsPanel {...defaultProps} isRecalculating={true} />)
-    expect(screen.getByText('Recalculating with new threshold...')).toBeInTheDocument()
+    expect(screen.getByText('Recalculating with the new settings...')).toBeInTheDocument()
+  })
+
+  it('says the results are out of date after an account type change and offers a re-run', () => {
+    const { rerender } = render(<AuditResultsPanel {...defaultProps} />)
+    expect(screen.queryByText(/changed account types after this run/)).not.toBeInTheDocument()
+    rerender(<AuditResultsPanel {...defaultProps} typeChangesPending />)
+    expect(screen.getByRole('status')).toHaveTextContent('The results and exports still use the earlier types.')
+    fireEvent.click(screen.getByRole('button', { name: 'Re-run with the new types' }))
+    expect(defaultProps.onRerunAudit).toHaveBeenCalledWith()
   })
 
   it('hides main content when recalculating', () => {
@@ -225,6 +234,17 @@ describe('AuditResultsPanel', () => {
     expect(screen.getByText('Difference:')).toBeInTheDocument()
     expect(screen.getByText('Rows Analyzed:')).toBeInTheDocument()
     expect(screen.getByText('150')).toBeInTheDocument()
+  })
+
+  it('lists how the file was read and what could not be', () => {
+    const note = '1 value in “Debit” could not be read as a number and counts as zero (for example “1.234,56”).'
+    render(<AuditResultsPanel {...defaultProps} result={{ ...baseResult, data_quality: { reading_notes: [note] } }} />)
+    expect(screen.getByRole('region', { name: 'Notes on the file' })).toHaveTextContent(note)
+  })
+
+  it('has no notes section for a file read without a remark', () => {
+    render(<AuditResultsPanel {...defaultProps} result={{ ...baseResult, data_quality: { reading_notes: [] } }} />)
+    expect(screen.queryByTestId('file-reading-notes')).not.toBeInTheDocument()
   })
 
   it('says when a TOTAL row was left out of the totals', () => {

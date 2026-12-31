@@ -137,6 +137,8 @@ export function useStatisticalSampling(): UseStatisticalSamplingReturn {
         population_value: config.population_value,
         sample_size: config.sample_size,
         sampling_interval: config.sampling_interval,
+        stratification_threshold: config.stratification_threshold,
+        high_value_total: config.high_value_total,
         engagement_id: engagementId,
       },
       token,

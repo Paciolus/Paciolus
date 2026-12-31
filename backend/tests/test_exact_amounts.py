@@ -191,7 +191,7 @@ class TestFinancialStatements:
         lines = {li.label: li.amount for li in fs.balance_sheet}
         assert lines["Cash and Cash Equivalents"] == Decimal(BIG)
         assert lines["Receivables"] == Decimal("1234.01")
-        assert lines["Prepaid Expenses"] == Decimal("-1234.01")
+        assert lines["Prepaid Expenses & Other Current Assets"] == Decimal("-1234.01")
         assert fs.total_assets == Decimal(BIG)  # 1234.01 - 1234.01
         assert isinstance(fs.total_assets, Decimal)
 

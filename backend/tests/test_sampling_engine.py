@@ -1072,3 +1072,157 @@ class TestHalfUpOutputs:
         assert "$1,000.13 for overstatements" in detail
         assert "$2.13 for understatements" in detail
         assert "tolerable misstatement of $5,000.13" in detail
+
+
+# ═══════════════════════════════════════════════════════════════
+# Evaluating a stratified sample
+# ═══════════════════════════════════════════════════════════════
+
+
+class TestStratifiedEvaluation:
+    """The high-value stratum is tested in full, so only the sampled remainder is projected."""
+
+    @staticmethod
+    def _csv(rows: list[tuple[str, float, float]]) -> bytes:
+        return "\n".join(["ID,Amount,Audited Amount", *(f"{i},{r},{a}" for i, r, a in rows)]).encode()
+
+    # 9 items of 100,000 and 1,000 items of 100: population 1,000,000, high value 900,000, remainder 100,000.
+    RANDOM_CONFIG = SamplingConfig(
+        method="random", confidence_level=0.95, tolerable_misstatement=60_000, stratification_threshold=50_000
+    )
+    RANDOM_ROWS = [(f"H{i}", 100_000, 100_000) for i in range(9)] + [
+        (f"S{i}", 100, 20 if i < 80 else 100) for i in range(100)
+    ]
+
+    def test_random_projects_the_remainder_error_rate_to_the_remainder(self):
+        """80 of the 100 sampled items are 80 too high.
+
+        Projected  80 x 80 = 6,400; 6,400 / 10,000 sampled x 100,000 remainder = 64,000
+        Basic precision  100,000 x 3.0 / 100 = 3,000
+        Allowance  64,000 x 3.0 / sqrt(100) = 19,200
+        Limit  86,200, over the 60,000 tolerable misstatement
+        """
+        result = evaluate_sample(
+            self._csv(self.RANDOM_ROWS), "s.csv", self.RANDOM_CONFIG, 1_000_000, 109, high_value_total=900_000
+        )
+        assert result.projected_misstatement == pytest.approx(64_000)
+        assert result.basic_precision == pytest.approx(3_000)
+        assert result.incremental_allowance == pytest.approx(19_200)
+        assert result.upper_error_limit == pytest.approx(86_200)
+        assert result.conclusion == "fail"
+
+    def test_strata_report_what_was_tested_found_and_projected(self):
+        result = evaluate_sample(
+            self._csv(self.RANDOM_ROWS), "s.csv", self.RANDOM_CONFIG, 1_000_000, 109, high_value_total=900_000
+        )
+        high, rest = result.strata
+        assert (high["population_value"], high["items_evaluated"], high["errors_found"]) == (900_000, 9, 0)
+        assert (rest["population_value"], rest["items_evaluated"], rest["errors_found"]) == (100_000, 100, 80)
+        assert (rest["sample_value"], rest["overstatement_found"]) == (10_000, 6_400)
+        assert (high["overstatement_projected"], rest["overstatement_projected"]) == (0, 64_000)
+
+    def test_random_high_value_misstatement_enters_as_found_in_its_own_direction(self):
+        """A 100,000 item audits at 105,000 and one sampled 100 item at 0.
+
+        Under  5,000 as found, no projection or allowance; limit 3,000 + 5,000 = 8,000
+        Over  100 / 10,000 x 100,000 = 1,000; allowance 1,000 x 3 / 10 = 300; limit 4,300
+        """
+        rows = [("H0", 100_000, 105_000)] + [(f"H{i}", 100_000, 100_000) for i in range(1, 9)]
+        rows += [("S0", 100, 0)] + [(f"S{i}", 100, 100) for i in range(1, 100)]
+        result = evaluate_sample(self._csv(rows), "s.csv", self.RANDOM_CONFIG, 1_000_000, 109, high_value_total=900_000)
+        assert result.understatement_projected_misstatement == pytest.approx(5_000)
+        assert result.understatement_incremental_allowance == 0
+        assert result.understatement_upper_error_limit == pytest.approx(8_000)
+        assert result.projected_misstatement == pytest.approx(1_000)
+        assert result.upper_error_limit == pytest.approx(4_300)
+
+    # 5 items of 60,000 and 700 items of 1,000: remainder 700,000.
+    MUS_CONFIG = SamplingConfig(
+        method="mus",
+        confidence_level=0.95,
+        tolerable_misstatement=300_000,
+        expected_misstatement=50_000,
+        stratification_threshold=50_000,
+    )
+    MUS_ROWS = [("H0", 60_000, 0)] + [(f"H{i}", 60_000, 60_000) for i in range(1, 5)]
+    MUS_ROWS += [(f"S{i}", 1_000, 1_000) for i in range(10)]
+
+    def test_mus_high_value_error_below_the_interval_is_not_projected(self):
+        """One 60,000 item audits at 0. It was tested because of the threshold, not picked by the interval.
+
+        Interval  (300,000 - 50,000 x 1.6) / 3.0 = 73,333.33
+        Limit  73,333.33 x 3.0 + 60,000 as found = 279,999.99, within 300,000
+        """
+        result = evaluate_sample(
+            self._csv(self.MUS_ROWS),
+            "s.csv",
+            self.MUS_CONFIG,
+            1_000_000,
+            15,
+            sampling_interval=73_333.33,
+            high_value_total=300_000,
+        )
+        assert result.projected_misstatement == pytest.approx(60_000)
+        assert result.incremental_allowance == 0
+        assert result.upper_error_limit == pytest.approx(280_000, abs=0.02)
+        assert result.conclusion == "pass"
+        assert result.strata[0]["overstatement_projected"] == 60_000
+        assert result.strata[1]["overstatement_projected"] == 0
+
+    @pytest.mark.parametrize("method", ["mus", "random"])
+    def test_population_tested_in_full_has_no_sampling_risk(self, method):
+        """Every item is at or above the threshold, so the limit is the misstatement found: 60,000."""
+        config = SamplingConfig(method=method, tolerable_misstatement=70_000, stratification_threshold=50_000)
+        result = evaluate_sample(self._csv(self.MUS_ROWS[:5]), "s.csv", config, 300_000, 5, high_value_total=300_000)
+        assert (result.basic_precision, result.upper_error_limit) == (0, 60_000)
+        assert result.conclusion == "pass"
+
+    def test_threshold_without_the_high_value_total_is_refused(self):
+        with pytest.raises(ValueError, match="also needs the total recorded value"):
+            evaluate_sample(self._csv(self.RANDOM_ROWS), "s.csv", self.RANDOM_CONFIG, 1_000_000, 109)
+
+    def test_file_marked_with_a_high_value_stratum_is_refused_without_a_threshold(self):
+        """The selection file names each item's stratum, so an evaluation that omits it is caught."""
+        rows = "ID,Amount,Audited Amount,Stratum\nH,100000,100000,high_value\nS,100,20,remainder"
+        with pytest.raises(ValueError, match="Enter the stratification threshold"):
+            evaluate_sample(rows.encode(), "s.csv", SamplingConfig(method="random"), 1_000_000, 2)
+
+    def test_high_value_item_without_an_audited_amount_is_refused(self):
+        rows = self._csv(self.RANDOM_ROWS).replace(b"H0,100000,100000", b"H0,100000,")
+        with pytest.raises(ValueError, match="does not agree with the sample"):
+            evaluate_sample(rows, "s.csv", self.RANDOM_CONFIG, 1_000_000, 109, high_value_total=900_000)
+
+    def test_remainder_with_no_sampled_item_is_refused(self):
+        with pytest.raises(ValueError, match="no item below"):
+            evaluate_sample(
+                self._csv(self.RANDOM_ROWS[:9]), "s.csv", self.RANDOM_CONFIG, 1_000_000, 9, high_value_total=900_000
+            )
+
+    def test_high_value_total_above_the_population_is_refused(self):
+        with pytest.raises(ValueError, match="cannot be more than the population value"):
+            evaluate_sample(
+                self._csv(self.RANDOM_ROWS), "s.csv", self.RANDOM_CONFIG, 800_000, 109, high_value_total=900_000
+            )
+
+    def test_sample_without_strata_is_evaluated_as_one_population(self):
+        """100 items of 100, one at 0: 100 / 10,000 x 100,000 = 1,000 projected."""
+        rows = [("S0", 100, 0)] + [(f"S{i}", 100, 100) for i in range(1, 100)]
+        config = SamplingConfig(method="random", tolerable_misstatement=60_000)
+        result = evaluate_sample(self._csv(rows), "s.csv", config, 100_000, 100)
+        assert result.projected_misstatement == pytest.approx(1_000)
+        assert (result.strata, result.stratification_threshold) == ([], None)
+
+
+class TestIntervalOfASampleEvaluatedLater:
+    """The interval is entered, never guessed: a guess decides the result by itself."""
+
+    CONFIG = SamplingConfig(method="mus", confidence_level=0.95, tolerable_misstatement=150_001)
+
+    def test_a_missing_interval_is_asked_for(self):
+        # One 900,000 item and two of 10,000, drawn at 50,000: 1,000,000 / 3 items would give 333,333 and
+        # fail a clean sample, because the large item was selected 18 times.
+        rows = "Item ID,Recorded Amount,Audited Amount\nA,900000,900000\nB,10000,10000\nC,10000,10000"
+        with pytest.raises(ValueError, match="Enter the sampling interval"):
+            evaluate_sample(rows.encode(), "s.csv", self.CONFIG, 1_000_000, 3)
+        result = evaluate_sample(rows.encode(), "s.csv", self.CONFIG, 1_000_000, 3, sampling_interval=50_000)
+        assert (result.upper_error_limit, result.conclusion) == (150_000, "pass")  # 50,000 x 3.0

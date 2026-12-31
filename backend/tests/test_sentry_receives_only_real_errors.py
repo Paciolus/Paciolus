@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -134,7 +135,7 @@ class TestFileToolScaffoldArithmeticError:
 
         with (
             patch("services.audit.file_tool_scaffold.maybe_record_tool_run"),
-            patch("services.audit.file_tool_scaffold.validate_file_size", return_value=b"bytes"),
+            patch("services.audit.file_tool_scaffold.read_upload", return_value=b"bytes"),
         ):
             with pytest.raises(HTTPException) as exc_info:
                 await execute_file_tool(
@@ -144,7 +145,7 @@ class TestFileToolScaffoldArithmeticError:
                     background_tasks=_FakeBackgroundTasks(),  # type: ignore[arg-type]
                     session_scope=_scope_of(_FakeDB()),  # type: ignore[arg-type]
                     engagement_id=None,
-                    user_id=1,
+                    user=SimpleNamespace(id=1),  # type: ignore[arg-type]
                     error_context="preflight_error",
                 )
 
@@ -163,7 +164,7 @@ class TestFileToolScaffoldArithmeticError:
 
         with (
             patch("services.audit.file_tool_scaffold.maybe_record_tool_run"),
-            patch("services.audit.file_tool_scaffold.validate_file_size", return_value=b"bytes"),
+            patch("services.audit.file_tool_scaffold.read_upload", return_value=b"bytes"),
         ):
             with pytest.raises(HTTPException) as exc_info:
                 await execute_file_tool(
@@ -173,7 +174,7 @@ class TestFileToolScaffoldArithmeticError:
                     background_tasks=_FakeBackgroundTasks(),  # type: ignore[arg-type]
                     session_scope=_scope_of(_FakeDB()),  # type: ignore[arg-type]
                     engagement_id=None,
-                    user_id=1,
+                    user=SimpleNamespace(id=1),  # type: ignore[arg-type]
                     error_context="population_profile_error",
                 )
 
@@ -187,7 +188,7 @@ class TestFileToolScaffoldArithmeticError:
 
         with (
             patch("services.audit.file_tool_scaffold.maybe_record_tool_run"),
-            patch("services.audit.file_tool_scaffold.validate_file_size", return_value=b"bytes"),
+            patch("services.audit.file_tool_scaffold.read_upload", return_value=b"bytes"),
         ):
             with pytest.raises(RuntimeError):
                 await execute_file_tool(
@@ -197,7 +198,7 @@ class TestFileToolScaffoldArithmeticError:
                     background_tasks=_FakeBackgroundTasks(),  # type: ignore[arg-type]
                     session_scope=_scope_of(_FakeDB()),  # type: ignore[arg-type]
                     engagement_id=None,
-                    user_id=1,
+                    user=SimpleNamespace(id=1),  # type: ignore[arg-type]
                     error_context="preflight_error",
                 )
 
@@ -268,6 +269,7 @@ class TestProviderHTTPErrorCatch:
                 to_email="user@example.com",
                 new_email="new@example.com",
                 user_name="Test",
+                cancel_token="token",
             )
         assert result.success is False
         assert "403" in result.message

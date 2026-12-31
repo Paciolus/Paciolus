@@ -2595,6 +2595,14 @@
             ],
             "title": "Prior Operating Expenses"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "reasonableness_results": {
             "default": [],
             "items": {},
@@ -2805,6 +2813,14 @@
             ],
             "title": "Prior Operating Expenses"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "reasonableness_results": {
             "default": [],
             "items": {},
@@ -2893,6 +2909,169 @@
           }
         },
         "title": "AccrualCompletenessMemoInput",
+        "type": "object"
+      },
+      "AccrualCompletenessReportFileResponse": {
+        "description": "The same report run on an uploaded file, with the notes on how the file was read.",
+        "properties": {
+          "accrual_account_count": {
+            "title": "Accrual Account Count",
+            "type": "integer"
+          },
+          "accrual_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccrualAccountResponse"
+            },
+            "title": "Accrual Accounts",
+            "type": "array"
+          },
+          "accrual_to_run_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accrual To Run Rate Pct"
+          },
+          "below_threshold": {
+            "default": false,
+            "title": "Below Threshold",
+            "type": "boolean"
+          },
+          "deferred_revenue_accounts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AccrualAccountResponse"
+            },
+            "title": "Deferred Revenue Accounts",
+            "type": "array"
+          },
+          "deferred_revenue_analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeferredRevenueAnalysisResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_accrual_checklist": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ExpectedAccrualCheckResponse"
+            },
+            "title": "Expected Accrual Checklist",
+            "type": "array"
+          },
+          "findings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AccrualFindingResponse"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "meets_threshold": {
+            "default": false,
+            "title": "Meets Threshold",
+            "type": "boolean"
+          },
+          "monthly_run_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Run Rate"
+          },
+          "narrative": {
+            "title": "Narrative",
+            "type": "string"
+          },
+          "prior_available": {
+            "title": "Prior Available",
+            "type": "boolean"
+          },
+          "prior_operating_expenses": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Operating Expenses"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
+          "reasonableness_results": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReasonablenessResultResponse"
+            },
+            "title": "Reasonableness Results",
+            "type": "array"
+          },
+          "suggested_procedures": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AccrualProcedureResponse"
+            },
+            "title": "Suggested Procedures",
+            "type": "array"
+          },
+          "threshold_pct": {
+            "title": "Threshold Pct",
+            "type": "number"
+          },
+          "threshold_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "default",
+                  "entered"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Source"
+          },
+          "total_accrued_balance": {
+            "title": "Total Accrued Balance",
+            "type": "number"
+          },
+          "total_deferred_revenue": {
+            "default": "0",
+            "title": "Total Deferred Revenue",
+            "type": "number"
+          }
+        },
+        "required": [
+          "accrual_accounts",
+          "total_accrued_balance",
+          "accrual_account_count",
+          "threshold_pct",
+          "prior_available",
+          "narrative"
+        ],
+        "title": "AccrualCompletenessReportFileResponse",
         "type": "object"
       },
       "AccrualCompletenessReportResponse": {
@@ -5455,6 +5634,7 @@
             "additionalProperties": {
               "type": "number"
             },
+            "description": "Ratio name to value, in the benchmarks' units: a 40% gross margin is 0.40.",
             "title": "Ratios",
             "type": "object"
           }
@@ -5490,6 +5670,14 @@
           "industry": {
             "title": "Industry",
             "type": "string"
+          },
+          "not_compared": {
+            "description": "Ratios with a benchmark whose value is not meaningful to compare.",
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkRatioNotCompared"
+            },
+            "title": "Not Compared",
+            "type": "array"
           },
           "overall_health": {
             "title": "Overall Health",
@@ -5658,6 +5846,24 @@
           "source"
         ],
         "title": "BenchmarkDataResponse",
+        "type": "object"
+      },
+      "BenchmarkRatioNotCompared": {
+        "properties": {
+          "ratio_name": {
+            "title": "Ratio Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ratio_name",
+          "reason"
+        ],
+        "title": "BenchmarkRatioNotCompared",
         "type": "object"
       },
       "BenchmarkSetResponse": {
@@ -7011,6 +7217,18 @@
             "title": "Sample Rate",
             "type": "number"
           },
+          "sampling_seed": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampling Seed"
+          },
           "stratify_by": {
             "default": "[\"account\",\"amount_range\"]",
             "title": "Stratify By",
@@ -7142,6 +7360,17 @@
             "title": "File",
             "type": "string"
           },
+          "high_value_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Value Total"
+          },
           "method": {
             "default": "mus",
             "title": "Method",
@@ -7167,6 +7396,17 @@
               }
             ],
             "title": "Sampling Interval"
+          },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
           },
           "tolerable_misstatement": {
             "default": 0.0,
@@ -7411,6 +7651,10 @@
             "title": "Effective Rate",
             "type": "string"
           },
+          "federal_taxable_income": {
+            "title": "Federal Taxable Income",
+            "type": "string"
+          },
           "is_complete": {
             "title": "Is Complete",
             "type": "boolean"
@@ -7433,6 +7677,7 @@
         },
         "required": [
           "taxable_income",
+          "federal_taxable_income",
           "current_federal_tax",
           "current_state_tax",
           "deferred_tax_expense",
@@ -7899,6 +8144,22 @@
           "total_count"
         ],
         "title": "BulkUploadStatusResponse",
+        "type": "object"
+      },
+      "CancelEmailChangeRequest": {
+        "description": "Request body for cancelling an email change from the current address.",
+        "properties": {
+          "token": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "CancelEmailChangeRequest",
         "type": "object"
       },
       "CancelRequest": {
@@ -12855,6 +13116,14 @@
             "title": "Prior Available",
             "type": "boolean"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "revenue_available": {
             "default": false,
             "title": "Revenue Available",
@@ -13109,6 +13378,14 @@
             "title": "Prior Available",
             "type": "boolean"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "revenue_available": {
             "default": false,
             "title": "Revenue Available",
@@ -13170,6 +13447,71 @@
           }
         },
         "title": "ExpenseCategoryMemoInput",
+        "type": "object"
+      },
+      "ExpenseCategoryReportFileResponse": {
+        "description": "The same report run on an uploaded file, with the notes on how the file was read.",
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseCategoryItemResponse"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "category_count": {
+            "title": "Category Count",
+            "type": "integer"
+          },
+          "change_thresholds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseChangeThresholdsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "materiality_threshold": {
+            "title": "Materiality Threshold",
+            "type": "number"
+          },
+          "prior_available": {
+            "title": "Prior Available",
+            "type": "boolean"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
+          "revenue_available": {
+            "title": "Revenue Available",
+            "type": "boolean"
+          },
+          "total_expenses": {
+            "title": "Total Expenses",
+            "type": "number"
+          },
+          "total_revenue": {
+            "title": "Total Revenue",
+            "type": "number"
+          }
+        },
+        "required": [
+          "categories",
+          "total_expenses",
+          "total_revenue",
+          "revenue_available",
+          "prior_available",
+          "materiality_threshold",
+          "category_count"
+        ],
+        "title": "ExpenseCategoryReportFileResponse",
         "type": "object"
       },
       "ExpenseCategoryReportResponse": {
@@ -14564,6 +14906,14 @@
             "title": "Items",
             "type": "array"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "summary": {
             "$ref": "#/components/schemas/FluxSummaryResponse"
           }
@@ -14962,6 +15312,14 @@
               "$ref": "#/components/schemas/FluxItemInput"
             },
             "title": "Items",
+            "type": "array"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
             "type": "array"
           },
           "summary": {
@@ -15582,6 +15940,16 @@
             "description": "Optional engagement to link this run to",
             "title": "Engagement Id"
           },
+          "interest_payer": {
+            "default": "trade_or_business",
+            "description": "Who pays any interest in the payments: a business in the course of its trade (the year's general threshold), or a bank, broker, insurer or similar payer or issuer of publicly offered or registered debt ($10).",
+            "enum": [
+              "trade_or_business",
+              "bank_or_similar"
+            ],
+            "title": "Interest Payer",
+            "type": "string"
+          },
           "methodology": {
             "anyOf": [
               {
@@ -15634,6 +16002,16 @@
             ],
             "description": "Optional engagement to link this run to",
             "title": "Engagement Id"
+          },
+          "interest_payer": {
+            "default": "trade_or_business",
+            "description": "Who pays any interest in the payments: a business in the course of its trade (the year's general threshold), or a bank, broker, insurer or similar payer or issuer of publicly offered or registered debt ($10).",
+            "enum": [
+              "trade_or_business",
+              "bank_or_similar"
+            ],
+            "title": "Interest Payer",
+            "type": "string"
           },
           "payments": {
             "items": {
@@ -20552,6 +20930,35 @@
         "title": "MultiCurrencyWarningResponse",
         "type": "object"
       },
+      "MultiPeriodCombinedAccountInput": {
+        "description": "Lines of one file that the comparison added together under one name.",
+        "properties": {
+          "line_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Line Count",
+            "type": "integer"
+          },
+          "original_accounts": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Original Accounts",
+            "type": "array"
+          },
+          "period": {
+            "maxLength": 16,
+            "title": "Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period"
+        ],
+        "title": "MultiPeriodCombinedAccountInput",
+        "type": "object"
+      },
       "MultiPeriodMemoInput": {
         "description": "Input model for multi-period comparison memo export (MovementSummaryResponse shape).",
         "properties": {
@@ -20599,6 +21006,12 @@
             ],
             "title": "Client Name"
           },
+          "combined_account_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Combined Account Count",
+            "type": "integer"
+          },
           "current_label": {
             "default": "Current",
             "title": "Current Label",
@@ -20615,6 +21028,14 @@
               "type": "string"
             },
             "title": "Dormant Accounts",
+            "type": "array"
+          },
+          "duplicate_account_warnings": {
+            "items": {
+              "$ref": "#/components/schemas/MultiPeriodCombinedAccountInput"
+            },
+            "maxItems": 500,
+            "title": "Duplicate Account Warnings",
             "type": "array"
           },
           "engagement_id": {
@@ -23770,6 +24191,14 @@
             "title": "P75",
             "type": "number"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "std_dev_abs_balance": {
             "default": 0.0,
             "title": "Std Dev Abs Balance",
@@ -23788,6 +24217,212 @@
           }
         },
         "title": "PopulationProfileCSVInput",
+        "type": "object"
+      },
+      "PopulationProfileFileResponse": {
+        "description": "The same report run on an uploaded file, with the notes on how the file was read.",
+        "properties": {
+          "account_count": {
+            "title": "Account Count",
+            "type": "integer"
+          },
+          "account_type_stratification": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Type Stratification"
+          },
+          "accounts_above_upper_fence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounts Above Upper Fence"
+          },
+          "benford_analysis": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benford Analysis"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/BucketBreakdownResponse"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "data_quality": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Quality"
+          },
+          "exception_flags": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception Flags"
+          },
+          "gini_coefficient": {
+            "title": "Gini Coefficient",
+            "type": "number"
+          },
+          "gini_interpretation": {
+            "enum": [
+              "Low",
+              "Moderate",
+              "High"
+            ],
+            "title": "Gini Interpretation",
+            "type": "string"
+          },
+          "max_abs_balance": {
+            "title": "Max Abs Balance",
+            "type": "number"
+          },
+          "mean_abs_balance": {
+            "title": "Mean Abs Balance",
+            "type": "number"
+          },
+          "median_abs_balance": {
+            "title": "Median Abs Balance",
+            "type": "number"
+          },
+          "min_abs_balance": {
+            "title": "Min Abs Balance",
+            "type": "number"
+          },
+          "p25": {
+            "title": "P25",
+            "type": "number"
+          },
+          "p75": {
+            "title": "P75",
+            "type": "number"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
+          "section_density": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SectionDensityResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Density"
+          },
+          "skewness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skewness"
+          },
+          "std_dev_abs_balance": {
+            "title": "Std Dev Abs Balance",
+            "type": "number"
+          },
+          "suggested_procedures": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Procedures"
+          },
+          "top_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/TopAccountResponse"
+            },
+            "title": "Top Accounts",
+            "type": "array"
+          },
+          "total_abs_balance": {
+            "title": "Total Abs Balance",
+            "type": "number"
+          },
+          "upper_fence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper Fence"
+          }
+        },
+        "required": [
+          "account_count",
+          "total_abs_balance",
+          "mean_abs_balance",
+          "median_abs_balance",
+          "std_dev_abs_balance",
+          "min_abs_balance",
+          "max_abs_balance",
+          "p25",
+          "p75",
+          "gini_coefficient",
+          "gini_interpretation",
+          "buckets",
+          "top_accounts"
+        ],
+        "title": "PopulationProfileFileResponse",
         "type": "object"
       },
       "PopulationProfileMemoInput": {
@@ -23984,6 +24619,14 @@
               }
             ],
             "title": "Prepared By"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
           },
           "reviewed_by": {
             "anyOf": [
@@ -25083,6 +25726,14 @@
             "title": "Readiness Score",
             "type": "number"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "row_count": {
             "title": "Row Count",
             "type": "integer"
@@ -25601,16 +26252,11 @@
           "timestamp": {
             "title": "Timestamp",
             "type": "string"
-          },
-          "version": {
-            "title": "Version",
-            "type": "string"
           }
         },
         "required": [
           "status",
           "timestamp",
-          "version",
           "dependencies"
         ],
         "title": "ReadinessResponse",
@@ -27894,6 +28540,14 @@
             ],
             "title": "Prepared By"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "remainder_count": {
             "default": 0,
             "title": "Remainder Count",
@@ -28064,6 +28718,14 @@
             ],
             "title": "Random Start"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "remainder_count": {
             "title": "Remainder Count",
             "type": "integer"
@@ -28097,6 +28759,17 @@
             },
             "title": "Strata Summary",
             "type": "array"
+          },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
           },
           "tolerable_misstatement": {
             "title": "Tolerable Misstatement",
@@ -28145,6 +28818,21 @@
             "title": "Row Index",
             "type": "integer"
           },
+          "stratum": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high_value",
+                  "remainder"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratum"
+          },
           "tainting": {
             "title": "Tainting",
             "type": "number"
@@ -28159,6 +28847,64 @@
           "tainting"
         ],
         "title": "SamplingErrorResponse",
+        "type": "object"
+      },
+      "SamplingEvaluatedStratumResponse": {
+        "description": "One stratum of an evaluated sample, both directions kept apart.",
+        "properties": {
+          "errors_found": {
+            "title": "Errors Found",
+            "type": "integer"
+          },
+          "items_evaluated": {
+            "title": "Items Evaluated",
+            "type": "integer"
+          },
+          "overstatement_found": {
+            "title": "Overstatement Found",
+            "type": "number"
+          },
+          "overstatement_projected": {
+            "title": "Overstatement Projected",
+            "type": "number"
+          },
+          "population_value": {
+            "title": "Population Value",
+            "type": "number"
+          },
+          "sample_value": {
+            "title": "Sample Value",
+            "type": "number"
+          },
+          "stratum": {
+            "enum": [
+              "high_value",
+              "remainder"
+            ],
+            "title": "Stratum",
+            "type": "string"
+          },
+          "understatement_found": {
+            "title": "Understatement Found",
+            "type": "number"
+          },
+          "understatement_projected": {
+            "title": "Understatement Projected",
+            "type": "number"
+          }
+        },
+        "required": [
+          "stratum",
+          "population_value",
+          "items_evaluated",
+          "sample_value",
+          "errors_found",
+          "overstatement_found",
+          "understatement_found",
+          "overstatement_projected",
+          "understatement_projected"
+        ],
+        "title": "SamplingEvaluatedStratumResponse",
         "type": "object"
       },
       "SamplingEvaluationMemoInput": {
@@ -28242,6 +28988,17 @@
             "title": "Errors Found",
             "type": "integer"
           },
+          "evaluated_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluated Count"
+          },
           "expected_misstatement": {
             "default": 0.0,
             "title": "Expected Misstatement",
@@ -28288,6 +29045,17 @@
               }
             ]
           },
+          "missing_audited_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Audited Warning"
+          },
           "period_tested": {
             "anyOf": [
               {
@@ -28319,6 +29087,14 @@
             "default": 0.0,
             "title": "Projected Misstatement",
             "type": "number"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
           },
           "reviewed_by": {
             "anyOf": [
@@ -28362,6 +29138,23 @@
               }
             ],
             "title": "Source Document Title"
+          },
+          "strata": {
+            "default": [],
+            "items": {},
+            "title": "Strata",
+            "type": "array"
+          },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
           },
           "taintings_ranked": {
             "default": [],
@@ -28510,6 +29303,11 @@
             "title": "Errors Found",
             "type": "integer"
           },
+          "evaluated_count": {
+            "default": 0,
+            "title": "Evaluated Count",
+            "type": "integer"
+          },
           "expected_misstatement": {
             "title": "Expected Misstatement",
             "type": "number"
@@ -28536,6 +29334,17 @@
               }
             ]
           },
+          "missing_audited_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Audited Warning"
+          },
           "overstatement_errors_found": {
             "default": 0,
             "title": "Overstatement Errors Found",
@@ -28549,6 +29358,14 @@
             "title": "Projected Misstatement",
             "type": "number"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "sample_size": {
             "title": "Sample Size",
             "type": "integer"
@@ -28556,6 +29373,30 @@
           "sample_value": {
             "title": "Sample Value",
             "type": "number"
+          },
+          "skipped_missing_audited": {
+            "default": 0,
+            "title": "Skipped Missing Audited",
+            "type": "integer"
+          },
+          "strata": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SamplingEvaluatedStratumResponse"
+            },
+            "title": "Strata",
+            "type": "array"
+          },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
           },
           "taintings_ranked": {
             "items": {
@@ -28785,6 +29626,17 @@
             "title": "Filename",
             "type": "string"
           },
+          "high_value_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Value Total"
+          },
           "method": {
             "default": "mus",
             "title": "Method",
@@ -28810,10 +29662,40 @@
             "title": "Population Value",
             "type": "number"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
+          "sampling_interval": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampling Interval"
+          },
           "selected_items": {
             "items": {},
             "title": "Selected Items",
             "type": "array"
+          },
+          "stratification_threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stratification Threshold"
           }
         },
         "required": [
@@ -33001,6 +33883,10 @@
             "title": "Formats",
             "type": "array"
           },
+          "max_export_request_bytes": {
+            "title": "Max Export Request Bytes",
+            "type": "integer"
+          },
           "max_file_size_bytes": {
             "title": "Max File Size Bytes",
             "type": "integer"
@@ -33033,6 +33919,7 @@
           "row_limits",
           "bulk_max_files",
           "max_request_body_bytes",
+          "max_export_request_bytes",
           "formats"
         ],
         "title": "UploadCapabilitiesResponse",
@@ -33607,6 +34494,7 @@
               "limit_not_supplied",
               "age_not_supplied",
               "form_941_quarters_incomplete",
+              "hsa_coverage_not_supplied",
               "form_941_field_not_supplied"
             ],
             "title": "Reason",
@@ -35184,7 +36072,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccrualCompletenessReportResponse"
+                  "$ref": "#/components/schemas/AccrualCompletenessReportFileResponse"
                 }
               }
             },
@@ -36011,7 +36899,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExpenseCategoryReportResponse"
+                  "$ref": "#/components/schemas/ExpenseCategoryReportFileResponse"
                 }
               }
             },
@@ -36540,7 +37428,7 @@
     },
     "/audit/journal-entries/sample": {
       "post": {
-        "description": "Run stratified random sampling on a General Ledger extract.\n\nPart of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the\nallowance - checked here, consumed on success. Database work runs in a worker thread with its own\nsession.",
+        "description": "Run stratified random sampling on a General Ledger extract.\n\n``sampling_seed`` repeats an earlier selection: the same file, criteria, size and seed select the same rows.\n\nPart of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the\nallowance - checked here, consumed on success. Database work runs in a worker thread with its own\nsession.",
         "operationId": "sample_journal_entries_audit_journal_entries_sample_post",
         "requestBody": {
           "content": {
@@ -36997,7 +37885,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PopulationProfileResponse"
+                  "$ref": "#/components/schemas/PopulationProfileFileResponse"
                 }
               }
             },
@@ -37218,7 +38106,7 @@
     },
     "/audit/sampling/evaluate": {
       "post": {
-        "description": "Evaluate a completed sample and determine Pass/Fail.\n\nISA 530 / PCAOB AS 2315: Sample evaluation using Stringer bound (MUS)\nor ratio estimation (random).\n\nPhase 2 of 2: Upload completed sample with audited amounts.\nReturns projected misstatement, upper error limit, and conclusion.",
+        "description": "Evaluate a completed sample and determine Pass/Fail.\n\nISA 530 / PCAOB AS 2315: Sample evaluation using Stringer bound (MUS)\nor ratio estimation (random).\n\nPhase 2 of 2: Upload completed sample with audited amounts. For a stratified\nsample, also give the threshold and the recorded value of the population's\nitems at or above it; only the items below it are projected.\nReturns projected misstatement, upper error limit, and conclusion.",
         "operationId": "sampling_evaluate_audit_sampling_evaluate_post",
         "requestBody": {
           "content": {
@@ -37710,6 +38598,48 @@
           }
         ],
         "summary": "Export Account Data",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/cancel-email-change": {
+      "post": {
+        "description": "Cancel a pending email change with the link sent to the current address.",
+        "operationId": "cancel_pending_email_change_auth_cancel_email_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelEmailChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Pending Email Change",
         "tags": [
           "auth"
         ]
@@ -39926,6 +40856,27 @@
       "get": {
         "description": "Get dashboard statistics — includes multi-tool activity.",
         "operationId": "get_dashboard_stats_dashboard_stats_get",
+        "parameters": [
+          {
+            "description": "When the reader's own day began; the 'today' counts start here",
+            "in": "query",
+            "name": "day_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "When the reader's own day began; the 'today' counts start here",
+              "title": "Day Start"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -39936,6 +40887,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -41421,6 +42382,54 @@
         "summary": "Get Materiality",
         "tags": [
           "engagements",
+          "engagements"
+        ]
+      }
+    },
+    "/engagements/{engagement_id}/reopen": {
+      "post": {
+        "description": "Reopen a completed engagement. Recorded in the activity trail.",
+        "operationId": "reopen_engagement_engagements__engagement_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "engagement_id",
+            "required": true,
+            "schema": {
+              "title": "Engagement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reopen Engagement",
+        "tags": [
           "engagements"
         ]
       }

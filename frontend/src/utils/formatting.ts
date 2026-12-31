@@ -221,7 +221,8 @@ export function formatDateTimeCompact(isoString: string): string {
 }
 
 /**
- * Get a relative time string for recent dates.
+ * Get a relative time string for recent dates, counted in the user's calendar days:
+ * 11 PM last night is "Yesterday" at 8 AM.
  *
  * @example
  * getRelativeTime(now)             // "Today"
@@ -232,9 +233,11 @@ export function formatDateTimeCompact(isoString: string): string {
 export function getRelativeTime(isoString: string): string {
   const date = new Date(isoString);
   const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  // Local dates placed on the UTC line, where every day has 24 hours (a clock change makes one of 23 or 25).
+  const dayNumber = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / (1000 * 60 * 60 * 24);
+  const diffDays = dayNumber(now) - dayNumber(date);
 
+  if (diffDays < 0) return formatDate(isoString);
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Yesterday';
   if (diffDays < 7) return `${diffDays} days ago`;

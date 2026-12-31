@@ -54,6 +54,7 @@ FORM_1099_2027 = {
     "1099-MISC box 6": "2100",
     "1099-MISC box 10": "600",
     "1099-INT box 1": "10",
+    "1099-INT box 1, trade or business": "2100",
 }
 
 SIGNED = tax_tables.SignOff(signed_off_by="A CPA", signed_off_on=date(2026, 12, 28), sources_final=True)

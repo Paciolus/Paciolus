@@ -26,6 +26,7 @@ from engagement_model import Engagement
 from models import Client
 from security_utils import log_secure_operation
 from shared.client_access import RecordNotFound, client_scope, require_destructive_role_for_engagement
+from shared.engagement_lock import lock_open_engagement
 from shared.monetary import quantize_monetary
 from shared.soft_delete import soft_delete
 
@@ -205,6 +206,7 @@ class AnalyticalExpectationsManager:
         engagement = self._verify_engagement_access(user_id, engagement_id)
         if not engagement:
             raise RecordNotFound("Engagement not found or access denied")
+        lock_open_engagement(self.db, engagement)
 
         if not procedure_target_label or not procedure_target_label.strip():
             raise ValueError("procedure_target_label is required")
@@ -269,7 +271,12 @@ class AnalyticalExpectationsManager:
             query = query.filter(AnalyticalExpectation.procedure_target_type == target_type)
 
         total = query.count()
-        items = query.order_by(AnalyticalExpectation.created_at.asc()).offset(offset).limit(limit).all()
+        items = (
+            query.order_by(AnalyticalExpectation.created_at.asc(), AnalyticalExpectation.id.asc())
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
         return items, total
 
     def update_expectation(
@@ -303,6 +310,7 @@ class AnalyticalExpectationsManager:
         expectation = self._verify_expectation_access(user_id, expectation_id)
         if expectation is None:
             return None
+        lock_open_engagement(self.db, expectation.engagement)
 
         if procedure_target_label is not None:
             if not procedure_target_label.strip():
@@ -410,6 +418,7 @@ class AnalyticalExpectationsManager:
         expectation = self._verify_expectation_access(user_id, expectation_id)
         if expectation is None:
             return None
+        lock_open_engagement(self.db, expectation.engagement)
         require_destructive_role_for_engagement(self.db, user_id, expectation.engagement.client_id)
         soft_delete(self.db, expectation, user_id=user_id, reason=reason or "")
         log_secure_operation(

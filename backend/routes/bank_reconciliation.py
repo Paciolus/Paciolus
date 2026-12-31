@@ -30,11 +30,13 @@ from bank_reconciliation import (
 from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
+from shared.engagement_lock import require_linkable_engagement
 from shared.entitlement_checks import check_export_access
 from shared.error_messages import sanitize_error
 from shared.export_compact import CompactExportInput
 from shared.export_helpers import csv_response
 from shared.export_schemas import BankRecExportResult
+from shared.file_notes import write_file_notes_csv
 from shared.filenames import safe_csv_writer, safe_download_filename
 from shared.helpers import parse_json_mapping
 from shared.json_response_builder import prebuilt_json_response
@@ -46,13 +48,15 @@ from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
-    validate_file_size,
+    read_upload,
 )
 
 router = APIRouter(tags=["bank_reconciliation"])
 
 
-@router.post("/audit/bank-reconciliation", response_model=BankRecResponse)
+@router.post(
+    "/audit/bank-reconciliation", response_model=BankRecResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_bank_reconciliation(
     request: Request,
@@ -103,8 +107,8 @@ async def audit_bank_reconciliation(
     with memory_cleanup():
         try:
             # Read file bytes (async I/O)
-            bank_bytes = await validate_file_size(bank_file)
-            ledger_bytes = await validate_file_size(ledger_file)
+            bank_bytes = await read_upload(bank_file, current_user, session_scope)
+            ledger_bytes = await read_upload(ledger_file, current_user, session_scope)
             bank_filename = bank_file.filename or ""
             ledger_filename = ledger_file.filename or ""
 
@@ -263,6 +267,9 @@ def export_csv_bank_rec(
             composite_score=export_input.composite_score.model_dump() if export_input.composite_score else None,
             active_thresholds=export_input.active_thresholds.model_dump() if export_input.active_thresholds else None,
         )
+        output = StringIO()
+        write_file_notes_csv(safe_csv_writer(output), export_input.model_dump())
+        csv_content += output.getvalue()
         # What the run applied.
         if export_input.methodology is not None:
             output = StringIO()

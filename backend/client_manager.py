@@ -75,7 +75,14 @@ class ClientManager:
     def get_clients_for_user(self, user_id: int, limit: int = 100, offset: int = 0) -> list[Client]:
         """Get all clients the user may reach (their firm's + their personal ones), paginated."""
         scope = client_scope(self.db, user_id)
-        return self.db.query(Client).filter(scope).order_by(Client.name.asc()).offset(offset).limit(limit).all()
+        return (
+            self.db.query(Client)
+            .filter(scope)
+            .order_by(Client.name.asc(), Client.id.asc())
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
 
     def get_client_count(self, user_id: int) -> int:
         scope = client_scope(self.db, user_id)
@@ -88,7 +95,14 @@ class ClientManager:
         # Separate count query — avoids window function + subquery cartesian product
         total_count = (self.db.query(func.count(Client.id)).filter(scope).scalar()) or 0
 
-        clients = self.db.query(Client).filter(scope).order_by(Client.name.asc()).offset(offset).limit(limit).all()
+        clients = (
+            self.db.query(Client)
+            .filter(scope)
+            .order_by(Client.name.asc(), Client.id.asc())
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
 
         return clients, total_count
 
@@ -142,7 +156,7 @@ class ClientManager:
             .outerjoin(eng_summary, Client.id == eng_summary.c.client_id)
             .outerjoin(run_count_sq, Client.id == run_count_sq.c.client_id)
             .filter(scope)
-            .order_by(Client.name.asc())
+            .order_by(Client.name.asc(), Client.id.asc())
             .offset(offset)
             .limit(limit)
             .all()
@@ -254,7 +268,7 @@ class ClientManager:
                 scope,
                 Client.name.ilike(pattern, escape="\\"),
             )
-            .order_by(Client.name.asc())
+            .order_by(Client.name.asc(), Client.id.asc())
             .limit(limit)
             .all()
         )

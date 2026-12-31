@@ -12,6 +12,7 @@ Zero-Storage Compliance:
 - Comparison results are Derived Data (computed in real-time, never stored)
 """
 
+import math
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
@@ -58,6 +59,39 @@ RATIO_DIRECTION: dict[str, RatioDirection] = {
     "days_inventory_outstanding": RatioDirection.LOWER_BETTER,
     "dso": RatioDirection.LOWER_BETTER,  # Days Sales Outstanding
 }
+
+# The ratio engine's names for ratios the benchmark tables hold under a short name.
+RATIO_ALIASES: dict[str, str] = {"return_on_assets": "roa", "return_on_equity": "roe"}
+
+# Ratios that are zero only when what they measure is absent (no receivables, no inventory).
+_ZERO_MEANS_ABSENT = frozenset(
+    {
+        "current_ratio",
+        "dso",
+        "days_sales_outstanding",
+        "days_inventory_outstanding",
+        "receivables_turnover",
+        "inventory_turnover",
+        "asset_turnover",
+    }
+)
+
+
+def not_meaningful_reason(ratio_name: str, client_value: float, ratios: dict[str, float]) -> Optional[str]:
+    """Why a value has no place in a percentile distribution, or None when it can be compared.
+
+    ``ratios`` is the whole request, by benchmark name: with negative equity the sign of ROE says nothing
+    about profit, and debt-to-equity shows whether equity is negative.
+    """
+    if not math.isfinite(client_value):
+        return "The value is not a number."
+    if ratio_name == "debt_to_equity" and client_value < 0:
+        return "Equity is negative, so the ratio is not a measure of leverage."
+    if ratio_name == "roe" and ratios.get("debt_to_equity", 0) < 0:
+        return "Equity is negative, so the ratio's sign does not show profit or loss."
+    if ratio_name in _ZERO_MEANS_ABSENT and client_value <= 0:
+        return "The trial balance has no balance for this ratio to measure."
+    return None
 
 
 # =============================================================================
@@ -135,6 +169,15 @@ class BenchmarkComparison:
 
 
 @dataclass
+class RatioNotCompared:
+    """A ratio with a benchmark whose value is not meaningful to compare."""
+
+    ratio_name: str
+    client_value: float
+    reason: str
+
+
+@dataclass
 class BenchmarkSet:
     """
     Complete benchmark set for an industry.
@@ -188,7 +231,10 @@ def calculate_percentile(client_value: float, benchmark: IndustryBenchmark) -> i
         (90, benchmark.p90),
     ]
 
-    # Handle edge case: client value at or below p10
+    if client_value == benchmark.p10:
+        return 10
+
+    # Handle edge case: client value below p10
     if client_value <= benchmark.p10:
         if benchmark.p10 == 0:
             return 5  # Default for zero benchmark
@@ -221,6 +267,12 @@ def calculate_percentile(client_value: float, benchmark: IndustryBenchmark) -> i
 
     # Default to median if calculation fails (shouldn't happen)
     return 50
+
+
+def percentile_label(percentile: int) -> str:
+    """ "1st percentile", "22nd percentile", "11th percentile"."""
+    suffix = "th" if 10 <= percentile % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(percentile % 10, "th")
+    return f"{percentile}{suffix} percentile"
 
 
 def get_position_label(percentile: int, direction: RatioDirection) -> str:
@@ -286,7 +338,7 @@ def generate_interpretation(ratio_name: str, percentile: int, industry: Industry
         Human-readable interpretation string
     """
     industry_name = industry.value.replace("_", " ").title()
-    ratio_display = ratio_name.replace("_", " ").title()
+    ratio_display = {"roa": "ROA", "roe": "ROE", "dso": "DSO"}.get(ratio_name, ratio_name.replace("_", " ").title())
 
     if direction == RatioDirection.HIGHER_BETTER:
         if percentile >= 90:
@@ -353,7 +405,7 @@ def compare_to_benchmark(ratio_name: str, client_value: float, benchmark: Indust
         client_value=client_value,
         industry=benchmark.industry,
         percentile=percentile,
-        percentile_label=f"{percentile}th percentile",
+        percentile_label=percentile_label(percentile),
         vs_median=round(vs_median, 4),
         vs_mean=round(vs_mean, 4),
         position=position,
@@ -363,26 +415,43 @@ def compare_to_benchmark(ratio_name: str, client_value: float, benchmark: Indust
     )
 
 
+def _by_benchmark_name(ratios: dict[str, float]) -> dict[str, float]:
+    return {RATIO_ALIASES.get(name, name): value for name, value in ratios.items()}
+
+
 def compare_ratios_to_benchmarks(ratios: dict[str, float], benchmark_set: BenchmarkSet) -> list[BenchmarkComparison]:
     """
     Compare multiple client ratios to industry benchmarks.
 
     Args:
-        ratios: Dictionary of ratio_name -> client_value
+        ratios: ratio name -> client value, in the benchmarks' units (a 40% gross margin is 0.40). The ratio
+            engine's names are accepted (``RATIO_ALIASES``).
         benchmark_set: Complete benchmark set for the industry
 
     Returns:
-        List of BenchmarkComparison for each ratio with available benchmark
+        List of BenchmarkComparison for each ratio with an available benchmark and a meaningful value;
+        ``ratios_not_compared`` lists the others.
     """
+    by_name = _by_benchmark_name(ratios)
     comparisons = []
 
-    for ratio_name, client_value in ratios.items():
+    for ratio_name, client_value in by_name.items():
         benchmark = benchmark_set.get_benchmark(ratio_name)
-        if benchmark is not None:
-            comparison = compare_to_benchmark(ratio_name, client_value, benchmark)
-            comparisons.append(comparison)
+        if benchmark is not None and not_meaningful_reason(ratio_name, client_value, by_name) is None:
+            comparisons.append(compare_to_benchmark(ratio_name, client_value, benchmark))
 
     return comparisons
+
+
+def ratios_not_compared(ratios: dict[str, float], benchmark_set: BenchmarkSet) -> list[RatioNotCompared]:
+    """The ratios with a benchmark whose value is not meaningful to compare, each with the reason."""
+    by_name = _by_benchmark_name(ratios)
+    skipped = []
+    for ratio_name, client_value in by_name.items():
+        reason = not_meaningful_reason(ratio_name, client_value, by_name)
+        if reason is not None and benchmark_set.get_benchmark(ratio_name) is not None:
+            skipped.append(RatioNotCompared(ratio_name, client_value, reason))
+    return skipped
 
 
 def calculate_overall_score(comparisons: list[BenchmarkComparison]) -> float:

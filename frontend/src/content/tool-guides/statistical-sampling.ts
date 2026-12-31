@@ -37,21 +37,21 @@ export const STATISTICAL_SAMPLING_GUIDE: ToolGuide = {
       'Confidence, tolerable misstatement and expected misstatement are your judgments. Paciolus computes from them; it does not set them.',
       'At least 5 non-zero items are needed; zero-amount items are left out. That minimum is a Paciolus convention.',
       'Negative balances are left out of MUS selection and reported, so you can test them as a separate group.',
-      'After a design, Proceed to Evaluation carries your parameters to the Evaluate tab.',
+      'After a design, Proceed to Evaluation carries your parameters to the Evaluate tab, with the threshold and the high-value total. If you evaluate a stratified sample without a design, enter both; the selection CSV shows them.',
     ],
   },
   checks: {
     'Confidence levels': 'The confidence level you choose, from the supported levels (95% by default). An unsupported level is refused, not approximated.',
     'MUS sample size': 'The sampling interval and sample size, from tolerable misstatement, expected misstatement and the confidence level.',
     'MUS selection': 'One item every interval of dollars, from a random start, so larger items are more likely to be picked.',
-    'High-value stratum': 'Items at or above the threshold you set are all tested; the rest are sampled.',
+    'High-value stratum': 'Items at or above the threshold you set are all tested; the rest are sampled. In the evaluation, misstatements in the high-value items are added as found, and only those in the sampled items are projected, to the value of the rest.',
     'Random selection sample size': 'For random selection, the sample size you enter, or one computed with the MUS formula.',
     'Minimum population': 'Populations with fewer than 5 non-zero items are declined, with a suggestion to use other procedures.',
     'Misstatement and tainting': 'Each item\'s misstatement (recorded minus audited) and its tainting, the misstatement as a share of the recorded amount. Rows with no readable audited amount are counted as unassessed, not as errors.',
     'MUS evaluation (upper error limit)': 'The upper error limit: basic precision, plus the projected misstatement, plus an allowance for sampling risk. PASS when it does not exceed tolerable misstatement.',
     'Zero-error samples': 'A sample with no errors still reports basic precision, the sampling risk that remains.',
     'Overstatements and understatements': 'Overstatements and understatements are bounded separately and never netted against each other.',
-    'Random selection evaluation': 'For random selection, the misstatement is projected by ratio to the population and a precision allowance is added. PASS when the total does not exceed tolerable misstatement.',
+    'Random selection evaluation': 'For random selection, the misstatement is projected by ratio to the population (to the remainder, if the sample is stratified) and a precision allowance is added. PASS when the total does not exceed tolerable misstatement.',
   },
   reading: {
     quick: [
@@ -62,11 +62,11 @@ export const STATISTICAL_SAMPLING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The design summary',
-        body: 'It shows the population size and value, the sample size, the method, the confidence level, tolerable misstatement and, for MUS, the sampling interval. With a stratification threshold, a table splits the population into the high-value stratum, tested in full, and the remainder, which is sampled. Download the selection as CSV: it has a blank Audited Amount column for your results.',
+        body: 'It shows the population size and value, the sample size, the method, the confidence level, tolerable misstatement and, for MUS, the sampling interval. With a stratification threshold, a table splits the population into the high-value stratum, tested in full, and the remainder, which is sampled. Download the selection as CSV: it has a blank Audited Amount column for your results, and the figures the evaluation asks for, such as the sampling interval.',
       },
       {
         heading: 'The evaluation',
-        body: 'The summary shows errors found, total misstatement, projected misstatement, basic precision and, for MUS, the incremental allowance. Together these make the upper error limit. When understatements are present, a separate limit is shown for them. The error table lists each item\'s recorded and audited amounts, misstatement and tainting.',
+        body: 'Say how the sample was selected; for MUS, enter the sampling interval it was selected with. It is on the selection file and the design memo. The summary shows errors found, total misstatement, projected misstatement, basic precision and, for MUS, the incremental allowance. Together these make the upper error limit. When understatements are present, a separate limit is shown for them. For a stratified sample, a table shows what was tested, found and projected in each stratum. The error table lists each item\'s recorded and audited amounts, misstatement and tainting.',
         bands: [
           { range: 'upper limit ≤ tolerable', label: 'PASS', meaning: 'Neither limit exceeds tolerable misstatement. Weigh the result with your other evidence.', tone: 'low' },
           { range: 'upper limit > tolerable', label: 'FAIL', meaning: 'At least one limit exceeds tolerable misstatement. The auditor may consider expanding the sample or other procedures.', tone: 'high' },

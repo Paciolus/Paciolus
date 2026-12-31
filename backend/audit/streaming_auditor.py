@@ -60,6 +60,7 @@ from classification_rules import (
 from column_detector import ColumnDetectionResult, ColumnMapping, detect_columns
 from ratio_engine import CategoryTotals, extract_category_totals, summarize_unlabeled_debt
 from security_utils import DEFAULT_CHUNK_SIZE, log_secure_operation
+from shared.file_reading import NOTES_ATTR, UnreadableCells
 from shared.intake_utils import (
     SUBTOTAL_ROWS_REPORTED,
     TOTALS_ROW_WINDOW,
@@ -76,7 +77,7 @@ from shared.intake_utils import (
     totals_row_matches_sums,
 )
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
-from shared.parsing_helpers import parse_amount
+from shared.parsing_helpers import is_unreadable_amount, parse_amount
 
 
 def _detect_currency_column(columns: list[str]) -> Optional[str]:
@@ -147,6 +148,10 @@ class StreamingAuditor:
         self._code_names: dict[str, list[str]] = keys.code_names
         self._pair_keys: dict[tuple[str, str], str] = keys.pair_keys
         self._used_keys: set[str] = keys.used_keys
+
+        # How the file was read (from the reader), and the amounts that could not be
+        self._file_notes: list[str] = []
+        self._unreadable = UnreadableCells()
 
         # Totals-row exclusion counter (see process_chunk)
         self.totals_rows_excluded = 0
@@ -320,6 +325,7 @@ class StreamingAuditor:
         # and the testing tools use (invalid and non-finite read as zero).
         debits = chunk[self.debit_col].map(parse_amount)
         credits = chunk[self.credit_col].map(parse_amount)
+        self._note_reading(chunk, debits, credits)
 
         first_position = self._rows_seen
         self._rows_seen += len(chunk)
@@ -346,6 +352,20 @@ class StreamingAuditor:
         del debits
         del credits
         gc.collect()
+
+    def _note_reading(self, chunk: pd.DataFrame, debits: pd.Series, credits: pd.Series) -> None:
+        """Keep the reader's notes, and count the amount cells that read as zero without being zero."""
+        for note in chunk.attrs.get(NOTES_ATTR, []):
+            if note not in self._file_notes:
+                self._file_notes.append(note)
+        for column, amounts in ((self.debit_col, debits), (self.credit_col, credits)):
+            for value in chunk[column][amounts == 0]:
+                if is_unreadable_amount(value):
+                    self._unreadable.add(str(column), value)
+
+    @property
+    def reading_notes(self) -> list[str]:
+        return [*self._file_notes, *self._unreadable.notes()]
 
     def finish_ingestion(self) -> None:
         """Decide the totals row among the held-back rows; aggregate the rest.

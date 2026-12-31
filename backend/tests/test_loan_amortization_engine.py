@@ -202,10 +202,40 @@ class TestAnnualSummary:
             start_date=date(2026, 1, 1),
         )
         result = generate_amortization_schedule(config)
-        assert len(result.annual_summary) == 2
-        assert result.annual_summary[0].calendar_year == 2026
-        assert result.annual_summary[1].calendar_year == 2027
-        assert result.annual_summary[1].ending_balance == Decimal("0.00")
+        # 24 payments from 2026-02-01 to 2028-01-01: 11 in 2026, 12 in 2027, 1 in 2028.
+        payment = result.schedule[0].scheduled_payment
+        assert [s.calendar_year for s in result.annual_summary] == [2026, 2027, 2028]
+        assert [s.total_payments for s in result.annual_summary[:2]] == [payment * 11, payment * 12]
+        assert result.annual_summary[-1].ending_balance == Decimal("0.00")
+
+    def test_interest_is_totalled_by_the_calendar_year_it_is_paid_in(self):
+        """120,000 at 6% over 24 months from 2025-07-01; the first payment is 2025-08-01.
+
+        Payment 5,318.47. Interest at 0.5% of 120,000.00, 115,281.53, 110,539.47, 105,773.70 and 100,984.10
+        is 600.00 + 576.41 + 552.70 + 528.87 + 504.92 = 2,762.90, the August to December payments of 2025.
+        """
+        result = generate_amortization_schedule(
+            LoanConfig(
+                principal=Decimal("120000"),
+                annual_rate=Decimal("0.06"),
+                term_periods=24,
+                frequency="monthly",
+                start_date=date(2025, 7, 1),
+            )
+        )
+        assert {s.calendar_year: s.total_interest for s in result.annual_summary} == {
+            2025: Decimal("2762.90"),
+            2026: Decimal("4146.93"),
+            2027: Decimal("733.56"),
+        }
+
+    def test_loan_without_a_start_date_is_totalled_by_loan_year(self):
+        config = LoanConfig(
+            principal=Decimal("60000"), annual_rate=Decimal("0.06"), term_periods=18, frequency="monthly"
+        )
+        result = generate_amortization_schedule(config)
+        assert [(s.year_index, s.calendar_year) for s in result.annual_summary] == [(1, None), (2, None)]
+        assert result.annual_summary[0].ending_balance == result.schedule[11].ending_balance
 
 
 class TestJournalEntries:

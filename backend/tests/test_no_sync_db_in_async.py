@@ -199,14 +199,14 @@ GATE_PROBES = [
         id="currency-rates",
     ),
     pytest.param(
-        "routes.audit_upload.enforce_format_access",
+        "shared.entitlement_checks.enforce_format_access",
         "/audit/inspect-workbook",
         {"file": ("tb.csv", TB_CSV, "text/csv")},
         {},
         id="inspect-workbook",
     ),
     pytest.param(
-        "routes.audit_preview.enforce_format_access",
+        "shared.entitlement_checks.enforce_format_access",
         "/audit/preview-pdf",
         {"file": ("tb.pdf", b"%PDF-1.4 not really a pdf", "application/pdf")},
         {},

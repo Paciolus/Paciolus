@@ -343,6 +343,7 @@ class TestEmailChangeNotificationLogRedaction:
                 to_email="old@example.com",
                 new_email=new_email,
                 user_name="Test User",
+                cancel_token="token",
             )
             for call in mock_log.call_args_list:
                 logged_detail = call[0][1] if len(call[0]) > 1 else ""
@@ -356,6 +357,7 @@ class TestEmailChangeNotificationLogRedaction:
             send_email_change_notification(
                 to_email="old@example.com",
                 new_email=new_email,
+                cancel_token="token",
             )
             for call in mock_log.call_args_list:
                 logged_detail = call[0][1] if len(call[0]) > 1 else ""
@@ -368,6 +370,7 @@ class TestEmailChangeNotificationLogRedaction:
             send_email_change_notification(
                 to_email="old@example.com",
                 new_email="longprefix@domain.com",
+                cancel_token="token",
             )
             logged_details = [call[0][1] for call in mock_log.call_args_list if len(call[0]) > 1]
             # Masked form: "lon***@domain.com"
@@ -381,6 +384,7 @@ class TestEmailChangeNotificationLogRedaction:
             send_email_change_notification(
                 to_email="old@example.com",
                 new_email="new@example.com",
+                cancel_token="token",
             )
             event_types = [call[0][0] for call in mock_log.call_args_list]
             assert "email_change_notification_skipped" in event_types, (

@@ -41,9 +41,11 @@ See docs/STANDARDS.md for detailed framework comparison.
 """
 
 import logging
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
+from typing import Optional
 
 from shared.keyword_match import any_word_in
 
@@ -195,6 +197,15 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("right-of-use", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("right of use", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("intangible", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("customer relationship", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("customer list", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("capitalized software", AccountCategory.ASSET, 0.95, is_phrase=True),  # over "software"
+    ClassificationRule("accrued revenue", AccountCategory.ASSET, 1.0, is_phrase=True),  # earned, not yet billed
+    ClassificationRule("accrued income", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("unbilled revenue", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("advances to supplier", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("advances to vendor", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("input vat", AccountCategory.ASSET, 0.85, is_phrase=True),
     ClassificationRule("leasehold improvement", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("construction in progress", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("raw material", AccountCategory.ASSET, 0.90, is_phrase=True),
@@ -211,6 +222,8 @@ DEFAULT_RULES: list[ClassificationRule] = [
     # A loan *to* someone is a receivable; "loan" alone (0.75) reads as a liability.
     ClassificationRule("loan to", AccountCategory.ASSET, 1.0, is_phrase=True),
     ClassificationRule("loans to", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("employee loan", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("allowance for loan loss", AccountCategory.ASSET, 1.5, is_phrase=True),  # over "loan", "loss"
     # ASC 606 / construction: the contract asset ("costs ... in excess of billings").
     ClassificationRule("in excess of billing", AccountCategory.ASSET, 1.5, is_phrase=True),  # over "cost"
     # Bare "asset" is an object noun (see OBJECT_NOUNS): it classifies "Fixed Assets"
@@ -283,6 +296,8 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("payroll tax payable", AccountCategory.LIABILITY, 0.95, is_phrase=True),
     ClassificationRule("taxes payable", AccountCategory.LIABILITY, 0.90, is_phrase=True),
     ClassificationRule("accrued property tax", AccountCategory.LIABILITY, 0.95, is_phrase=True),
+    ClassificationRule("accrued income tax", AccountCategory.LIABILITY, 2.0, is_phrase=True),  # over "accrued income"
+    ClassificationRule("output vat", AccountCategory.LIABILITY, 0.85, is_phrase=True),
     # -------------------------------------------------------------------------
     # EQUITY (12 keywords)
     # Source: GAAP standard terminology, ERPNext schema
@@ -315,6 +330,9 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("accumulated deficit", AccountCategory.EQUITY, 0.95, is_phrase=True),
     ClassificationRule("accumulated other comprehensive", AccountCategory.EQUITY, 1.5, is_phrase=True),
     ClassificationRule("other comprehensive", AccountCategory.EQUITY, 1.2, is_phrase=True),  # over "income"
+    ClassificationRule("aoci", AccountCategory.EQUITY, 1.5, is_phrase=True),  # over "gain", "loss", "securities"
+    ClassificationRule("share premium", AccountCategory.EQUITY, 0.85, is_phrase=True),
+    ClassificationRule("revaluation surplus", AccountCategory.EQUITY, 0.85, is_phrase=True),
     ClassificationRule("noncontrolling interest", AccountCategory.EQUITY, 1.2, is_phrase=True),
     ClassificationRule("non-controlling interest", AccountCategory.EQUITY, 1.2, is_phrase=True),
     ClassificationRule("minority interest", AccountCategory.EQUITY, 1.2, is_phrase=True),
@@ -339,6 +357,7 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("commission income", AccountCategory.REVENUE, 0.90, is_phrase=True),
     ClassificationRule("commission revenue", AccountCategory.REVENUE, 0.90, is_phrase=True),
     ClassificationRule("commissions earned", AccountCategory.REVENUE, 0.90, is_phrase=True),
+    ClassificationRule("fees earned", AccountCategory.REVENUE, 0.90, is_phrase=True),  # over "fee"
     ClassificationRule("freight income", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("insurance proceeds", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("bad debt recovery", AccountCategory.REVENUE, 1.2, is_phrase=True),
@@ -468,6 +487,13 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("general and administrative", AccountCategory.EXPENSE, 0.90, is_phrase=True),
     ClassificationRule("administrative", AccountCategory.EXPENSE, 0.75, is_phrase=True),
     ClassificationRule("research and development", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("bonus", AccountCategory.EXPENSE, 0.75, is_phrase=True),
+    ClassificationRule("exchange loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("fx loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("provision for credit loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("provision for loan loss", AccountCategory.EXPENSE, 1.0, is_phrase=True),  # over "loan"
+    ClassificationRule("guaranteed payment", AccountCategory.EXPENSE, 0.90, is_phrase=True),  # to partners
+    ClassificationRule("penalties", AccountCategory.EXPENSE, 0.50, is_phrase=True),  # under "income" (0.55)
     ClassificationRule("workers comp", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("workers compensation", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("workers' compensation", AccountCategory.EXPENSE, 0.85, is_phrase=True),
@@ -524,6 +550,86 @@ BALANCE_SHEET_QUALIFIERS: tuple[tuple[str, AccountCategory], ...] = (
     ("prepaid", AccountCategory.ASSET),
     ("receivable", AccountCategory.ASSET),
 )
+
+# Phrases that say an account is a cost of the period, whatever the cost relates to. "Amortization of
+# Intangibles", "Goodwill Impairment", "Inventory Write-down", "Mortgage Interest" and "Cost of Revenue" name
+# an asset, a debt or a sale after the word that says what the account is; without this rule the object word
+# scores higher and the expense is reported on the balance sheet or against revenue.
+_BORROWING = (
+    r"(?:loans?|mortgages?|debts?|notes?|bonds?|debentures?|borrowings?|overdrafts?|lines? of credit|"
+    r"credit (?:line|facility|cards?)|(?:finance |capital )?leases?|lease liabilit(?:y|ies))"
+)
+EXPENSE_PHRASES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (label, re.compile(pattern))
+    for label, pattern in (
+        (
+            "cost of revenue",
+            r"\bcosts? of (?:[\w&/,'()-]+ ){0,4}?(?:revenues?|sales|services?|goods sold|products? sold)\b",
+        ),
+        ("amortization", r"\bamorti[sz]ation\b"),
+        ("depreciation", r"\bdepreciation\b"),
+        ("depletion", r"\bdepletion\b"),
+        ("impairment", r"\bimpairments?\b"),
+        ("write-down", r"\bwrite[- ]?(?:downs?|offs?)\b"),
+        ("interest", rf"\binterest on (?:[\w&/,'()-]+ ){{0,4}}?{_BORROWING}\b"),
+        ("interest", rf"\b{_BORROWING} interest\b"),
+        ("interest", rf"\binterest\s*[-\u2013\u2014:(/]\s*(?:[\w&,'-]+ ){{0,3}}?{_BORROWING}\b"),
+        ("loan fee", r"\bloan fees?\b"),
+        (
+            "compensation",
+            r"\b(?:officers?'?s?'?|executive|employee|directors?'?s?'?|(?:stock|share|equity)(?:[- ]based)?) "
+            r"compensation\b",
+        ),
+        ("401(k) match", r"401\s?\(?k\)? (?:employer )?match"),
+        ("expense", r"\bexpenses?\s*(?:[-\u2013\u2014:(/].*)?$"),
+    )
+)
+# Words that keep such a name off the income statement, or make it income: "Accumulated Amortization",
+# "Goodwill, net of amortization", "Allowance for Impairment", "Mortgage Interest Payable", "Loan Interest
+# Income". With one of these the ordinary weights decide.
+_NOT_A_PERIOD_COST = re.compile(
+    r"\b(?:accum\w*|accrued?|payables?|receivables?|prepaid|allowances?|reserves?|deferred|unearned|unamorti[sz]ed|"
+    r"capitali[sz]ed|net of|less|income|revenues?|sales|gains?|recover(?:y|ies)|reversals?|refunds?|reimburse\w*|"
+    r"proceeds|suspense|clearing|deposits?|advances?|due (?:to|from)|loans? to|"
+    r"non-?controlling|minority)\b|\bliabilit"
+)
+_INTEREST_NOT_A_COST = re.compile(
+    r"\binterest[- ](?:free|only|bearing|rates?|swaps?|in)\b|\b(?:low|zero|no|non)[- ]interest"
+)
+_LENT = re.compile(r"\bloans? to\b|\breceivables?\b")
+# Costs of obtaining debt or a deferred cost amortized to expense are expenses of the period.
+_AMORTIZED_OVER_TIME = re.compile(
+    r"\bamorti[sz]ation of (?:deferred|capitali[sz]ed|prepaid)\b(?!.*\b(?:revenues?|income|gains?|grants?|credits?)\b)"
+)
+EXPENSE_PHRASE_CONFIDENCE = 0.85
+
+
+def expense_phrase(account_name: str) -> Optional[str]:
+    """The phrase that makes this name a cost of the period, or None when the name's other words decide."""
+    name = " ".join(account_name.lower().replace("\u2019", "'").split())
+    for label, pattern in EXPENSE_PHRASES:
+        found = pattern.search(name)
+        if found is None:
+            continue
+        if label == "amortization" and _AMORTIZED_OVER_TIME.search(name) and "accum" not in name:
+            return label
+        if label in ("cost of revenue", "interest"):
+            # The words inside the phrase itself ("Revenue", "Notes Payable") do not turn it round.
+            rest = name[: found.start()] + " " + name[found.end() :]
+            if label == "interest":
+                if _INTEREST_NOT_A_COST.search(name) or _LENT.search(name):
+                    continue
+                if name[found.start() :].startswith("interest on"):
+                    rest = re.sub(r"\bpayables?\b", " ", rest)
+        else:
+            rest = name
+        if label == "write-down" and "obsolete" in name:
+            continue  # "Inventory - Obsolete/Write-off" may be the stock itself
+        if label in ("cost of revenue", "expense"):
+            rest = re.sub(r"\b(?:sales|revenues?)\b", " ", rest)
+        if not _NOT_A_PERIOD_COST.search(rest):
+            return label
+    return None
 
 
 ACCOUNT_NUMBER_RANGES: list[tuple[str, str, AccountCategory, float]] = [

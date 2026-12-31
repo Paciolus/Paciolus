@@ -176,6 +176,24 @@ class TestTaxProvision:
         result = calculate_book_to_tax(cfg)
         assert result.tax_provision.current_state_tax == Decimal("24900.00")
 
+    def test_state_tax_is_deducted_before_federal_tax(self):
+        # Taxable income 1,000,000. State 5% = 50,000. Federal 21% x (1,000,000 - 50,000) = 199,500.
+        # Total 249,500; effective rate 24.95%.
+        cfg = BookToTaxConfig(
+            tax_year=2026,
+            book_pretax_income=Decimal("1000000"),
+            total_assets=Decimal("5000000"),
+            federal_tax_rate=Decimal("0.21"),
+            state_tax_rate=Decimal("0.05"),
+            adjustments=[],
+        )
+        provision = calculate_book_to_tax(cfg).tax_provision
+        assert provision.current_state_tax == Decimal("50000.00")
+        assert provision.federal_taxable_income == Decimal("950000.00")
+        assert provision.current_federal_tax == Decimal("199500.00")
+        assert provision.total_tax_expense == Decimal("249500.00")
+        assert provision.effective_rate == Decimal("0.2495")
+
 
 class TestInputValidation:
     def test_negative_amount_rejected(self):
@@ -214,6 +232,35 @@ class TestStandardCatalog:
     def test_standard_catalog_has_unique_codes(self):
         codes = [s.code for s in STANDARD_ADJUSTMENTS]
         assert len(codes) == len(set(codes))
+
+    def test_prepaid_expenses_have_no_usual_direction_and_say_why(self):
+        prepaid = next(s for s in STANDARD_ADJUSTMENTS if s.code == "prepaid_expenses")
+        assert prepaid.typical_direction is None
+        assert "Subtract" in prepaid.direction_note and "add" in prepaid.direction_note
+        assert [s.code for s in STANDARD_ADJUSTMENTS if s.typical_direction is None] == ["prepaid_expenses"]
+
+    @pytest.mark.parametrize(
+        ("direction", "taxable"), [(AdjustmentDirection.ADD, "510000.00"), (AdjustmentDirection.SUBTRACT, "490000.00")]
+    )
+    def test_prepaid_expenses_can_go_either_way(self, direction, taxable):
+        entry = AdjustmentEntry("Prepaid", Decimal("10000"), DifferenceType.TEMPORARY, direction, "prepaid_expenses")
+        result = calculate_book_to_tax(_config(adjustments=[entry]))
+        assert result.schedule_m1.taxable_income == Decimal(taxable)
+
+    def test_dividends_received_deduction_is_shown_as_outside_schedule_m1(self):
+        """500,000 - 40,000 = 460,000 taxable. Schedule M-1 line 10 agrees with line 28, before line 29b: 500,000."""
+        entry = AdjustmentEntry(
+            "DRD",
+            Decimal("40000"),
+            DifferenceType.PERMANENT,
+            AdjustmentDirection.SUBTRACT,
+            "dividends_received_deduction",
+        )
+        result = calculate_book_to_tax(_config(adjustments=[entry]))
+        assert result.schedule_m1.taxable_income == Decimal("460000.00")
+        (note,) = [n for n in result.tax_provision.limitations if "line 29b" in n]
+        assert "Schedule M-1 line 10 is before it: $500,000.00." in note
+        assert not [n for n in calculate_book_to_tax(_config()).tax_provision.limitations if "line 29b" in n]
 
 
 class TestSerialisation:

@@ -77,10 +77,12 @@ export function useTrialBalanceExports({
       accrual_completeness: { source: auditResult?.accrual_completeness, memo: '/export/accrual-completeness-memo', csv: '/export/csv/accrual-completeness', file: 'AccrualCompleteness' },
     }[kind]
     if (!spec.source) return null
+    // The section comes from the trial balance run, so its notes on the file go with it.
+    const reading_notes = auditResult?.data_quality?.reading_notes ?? []
     return memo
-      ? { endpoint: spec.memo, body: withLinkedEngagement({ ...spec.source, ...cover, methodology: auditResult?.methodology ?? null, filename: stem || kind }, engagementId), fallback: `${spec.file}_Memo.pdf`, label }
-      : { endpoint: spec.csv, body: { ...spec.source, methodology: auditResult?.methodology ?? null, filename: stem || kind }, fallback: `${spec.file}.csv`, label }
-  }, [selectedFile, preflightReport, auditResult?.population_profile, auditResult?.expense_category_analytics, auditResult?.accrual_completeness, auditResult?.methodology, cover, engagementId])
+      ? { endpoint: spec.memo, body: withLinkedEngagement({ ...spec.source, reading_notes, ...cover, methodology: auditResult?.methodology ?? null, filename: stem || kind }, engagementId), fallback: `${spec.file}_Memo.pdf`, label }
+      : { endpoint: spec.csv, body: { ...spec.source, reading_notes, methodology: auditResult?.methodology ?? null, filename: stem || kind }, fallback: `${spec.file}.csv`, label }
+  }, [selectedFile, preflightReport, auditResult?.population_profile, auditResult?.expense_category_analytics, auditResult?.accrual_completeness, auditResult?.methodology, auditResult?.data_quality, cover, engagementId])
 
   const download = useCallback(async (kind: TbShareKind, format: ShareFormat) => {
     const request = buildRequest(kind, format)

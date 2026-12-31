@@ -143,6 +143,18 @@ describe('DepreciationPage', () => {
     expect(screen.queryByText('Book Schedule')).not.toBeInTheDocument()
   })
 
+  it('exports the schedule on screen, not a cost typed after the run', async () => {
+    mockApiDownload.mockResolvedValue({ ok: true, blob: new Blob(['x']) })
+    render(<DepreciationPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Calculate Schedule/i }))
+    const download = await screen.findByRole('button', { name: /Download CSV/i })
+    fireEvent.change(screen.getByDisplayValue('10000'), { target: { value: '99999' } })
+    fireEvent.click(download)
+    await waitFor(() => expect(mockApiDownload).toHaveBeenCalled())
+    expect(mockApiDownload.mock.calls[0][2].body).toEqual(mockApiPost.mock.calls[0]?.[2])
+    expect(mockApiDownload.mock.calls[0][2].body.cost).toBe('10000')
+  })
+
   it('delegates CSV download to apiDownload + downloadBlob', async () => {
     const blob = new Blob(['csv'], { type: 'text/csv' })
     mockApiDownload.mockResolvedValue({ ok: true, blob, filename: 'depreciation_Office_Equipment.csv' })

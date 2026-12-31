@@ -37,7 +37,7 @@ def test_non_finite_value_in_identifier_column_parses(value):
 
     assert columns == ["Check Number", "Vendor", "Amount"]
     assert rows[0]["Check Number"] == "1001", "finite integral IDs still lose their trailing .0"
-    assert rows[1]["Check Number"] in {"inf", "-inf"}
+    assert rows[1]["Check Number"] == value, "an identifier is kept as it is written"
 
 
 class _FakeUpload:
@@ -59,7 +59,7 @@ async def test_testing_route_maps_arithmetic_error_to_400_at_warning(caplog):
     with (
         patch("shared.testing_route.enforce_tool_access"),
         patch("shared.testing_route.check_upload_limit"),
-        patch("shared.testing_route.validate_file_size", return_value=b"bytes"),
+        patch("shared.testing_route.read_upload", return_value=b"bytes"),
         patch("shared.testing_route.parse_uploaded_file", return_value=(["a"], [{"a": 1}])),
         patch("shared.testing_route.maybe_record_tool_run") as record,
     ):
@@ -204,7 +204,7 @@ def test_both_sampling_routes_have_float_form_fields_to_guard():
     import routes.sampling as sampling_routes
 
     assert len(_float_form_fields(sampling_routes.sampling_design)) == 4
-    assert len(_float_form_fields(sampling_routes.sampling_evaluate)) == 5
+    assert len(_float_form_fields(sampling_routes.sampling_evaluate)) == 7
 
 
 @pytest.mark.asyncio

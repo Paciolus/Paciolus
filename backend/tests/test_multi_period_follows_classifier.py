@@ -377,6 +377,39 @@ class TestMemo:
         assert "Reclassified Between Periods (1)" in text
         assert "Customer Deposits" in text
 
+    def test_lines_added_together_are_named_in_the_memo_and_the_csv(self):
+        from pypdf import PdfReader
+
+        # Rent 60 + 35 = 95 under two spellings; postage 4 + 6 = 10 on two lines of one name.
+        prior = [_acct("Rent Expense", 90), _acct("Postage", 9)]
+        current = [_acct("Rent Expense", 60), _acct("RENT EXPENSE", 35), _acct("Postage", 4), _acct("Postage", 6)]
+        summary = compare_trial_balances(prior, current, prior_label="FY1", current_label="FY2")
+        result = summary.to_dict()
+        combined = {tuple(w["original_accounts"]): w["line_count"] for w in result["duplicate_account_warnings"]}
+        assert combined == {("RENT EXPENSE", "Rent Expense"): 2, ("Postage",): 2}
+
+        payload = MultiPeriodMemoInput.model_validate(result).model_dump(exclude_none=True)
+        pdf = generate_multi_period_memo(payload)
+        text = " ".join("\n".join(p.extract_text() or "" for p in PdfReader(io.BytesIO(pdf)).pages).split())
+        assert "Combined Accounts (2)" in text
+        assert "FY2: RENT EXPENSE, Rent Expense (2 lines); FY2: Postage (2 lines)" in text
+
+        csv_text = export_movements_csv(summary)
+        assert "Combined Accounts,2" in csv_text
+        assert "FY2,2,RENT EXPENSE; Rent Expense" in csv_text
+        assert "FY2,2,Postage" in csv_text
+
+    def test_budget_lines_added_together_carry_the_budget_label_in_the_csv(self):
+        budget = [_acct("Rent Expense", 60), _acct("Rent Expense", 35)]
+        actual = [_acct("Rent Expense", 95)]
+        summary = compare_three_periods(actual, actual, budget, budget_label="Plan")
+        assert "Plan,2,Rent Expense" in export_movements_csv(summary, include_budget=True, budget_data=True)
+
+    def test_nothing_is_reported_when_no_lines_were_added_together(self):
+        summary = compare_trial_balances([_acct("Rent Expense", 90)], [_acct("Rent Expense", 95)])
+        assert summary.duplicate_account_warnings == []
+        assert "COMBINED ACCOUNTS" not in export_movements_csv(summary)
+
 
 def _styles() -> dict:
     from shared.memo_base import create_memo_styles

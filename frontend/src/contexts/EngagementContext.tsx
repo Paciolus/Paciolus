@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   ReactNode,
   ReactElement,
 } from 'react';
@@ -52,6 +53,9 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
   const [isLoading, setIsLoading] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // The engagement most recently asked for. An answer about any other one arrives too late to show.
+  const wantedIdRef = useRef<number | null>(null);
+
   const triggerLinkToast = useCallback((toolName: string) => {
     if (!activeEngagement) return;
     setToastMessage(`${toolName} results linked to workspace`);
@@ -60,6 +64,7 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
   const dismissToast = useCallback(() => setToastMessage(null), []);
 
   const selectEngagement = useCallback(async (id: number) => {
+    wantedIdRef.current = id;
     setIsLoading(true);
 
     const [engagement, runs, mat] = await Promise.all([
@@ -67,6 +72,7 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
       getToolRuns(id),
       getMateriality(id),
     ]);
+    if (wantedIdRef.current !== id) return;
 
     if (engagement) {
       setActiveEngagement(engagement);
@@ -77,12 +83,17 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
       const params = new URLSearchParams(searchParams.toString());
       params.set('engagement', id.toString());
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    } else {
+      // The one shown before stays selected.
+      wantedIdRef.current = activeEngagement?.id ?? null;
     }
 
     setIsLoading(false);
-  }, [getEngagement, getToolRuns, getMateriality, searchParams, router, pathname]);
+  }, [activeEngagement, getEngagement, getToolRuns, getMateriality, searchParams, router, pathname]);
 
   const clearEngagement = useCallback(() => {
+    wantedIdRef.current = null;
+    setIsLoading(false);
     setActiveEngagement(null);
     setToolRuns([]);
     setMateriality(null);
@@ -98,7 +109,7 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
     if (!activeEngagement) return;
 
     const runs = await getToolRuns(activeEngagement.id);
-    setToolRuns(runs);
+    if (wantedIdRef.current === activeEngagement.id) setToolRuns(runs);
   }, [activeEngagement, getToolRuns]);
 
   // Read ?engagement=X from URL on mount.

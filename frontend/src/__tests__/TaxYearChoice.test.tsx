@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { configure } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import BookToTaxPage from '@/app/tools/book-to-tax/page'
 import Form1099Page from '@/app/tools/form-1099/page'
@@ -13,6 +14,10 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { apiDownload, apiGet, apiPost, downloadBlob } from '@/utils/apiClient'
 import { builtInYearOptions, defaultTaxYear, recentYearOptions, type SupportedTaxYears } from '@/utils/taxYears'
 import { fireEvent, render, screen, waitFor, within } from '@/test-utils'
+
+// Each case renders a whole page with its real form, which takes seconds on a busy machine.
+jest.setTimeout(30_000)
+configure({ asyncUtilTimeout: 10_000 })
 
 jest.mock('@/contexts/AuthSessionContext', () => ({ useAuthSession: jest.fn() }))
 jest.mock('@/utils/telemetry', () => ({ trackEvent: jest.fn() }))
@@ -189,6 +194,22 @@ describe.each(PAGES)('$name page', ({ Page, endpoint, button, fill }) => {
     serve({ awaiting: undefined })
     render(<Page />)
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+})
+
+describe('1099 vendor review page', () => {
+  it('asks who pays the interest, and sends a business paying it in its trade by default', async () => {
+    const user = userEvent.setup()
+    render(<Form1099Page />)
+    await waitFor(() => expect(screen.getByLabelText('Tax year')).toHaveValue('2026'))
+    await PAGES[1]!.fill()
+    const run = screen.getByRole('button', { name: PAGES[1]!.button })
+    await user.click(run)
+    expect(mockPost).toHaveBeenLastCalledWith('/audit/form-1099', 't', expect.objectContaining({ interest_payer: 'trade_or_business' }))
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /Interest in the payments is paid by/ }), 'bank_or_similar')
+    await user.click(run)
+    expect(mockPost).toHaveBeenLastCalledWith('/audit/form-1099', 't', expect.objectContaining({ interest_payer: 'bank_or_similar' }))
   })
 })
 

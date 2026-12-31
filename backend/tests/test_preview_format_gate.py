@@ -150,3 +150,38 @@ async def test_free_csv_upload_still_reaches_the_engine(api, make_user):  # noqa
         r = await _analyse(api, _auth(user))
     assert r.status_code == 400, r.text
     assert engine.call_args.kwargs["filename"] == "placeholder.csv"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("path", "fields", "data"),
+    [
+        ("/audit/preflight", ["file"], {}),
+        ("/audit/population-profile", ["file"], {}),
+        ("/audit/expense-category-analytics", ["file"], {}),
+        ("/audit/accrual-completeness", ["file"], {}),
+        ("/audit/flux", ["current_file", "prior_file"], {}),
+        ("/audit/inspect-workbook", ["file"], {}),
+    ],
+)
+@pytest.mark.parametrize("name", ["tb.pdf", "tb"])
+async def test_every_upload_a_free_plan_can_make_checks_the_format(api, make_user, path, fields, data, name):  # noqa: ANN001
+    """The format comes from the name, or from the bytes when the name has no extension."""
+    user = make_user(email="free-formats@example.com", tier=UserTier.FREE)
+    files = [(field_name, (name, PDF_BYTES, "application/pdf")) for field_name in fields]
+    r = await api.post(path, files=files, data=data, headers=_auth(user))
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"]["resource"] == "format_access"
+
+
+def test_no_route_reads_an_upload_past_the_format_check():
+    """Routes read files with ``read_upload``, which checks the plan; ``validate_file_size`` alone does not."""
+    from pathlib import Path
+
+    backend = Path(__file__).resolve().parents[1]
+    readers = [
+        *(backend / "routes").rglob("*.py"),
+        *(backend / "services").rglob("*.py"),
+        backend / "shared/testing_route.py",
+    ]
+    assert [p.name for p in readers if "validate_file_size(" in p.read_text(encoding="utf-8")] == []

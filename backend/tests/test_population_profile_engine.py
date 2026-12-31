@@ -567,3 +567,16 @@ class TestRouteRegistration:
 
         paths = [r.path for r in all_routes(app) if hasattr(r, "path")]
         assert "/export/csv/population-profile" in paths
+
+
+@pytest.mark.parametrize(
+    ("amounts", "quartiles"),
+    [
+        ((0, 100), (25, 75)),  # a quarter and three quarters of the way from 0 to 100
+        ((10, 20, 60), (10, 60)),  # positions (n + 1) / 4 = 1 and 3(n + 1) / 4 = 3 of the sorted values
+    ],
+)
+def test_quartiles_of_a_very_small_population_stay_within_its_values(amounts, quartiles):
+    balances = {f"A{i}": {"debit": float(a), "credit": 0.0} for i, a in enumerate(amounts)}
+    report = compute_population_profile(balances)
+    assert (report.p25, report.p75) == quartiles

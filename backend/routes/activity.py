@@ -7,7 +7,7 @@ user tool preferences (favorites).
 
 import json
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -28,7 +28,9 @@ from shared.activity_summary import (
     validate_activity_summary,
 )
 from shared.audit_chain import compute_chain_hash, previous_chain_hash, verify_audit_chain
+from shared.client_access import client_scope
 from shared.db_unit_of_work import db_transaction
+from shared.engagement_lock import ENGAGEMENT_EVENT_LABELS
 from shared.filenames import (
     get_filename_display,
     hash_filename,
@@ -73,6 +75,7 @@ class ActivityLogResponse(BaseModel):
 
 
 from shared.pagination import PaginatedResponse, PaginationParams
+from shared.utc_time import as_utc, utc_iso
 
 # Backward compat alias
 ActivityHistoryResponse = PaginatedResponse[ActivityLogResponse]
@@ -169,7 +172,7 @@ def log_activity(
         id=db_activity.id,
         filename_hash=db_activity.filename_hash,
         filename_display=db_activity.filename_display,
-        timestamp=db_activity.timestamp.isoformat(),
+        timestamp=utc_iso(db_activity.timestamp),
         record_count=db_activity.record_count,
         total_debits=float(db_activity.total_debits),
         total_credits=float(db_activity.total_credits),
@@ -221,7 +224,7 @@ def get_recent_activity(
         RecentActivityResponse(
             id=a.id,
             filename=a.filename_display,
-            created_at=a.timestamp.isoformat(),
+            created_at=utc_iso(a.timestamp),
             was_balanced=a.was_balanced,
             record_count=a.record_count,
             anomaly_count=a.anomaly_count,
@@ -270,7 +273,7 @@ def get_activity_history(
                 id=a.id,
                 filename_hash=a.filename_hash,
                 filename_display=a.filename_display,
-                timestamp=a.timestamp.isoformat(),
+                timestamp=utc_iso(a.timestamp),
                 record_count=a.record_count,
                 total_debits=float(a.total_debits),
                 total_credits=float(a.total_credits),
@@ -319,14 +322,36 @@ def clear_activity_history(
     )
 
 
+def _today_start(day_start: Optional[datetime]) -> datetime:
+    """The start of "today" for the reader: their own midnight, else the UTC day.
+
+    A local day began at most 25 hours ago (the day the clocks go back). Anything
+    else comes from a wrong device clock, so the UTC day is used instead.
+    """
+    now = datetime.now(UTC)
+    if day_start is not None:
+        start = as_utc(day_start)
+        if now - timedelta(hours=25) <= start <= now:
+            return start
+    return now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+# Engagement events share the activity table with tool runs and are not counted as runs.
+_IS_TOOL_RUN = ToolActivity.tool_name.notin_(ENGAGEMENT_EVENT_LABELS)
+
+
 @router.get("/dashboard/stats", response_model=DashboardStatsResponse)
 def get_dashboard_stats(
-    current_user: User = Depends(require_current_user), db: Session = Depends(get_db)
+    day_start: Optional[datetime] = Query(
+        default=None, description="When the reader's own day began; the 'today' counts start here"
+    ),
+    current_user: User = Depends(require_current_user),
+    db: Session = Depends(get_db),
 ) -> DashboardStatsResponse:
     """Get dashboard statistics — includes multi-tool activity."""
     log_secure_operation("dashboard_stats_fetch", f"User {current_user.id} fetching dashboard stats")
 
-    today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = _today_start(day_start)
 
     total_clients = (
         db.query(func.count(Client.id)).filter(Client.user_id == current_user.id, Client.archived_at.is_(None)).scalar()
@@ -349,9 +374,7 @@ def get_dashboard_stats(
 
     total_assessments = activity_stats.total_assessments or 0 if activity_stats else 0
     assessments_today = activity_stats.assessments_today or 0 if activity_stats else 0
-    last_assessment_date = None
-    if activity_stats and activity_stats.last_assessment_date:
-        last_assessment_date = activity_stats.last_assessment_date.isoformat()
+    last_activity = activity_stats.last_assessment_date if activity_stats else None
 
     # Multi-tool stats from ToolActivity
     tool_stats = (
@@ -360,7 +383,7 @@ def get_dashboard_stats(
             func.sum(case((ToolActivity.timestamp >= today_start, 1), else_=0)).label("tool_runs_today"),
             func.count(func.distinct(ToolActivity.tool_name)).label("tools_used"),
         )
-        .filter(ToolActivity.user_id == current_user.id)
+        .filter(ToolActivity.user_id == current_user.id, _IS_TOOL_RUN)
         .first()
     )
 
@@ -370,8 +393,8 @@ def get_dashboard_stats(
 
     # Use ToolActivity last timestamp if newer than ActivityLog
     tool_last = db.query(func.max(ToolActivity.timestamp)).filter(ToolActivity.user_id == current_user.id).scalar()
-    if tool_last and (not last_assessment_date or tool_last.isoformat() > last_assessment_date):
-        last_assessment_date = tool_last.isoformat()
+    if tool_last and (last_activity is None or tool_last > last_activity):
+        last_activity = tool_last
 
     # Active workspaces count (Engagement uses status enum, not SoftDeleteMixin)
     from engagement_model import Engagement, EngagementStatus
@@ -392,7 +415,7 @@ def get_dashboard_stats(
     return DashboardStatsResponse(
         total_clients=total_clients,
         assessments_today=assessments_today,
-        last_assessment_date=last_assessment_date,
+        last_assessment_date=utc_iso(last_activity),
         total_assessments=total_assessments,
         tool_runs_today=tool_runs_today,
         total_tool_runs=total_tool_runs,
@@ -412,6 +435,23 @@ TOOL_LABEL_OVERRIDES: dict[str, str] = {"flux_analysis": "Flux Analysis"}
 TOOL_LABELS: dict[str, str] = {t.slug: t.short_label or t.display_name for t in TOOLS} | TOOL_LABEL_OVERRIDES
 
 
+def _event_client_names(db: Session, user_id: int, activities: list[ToolActivity]) -> dict[int, str]:
+    """Client name per engagement event, for clients the user can still reach."""
+    from engagement_model import Engagement
+
+    ids = [a.id for a in activities if a.tool_name in ENGAGEMENT_EVENT_LABELS]
+    if not ids:
+        return {}
+    rows = (
+        db.query(ToolActivity.id, Client.name)
+        .join(Engagement, ToolActivity.engagement_id == Engagement.id)
+        .join(Client, Engagement.client_id == Client.id)
+        .filter(ToolActivity.id.in_(ids), client_scope(db, user_id))
+        .all()
+    )
+    return {activity_id: name for activity_id, name in rows}
+
+
 @router.get("/activity/tool-feed", response_model=list[ToolActivityResponse])
 def get_tool_activity_feed(
     limit: int = Query(default=10, ge=1, le=50),
@@ -427,6 +467,8 @@ def get_tool_activity_feed(
         .all()
     )
 
+    clients = _event_client_names(db, current_user.id, activities)
+
     result = []
     for a in activities:
         # A stored summary that fails the schema is not shown.
@@ -436,11 +478,14 @@ def get_tool_activity_feed(
             ToolActivityResponse(
                 id=a.id,
                 tool_name=a.tool_name,
-                tool_label=TOOL_LABELS.get(a.tool_name, a.tool_name),
-                filename=a.filename_display,
+                tool_label=ENGAGEMENT_EVENT_LABELS.get(a.tool_name) or TOOL_LABELS.get(a.tool_name, a.tool_name),
+                # An engagement event has no file; it is titled with its client.
+                filename=clients.get(a.id, "Engagement")
+                if a.tool_name in ENGAGEMENT_EVENT_LABELS
+                else a.filename_display,
                 record_count=a.record_count,
                 summary=summary,
-                created_at=a.timestamp.isoformat(),
+                created_at=utc_iso(a.timestamp),
             )
         )
     return result
@@ -515,7 +560,7 @@ def log_tool_activity(
         filename=db_activity.filename_display,
         record_count=db_activity.record_count,
         summary=load_stored_summary(db_activity.tool_name, db_activity.summary_json),
-        created_at=db_activity.timestamp.isoformat(),
+        created_at=utc_iso(db_activity.timestamp),
     )
 
 

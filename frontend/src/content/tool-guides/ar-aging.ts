@@ -1,5 +1,6 @@
 import { riskTierBands } from './riskTierBands'
 import { batteryFor, testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** AR tests that run from the trial balance alone (registry tests with no `requires`). */
@@ -37,6 +38,7 @@ export const AR_AGING_GUIDE: ToolGuide = {
       'Receivable, allowance and revenue accounts are found in the trial balance by name, for example "Accounts Receivable", "Allowance for Doubtful Accounts" and "Sales Revenue". An allowance under an unusual name may not be found.',
       'With a sub-ledger, enter an as-of date under Run details (usually the period end). Aging is measured to that date, so the run can be re-performed.',
       'The DSO trend test needs a prior-period DSO, and the roll-forward needs beginning AR and collections for the period. Enter them under Run details; without them the two tests show as skipped.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {
@@ -75,7 +77,7 @@ export const AR_AGING_GUIDE: ToolGuide = {
       },
       {
         heading: 'Trial balance only, or full',
-        body: 'The score card shows the mode. With the trial balance alone, only AR-01, AR-02, AR-07 and AR-09 can run, and a note says how many tests were skipped. With a sub-ledger, items are aged into five buckets: Current (0–30 days), 31–60, 61–90, 91–120 and over 120. The bucket boundaries are Paciolus conventions. The aging schedule is in the testing memo.',
+        body: 'The score card shows the mode. With the trial balance alone, only AR-01, AR-02, AR-07 and AR-09 can run, and a note says how many tests were skipped. With a sub-ledger, items are aged into five buckets: Current (0–30 days), 31–60, 61–90, 91–120 and over 120. The bucket boundaries are Paciolus conventions. An aging bucket column can say, for example, 31-60, 31 to 60 days or Over 120. An item whose age cannot be read is listed as Not aged, so the schedule still adds up to the sub-ledger, and it is not counted as past due. The aging schedule is on screen, in the testing memo and in the CSV.',
       },
       {
         heading: 'Severity',

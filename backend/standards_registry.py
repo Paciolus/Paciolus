@@ -588,7 +588,7 @@ STANDARDS: Final[tuple[Standard, ...]] = (
         body="IRS",
         code="IRC §6049",
         title="Returns regarding payments of interest",
-        usage=("1099 vendor threshold review tool — 1099-INT",),
+        usage=("1099 vendor threshold review tool — 1099-INT of banks and similar payers",),
     ),
     Standard(
         body="IRS",

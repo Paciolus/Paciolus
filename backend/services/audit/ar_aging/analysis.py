@@ -30,10 +30,11 @@ from decimal import Decimal
 from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns, match_column
+from shared.file_reading import apply_reading_rules
 from shared.flag_listing import representative_group
 from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import decimals_to_floats
-from shared.parsing_helpers import parse_date, safe_decimal, safe_int, with_parse_memo
+from shared.parsing_helpers import parse_date, safe_decimal, safe_int, safe_str, with_parse_memo
 from shared.plurals import counted
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 from shared.testing_enums import (
@@ -112,6 +113,7 @@ ROLLFORWARD_HIGH_SHARE = Decimal("0.10")
 MULTI_FLAG_MIN_FLAGS = 2
 CLASSIFICATION_MIN_WEIGHT = 0.50
 BUCKET_CURRENT_DAYS = 15  # days assumed for a "current" item that states only its bucket
+MAX_BUCKET_LABEL_DAYS = 1500  # a larger number in a bucket label is a year, not an age
 BUCKET_OPEN_ENDED_EXTRA_DAYS = 30  # and added to the lower bound of an open-ended bucket
 
 
@@ -306,6 +308,16 @@ def classify_aging_bucket(days: int) -> str:
         if low <= days <= high:
             return bucket_name
     return "over_120" if days > 120 else "current"
+
+
+NOT_AGED = "Not aged"  # an item whose age the file does not give in a form that can be read
+
+
+def _entry_bucket(entry: "ARSubledgerEntry") -> str:
+    """The standard bucket of one item: from its age, not from how the file spells its bucket."""
+    if entry.aging_days is not None:
+        return classify_aging_bucket(entry.aging_days)
+    return entry.aging_bucket if entry.aging_bucket in {name for name, _, _ in STANDARD_AGING_BUCKETS} else NOT_AGED
 
 
 # =============================================================================
@@ -593,7 +605,9 @@ def compute_aging_schedule(sl_entries: list["ARSubledgerEntry"]) -> list[dict]:
     """Bucket all sub-ledger entries into standard aging schedule.
 
     Returns a list of dicts with bucket, count, amount, and percentage for each
-    aging bucket: Current (0-30), 31-60, 61-90, 91-120, 120+.
+    aging bucket: Current (0-30), 31-60, 61-90, 91-120, 120+. Items whose age
+    could not be read are not guessed into a bucket: they have a "Not aged" row,
+    present only when there are any, so the schedule still sums to the ledger.
     """
     bucket_labels = [
         ("Current (0-30)", 0, 30),
@@ -608,9 +622,16 @@ def compute_aging_schedule(sl_entries: list["ARSubledgerEntry"]) -> list[dict]:
     for label, low, high in bucket_labels:
         buckets.append({"bucket": label, "low": low, "high": high, "count": 0, "amount": Decimal("0")})
 
+    not_aged: dict = {"bucket": NOT_AGED, "count": 0, "amount": Decimal("0")}
+
     total_amount = Decimal("0")
     for entry in sl_entries:
-        days = entry.aging_days if entry.aging_days is not None else 0
+        if entry.aging_days is None:
+            not_aged["count"] += 1
+            not_aged["amount"] += entry.amount
+            total_amount += entry.amount
+            continue
+        days = entry.aging_days
         # An invoice not yet due has negative days past due. It belongs in Current, so the schedule sums to
         # the ledger and agrees with ar_summary.
         days = max(days, 0)
@@ -620,6 +641,9 @@ def compute_aging_schedule(sl_entries: list["ARSubledgerEntry"]) -> list[dict]:
                 b["count"] += 1
                 b["amount"] += entry.amount
                 break
+
+    if not_aged["count"]:
+        buckets.append(not_aged)
 
     # Build result with percentages
     schedule: list[dict] = []
@@ -881,8 +905,7 @@ def _parse_date_to_str(val: object) -> Optional[str]:
     """Normalize a date value to string."""
     if val is None:
         return None
-    s = str(val).strip()
-    return s if s else None
+    return safe_str(val)
 
 
 _REFERENCE_DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y")
@@ -931,7 +954,7 @@ def _compute_aging_days(due_date_str: Optional[str], reference_date_str: Optiona
         if ref is None:
             # No reference date and none was supplied — aging is undefined.
             # Returning None is safer than using today(); the bucket assignment
-            # logic downstream treats None as "not past due" and callers who
+            # logic downstream shows None as "Not aged" and callers who
             # need aging should supply as_of_date at the route.
             return None
 
@@ -940,25 +963,41 @@ def _compute_aging_days(due_date_str: Optional[str], reference_date_str: Optiona
         return None
 
 
+_BUCKET_RANGE = re.compile(r"(\d+)\s*(?:days?\s*)?(?:[-\u2010-\u2015\u2212]|to|thru|through)\s*(\d+)")
+_BUCKET_OPEN_ENDED = re.compile(r"over|above|older|more than|greater|beyond|>|\+|\bplus\b|(?:and|&|or)\s*(?:up|more)\b")
+_BUCKET_UP_TO = re.compile(r"under|below|less|within|up to|no more|not over|at most|<")
+_BUCKET_OTHER_UNIT = re.compile(r"week|month|quarter|year")
+_BUCKET_NOT_DUE = re.compile(r"(?<!non-)(?<!non )(?<!not )\bcurrent\b|\bnot\s+(?:yet\s+)?due\b")
+
+
 def _parse_aging_bucket_to_days(bucket_str: Optional[str]) -> Optional[int]:
-    """Estimate aging days from a bucket string like '31-60' or 'Over 120'."""
+    """Estimate aging days from a bucket label such as '31-60', '31 to 60 days' or 'Over 120'.
+
+    None when the label does not say an age: the item is then shown as not aged.
+    """
     if not bucket_str:
         return None
     s = bucket_str.lower().strip()
+    not_due = _BUCKET_NOT_DUE.search(s) is not None
+    if _BUCKET_OTHER_UNIT.search(s):  # the numbers are not days
+        return BUCKET_CURRENT_DAYS if not_due else None
 
-    # "current" or "0-30"
-    if "current" in s or re.match(r"0\s*[-–]\s*30", s):
-        return BUCKET_CURRENT_DAYS
-    # "31-60"
-    m = re.match(r"(\d+)\s*[-–]\s*(\d+)", s)
+    m = _BUCKET_RANGE.search(s)
     if m:
         low, high = int(m.group(1)), int(m.group(2))
+        if low > high or low > MAX_BUCKET_LABEL_DAYS:  # a date, not a range of days
+            return None
         return (low + high) // 2
-    # "over 120", "120+"
-    if re.search(r"over|>|\+", s):
-        m2 = re.search(r"(\d+)", s)
-        if m2:
-            return int(m2.group(1)) + BUCKET_OPEN_ENDED_EXTRA_DAYS
+    if not_due:
+        return BUCKET_CURRENT_DAYS
+    number = re.search(r"\d+", s)
+    if number is None or int(number.group()) > MAX_BUCKET_LABEL_DAYS:
+        return None
+    # "30 or less" is an upper bound; "over 120" and "120+" are lower ones.
+    if _BUCKET_UP_TO.search(s):
+        return int(number.group()) // 2
+    if _BUCKET_OPEN_ENDED.search(s):
+        return int(number.group()) + BUCKET_OPEN_ENDED_EXTRA_DAYS
     return None
 
 
@@ -1095,6 +1134,12 @@ def assess_data_quality(
 
         if fill_rates.get("aging_days", 0) < 0.5 and fill_rates.get("due_date", 0) < 0.5:
             issues.append("Sub-ledger lacks aging days and due dates — aging analysis limited")
+        not_aged = sum(1 for e in sl_entries if e.aging_days is None)
+        if not_aged:
+            issues.append(
+                f"{counted(not_aged, 'sub-ledger item')} without a readable due date, aging days or aging bucket: "
+                f'shown as "{NOT_AGED}" in the aging schedule and not counted as past due'
+            )
 
     # Completeness score
     if fill_rates:
@@ -1427,7 +1472,7 @@ def test_bucket_concentration(
     bucket_totals: dict[str, Decimal] = {}
     bucket_entries: dict[str, list[ARSubledgerEntry]] = {}
     for e in sl_entries:
-        bucket = e.aging_bucket or "unknown"
+        bucket = _entry_bucket(e)
         bucket_totals[bucket] = bucket_totals.get(bucket, Decimal("0")) + e.amount
         bucket_entries.setdefault(bucket, []).append(e)
 
@@ -2113,7 +2158,7 @@ def build_ar_summary(
         # Aging distribution
         bucket_dist: dict[str, Decimal] = {}
         for e in sl_entries:
-            bucket = e.aging_bucket or "unknown"
+            bucket = _entry_bucket(e)
             bucket_dist[bucket] = bucket_dist.get(bucket, Decimal("0")) + e.amount
         summary["aging_distribution"] = {k: round(v, 2) for k, v in sorted(bucket_dist.items())}
 
@@ -2231,6 +2276,7 @@ def run_ar_aging(
         tb_detection.overall_confidence = 1.0
 
     # 2. Parse and classify TB accounts
+    notes = apply_reading_rules(tb_rows, tb_detection, "Trial balance")
     accounts = parse_tb_accounts(tb_rows, tb_detection)
 
     # 3. Parse sub-ledger (if provided)
@@ -2256,10 +2302,12 @@ def run_ar_aging(
                     setattr(sl_detection, attr, sl_column_mapping[attr])
             sl_detection.overall_confidence = 1.0
 
+        notes += apply_reading_rules(sl_rows or [], sl_detection, "Sub-ledger")
         sl_entries = parse_sl_entries(sl_rows or [], sl_detection, config.as_of_date)
 
     # 4. Assess data quality
     data_quality = assess_data_quality(accounts, sl_entries, has_subledger)
+    data_quality.detected_issues = [*notes, *data_quality.detected_issues]
 
     # 5. Run test battery
     test_results = run_ar_test_battery(accounts, sl_entries, config, has_subledger)

@@ -693,7 +693,7 @@ def encode_export(endpoint: str, body: dict[str, Any]) -> bytes:
     return json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
-MAX_REQUEST_BODY = 110 * 1024 * 1024
+MAX_REQUEST_BODY = 64 * 1024 * 1024
 
 
 # ---------------------------------------------------------------------------
@@ -770,7 +770,7 @@ async def full_flow(
         payload = await asyncio.to_thread(encode_export, endpoint, body)
         if len(payload) > MAX_REQUEST_BODY:
             steps.append(Step(f"{label} export", request_bytes=len(payload),
-                              error="not sent: over max_request_body_bytes (the browser refuses it)"))  # fmt: skip
+                              error="not sent: over max_export_request_bytes (the browser refuses it)"))  # fmt: skip
             continue
         s, _ = await client.heavy(
             f"{label} export", endpoint, payload, "application/json"

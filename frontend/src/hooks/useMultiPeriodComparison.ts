@@ -12,7 +12,7 @@
  * - Comparison results are ephemeral (React state only)
  */
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import type { ProposedActual } from '@/types/analytical-expectations'
 import type { AuditResult } from '@/types/diagnostic'
 import type { MethodologyRecord } from '@/types/testingShared'
@@ -92,6 +92,13 @@ export interface PeriodBalance {
   balanced: boolean
 }
 
+/** Lines of one file that were added together because they carry the same account name. */
+export interface CombinedAccount {
+  period: 'prior' | 'current' | 'budget'
+  original_accounts: string[]
+  line_count: number
+}
+
 /** One period's ratio inputs over every account (the memo's Ratio Trends). */
 export interface PeriodRatioInputs {
   net_sales: number
@@ -139,6 +146,7 @@ export interface MovementSummaryResponse {
   } | null
   // MP-8 balance check per period; MP-1 ratio inputs for the memo.
   period_balances?: PeriodBalance[]
+  duplicate_account_warnings?: CombinedAccount[]
   /** What this comparison applied. */
   methodology?: MethodologyRecord | null
   ratio_trends?: RatioTrends | null
@@ -186,16 +194,8 @@ export interface UseMultiPeriodComparisonReturn {
     budgetResult?: AuditResultForComparison | null,
     budgetLabel?: string,
   ) => Promise<boolean>
-  exportCsv: (
-    priorResult: AuditResultForComparison,
-    currentResult: AuditResultForComparison,
-    priorLabel: string,
-    currentLabel: string,
-    materialityThreshold: number,
-    token: string | null,
-    budgetResult?: AuditResultForComparison | null,
-    budgetLabel?: string,
-  ) => Promise<void>
+  /** Export the comparison on screen, with the files, labels and materiality it was made from. */
+  exportCsv: (token: string | null) => Promise<void>
   clear: () => void
 }
 
@@ -209,6 +209,10 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
   const [isComparing, setIsComparing] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The request that produced the comparison on screen.
+  const comparedRef = useRef<Record<string, unknown> | null>(null)
+  // Only the newest comparison may write state; clear() makes one in progress stale.
+  const compareIdRef = useRef(0)
 
   const extractAccounts = useCallback((result: AuditResultForComparison) => {
     const accounts: PeriodAccountEntry[] = []
@@ -258,6 +262,7 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
     budgetResult?: AuditResultForComparison | null,
     budgetLabel?: string,
   ): Promise<boolean> => {
+    const compareId = ++compareIdRef.current
     setIsComparing(true)
     setError(null)
 
@@ -305,6 +310,7 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
         token,
         payload,
       )
+      if (compareId !== compareIdRef.current) return false
 
       if (!ok || !data) {
         setError(apiError || 'Failed to compare periods.')
@@ -313,49 +319,22 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
       }
 
       setComparison(data)
+      comparedRef.current = payload
       setIsComparing(false)
       return true
     } catch {
+      if (compareId !== compareIdRef.current) return false
       setError('An unexpected error occurred during comparison.')
       setIsComparing(false)
       return false
     }
   }, [extractAccounts, engagementId])
 
-  const exportCsv = useCallback(async (
-    priorResult: AuditResultForComparison,
-    currentResult: AuditResultForComparison,
-    priorLabel: string,
-    currentLabel: string,
-    materialityThreshold: number,
-    token: string | null,
-    budgetResult?: AuditResultForComparison | null,
-    budgetLabel?: string,
-  ) => {
+  const exportCsv = useCallback(async (token: string | null) => {
+    if (!comparedRef.current) return
     setIsExporting(true)
     try {
-      const priorAccounts = extractAccounts(priorResult)
-      const currentAccounts = extractAccounts(currentResult)
-
-      const payload: Record<string, unknown> = {
-        prior_accounts: priorAccounts,
-        current_accounts: currentAccounts,
-        prior_label: priorLabel,
-        current_label: currentLabel,
-        materiality_threshold: materialityThreshold,
-        methodology: comparison?.methodology ?? null,
-      }
-
-      // Link to engagement workspace if active
-      if (engagementId) {
-        payload.engagement_id = engagementId
-      }
-
-      if (budgetResult) {
-        payload.budget_accounts = extractAccounts(budgetResult)
-        payload.budget_label = budgetLabel || 'Budget'
-      }
-
+      const payload = { ...comparedRef.current, methodology: comparison?.methodology ?? null }
       const { blob, filename, ok, error: dlError } = await apiDownload(
         '/export/csv/movements',
         token,
@@ -373,9 +352,12 @@ export function useMultiPeriodComparison(engagementId?: number | null): UseMulti
     } finally {
       setIsExporting(false)
     }
-  }, [extractAccounts, engagementId, comparison])
+  }, [comparison])
 
   const clear = useCallback(() => {
+    compareIdRef.current++
+    comparedRef.current = null
+    setIsComparing(false)
     setComparison(null)
     setError(null)
   }, [])

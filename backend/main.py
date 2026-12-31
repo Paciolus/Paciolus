@@ -48,7 +48,7 @@ from shared.heavy_admission import HeavyAdmissionMiddleware
 from shared.json_response_builder import encode_json_content
 from shared.metered_delivery import MeteredDeliveryMiddleware
 from shared.monetary import AmountTooLargeError
-from shared.rate_limits import DefaultLimitMiddleware, get_storage_backend, limiter
+from shared.rate_limits import DefaultLimitMiddleware, PublicFormLimitMiddleware, get_storage_backend, limiter
 from version import __version__
 
 # Initialize logging before anything else
@@ -255,8 +255,13 @@ app.add_middleware(CSRFMiddleware)
 # Block mutations for impersonation sessions (read-only enforcement)
 app.add_middleware(ImpersonationMiddleware)
 
-# Global request body size limit (110 MB — above per-file 100 MB to allow multipart overhead)
+# Request body size limit, per kind of route: 110 MB for file uploads, 1 MB unless listed. See
+# shared/request_limits.py.
 app.add_middleware(MaxBodySizeMiddleware)
+
+# Public forms (sign-in, contact, waitlist, share download): a per-address limit checked before the body is
+# read. Outside the body-size limit, inside request IDs. See shared/rate_limits.py.
+app.add_middleware(PublicFormLimitMiddleware)
 
 # Request ID for log correlation
 app.add_middleware(RequestIdMiddleware)

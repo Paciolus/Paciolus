@@ -17,6 +17,7 @@ from database import get_db
 from email_service import send_verification_email
 from models import User
 from shared.background_email import safe_background_email
+from shared.email_change_token import sign_email_change_cancel
 from shared.error_messages import sanitize_error
 from shared.rate_limits import RATE_LIMIT_AUTH, limiter
 from shared.response_schemas import SuccessResponse
@@ -55,6 +56,7 @@ def update_profile(
                 label="email_change_notification",
                 to_email=updated_user.email,
                 new_email=updated_user.pending_email,
+                cancel_token=sign_email_change_cancel(updated_user.id, updated_user.pending_email),
                 user_name=updated_user.name,
             )
 

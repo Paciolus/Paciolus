@@ -1,4 +1,5 @@
 import { INTERBANK_TRANSFER } from '../engine-wording.generated'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import { riskTierBands } from './riskTierBands'
 import type { ToolGuide } from './types'
 
@@ -23,15 +24,20 @@ export const BANK_REC_GUIDE: ToolGuide = {
     ],
   },
   whatYouNeed: {
-    required: ['Bank statement: date and amount for each transaction', 'Ledger cash detail: date and amount for each entry'],
+    required: [
+      'Bank statement: a date for each transaction, and one Amount column or two (Debit and Credit, or Withdrawals and Deposits)',
+      'Ledger cash detail: a date for each entry, and one Amount column or two (Debit and Credit, or Payments and Receipts)',
+    ],
     optional: [
       { column: 'Description', usedFor: 'returned-item (NSF) detection and suggested journal entries' },
       { column: 'Reference', usedFor: 'suggested journal entries matched on the reference' },
       { column: 'Materiality and performance materiality (run settings)', usedFor: 'your own figures for the reconciling-difference and high-value tests, instead of the $50,000 default' },
     ],
     notes: [
+      'Two amount columns are read as one amount with money in positive and money out negative. On the bank statement a Debit is money out; in the ledger a Debit is money in. If the money-out column holds only negative amounts and the money-in column has none, the amounts are read as money out, and the results say so. If you use one Amount column, use the same signs in both files.',
       'A match needs the same date on both sides and amounts within $0.01. These are Paciolus conventions, so an item that cleared the bank a day after it was recorded stays open.',
       'Ages of open items are measured to the latest date in the bank statement.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {

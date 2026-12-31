@@ -215,7 +215,15 @@ export const SAFE_CODE_MESSAGES: Record<string, string> = {
     'This tax year is unavailable until a practitioner signs off its built-in figures. The banner above lists the signed-off years.',
   TAX_YEAR_NOT_AVAILABLE:
     'This tax year is not available yet: its figures are added once the IRS publishes them and a practitioner signs them off.',
+  ENGAGEMENT_COMPLETED:
+    'This engagement is completed, so its details, follow-up items, workpapers and linked runs cannot be changed. Reopen the engagement to make changes.',
+  ENGAGEMENT_ARCHIVED: 'This engagement is archived, so it cannot be changed.',
 };
+
+/** The server refused a change because the engagement is completed or archived. */
+export function isEngagementClosedCode(code: string | undefined): boolean {
+  return code === 'ENGAGEMENT_COMPLETED' || code === 'ENGAGEMENT_ARCHIVED';
+}
 
 /** Mapped text for a coded error `detail`, or null when the code is unknown. */
 export function codedErrorMessage(detail: unknown): string | null {

@@ -24,7 +24,7 @@ export const TRIAL_BALANCE_GUIDE: ToolGuide = {
     ],
   },
   whatYouNeed: {
-    required: ['Account (number or name)', 'Debit and Credit columns'],
+    required: ['Account (number or name)', 'Debit and Credit columns, or one balance column beside a Dr/Cr column'],
     optional: [
       { column: 'Account type', usedFor: 'classification from your own column instead of name keywords, for the abnormal-balance and related checks' },
       { column: 'Account name beside an account number', usedFor: 'the checks that read account names (suspense, related-party, lease, cut-off) on files keyed by number' },
@@ -33,6 +33,8 @@ export const TRIAL_BALANCE_GUIDE: ToolGuide = {
     notes: [
       'Enter materiality before you upload. At the default of 0 there is no material or immaterial split. You can change it after the run, and the results recalculate.',
       'If Paciolus cannot tell which column is which, it asks you to map them. For a workbook with several sheets, you choose which sheets to analyse.',
+      'If every credit is written with a minus sign and no debit is negative, the credits are read as positive credits, and the results say so. Otherwise a negative amount is a reversal.',
+      'An amount that cannot be read as a number counts as zero. The results list how many there were, and anything else decided while reading the file.',
       'A totals row equal to the sum of the account rows is left out of the totals, and the results say so.',
     ],
   },
@@ -51,10 +53,10 @@ export const TRIAL_BALANCE_GUIDE: ToolGuide = {
     'Account number gaps': 'Large gaps in the numeric account sequence, which can mean accounts are missing from the extract.',
     'Classification validator': 'Chart-of-accounts problems: duplicate numbers, orphan or unclassified accounts, numbering gaps, inconsistent names and sign anomalies.',
     'Lead sheet mapping': 'Each account is grouped into a lettered lead sheet (A to Z) by its type and name.',
-    'Financial ratios': 'Seventeen standard ratios — liquidity, leverage, margins, returns, turnover and working-capital days — computed from the balances.',
+    'Financial ratios': 'Seventeen standard ratios — liquidity, leverage, margins, returns, turnover and working-capital days — computed from the balances. The quick ratio is current assets less inventory; operating margin and interest coverage use income before interest, investment gains and losses, and income tax.',
     'Ratio interpretation bands': 'Each ratio is labelled against fixed bands, for example a current ratio of 2.0 as strong and 0.5 as a warning sign.',
     'DuPont decomposition': 'Return on equity split into profit margin, asset turnover and leverage, and checked against the ROE figure.',
-    'Industry benchmarks': 'Selected ratios placed on a percentile scale for the industry you choose.',
+    'Industry benchmarks': 'Selected ratios placed on a percentile scale for the industry you choose. A ratio that is not meaningful, such as debt-to-equity when equity is negative, is listed as not compared and is left out of the score.',
     'Going concern indicators': 'Conditions the going-concern standard gives as examples, such as net liabilities, a working-capital deficit, losses and high leverage.',
     'Lease account diagnostics': 'Whether lease accounts are complete: a right-of-use asset with a lease liability, both current and non-current portions, and a lease expense or amortisation account.',
     'Cut-off risk indicators': 'Accrual, prepaid and deferred-revenue balances that are exact thousands, have dropped to zero, or moved more than threefold, which can point to estimates or omissions at period end.',

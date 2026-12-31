@@ -4,6 +4,7 @@
 
 import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { renderToString } from 'react-dom/server.node'
 import { SonificationToggle } from '@/components/shared/SonificationToggle'
 
 // Mock dependencies
@@ -32,6 +33,10 @@ describe('SonificationToggle', () => {
     render(<SonificationToggle />)
     expect(screen.getByRole('button')).toBeInTheDocument()
     expect(screen.getByLabelText('Mute data sonification')).toBeInTheDocument()
+  })
+
+  it('is left out of the page the server sends, which cannot know the browser settings', () => {
+    expect(renderToString(<SonificationToggle />)).toBe('')
   })
 
   it('returns null when feature is disabled', () => {
