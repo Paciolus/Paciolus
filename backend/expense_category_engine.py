@@ -17,7 +17,7 @@ from decimal import Decimal
 from typing import Optional
 
 from column_detector import collect_account_names, detect_columns, key_by_display_name
-from ratio_engine import COGS_KEYWORDS
+from ratio_engine import is_cost_of_sales
 from shared.keyword_match import any_word_in
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
@@ -191,10 +191,8 @@ def _classify_expense_subcategory(account_name: str) -> Optional[str]:
     Priority order: COGS > Payroll > Depreciation > Interest/Tax > Other Operating.
     Returns None for non-expense accounts (those should be filtered upstream).
     """
-    name_lower = account_name.lower()
-
     # Priority 1: COGS
-    if any(kw in name_lower for kw in COGS_KEYWORDS):
+    if is_cost_of_sales(account_name):
         return CAT_COGS
 
     # Priority 2: Payroll
@@ -404,7 +402,7 @@ def run_expense_category_analytics(
         cls_result = classifier.classify(acct_name, net)
         classified_accounts[acct_name] = cls_result.category.value
         if cls_result.category.value.lower() == "revenue":
-            total_revenue_acc += abs(net)
+            total_revenue_acc -= net  # credits add; returns and discounts reduce revenue
 
     return compute_expense_categories(
         account_balances,

@@ -17,16 +17,17 @@ See docs/STANDARDS.md for detailed framework comparison.
 """
 
 import dataclasses
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import Enum
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 import standards_registry
+from classification_rules import expense_phrase
 from security_utils import log_secure_operation
-from shared.keyword_match import any_word_in
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 
 # =============================================================================
@@ -856,12 +857,32 @@ class RatioEngine:
             threshold_status=health,
         )
 
+    def _operating_income(self) -> Optional[Decimal]:
+        """Net sales less cost of sales and operating expenses, or None when operating expenses are unknown.
+
+        Interest income, gains and other non-sales income are left out, as interest, income tax and
+        non-operating losses are. Totals that carry no operating expenses (a caller that supplies only total
+        expenses) use total expenses less cost of sales and interest.
+        """
+        totals = self.totals
+        operating = totals.operating_expenses
+        if operating <= 0:
+            if totals.total_expenses == 0:
+                return None
+            operating = totals.total_expenses - totals.cost_of_goods_sold
+            if operating < 0:
+                return None  # total expenses below cost of sales: the totals do not agree
+            if operating >= totals.interest_expense:
+                operating -= totals.interest_expense
+        return totals.net_sales - totals.cost_of_goods_sold - operating
+
     def calculate_operating_margin(self) -> RatioResult:
         """
-        Operating Margin = (Revenue - COGS - Operating Expenses) / Revenue × 100%.
+        Operating Margin = (Net Sales - COGS - Operating Expenses) / Net Sales × 100%.
 
-        Measures profitability from core operations before interest and taxes.
-        Also known as EBIT margin when interest/taxes are excluded.
+        Measures profitability from core operations before interest and taxes. Same base as the gross margin.
+        Operating expenses are every expense except cost of sales, interest, income tax and non-operating
+        losses (``expense_section``).
 
         IFRS/GAAP Note:
         - Neither framework requires a specific "operating profit" line item
@@ -871,7 +892,8 @@ class RatioEngine:
         - Foreign exchange treatment may differ in operating vs non-operating
         - Threshold: Industry-dependent; generally >= 15% indicates efficiency
         """
-        if self.totals.total_revenue == 0:
+        net_sales = self.totals.net_sales
+        if net_sales == 0:
             return RatioResult(
                 name="Operating Margin",
                 value=None,
@@ -880,32 +902,23 @@ class RatioEngine:
                 interpretation="Cannot calculate: No revenue identified",
                 threshold_status="neutral",
             )
+        wrong = self._wrong_sign("Operating Margin", net_sales=net_sales)
+        if wrong:
+            return wrong
 
-        # Use operating_expenses if available, otherwise derive from total_expenses - COGS.
-        # Guard against malformed totals where derivation produces
-        # economically invalid results (negative opex or no expense data).
-        if self.totals.operating_expenses > 0:
-            operating_exp = self.totals.operating_expenses
-        else:
-            derived = self.totals.total_expenses - self.totals.cost_of_goods_sold
-            if derived < 0 or self.totals.total_expenses == 0:
-                # total_expenses < COGS (malformed) or no expense data at all:
-                # cannot reliably derive operating expenses.
-                return RatioResult(
-                    name="Operating Margin",
-                    value=None,
-                    display_value="N/A",
-                    is_calculable=False,
-                    interpretation=(
-                        "Cannot calculate: Unable to derive operating expenses "
-                        "(total expenses absent or less than COGS)"
-                    ),
-                    threshold_status="neutral",
-                )
-            operating_exp = derived
-
-        operating_income = self.totals.total_revenue - self.totals.cost_of_goods_sold - operating_exp
-        margin = (operating_income / self.totals.total_revenue) * 100
+        operating_income = self._operating_income()
+        if operating_income is None:
+            return RatioResult(
+                name="Operating Margin",
+                value=None,
+                display_value="N/A",
+                is_calculable=False,
+                interpretation=(
+                    "Cannot calculate: Unable to derive operating expenses (total expenses absent or less than COGS)"
+                ),
+                threshold_status="neutral",
+            )
+        margin = (operating_income / net_sales) * 100
 
         # Interpretation thresholds (industry-generic)
         if margin >= OP_MARGIN_STRONG:
@@ -941,9 +954,10 @@ class RatioEngine:
         Interest Coverage Ratio = EBIT / Interest Expense.
 
         Measures the ability of a company to service its debt obligations from
-        operating earnings. EBIT is derived from totals as
-        (Revenue − COGS − Operating Expenses); interest expense is extracted
-        separately during category aggregation.
+        operating earnings. EBIT here is operating income (net sales − COGS −
+        operating expenses, the operating margin's numerator): interest income and
+        other non-operating items are not in it. Interest expense is the sum of the
+        expense accounts named as interest.
 
         IFRS/GAAP Note:
         - IFRS 16 reclassifies most operating lease expense into interest +
@@ -963,46 +977,18 @@ class RatioEngine:
                 threshold_status="neutral",
             )
 
-        # Derive operating expenses the same way calculate_operating_margin does.
-        # Track whether we used the derived path — when we did,
-        # the derived value (total_expenses) includes interest
-        # expense (and other non-operating items) because total_expenses
-        # is everything classified as "expense", while the direct
-        # operating_expenses field is populated by extract_category_totals
-        # with interest already excluded via NON_OPERATING_KEYWORDS.
-        used_derived_path = False
-        if self.totals.operating_expenses > 0:
-            operating_exp = self.totals.operating_expenses
-        else:
-            derived = self.totals.total_expenses - self.totals.cost_of_goods_sold
-            if derived < 0 or self.totals.total_expenses == 0:
-                return RatioResult(
-                    name="Interest Coverage",
-                    value=None,
-                    display_value="N/A",
-                    is_calculable=False,
-                    interpretation=(
-                        "Cannot calculate: Unable to derive operating expenses "
-                        "(total expenses absent or less than COGS)"
-                    ),
-                    threshold_status="neutral",
-                )
-            operating_exp = derived
-            used_derived_path = True
-
-        # When we derived operating_exp from total_expenses,
-        # it nests interest expense (because total_expenses captures all
-        # "expense"-categorised accounts including interest). Subtract
-        # interest_expense to get true operating-expenses-excluding-interest,
-        # so EBIT doesn't double-count interest as both an operating cost
-        # AND the denominator. When operating_exp was populated directly
-        # (via extract_category_totals or explicit caller), interest is
-        # already excluded and no adjustment is needed.
-        opex_for_ebit = operating_exp
-        if used_derived_path and operating_exp >= self.totals.interest_expense:
-            opex_for_ebit = operating_exp - self.totals.interest_expense
-
-        ebit = self.totals.total_revenue - self.totals.cost_of_goods_sold - opex_for_ebit
+        ebit = self._operating_income()
+        if ebit is None:
+            return RatioResult(
+                name="Interest Coverage",
+                value=None,
+                display_value="N/A",
+                is_calculable=False,
+                interpretation=(
+                    "Cannot calculate: Unable to derive operating expenses (total expenses absent or less than COGS)"
+                ),
+                threshold_status="neutral",
+            )
         coverage = ebit / self.totals.interest_expense
 
         if ebit < 0:
@@ -1895,20 +1881,26 @@ class CommonSizeAnalyzer:
         }
 
     def income_statement_percentages(self) -> dict[str, float]:
-        """Express income statement items as percentage of Revenue."""
+        """Income statement items as percentages, each on the base its margin ratio uses.
+
+        Cost of sales, gross profit, operating expenses and operating income are percentages of net sales, so
+        they equal the gross and operating margins. Total expenses and net income are percentages of total
+        revenue, so net income equals the net profit margin.
+        """
         base = self.totals.total_revenue
-        if base == 0:
+        net_sales = self.totals.net_sales
+        if base == 0 or net_sales == 0:
             return {}
 
-        gross_profit = base - self.totals.cost_of_goods_sold
+        gross_profit = net_sales - self.totals.cost_of_goods_sold
         net_income = base - self.totals.total_expenses
-        operating_income = base - self.totals.cost_of_goods_sold - self.totals.operating_expenses
+        operating_income = gross_profit - self.totals.operating_expenses
 
         return {
-            "cogs_pct": float(round((self.totals.cost_of_goods_sold / base) * 100, 1)),
-            "gross_profit_pct": float(round((gross_profit / base) * 100, 1)),
-            "operating_expenses_pct": float(round((self.totals.operating_expenses / base) * 100, 1)),
-            "operating_income_pct": float(round((operating_income / base) * 100, 1)),
+            "cogs_pct": float(round((self.totals.cost_of_goods_sold / net_sales) * 100, 1)),
+            "gross_profit_pct": float(round((gross_profit / net_sales) * 100, 1)),
+            "operating_expenses_pct": float(round((self.totals.operating_expenses / net_sales) * 100, 1)),
+            "operating_income_pct": float(round((operating_income / net_sales) * 100, 1)),
             "total_expenses_pct": float(round((self.totals.total_expenses / base) * 100, 1)),
             "net_income_pct": float(round((net_income / base) * 100, 1)),
         }
@@ -2699,6 +2691,11 @@ CURRENT_ASSET_KEYWORDS = [
     "obsolescence",
     "advance",
     "in excess of billing",
+    # Revenue earned but not yet billed, and recoverable input tax.
+    "accrued revenue",
+    "accrued income",
+    "unbilled",
+    "input vat",
     "prepaid",
     "supplies",
     "short-term",
@@ -2746,6 +2743,7 @@ _CURRENT_LIABILITY_EXTRA = (
     "withholding",
     "customer credit",
     "sales tax",
+    "output vat",
     "overdraft",
     "billings in excess",
     "gift card",
@@ -2871,6 +2869,8 @@ COGS_KEYWORDS = [
     "cogs",
     "cost of sales",
     "cost of revenue",
+    "cost of service",
+    "production cost",
     "direct cost",
     "direct material",
     "direct labor",
@@ -2882,6 +2882,9 @@ COGS_KEYWORDS = [
     "freight in",
     "freight-in",
     "inbound freight",
+    "freight inbound",
+    "freight — inbound",
+    "packaging",
     "purchase price variance",
     "cost variance",
     "shrinkage",
@@ -2905,81 +2908,63 @@ OTHER_INCOME_KEYWORDS = [
     "exchange gain",
 ]
 
-# Keywords for Operating Expenses identification
-OPERATING_EXPENSE_KEYWORDS = [
-    "salary",
-    "salaries",
-    "wage",
-    "wages",
-    "payroll",
-    "rent",
-    "lease",
-    "utilities",
-    "utility",
-    "insurance",
-    "depreciation",
-    "amortization",
-    "office",
-    "supplies",
-    "maintenance",
-    "repair",
-    "advertising",
-    "marketing",
-    "promotion",
-    "travel",
-    "entertainment",
-    "meals",
-    "professional fee",
-    "legal",
-    "accounting",
-    "consulting",
-    "telephone",
-    "internet",
-    "communication",
-    "training",
-    "education",
-    "subscription",
-    "bank fee",
-    "bank charge",
-    "service charge",
-    "operating",
-    "administrative",
-    "general expense",
-    "g&a",
-    "selling expense",
-    "distribution",
-]
+# "Purchases" on its own is the merchandise bought for sale (periodic inventory), with its returns and discounts.
+_PURCHASES = re.compile(
+    r"^(?:\d[\d.\-]*\s*[-\u2013\u2014:]?\s*)?(?:merchandise |inventory |materials? )?purchases?"
+    r"(?: (?:returns?|discounts?|allowances?)\b.*)?$"
+)
+_COGS_SUBTYPES = (
+    "cost of revenue",
+    "cost of goods sold",
+    "cogs",
+    "cost of sales",
+    "direct costs",
+    "direct cost",
+)
 
-# Keywords that indicate NON-operating expenses (exclude from operating expenses)
-NON_OPERATING_KEYWORDS = [
-    "interest expense",
-    "interest payment",
-    "tax",
-    "taxation",
-    "income tax",
-    "tax expense",
-    "extraordinary",
-    "unusual",
-    "non-recurring",
-    "loss on sale",
-    "loss on disposal",
-    "impairment",
-    "discontinued",
-    "restructuring",
-]
+# Expense accounts below operating income. Interest and income tax have their own patterns; every other expense
+# that is not a cost of sales is an operating expense. Losses on assets are below operating income here, as they
+# are on lead sheet O; impairment, restructuring, payroll tax and property tax are operating.
+_INTEREST_WORDS = ("interest", "finance charge", "finance cost", "borrowing cost")
+_INCOME_TAX = re.compile(r"\bincome tax|\btax expense|\bprovision for tax|\bdeferred tax|\b(?:federal|state) tax")
+_OPERATING_TAX = re.compile(
+    r"\b(?:payroll|employment|unemployment|property|real estate|sales|use|excise|franchise|vehicle|fuel) tax|"
+    r"\b(?:fica|futa|suta|sui)\b"
+)
+_NON_OPERATING_EXPENSE = re.compile(
+    r"\bloss(?:es)? (?:on|from)\b|\b(?:un)?realized loss|\b(?:foreign )?exchange\b|\bfx loss|\bextraordinary\b|"
+    r"\bdiscontinued\b|\bnon-?operating\b|\b(?:other|miscellaneous) expenses?\b"
+)
+ExpenseSection = Literal["cost_of_sales", "operating", "interest", "income_tax", "other"]
 
-# Keywords identifying interest expense for the Interest Coverage
-# ratio. "Interest income" and "interest receivable" are revenue/asset items —
-# excluded by both category routing (these flow through revenue/asset paths,
-# not the expense branch) and by the explicit "income"/"receivable" check.
-INTEREST_EXPENSE_KEYWORDS = [
-    "interest expense",
-    "interest payment",
-    "interest paid",
-    "finance charge",
-    "finance cost",
-    "borrowing cost",
-]
+
+def is_cost_of_sales(account_name: str, subtype: str = "") -> bool:
+    """Whether an expense account is a cost of sales, by the file's subtype or by its name."""
+    name = account_name.lower().strip()
+    return (
+        subtype.strip().lower() in _COGS_SUBTYPES
+        or any(kw in name for kw in COGS_KEYWORDS)
+        or _PURCHASES.search(name) is not None
+        or expense_phrase(name) == "cost of revenue"
+    )
+
+
+def expense_section(account_name: str, subtype: str = "") -> ExpenseSection:
+    """The income-statement section of one expense account.
+
+    The single rule for the operating margin, interest coverage and the statements (lead sheets M, N and O), so
+    an account the keywords do not name ("Research and Development") is an operating expense in all of them.
+    """
+    name = account_name.lower()
+    if is_cost_of_sales(account_name, subtype):
+        return "cost_of_sales"
+    if any(word in name for word in _INTEREST_WORDS):
+        return "interest"
+    if _INCOME_TAX.search(name) and not _OPERATING_TAX.search(name):
+        return "income_tax"
+    if _NON_OPERATING_EXPENSE.search(name) and expense_phrase(name) not in ("impairment", "write-down"):
+        return "other"
+    return "operating"
 
 
 # A supplied subtype decides the asset bucket (module level).
@@ -3060,15 +3045,6 @@ def extract_category_totals(
     totals = CategoryTotals()
     subtypes = account_subtypes or {}
 
-    _COGS_SUBTYPES = (
-        "cost of revenue",
-        "cost of goods sold",
-        "cogs",
-        "cost of sales",
-        "direct costs",
-        "direct cost",
-    )
-
     for account_name, balances in account_balances.items():
         debit = Decimal(str(balances.get("debit", 0)))
         credit = Decimal(str(balances.get("credit", 0)))
@@ -3123,21 +3099,13 @@ def extract_category_totals(
             amount = abs(net_balance) if net_balance > 0 else -abs(net_balance)
             totals.total_expenses += amount
 
-            # Use the subtype for COGS recognition
-            if subtype_lower in _COGS_SUBTYPES:
+            section = expense_section(account_name, subtype_lower)
+            if section == "cost_of_sales":
                 totals.cost_of_goods_sold += amount
-            elif any(kw in account_lower for kw in COGS_KEYWORDS):
-                totals.cost_of_goods_sold += amount
-            # Check if Operating Expense (not COGS, not non-operating)
-            elif any(kw in account_lower for kw in OPERATING_EXPENSE_KEYWORDS):
-                # Exclude non-operating items
-                if not any_word_in(account_lower, NON_OPERATING_KEYWORDS):
-                    totals.operating_expenses += amount
-
-            # Capture interest expense separately for coverage ratio
-            if "income" not in account_lower and "receivable" not in account_lower:
-                if any(kw in account_lower for kw in INTEREST_EXPENSE_KEYWORDS):
-                    totals.interest_expense += amount
+            elif section == "operating":
+                totals.operating_expenses += amount
+            elif section == "interest":
+                totals.interest_expense += amount
 
     log_secure_operation(
         "category_totals_extracted",
