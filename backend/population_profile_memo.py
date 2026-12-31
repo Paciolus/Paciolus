@@ -21,6 +21,7 @@ from pdf import (
     create_leader_dots,
     format_classical_date,
 )
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -188,6 +189,7 @@ def generate_population_profile_memo(
             framework=resolved_framework,
             domain_label="population profile analysis",
         )
+        build_file_notes(story, styles, profile_result)
 
         # ── II. DESCRIPTIVE STATISTICS ──
         story.append(Paragraph("II. Descriptive Statistics", styles["MemoSection"]))

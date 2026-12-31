@@ -2595,6 +2595,14 @@
             ],
             "title": "Prior Operating Expenses"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "reasonableness_results": {
             "default": [],
             "items": {},
@@ -2805,6 +2813,14 @@
             ],
             "title": "Prior Operating Expenses"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "reasonableness_results": {
             "default": [],
             "items": {},
@@ -2893,6 +2909,169 @@
           }
         },
         "title": "AccrualCompletenessMemoInput",
+        "type": "object"
+      },
+      "AccrualCompletenessReportFileResponse": {
+        "description": "The same report run on an uploaded file, with the notes on how the file was read.",
+        "properties": {
+          "accrual_account_count": {
+            "title": "Accrual Account Count",
+            "type": "integer"
+          },
+          "accrual_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccrualAccountResponse"
+            },
+            "title": "Accrual Accounts",
+            "type": "array"
+          },
+          "accrual_to_run_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accrual To Run Rate Pct"
+          },
+          "below_threshold": {
+            "default": false,
+            "title": "Below Threshold",
+            "type": "boolean"
+          },
+          "deferred_revenue_accounts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AccrualAccountResponse"
+            },
+            "title": "Deferred Revenue Accounts",
+            "type": "array"
+          },
+          "deferred_revenue_analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeferredRevenueAnalysisResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_accrual_checklist": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ExpectedAccrualCheckResponse"
+            },
+            "title": "Expected Accrual Checklist",
+            "type": "array"
+          },
+          "findings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AccrualFindingResponse"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "meets_threshold": {
+            "default": false,
+            "title": "Meets Threshold",
+            "type": "boolean"
+          },
+          "monthly_run_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Run Rate"
+          },
+          "narrative": {
+            "title": "Narrative",
+            "type": "string"
+          },
+          "prior_available": {
+            "title": "Prior Available",
+            "type": "boolean"
+          },
+          "prior_operating_expenses": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Operating Expenses"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
+          "reasonableness_results": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReasonablenessResultResponse"
+            },
+            "title": "Reasonableness Results",
+            "type": "array"
+          },
+          "suggested_procedures": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AccrualProcedureResponse"
+            },
+            "title": "Suggested Procedures",
+            "type": "array"
+          },
+          "threshold_pct": {
+            "title": "Threshold Pct",
+            "type": "number"
+          },
+          "threshold_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "default",
+                  "entered"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Source"
+          },
+          "total_accrued_balance": {
+            "title": "Total Accrued Balance",
+            "type": "number"
+          },
+          "total_deferred_revenue": {
+            "default": "0",
+            "title": "Total Deferred Revenue",
+            "type": "number"
+          }
+        },
+        "required": [
+          "accrual_accounts",
+          "total_accrued_balance",
+          "accrual_account_count",
+          "threshold_pct",
+          "prior_available",
+          "narrative"
+        ],
+        "title": "AccrualCompletenessReportFileResponse",
         "type": "object"
       },
       "AccrualCompletenessReportResponse": {
@@ -12937,6 +13116,14 @@
             "title": "Prior Available",
             "type": "boolean"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "revenue_available": {
             "default": false,
             "title": "Revenue Available",
@@ -13191,6 +13378,14 @@
             "title": "Prior Available",
             "type": "boolean"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "revenue_available": {
             "default": false,
             "title": "Revenue Available",
@@ -13252,6 +13447,71 @@
           }
         },
         "title": "ExpenseCategoryMemoInput",
+        "type": "object"
+      },
+      "ExpenseCategoryReportFileResponse": {
+        "description": "The same report run on an uploaded file, with the notes on how the file was read.",
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/ExpenseCategoryItemResponse"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "category_count": {
+            "title": "Category Count",
+            "type": "integer"
+          },
+          "change_thresholds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseChangeThresholdsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "materiality_threshold": {
+            "title": "Materiality Threshold",
+            "type": "number"
+          },
+          "prior_available": {
+            "title": "Prior Available",
+            "type": "boolean"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
+          "revenue_available": {
+            "title": "Revenue Available",
+            "type": "boolean"
+          },
+          "total_expenses": {
+            "title": "Total Expenses",
+            "type": "number"
+          },
+          "total_revenue": {
+            "title": "Total Revenue",
+            "type": "number"
+          }
+        },
+        "required": [
+          "categories",
+          "total_expenses",
+          "total_revenue",
+          "revenue_available",
+          "prior_available",
+          "materiality_threshold",
+          "category_count"
+        ],
+        "title": "ExpenseCategoryReportFileResponse",
         "type": "object"
       },
       "ExpenseCategoryReportResponse": {
@@ -23931,6 +24191,14 @@
             "title": "P75",
             "type": "number"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "std_dev_abs_balance": {
             "default": 0.0,
             "title": "Std Dev Abs Balance",
@@ -23949,6 +24217,212 @@
           }
         },
         "title": "PopulationProfileCSVInput",
+        "type": "object"
+      },
+      "PopulationProfileFileResponse": {
+        "description": "The same report run on an uploaded file, with the notes on how the file was read.",
+        "properties": {
+          "account_count": {
+            "title": "Account Count",
+            "type": "integer"
+          },
+          "account_type_stratification": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Type Stratification"
+          },
+          "accounts_above_upper_fence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounts Above Upper Fence"
+          },
+          "benford_analysis": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benford Analysis"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/BucketBreakdownResponse"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "data_quality": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Quality"
+          },
+          "exception_flags": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception Flags"
+          },
+          "gini_coefficient": {
+            "title": "Gini Coefficient",
+            "type": "number"
+          },
+          "gini_interpretation": {
+            "enum": [
+              "Low",
+              "Moderate",
+              "High"
+            ],
+            "title": "Gini Interpretation",
+            "type": "string"
+          },
+          "max_abs_balance": {
+            "title": "Max Abs Balance",
+            "type": "number"
+          },
+          "mean_abs_balance": {
+            "title": "Mean Abs Balance",
+            "type": "number"
+          },
+          "median_abs_balance": {
+            "title": "Median Abs Balance",
+            "type": "number"
+          },
+          "min_abs_balance": {
+            "title": "Min Abs Balance",
+            "type": "number"
+          },
+          "p25": {
+            "title": "P25",
+            "type": "number"
+          },
+          "p75": {
+            "title": "P75",
+            "type": "number"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
+          "section_density": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SectionDensityResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Density"
+          },
+          "skewness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skewness"
+          },
+          "std_dev_abs_balance": {
+            "title": "Std Dev Abs Balance",
+            "type": "number"
+          },
+          "suggested_procedures": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Procedures"
+          },
+          "top_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/TopAccountResponse"
+            },
+            "title": "Top Accounts",
+            "type": "array"
+          },
+          "total_abs_balance": {
+            "title": "Total Abs Balance",
+            "type": "number"
+          },
+          "upper_fence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper Fence"
+          }
+        },
+        "required": [
+          "account_count",
+          "total_abs_balance",
+          "mean_abs_balance",
+          "median_abs_balance",
+          "std_dev_abs_balance",
+          "min_abs_balance",
+          "max_abs_balance",
+          "p25",
+          "p75",
+          "gini_coefficient",
+          "gini_interpretation",
+          "buckets",
+          "top_accounts"
+        ],
+        "title": "PopulationProfileFileResponse",
         "type": "object"
       },
       "PopulationProfileMemoInput": {
@@ -24145,6 +24619,14 @@
               }
             ],
             "title": "Prepared By"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
           },
           "reviewed_by": {
             "anyOf": [
@@ -35579,7 +36061,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccrualCompletenessReportResponse"
+                  "$ref": "#/components/schemas/AccrualCompletenessReportFileResponse"
                 }
               }
             },
@@ -36406,7 +36888,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExpenseCategoryReportResponse"
+                  "$ref": "#/components/schemas/ExpenseCategoryReportFileResponse"
                 }
               }
             },
@@ -37392,7 +37874,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PopulationProfileResponse"
+                  "$ref": "#/components/schemas/PopulationProfileFileResponse"
                 }
               }
             },

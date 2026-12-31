@@ -14,12 +14,13 @@ from models import User
 from security_utils import log_secure_operation
 from services.audit.file_tool_scaffold import execute_file_tool
 from shared.diagnostic_response_schemas import (
-    AccrualCompletenessReportResponse,
-    ExpenseCategoryReportResponse,
-    PopulationProfileResponse,
+    AccrualCompletenessReportFileResponse,
+    ExpenseCategoryReportFileResponse,
+    PopulationProfileFileResponse,
     PreFlightReportResponse,
 )
 from shared.engagement_lock import require_linkable_engagement
+from shared.file_reading import trial_balance_notes
 from shared.materiality_resolver import resolve_materiality
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.row_limits import TRIAL_BALANCE
@@ -74,7 +75,7 @@ async def preflight_check(
 
 @router.post(
     "/audit/population-profile",
-    response_model=PopulationProfileResponse,
+    response_model=PopulationProfileFileResponse,
     dependencies=[Depends(require_linkable_engagement)],
 )
 @limiter.limit(RATE_LIMIT_AUDIT)
@@ -85,7 +86,7 @@ async def population_profile_check(
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> PopulationProfileResponse:
+) -> PopulationProfileFileResponse:
     """Compute population profile statistics for a trial balance file."""
     log_secure_operation("population_profile_upload", f"Population profile for file: {file.filename}")
 
@@ -95,6 +96,7 @@ async def population_profile_check(
         column_names, rows = parse_uploaded_file(file_bytes, filename, tool=TRIAL_BALANCE)
         report = run_population_profile(column_names, rows, filename)
         result = report.to_dict()
+        result["reading_notes"] = trial_balance_notes(column_names, rows)
         del column_names, rows
         return result
 
@@ -115,7 +117,7 @@ async def population_profile_check(
 
 @router.post(
     "/audit/expense-category-analytics",
-    response_model=ExpenseCategoryReportResponse,
+    response_model=ExpenseCategoryReportFileResponse,
     dependencies=[Depends(require_linkable_engagement)],
 )
 @limiter.limit(RATE_LIMIT_AUDIT)
@@ -131,7 +133,7 @@ async def expense_category_analytics(
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> ExpenseCategoryReportResponse:
+) -> ExpenseCategoryReportFileResponse:
     """Compute expense category analytical procedures for a trial balance file."""
     # Resolve materiality from engagement cascade if not explicitly set
     materiality_threshold, _exp_mat_source = await asyncio.to_thread(
@@ -154,6 +156,7 @@ async def expense_category_analytics(
             prior_revenue=prior_revenue,
         )
         result = report.to_dict()
+        result["reading_notes"] = trial_balance_notes(column_names, rows)
         del column_names, rows
         return result
 
@@ -174,7 +177,7 @@ async def expense_category_analytics(
 
 @router.post(
     "/audit/accrual-completeness",
-    response_model=AccrualCompletenessReportResponse,
+    response_model=AccrualCompletenessReportFileResponse,
     dependencies=[Depends(require_linkable_engagement)],
 )
 @limiter.limit(RATE_LIMIT_AUDIT)
@@ -189,7 +192,7 @@ async def accrual_completeness_check(
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> AccrualCompletenessReportResponse:
+) -> AccrualCompletenessReportFileResponse:
     """Compute accrual completeness estimator for a trial balance file."""
     log_secure_operation("accrual_completeness_upload", f"Accrual completeness check for file: {file.filename}")
 
@@ -207,6 +210,7 @@ async def accrual_completeness_check(
             threshold_source="default" if threshold_pct is None else "entered",
         )
         result = report.to_dict()
+        result["reading_notes"] = trial_balance_notes(column_names, rows)
         del column_names, rows
         return result
 

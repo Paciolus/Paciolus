@@ -72,16 +72,9 @@ def _run_design(
         column_mapping=column_mapping,
     )
 
-    # Handle insufficient population
+    # No sample can be designed: say why, with what the reader found (amounts it could not read are not items).
     if isinstance(result, InsufficientPopulationResult):
-        return {
-            "status": result.status,
-            "non_zero_count": result.non_zero_count,
-            "minimum_required": result.minimum_required,
-            "total_row_count": result.total_row_count,
-            "message": result.message,
-            "reading_notes": result.reading_notes,
-        }
+        raise HTTPException(status_code=422, detail=" ".join([result.message, *result.reading_notes]))
 
     # Convert to dict for JSON serialization
     selected_items = []

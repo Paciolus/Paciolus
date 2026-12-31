@@ -296,6 +296,7 @@ def serialize_population_profile_csv(pp_input: PopulationProfileCSVInput) -> byt
                 ]
             )
 
+    write_file_notes_csv(writer, {"reading_notes": pp_input.reading_notes})
     write_methodology_csv(writer, pp_input.record_for(None))
     return _encode_csv(output)
 
@@ -386,6 +387,7 @@ def serialize_expense_category_csv(ec_input: ExpenseCategoryCSVInput) -> bytes:
                     ]
                 )
 
+    write_file_notes_csv(writer, {"reading_notes": ec_input.reading_notes})
     write_methodology_csv(writer, ec_input.record_for(None))
     return _encode_csv(output)
 
@@ -431,5 +433,6 @@ def serialize_accrual_completeness_csv(ac_input: AccrualCompletenessCSVInput) ->
         writer.writerow(["NARRATIVE"])
         writer.writerow([sanitize_csv_value(ac_input.narrative)])
 
+    write_file_notes_csv(writer, {"reading_notes": ac_input.reading_notes})
     write_methodology_csv(writer, ac_input.record_for(None))
     return _encode_csv(output)
