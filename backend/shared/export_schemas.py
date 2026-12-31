@@ -692,6 +692,7 @@ class PopulationProfileMemoInput(MethodologyCarrier, WorkpaperMetadata):
     exception_flags: Optional[dict] = None
     suggested_procedures: list = []
     data_quality: Optional[dict] = None
+    reading_notes: list[str] = []
     filename: str = "population_profile"
 
 
@@ -711,6 +712,7 @@ class PopulationProfileCSVInput(MethodologyCarrier):
     gini_interpretation: str = "Low"
     buckets: list = []
     top_accounts: list = []
+    reading_notes: list[str] = []
     filename: str = "population_profile"
 
 
@@ -729,6 +731,7 @@ class ExpenseCategoryMemoInput(MethodologyCarrier, WorkpaperMetadata):
     category_count: int = 0
     # The thresholds behind each category's change_band (absent → not printed).
     change_thresholds: Optional[dict] = None
+    reading_notes: list[str] = []
     filename: str = "expense_category"
 
 
@@ -744,6 +747,7 @@ class ExpenseCategoryCSVInput(MethodologyCarrier):
     category_count: int = 0
     # The thresholds behind each category's change_band (absent → not printed).
     change_thresholds: Optional[dict] = None
+    reading_notes: list[str] = []
     filename: str = "expense_category"
 
 
@@ -773,6 +777,7 @@ class AccrualCompletenessMemoInput(MethodologyCarrier, WorkpaperMetadata):
     deferred_revenue_analysis: Optional[dict] = None
     findings: list = []
     suggested_procedures: list = []
+    reading_notes: list[str] = []
     filename: str = "accrual_completeness"
 
 
@@ -794,4 +799,5 @@ class AccrualCompletenessCSVInput(MethodologyCarrier):
     narrative: str = ""
     reasonableness_results: list = []
     findings: list = []
+    reading_notes: list[str] = []
     filename: str = "accrual_completeness"

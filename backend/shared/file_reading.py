@@ -328,6 +328,17 @@ def apply_reading_rules(rows: list[dict], detection: object, file: str = "") -> 
     return [f"{file}: {note}" for note in notes] if file else notes
 
 
+def trial_balance_notes(column_names: Sequence[str], rows: list[dict]) -> list[str]:
+    """How a trial balance's rows were read, and its amounts that could not be."""
+    from column_detector import detect_columns
+
+    detection = detect_columns(list(column_names))
+    return [
+        *reading_notes(rows),
+        *unreadable_amount_notes(rows, [detection.debit_column, detection.credit_column]),
+    ]
+
+
 # ---------------------------------------------------------------------------
 # Credits written with a minus sign
 # ---------------------------------------------------------------------------

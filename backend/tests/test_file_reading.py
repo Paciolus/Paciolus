@@ -593,6 +593,12 @@ async def _post(path: str, *, files: dict[str, tuple[str, bytes]] | None = None,
     return response
 
 
+def _csv_rows(text: str, containing: str) -> list[str]:
+    import csv
+
+    return [cell for row in csv.reader(io.StringIO(text)) for cell in row if containing in cell]
+
+
 def _pdf_text(content: bytes) -> str:
     from pypdf import PdfReader
 
@@ -683,6 +689,22 @@ class TestTheNotesReachTheUser:
         # Unreadable amounts are one of the check's own issues, so they are not repeated as a note.
         (issue,) = [i for i in report["issues"] if i["category"] == "unreadable_amounts"]
         assert issue["affected_count"] == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("check", "memo", "csv"),
+        [
+            ("population-profile", "population-profile-memo", "population-profile"),
+            ("expense-category-analytics", "expense-category-memo", "expense-category-analytics"),
+            ("accrual-completeness", "accrual-completeness-memo", "accrual-completeness"),
+        ],
+    )
+    async def test_the_single_trial_balance_checks_and_their_exports(self, check, memo, csv):
+        result = (await _post(f"/audit/{check}", files={"file": ("tb.csv", self.TB)})).json()
+        (note,) = result["reading_notes"]
+        assert note.startswith("1 value in “Debit”") and self.UNREADABLE in note
+        assert note in _pdf_text((await _post(f"/export/{memo}", body=result)).content)
+        assert note in next(iter(_csv_rows((await _post(f"/export/csv/{csv}", body=result)).text, note)), "")
 
     @pytest.mark.asyncio
     async def test_flux_names_the_period(self):

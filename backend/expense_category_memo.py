@@ -25,6 +25,7 @@ from pdf import (
     create_leader_dots,
     format_classical_date,
 )
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -333,6 +334,7 @@ def generate_expense_category_memo(
             framework=resolved_framework,
             domain_label="expense category analytical",
         )
+        build_file_notes(story, styles, report_result)
 
         # ── II. CATEGORY BREAKDOWN ──
         story.append(Paragraph("II. Category Breakdown", styles["MemoSection"]))

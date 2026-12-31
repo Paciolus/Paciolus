@@ -547,6 +547,12 @@ class PopulationProfileResponse(BaseModel):
     data_quality: Optional[dict] = None
 
 
+class PopulationProfileFileResponse(PopulationProfileResponse):
+    """The same report run on an uploaded file, with the notes on how the file was read."""
+
+    reading_notes: list[str] = []
+
+
 # ═══════════════════════════════════════════════════════════════
 # Expense Category Analytics — must be before TrialBalanceResponse
 # ═══════════════════════════════════════════════════════════════
@@ -588,6 +594,12 @@ class ExpenseCategoryReportResponse(BaseModel):
     materiality_threshold: MonetaryDecimal
     category_count: int
     change_thresholds: Optional[ExpenseChangeThresholdsResponse] = None
+
+
+class ExpenseCategoryReportFileResponse(ExpenseCategoryReportResponse):
+    """The same report run on an uploaded file, with the notes on how the file was read."""
+
+    reading_notes: list[str] = []
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -677,6 +689,12 @@ class AccrualCompletenessReportResponse(BaseModel):
     deferred_revenue_analysis: Optional[DeferredRevenueAnalysisResponse] = None
     findings: list[AccrualFindingResponse] = []
     suggested_procedures: list[AccrualProcedureResponse] = []
+
+
+class AccrualCompletenessReportFileResponse(AccrualCompletenessReportResponse):
+    """The same report run on an uploaded file, with the notes on how the file was read."""
+
+    reading_notes: list[str] = []
 
 
 # ═══════════════════════════════════════════════════════════════

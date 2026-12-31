@@ -202,6 +202,26 @@ describe('TB-page memo requests', () => {
     })
     expect(lastBody()).not.toHaveProperty('prepared_by')
   })
+
+  it.each([
+    ['population_profile', 'PopulationProfile'],
+    ['expense_category_analytics', 'ExpenseCategory'],
+    ['accrual_completeness', 'AccrualCompleteness'],
+  ] as const)('the %s memo and CSV carry the notes on how the file was read', async (section, name) => {
+    const reading_notes = ['1 value in “Debit” could not be read as a number.']
+    const auditResult = { [section]: {}, data_quality: { reading_notes } } as unknown as AuditResult
+    const { result } = renderHook(() =>
+      useTrialBalanceExports({ auditResult, preflightReport: null, selectedFile: null, token: 't' }),
+    )
+    await act(async () => {
+      await result.current[`handle${name}ExportPDF`]()
+    })
+    expect(lastBody()).toMatchObject({ reading_notes })
+    await act(async () => {
+      await result.current[`handle${name}ExportCSV`]()
+    })
+    expect(lastBody()).toMatchObject({ reading_notes })
+  })
 })
 
 describe('EngagementDetailsPanel', () => {

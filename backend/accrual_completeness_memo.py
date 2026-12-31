@@ -23,6 +23,7 @@ from pdf import (
     create_leader_dots,
     format_classical_date,
 )
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     RISK_TIER_DISPLAY,
@@ -187,6 +188,7 @@ def generate_accrual_completeness_memo(
             framework=resolved_framework,
             domain_label="accrual completeness estimation",
         )
+        build_file_notes(story, styles, report_result)
 
         # ── II. ACCRUAL ACCOUNTS & REASONABLENESS ──
         if accrual_accounts:
