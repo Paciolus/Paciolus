@@ -11,6 +11,7 @@ from security_utils import log_secure_operation
 from shared.document_properties import save_workbook
 from shared.excel_cells import as_date, put, put_ref
 from shared.excel_exact import approximate_note, money
+from shared.file_notes import NOTES_TITLE, file_notes
 from shared.materiality_resolver import NOT_AVAILABLE, materiality_basis_label
 from shared.methodology_render import add_methodology_sheet
 from shared.monetary import quantize_monetary
@@ -301,6 +302,13 @@ class PaciolusWorkpaperGenerator:
         put_ref(ws, f"A{disclaimer_start + 3}", sources_line("trial_balance", memo=True))
         for row in [disclaimer_start, disclaimer_start + 1, disclaimer_start + 2, disclaimer_start + 3]:
             ws[f"A{row}"].font = Font(color=ExcelColors.OBSIDIAN_500, size=8, italic=True)
+
+        # How the file was read, and the amounts that could not be
+        notes = file_notes({"data_quality": self.audit_result.get("data_quality")})
+        notes_start = disclaimer_start + 5
+        for row, text in enumerate([NOTES_TITLE, *notes] if notes else [], start=notes_start):
+            put_ref(ws, f"A{row}", text)
+            ws[f"A{row}"].font = Font(color=ExcelColors.OBSIDIAN_600, size=10, bold=row == notes_start)
 
         # Column widths
         ws.column_dimensions["A"].width = 25

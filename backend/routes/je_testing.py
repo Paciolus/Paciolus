@@ -28,6 +28,7 @@ from security_utils import log_secure_operation
 from shared.account_extractors import extract_je_accounts
 from shared.entitlement_checks import check_upload_limit
 from shared.error_messages import sanitize_error
+from shared.file_reading import apply_reading_rules
 from shared.helpers import (
     parse_json_list,
     parse_json_mapping,
@@ -41,7 +42,7 @@ from shared.testing_route import enforce_tool_access, run_single_file_testing
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
-    validate_file_size,
+    read_upload,
 )
 
 router = APIRouter(tags=["je_testing"])
@@ -181,7 +182,7 @@ async def sample_journal_entries(
 
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, current_user, session_scope)
             filename = file.filename or ""
 
             def _sample() -> Any:
@@ -192,14 +193,17 @@ async def sample_journal_entries(
                     for key, val in column_mapping_dict.items():
                         setattr(col_detection, key, val)
 
+                notes = apply_reading_rules(rows, col_detection)
                 entries = parse_gl_entries(rows, col_detection)
 
-                return run_stratified_sampling(
+                sampled = run_stratified_sampling(
                     entries=entries,
                     stratify_by=stratify_list,
                     sample_rate=sample_rate,
                     fixed_per_stratum=fixed_per_stratum,
                 )
+                sampled.parameters["reading_notes"] = notes
+                return sampled
 
             sampling_result = await asyncio.to_thread(_sample)
 
@@ -240,7 +244,7 @@ async def preview_sampling(
 
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, current_user, session_scope)
             filename = file.filename or ""
 
             def _preview() -> dict[str, Any]:
@@ -251,6 +255,7 @@ async def preview_sampling(
                     for key, val in column_mapping_dict.items():
                         setattr(col_detection, key, val)
 
+                apply_reading_rules(rows, col_detection)
                 entries = parse_gl_entries(rows, col_detection)
 
                 preview = preview_sampling_strata(entries, stratify_list)

@@ -30,10 +30,11 @@ from decimal import Decimal
 from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns, match_column
+from shared.file_reading import apply_reading_rules
 from shared.flag_listing import representative_group
 from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import decimals_to_floats
-from shared.parsing_helpers import parse_date, safe_decimal, safe_int, with_parse_memo
+from shared.parsing_helpers import parse_date, safe_decimal, safe_int, safe_str, with_parse_memo
 from shared.plurals import counted
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 from shared.testing_enums import (
@@ -881,8 +882,7 @@ def _parse_date_to_str(val: object) -> Optional[str]:
     """Normalize a date value to string."""
     if val is None:
         return None
-    s = str(val).strip()
-    return s if s else None
+    return safe_str(val)
 
 
 _REFERENCE_DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y")
@@ -2231,6 +2231,7 @@ def run_ar_aging(
         tb_detection.overall_confidence = 1.0
 
     # 2. Parse and classify TB accounts
+    notes = apply_reading_rules(tb_rows, tb_detection, "Trial balance")
     accounts = parse_tb_accounts(tb_rows, tb_detection)
 
     # 3. Parse sub-ledger (if provided)
@@ -2256,10 +2257,12 @@ def run_ar_aging(
                     setattr(sl_detection, attr, sl_column_mapping[attr])
             sl_detection.overall_confidence = 1.0
 
+        notes += apply_reading_rules(sl_rows or [], sl_detection, "Sub-ledger")
         sl_entries = parse_sl_entries(sl_rows or [], sl_detection, config.as_of_date)
 
     # 4. Assess data quality
     data_quality = assess_data_quality(accounts, sl_entries, has_subledger)
+    data_quality.detected_issues = [*notes, *data_quality.detected_issues]
 
     # 5. Run test battery
     test_results = run_ar_test_battery(accounts, sl_entries, config, has_subledger)

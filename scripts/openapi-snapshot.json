@@ -14564,6 +14564,14 @@
             "title": "Items",
             "type": "array"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "summary": {
             "$ref": "#/components/schemas/FluxSummaryResponse"
           }
@@ -14962,6 +14970,14 @@
               "$ref": "#/components/schemas/FluxItemInput"
             },
             "title": "Items",
+            "type": "array"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
             "type": "array"
           },
           "summary": {
@@ -25083,6 +25099,14 @@
             "title": "Readiness Score",
             "type": "number"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "row_count": {
             "title": "Row Count",
             "type": "integer"
@@ -27894,6 +27918,14 @@
             ],
             "title": "Prepared By"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "remainder_count": {
             "default": 0,
             "title": "Remainder Count",
@@ -28063,6 +28095,14 @@
               }
             ],
             "title": "Random Start"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
           },
           "remainder_count": {
             "title": "Remainder Count",
@@ -28320,6 +28360,14 @@
             "title": "Projected Misstatement",
             "type": "number"
           },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
+          },
           "reviewed_by": {
             "anyOf": [
               {
@@ -28548,6 +28596,14 @@
           "projected_misstatement": {
             "title": "Projected Misstatement",
             "type": "number"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
           },
           "sample_size": {
             "title": "Sample Size",
@@ -28809,6 +28865,14 @@
             "default": 0.0,
             "title": "Population Value",
             "type": "number"
+          },
+          "reading_notes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Reading Notes",
+            "type": "array"
           },
           "selected_items": {
             "items": {},

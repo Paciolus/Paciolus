@@ -1,15 +1,15 @@
 {
   "ap_testing": {
-    "logic_digest": "52ab4e0d09941421",
-    "revision": 1
+    "logic_digest": "611c108bf894d541",
+    "revision": 2
   },
   "ar_aging": {
-    "logic_digest": "49f1051fe87e6a87",
-    "revision": 1
+    "logic_digest": "f9da5960e4d3240e",
+    "revision": 2
   },
   "bank_reconciliation": {
-    "logic_digest": "0025af339f33b3e1",
-    "revision": 1
+    "logic_digest": "c8cdfba92b959467",
+    "revision": 2
   },
   "book_to_tax": {
     "logic_digest": "43e0dd0e5242dafb",
@@ -20,11 +20,11 @@
     "revision": 1
   },
   "fixed_asset_testing": {
-    "logic_digest": "9936718ea1276870",
-    "revision": 2
+    "logic_digest": "8d807382f254cfcd",
+    "revision": 3
   },
   "form_1099": {
-    "logic_digest": "718f61db1618fb1f",
+    "logic_digest": "abd4f7ac47a12aba",
     "revision": 1
   },
   "intercompany_elimination": {
@@ -32,40 +32,40 @@
     "revision": 1
   },
   "inventory_testing": {
-    "logic_digest": "c3e2a9e4c152953c",
-    "revision": 1
+    "logic_digest": "e3f73df66d479ab4",
+    "revision": 2
   },
   "journal_entry_testing": {
-    "logic_digest": "018731d02d768c57",
-    "revision": 1
+    "logic_digest": "c42738c883e3edf8",
+    "revision": 2
   },
   "multi_period": {
-    "logic_digest": "10a1552203a4ade3",
+    "logic_digest": "4ab273c1d1893492",
     "revision": 2
   },
   "payroll_testing": {
-    "logic_digest": "9aad4c1bd61b7439",
-    "revision": 2
+    "logic_digest": "601c81d7b556a4bb",
+    "revision": 3
   },
   "revenue_testing": {
-    "logic_digest": "75a63d67bb660f81",
-    "revision": 2
+    "logic_digest": "565e29758a68d8d2",
+    "revision": 3
   },
   "sod_checker": {
     "logic_digest": "2a45971bd17a40ef",
     "revision": 1
   },
   "statistical_sampling": {
-    "logic_digest": "916fa4c5d483f78d",
+    "logic_digest": "9ddc5d567708d3e0",
     "revision": 1
   },
   "three_way_match": {
-    "logic_digest": "24115a65593ae852",
-    "revision": 1
+    "logic_digest": "416fd0b30afe99e8",
+    "revision": 2
   },
   "trial_balance": {
-    "logic_digest": "12918d3a7a8b471d",
-    "revision": 4
+    "logic_digest": "972cce70bc6f274e",
+    "revision": 5
   },
   "w2_reconciliation": {
     "logic_digest": "86e0b33ea19ee1f8",

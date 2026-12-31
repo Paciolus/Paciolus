@@ -14,6 +14,7 @@ from models import User
 from shared.csv_export import ColumnSpec, csv_export_handler, diagnostic_csv_export
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import write_testing_csv_summary
+from shared.file_notes import write_file_notes_csv
 from shared.filenames import number_cell, sanitize_csv_value
 from shared.flag_listing import cut_listings
 from shared.rate_limits import RATE_LIMIT_EXPORT, limiter
@@ -301,6 +302,7 @@ def export_csv_je_testing(
     """Export flagged journal entries as CSV."""
     return csv_export_handler(
         test_results=je_input.test_results,
+        data_quality=je_input.data_quality,
         schema=JE_COLUMNS,
         composite_score=je_input.composite_score,
         filename_raw=je_input.filename,
@@ -324,6 +326,7 @@ def export_csv_ap_testing(
     """Export flagged AP payments as CSV."""
     return csv_export_handler(
         test_results=ap_input.test_results,
+        data_quality=ap_input.data_quality,
         schema=AP_COLUMNS,
         composite_score=ap_input.composite_score,
         filename_raw=ap_input.filename,
@@ -345,6 +348,7 @@ def export_csv_payroll_testing(
     """Export flagged payroll entries as CSV."""
     return csv_export_handler(
         test_results=payroll_input.test_results,
+        data_quality=payroll_input.data_quality,
         schema=PAYROLL_COLUMNS,
         composite_score=payroll_input.composite_score,
         filename_raw=payroll_input.filename,
@@ -366,6 +370,7 @@ def export_csv_revenue_testing(
     """Export flagged revenue entries as CSV."""
     return csv_export_handler(
         test_results=revenue_input.test_results,
+        data_quality=revenue_input.data_quality,
         schema=REVENUE_COLUMNS,
         composite_score=revenue_input.composite_score,
         filename_raw=revenue_input.filename,
@@ -387,6 +392,7 @@ def export_csv_ar_aging(
     """Export flagged AR aging items as CSV."""
     return csv_export_handler(
         test_results=ar_input.test_results,
+        data_quality=ar_input.data_quality,
         schema=AR_COLUMNS,
         composite_score=ar_input.composite_score,
         filename_raw=ar_input.filename,
@@ -409,6 +415,7 @@ def export_csv_fixed_assets(
     """Export flagged fixed assets as CSV."""
     return csv_export_handler(
         test_results=fa_input.test_results,
+        data_quality=fa_input.data_quality,
         schema=FA_COLUMNS,
         composite_score=fa_input.composite_score,
         filename_raw=fa_input.filename,
@@ -430,6 +437,7 @@ def export_csv_inventory(
     """Export flagged inventory items as CSV."""
     return csv_export_handler(
         test_results=inv_input.test_results,
+        data_quality=inv_input.data_quality,
         schema=INVENTORY_COLUMNS,
         composite_score=inv_input.composite_score,
         filename_raw=inv_input.filename,
@@ -510,6 +518,7 @@ def export_csv_three_way_match(
         # The engine's classification, worded as on screen and in the memo.
         risk = s.get("risk_assessment")
         writer.writerow(["Risk Assessment", str(risk).upper() if risk else "Not available"])
+        write_file_notes_csv(writer, {"data_quality": twm_input.data_quality})
 
     return diagnostic_csv_export(
         body_writer=_body,
@@ -564,6 +573,7 @@ def export_csv_sampling_selection(
         writer.writerow(["Population Size", f"{sampling_input.population_size:,}"])
         writer.writerow(["Population Value", f"${sampling_input.population_value:,.2f}"])
         writer.writerow(["Items Selected", len(sampling_input.selected_items)])
+        write_file_notes_csv(writer, {"reading_notes": sampling_input.reading_notes})
 
     return diagnostic_csv_export(
         body_writer=_body,

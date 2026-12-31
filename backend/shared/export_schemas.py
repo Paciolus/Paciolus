@@ -70,6 +70,7 @@ class FluxResultSummary(BaseModel):
 class FluxResultInput(BaseModel):
     items: list[FluxItemInput]
     summary: FluxResultSummary
+    reading_notes: list[str] = []
 
 
 class ReconScoreInput(BaseModel):
@@ -579,6 +580,7 @@ class SamplingDesignMemoInput(MethodologyCarrier, WorkpaperMetadata):
     # Declared here or model_dump() drops them before the generator sees them.
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: float = 0.0
+    reading_notes: list[str] = []
     filename: str = "sampling_design"
 
 
@@ -614,6 +616,7 @@ class SamplingEvaluationMemoInput(MethodologyCarrier, WorkpaperMetadata):
     total_understatement: Optional[float] = None
     # Optional design context for combined memo
     design_result: Optional[dict] = None
+    reading_notes: list[str] = []
     filename: str = "sampling_evaluation"
 
     @field_validator("design_result")
@@ -633,6 +636,7 @@ class SamplingSelectionCSVInput(MethodologyCarrier):
     method: str = "mus"
     population_size: int = 0
     population_value: float = 0.0
+    reading_notes: list[str] = []
     filename: str = "sampling_selection"
 
 

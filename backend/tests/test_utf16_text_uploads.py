@@ -45,10 +45,12 @@ class TestEncodingChoice:
         assert text_encodings(data) == (bom_encoding(data),)
         assert decode_text(data) == ROWS
 
-    def test_no_mark_keeps_utf8_then_latin1(self):
-        assert text_encodings(b"a,b\n1,2\n") == ("utf-8", "latin-1")
-        assert text_encodings(b"\xef\xbb\xbfa,b\n") == ("utf-8", "latin-1")
+    def test_no_mark_tries_utf8_then_windows_1252_then_latin1(self):
+        assert text_encodings(b"a,b\n1,2\n") == ("utf-8", "cp1252", "latin-1")
+        assert text_encodings(b"\xef\xbb\xbfa,b\n") == ("utf-8", "cp1252", "latin-1")
         assert decode_text("Débit".encode("latin-1")) == "Débit"
+        # 0x80 is the euro sign and 0x96 a dash in Windows-1252; Latin-1 has invisible control characters there.
+        assert decode_text(b"Fee \x96 \x80100") == "Fee – €100"
 
 
 class TestParsers:

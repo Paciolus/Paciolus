@@ -6,12 +6,10 @@ Currency conversion is triggered during TB upload when rates are present.
 """
 
 import asyncio
-import io
 import logging
 from datetime import UTC, datetime
 from typing import Optional
 
-import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -37,7 +35,7 @@ from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_route import enforce_tool_access
 from shared.upload_pipeline import (
     memory_cleanup,
-    validate_file_size,
+    read_upload,
 )
 
 logger = logging.getLogger(__name__)
@@ -101,26 +99,27 @@ def _read_rate_rows(file_bytes: bytes, filename: str) -> list[dict]:
     """The rate table's rows, read at most ``MAX_RATE_TABLE_ROWS + 1`` deep.
 
     One row past the ceiling shows the table is over it, so a larger file is refused without
-    the rest of it becoming a DataFrame or row dictionaries. The formats and the sheet choice
-    are unchanged: .xlsx and .xls by workbook, anything else as CSV.
+    the rest of it becoming a DataFrame or row dictionaries. .xlsx and .xls are read as workbooks,
+    anything else as CSV, with the readers every other upload uses.
     """
+    from security_utils import _OLE_MAGIC
+    from shared import xls_reader
+    from shared.delimited_text import read_delimited
+    from shared.file_reading import clean_headers
+    from shared.xlsx_reader import open_workbook, read_sheet, sheet_to_read
+
     nrows = MAX_RATE_TABLE_ROWS + 1
-    if filename.endswith(".xlsx") or filename.endswith(".xls"):
-        # A Paciolus input template is read from its data sheet,
-        # never its Instructions or Example tab. Unmarked workbooks: first sheet.
-        from shared.template_marker import template_data_sheet
-
-        sheet = template_data_sheet(file_bytes) if filename.endswith(".xlsx") else None
-        from security_utils import excel_engine_for
-
-        df = pd.read_excel(
-            io.BytesIO(file_bytes),
-            sheet_name=sheet if sheet is not None else 0,
-            engine=excel_engine_for(file_bytes, filename),
-            nrows=nrows,
-        )
+    if file_bytes[:8] == _OLE_MAGIC:
+        df = xls_reader.read_sheet(xls_reader.open_book(file_bytes), 0, nrows=nrows)
+    elif filename.endswith((".xlsx", ".xls")):
+        workbook = open_workbook(file_bytes)
+        try:
+            df = read_sheet(sheet_to_read(workbook)[0], max_rows=nrows)
+        finally:
+            workbook.close()
     else:
-        df = pd.read_csv(io.BytesIO(file_bytes), nrows=nrows)
+        df = read_delimited(file_bytes, max_rows=nrows)
+    clean_headers(df)
 
     if len(df) > MAX_RATE_TABLE_ROWS:
         del df
@@ -171,7 +170,7 @@ async def upload_rate_table(
     await asyncio.to_thread(_gate)
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, current_user, session_scope)
             filename = (file.filename or "").lower()
 
             rates = await asyncio.to_thread(_parse_rate_upload, file_bytes, filename)

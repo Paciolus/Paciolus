@@ -28,6 +28,7 @@ from io import StringIO
 from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns
+from shared.file_reading import apply_reading_rules, detect_with_net_amount, net_two_columns
 from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
 from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import quantize_monetary
@@ -215,6 +216,9 @@ class BankRecConfig:
 # =============================================================================
 
 # Weighted regex patterns: (pattern, weight, is_exact)
+
+# The sign convention of a file with two amount columns, as its note states it.
+MONEY_IN_IS_POSITIVE = "money into the account is positive and money out is negative"
 
 BANK_DATE_PATTERNS = [
     (r"^date$", 1.0, True),
@@ -2321,9 +2325,16 @@ def reconcile_bank_statement(
     if materiality_source not in ("caller", "default"):
         raise ValueError(f"materiality_source must be 'caller' or 'default'; got {materiality_source!r}")
 
-    # 1. Detect columns for both files
-    bank_detection = detect_bank_columns(bank_columns)
-    ledger_detection = detect_bank_columns(ledger_columns)
+    # 1. Detect columns for both files. A file with two amount columns is netted so that money into the
+    # account is positive in both: on a bank statement that is Credit, in a cash ledger it is Debit.
+    bank_net = net_two_columns(
+        bank_rows, bank_columns, debit_is_positive=False, result=MONEY_IN_IS_POSITIVE, one_side=True
+    )
+    ledger_net = net_two_columns(
+        ledger_rows, ledger_columns, debit_is_positive=True, result=MONEY_IN_IS_POSITIVE, one_side=True
+    )
+    bank_detection = detect_with_net_amount(detect_bank_columns, bank_columns, bank_net)
+    ledger_detection = detect_with_net_amount(detect_bank_columns, ledger_columns, ledger_net)
 
     # Apply manual overrides if provided
     if bank_mapping:
@@ -2353,6 +2364,8 @@ def reconcile_bank_statement(
         ledger_detection.overall_confidence = 1.0
 
     # 2. Parse transactions
+    bank_detection.detection_notes += apply_reading_rules(bank_rows, bank_detection)
+    ledger_detection.detection_notes += apply_reading_rules(ledger_rows, ledger_detection)
     bank_txns = parse_bank_transactions(bank_rows, bank_detection)
     ledger_txns = parse_ledger_transactions(ledger_rows, ledger_detection)
 

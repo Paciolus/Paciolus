@@ -1380,6 +1380,8 @@ class SamplingDesignResponse(BaseModel):
     # Credit balances MUS could not select (count and value).
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: ExactMoney = Decimal("0")
+    # How the uploaded file was read, and what in it could not be.
+    reading_notes: list[str] = []
     methodology: Optional[MethodologyRecordModel] = None
 
 
@@ -1428,4 +1430,6 @@ class SamplingEvaluationResponse(BaseModel):
     understatement_incremental_allowance: ExactMoney = Decimal("0")
     understatement_upper_error_limit: ExactMoney = Decimal("0")
     understatement_taintings_ranked: list[float] = []
+    # How the uploaded file was read, and what in it could not be.
+    reading_notes: list[str] = []
     methodology: Optional[MethodologyRecordModel] = None

@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from enum import Enum
 from typing import Any, Literal, Optional, TypeVar
 
 from shared.monetary import ensure_supported_amount
@@ -75,6 +76,8 @@ _ACCOUNTING_ZERO_RE = re.compile(r"^[$€£]?\s*-\s*$")
 class InvalidAmountError(ValueError):
     """An amount cell that is not blank and is not a number under the policy."""
 
+
+_GROUPED_THOUSANDS_RE = re.compile(r"[-+(]*[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]*)?[-)%]*", re.ASCII)
 
 _BLANK = object()
 
@@ -160,6 +163,28 @@ def safe_decimal(value: object, default: Decimal = Decimal("0")) -> Decimal:
     return result
 
 
+# Text that says "no value", which is a blank cell and not an unreadable one.
+_NO_VALUE_TEXT = frozenset({"na", "n/a", "#n/a", "nan", "nat", "none", "null", "<na>", "–", "—", "--"})
+
+
+def _says_no_value(value: object) -> bool:
+    return isinstance(value, str) and value.strip().lower() in _NO_VALUE_TEXT
+
+
+def is_unreadable_amount(value: object) -> bool:
+    """A cell that holds something, but not an amount: :func:`parse_amount` counts it as zero."""
+    if isinstance(value, (int, Decimal)) or value is None:
+        return isinstance(value, Decimal) and not value.is_finite()
+    if not isinstance(value, float) and str(value) in ("NaT", "<NA>"):
+        return False
+    return _read_amount(value) is None and not _says_no_value(value)
+
+
+def is_unreadable_number(value: object) -> bool:
+    """The same for a quantity or hours cell, which :func:`safe_float` reads."""
+    return is_unreadable_amount(value) and safe_float(value) == 0.0
+
+
 def safe_float(value: object) -> float:
     """Convert *value* to float, returning ``0.0`` for non-numeric.
 
@@ -203,6 +228,10 @@ def safe_float(value: object) -> float:
         # dropping currency signs, so "$(2,000.00)" stays negative.
         bare = re.sub(r"[$\s]", "", s)
         is_negative = bare.startswith("(") and bare.endswith(")")
+        # A comma that does not group thousands ("1.234,56", "12,5") is a decimal
+        # comma, which is not read; dropping it would change the number.
+        if "," in bare and not _GROUPED_THOUSANDS_RE.fullmatch(bare):
+            return 0.0
         cleaned = re.sub(r"[,$\s()%]", "", s)
         if cleaned.startswith("-") or cleaned.endswith("-"):
             cleaned = "-" + cleaned.strip("-")
@@ -218,6 +247,16 @@ def safe_float(value: object) -> float:
     return 0.0
 
 
+class DayFirstDate(str):
+    """The text of a date cell whose column is written day first (DD/MM/YYYY).
+
+    It shows and exports as the text in the file; :func:`parse_date` reads it day first, so an
+    engine that keeps the cell's text needs no flag of its own.
+    """
+
+    __slots__ = ()
+
+
 def safe_str(value: object) -> Optional[str]:
     """Convert *value* to stripped string, returning ``None`` for empty/NaN."""
     if value is None:
@@ -225,7 +264,7 @@ def safe_str(value: object) -> Optional[str]:
     s = str(value).strip()
     if s == "" or s.lower() == "nan" or s.lower() == "none":
         return None
-    return s
+    return DayFirstDate(s) if isinstance(value, DayFirstDate) else s
 
 
 def safe_int(value: object) -> Optional[int]:
@@ -319,7 +358,7 @@ def parse_date(date_str: object, formats: Optional[Sequence[str]] = None, day_fi
 
     Ambiguous numeric dates (``01/12/2020``) read month-first unless
     ``day_first`` is set — callers that know a column is DD/MM (see
-    :func:`infer_day_first`) opt in; the default is unchanged.
+    :func:`date_order`) opt in, or pass a :class:`DayFirstDate`; the default is unchanged.
     With ``formats`` as well, the day-first forms among ``formats`` are tried
     first; nothing outside ``formats`` is ever tried.
     """
@@ -334,6 +373,7 @@ def parse_date(date_str: object, formats: Optional[Sequence[str]] = None, day_fi
         return result if result == result else None  # NaT.date() is NaT, which != itself
     if isinstance(date_str, date):
         return date_str
+    day_first = day_first or isinstance(date_str, DayFirstDate)
     if formats is None:
         if day_first:
             return memoized_parse("date_day_first", date_str, _parse_date_day_first_uncached)
@@ -348,11 +388,9 @@ def parse_date(date_str: object, formats: Optional[Sequence[str]] = None, day_fi
 # The numeric forms whose day/month order is ambiguous, in the
 # order a day-first column needs them tried. Anything that does not match falls
 # through to the default list, where the remaining forms are unambiguous.
-_DAY_FIRST_FORMATS = (
-    "%d/%m/%Y",
-    "%d-%m-%Y",
-    "%d/%m/%Y %H:%M:%S",
-    "%d/%m/%y",
+_TIME_FORMS = ("", " %H:%M:%S", " %H:%M", " %I:%M:%S %p", " %I:%M %p")
+_DAY_FIRST_FORMATS = tuple(
+    f"{day}{time}" for day in ("%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d-%m-%y") for time in _TIME_FORMS
 )
 _AMBIGUOUS_NUMERIC_DATE = re.compile(r"^\s*(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})(?:[ T].*)?$")
 
@@ -382,13 +420,51 @@ def infer_day_first(values: Iterable[object]) -> bool:
     return day_first_seen
 
 
-def _parse_date_day_first_uncached(date_str: str) -> Optional[date]:
-    for fmt in _DAY_FIRST_FORMATS:
-        try:
-            return datetime.strptime(date_str.strip(), fmt).date()
-        except (ValueError, AttributeError):
+class DateOrder(Enum):
+    """How the numeric dates of one column are written."""
+
+    NOT_NUMERIC = "not_numeric"  # no value whose day and month could be exchanged
+    DAY_FIRST = "day_first"
+    MONTH_FIRST = "month_first"
+    UNSETTLED = "unsettled"  # every value could be either; read month first
+    DAY_FIRST_MIXED = "day_first_mixed"  # the header says day first, some values can only be month first
+    MONTH_FIRST_MIXED = "month_first_mixed"  # both kinds are present; read month first
+
+
+_DAY_FIRST_HEADER = re.compile(r"(?<![a-z])d{1,2}\s*[/.-]?\s*m{1,3}(?![a-z])", re.IGNORECASE)
+_MONTH_FIRST_HEADER = re.compile(r"(?<![a-z/.-])m{1,3}\s*[/.-]?\s*d{1,2}(?![a-z])", re.IGNORECASE)
+
+
+def date_order(header: object, values: Iterable[object]) -> DateOrder:
+    """How one column's dates are written: from its header ("Date (DD/MM/YYYY)"), else from its values.
+
+    A value settles the order when one of its first two parts is over 12.
+    """
+    day_first_seen = month_first_seen = either_seen = False
+    for value in values:
+        match = _AMBIGUOUS_NUMERIC_DATE.match(value) if isinstance(value, str) else None
+        if not match:
             continue
-    return _parse_date_uncached(date_str)
+        first, second = int(match.group(1)), int(match.group(2))
+        if first > 12 and second <= 12:
+            day_first_seen = True
+        elif second > 12 and first <= 12:
+            month_first_seen = True
+        elif first != second and first <= 12:
+            either_seen = True
+    if not (day_first_seen or month_first_seen or either_seen):
+        return DateOrder.NOT_NUMERIC
+    name = str(header)
+    if _DAY_FIRST_HEADER.search(name):
+        return DateOrder.DAY_FIRST_MIXED if month_first_seen else DateOrder.DAY_FIRST
+    if _MONTH_FIRST_HEADER.search(name) or month_first_seen:
+        return DateOrder.MONTH_FIRST_MIXED if day_first_seen else DateOrder.MONTH_FIRST
+    return DateOrder.DAY_FIRST if day_first_seen else DateOrder.UNSETTLED
+
+
+def _parse_date_day_first_uncached(date_str: str) -> Optional[date]:
+    parsed = strptime_first(date_str, _DAY_FIRST_FORMATS)
+    return parsed.date() if parsed is not None else _parse_date_uncached(date_str)
 
 
 DEFAULT_DATE_FORMATS: tuple[str, ...] = (
@@ -414,6 +490,10 @@ DEFAULT_DATE_FORMATS: tuple[str, ...] = (
     "%b %d, %Y",
     "%B %d, %Y",
     "%Y%m%d",
+    # The same numeric forms with a time or a 2-digit year: month first, then the
+    # day-first reading for a date that cannot be month first (25/03/2026 14:30).
+    *(f"{day}{time}" for day in ("%m/%d/%Y", "%m-%d-%Y", "%m/%d/%y", "%m-%d-%y") for time in _TIME_FORMS),
+    *_DAY_FIRST_FORMATS,
 )
 
 

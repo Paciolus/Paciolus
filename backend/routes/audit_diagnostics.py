@@ -63,7 +63,7 @@ async def preflight_check(
         background_tasks,
         session_scope,
         engagement_id,
-        current_user.id,
+        current_user,
         "preflight_error",
         composite_score_key="readiness_score",
     )
@@ -98,7 +98,7 @@ async def population_profile_check(
         background_tasks,
         session_scope,
         engagement_id,
-        current_user.id,
+        current_user,
         "population_profile_error",
     )
 
@@ -153,7 +153,7 @@ async def expense_category_analytics(
         background_tasks,
         session_scope,
         engagement_id,
-        current_user.id,
+        current_user,
         "expense_category_error",
     )
 
@@ -202,6 +202,6 @@ async def accrual_completeness_check(
         background_tasks,
         session_scope,
         engagement_id,
-        current_user.id,
+        current_user,
         "accrual_completeness_error",
     )

@@ -35,7 +35,7 @@ from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
-    validate_file_size,
+    read_upload,
 )
 
 
@@ -194,7 +194,7 @@ async def run_single_file_testing(
 
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, current_user, session_scope)
             filename = file.filename or ""
 
             def _process_and_record() -> dict:

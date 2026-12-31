@@ -121,6 +121,9 @@ class FluxResult:
     # Reclassification detection
     reclassification_count: int = 0
 
+    # How each file was read, and the amounts in it that could not be
+    reading_notes: list[str] = field(default_factory=list)
+
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for API response."""
         return {
@@ -146,6 +149,7 @@ class FluxResult:
                 }
                 for item in self.items
             ],
+            "reading_notes": self.reading_notes,
             "summary": {
                 "total_items": self.total_items,
                 "high_risk_count": self.high_risk_count,

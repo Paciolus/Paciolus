@@ -18,6 +18,7 @@ from shared.export_schemas import (
     PopulationProfileCSVInput,
     PreFlightCSVInput,
 )
+from shared.file_notes import write_file_notes_csv
 from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
 from shared.methodology_render import write_methodology_csv
 from shared.monetary import quantize_monetary
@@ -119,6 +120,7 @@ def serialize_trial_balance_csv(audit_result: AuditResultInput) -> bytes:
         ["TOTALS", "", number_cell(total_debit), number_cell(total_credit), number_cell(total_net), "", "", ""]
     )
 
+    write_file_notes_csv(writer, {"data_quality": audit_result.data_quality})
     write_methodology_csv(writer, audit_result.record_for(None))
     return _encode_csv(output)
 

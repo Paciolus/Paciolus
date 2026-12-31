@@ -27,6 +27,7 @@ from pdf import (
     format_classical_date,
 )
 from shared.drill_down import ECONOMIC_BASIS_NOTE, format_balance
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -248,6 +249,7 @@ def generate_flux_expectations_memo(
 
         for line in scope_lines:
             story.append(Paragraph(line, styles["MemoBody"]))
+        build_file_notes(story, styles, flux_result)
         story.append(Spacer(1, 12))
 
         build_scope_statement(

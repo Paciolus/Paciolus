@@ -21,6 +21,7 @@ import io
 import logging
 import zipfile
 from dataclasses import dataclass
+from typing import Any
 
 import pandas as pd
 from fastapi import HTTPException
@@ -55,6 +56,34 @@ def _is_docx_zip(file_bytes: bytes) -> bool:
             return has_word_dir and not has_xl_dir
     except zipfile.BadZipFile:
         return False
+
+
+def _table_text(table: Any) -> list[list[str]]:
+    """The text of each row, a merged cell's text repeated in every column (and row) it covers.
+
+    The width of a merged cell is a number in the file, so each row's width is added up and checked
+    against the column limit before any cell is read.
+    """
+    from docx.oxml.ns import qn
+    from docx.table import _Cell
+
+    from shared.xlsx_reader import MAX_COL_COUNT, too_many_columns_message
+
+    rows: list[list[str]] = []
+    for tr in table._tbl.tr_lst:
+        width = sum(tc.grid_span for tc in tr.tc_lst)
+        if width > MAX_COL_COUNT:
+            raise HTTPException(status_code=400, detail=too_many_columns_message(width))
+        cells: list[str] = []
+        for tc in tr.tc_lst:
+            above = rows[-1][len(cells)] if rows and len(rows[-1]) > len(cells) else ""
+            properties = tc.tcPr
+            merge = properties.find(qn("w:vMerge")) if properties is not None else None
+            continues = merge is not None and merge.get(qn("w:val"), "continue") == "continue"
+            text = above if continues else _Cell(tc, table).text.strip()
+            cells.extend([text] * tc.grid_span)
+        rows.append(cells)
+    return rows
 
 
 def parse_docx(file_bytes: bytes, filename: str) -> pd.DataFrame:
@@ -104,14 +133,12 @@ def parse_docx(file_bytes: bytes, filename: str) -> pd.DataFrame:
         chosen_table = tables[0]
         chosen_index = 0
 
-    # Extract headers from first row
-    header_row = chosen_table.rows[0]
-    headers = [cell.text.strip() for cell in header_row.cells]
+    header_row, *data_rows = _table_text(chosen_table)
 
     # Deduplicate headers (Word tables can have merged cells producing duplicates)
     seen: dict[str, int] = {}
     deduped_headers: list[str] = []
-    for h in headers:
+    for h in header_row:
         label = h if h else f"Column {len(deduped_headers) + 1}"
         if label in seen:
             seen[label] += 1
@@ -122,8 +149,7 @@ def parse_docx(file_bytes: bytes, filename: str) -> pd.DataFrame:
 
     # Extract data rows
     rows: list[dict[str, str]] = []
-    for row in chosen_table.rows[1:]:
-        cells = [cell.text.strip() for cell in row.cells]
+    for cells in data_rows:
         # Pad or truncate to match header count
         if len(cells) < len(deduped_headers):
             cells.extend([""] * (len(deduped_headers) - len(cells)))

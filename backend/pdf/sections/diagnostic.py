@@ -16,6 +16,7 @@ from reportlab.platypus import CondPageBreak, KeepTogether, Spacer, Table, Table
 
 from pdf.components import DoubleRule, LedgerRule, create_leader_dots
 from pdf.styles import ClassicalColors
+from shared.file_notes import build_file_notes, file_notes
 from shared.materiality_resolver import materiality_basis_label
 from shared.methodology_record import applicability_note, standard_label
 from shared.safe_paragraph import Paragraph, template_markup, user_text
@@ -345,9 +346,17 @@ def render_data_intake_summary(story: list, styles: dict, audit_result: dict, fi
         story.append(Spacer(1, 4))
         story.append(Paragraph(f"<i>{subtotal_text}</i>", styles["BodyText"]))
 
+    build_file_notes(story, styles, audit_result, title_style="BodyText", body_style="BodyText")
+
     # "no issues" only when every count was reported and is clean.
     # Duplicate codes are not checked by the TB analysis, so it is not a condition.
-    if rows_skipped == 0 and null_accounts == 0 and unrecognized_types == 0 and not duplicates_detected:
+    if (
+        not file_notes(audit_result)
+        and rows_skipped == 0
+        and null_accounts == 0
+        and unrecognized_types == 0
+        and not duplicates_detected
+    ):
         story.append(Spacer(1, 4))
         story.append(
             Paragraph(

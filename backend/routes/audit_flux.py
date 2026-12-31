@@ -15,7 +15,7 @@ from security_utils import log_secure_operation
 from services.audit.flux_service import run_flux_analysis
 from shared.account_extractors import extract_flux_accounts
 from shared.diagnostic_response_schemas import FluxAnalysisResponse
-from shared.entitlement_checks import check_upload_limit, enforce_format_access
+from shared.entitlement_checks import check_upload_limit
 from shared.error_messages import sanitize_error
 from shared.expectation_evaluation import (
     extract_flux_measurements,
@@ -28,7 +28,7 @@ from shared.testing_route import enforce_tool_access
 from shared.tool_run_recorder import maybe_record_tool_run, record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
-    validate_file_size,
+    read_upload,
 )
 
 logger = logging.getLogger(__name__)
@@ -55,12 +55,10 @@ async def flux_analysis(
 
     def _gate_and_resolve() -> tuple[float, str]:
         with session_scope() as db:
-            # Free may use this tool, but within its monthly quota and its formats — without these gates a
-            # Free user could analyse PDF/OFX/QBO here.
+            # Free may use this tool, but within its monthly quota.
+            # Its formats are checked when each file is read (``read_upload``).
             enforce_tool_access(current_user, "flux_analysis", db)
             check_upload_limit(current_user, db)
-            enforce_format_access(current_user, db, current_file.filename)
-            enforce_format_access(current_user, db, prior_file.filename)
 
             # Resolve materiality from engagement cascade if not explicitly set
             return resolve_materiality(
@@ -75,8 +73,8 @@ async def flux_analysis(
 
     with memory_cleanup():
         try:
-            content_curr = await validate_file_size(current_file)
-            content_prior = await validate_file_size(prior_file)
+            content_curr = await read_upload(current_file, current_user, session_scope)
+            content_prior = await read_upload(prior_file, current_user, session_scope)
             curr_filename = current_file.filename or ""
             prior_filename = prior_file.filename or ""
 

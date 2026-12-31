@@ -240,11 +240,29 @@ _BANK_REC_FIELD_MAP = {
     "unmatched_bank": "bank_only_count",
     "unmatched_gl": "ledger_only_count",
     "amount_mismatches": "bank_only_count",
-    "missing_references": "bank_only_count",
 }
 
+# The reconciliation has no test for a missing check number.
+_NOT_TESTED_BY_BANK_REC = {"missing_check_number"}
 
-@pytest.mark.parametrize("generator", BANK_REC_REGISTRY, ids=lambda g: g.name)
+
+def test_a_check_without_a_number_still_reconciles():
+    """A check of 6,234.00: Amount -6,234.00 at the bank, a Credit in the ledger, the same day.
+
+    Read with one sign convention the two agree, so nothing is left open.
+    """
+    (generator,) = [g for g in BANK_REC_REGISTRY if g.name == "missing_check_number"]
+    bank_rows, gl_rows, _ = generator.inject(BaseBankRecFactory.as_bank_rows(), BaseBankRecFactory.as_gl_rows())
+    summary = reconcile_bank_statement(
+        bank_rows, gl_rows, BaseBankRecFactory.bank_column_names(), BaseBankRecFactory.gl_column_names()
+    ).summary
+    assert summary.matched_count == len(bank_rows)
+    assert summary.bank_only_count == summary.ledger_only_count == 0
+
+
+@pytest.mark.parametrize(
+    "generator", [g for g in BANK_REC_REGISTRY if g.name not in _NOT_TESTED_BY_BANK_REC], ids=lambda g: g.name
+)
 def test_bank_rec_anomaly_detected(generator):
     """Verify Bank Rec anomaly is detected via reconcile_bank_statement."""
     bank_rows = BaseBankRecFactory.as_bank_rows()
