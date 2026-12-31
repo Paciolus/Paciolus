@@ -67,6 +67,12 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
       setValidationError('The high-value total cannot be more than the population value.')
       return
     }
+    // A population tested in full has no sampled items, so no interval.
+    const testedInFull = config.high_value_total !== null && config.high_value_total >= config.population_value
+    if (config.method === 'mus' && !config.sampling_interval && !testedInFull) {
+      setValidationError('Enter the sampling interval the sample was selected with. It is on the selection file and the design memo.')
+      return
+    }
     setValidationError('')
     await onRun(selectedFile, config)
   }, [selectedFile, config, onRun])
@@ -110,12 +116,12 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
                 step="any"
                 value={config.sampling_interval ?? ''}
                 onChange={e => setConfig(c => ({ ...c, sampling_interval: parseFloat(e.target.value) || null }))}
-                placeholder="From your selection file or design memo"
+                placeholder="Dollars between selections"
                 aria-describedby="eval-interval-note"
                 className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
               />
               <p id="eval-interval-note" className="font-sans text-xs text-content-tertiary mt-1">
-                If left empty, it is the value sampled divided by the number of items sampled.
+                The interval the sample was selected with. It is on the selection file and the design memo.
               </p>
             </div>
           )}

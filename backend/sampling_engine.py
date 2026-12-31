@@ -1342,24 +1342,15 @@ def evaluate_sample(
         )
 
     if config.method == "mus":
-        sampled_population = population_value if strata is None else float(strata.remainder_total)
         if strata is not None and strata.remainder_items == 0:
             sampling_interval = 0.0  # every item was examined: no interval, so no basic precision
         # For MUS, need sampling interval
         elif sampling_interval is None or sampling_interval <= 0:
-            # The interval the sample was drawn with: the value sampled over the items selected from it. One
-            # worked out from tolerable misstatement alone would make basic precision equal tolerable
-            # misstatement whatever was tested, so any error at all would fail.
-            items_sampled = sample_size - (strata.high_value_items if strata is not None else 0)
-            if items_sampled <= 0 or sampled_population <= 0:
-                raise ValueError(
-                    "Enter the sampling interval the sample was selected with, or a sample size that counts the "
-                    "high-value items as well as the items sampled from the remainder."
-                )
-            sampling_interval = sampled_population / items_sampled
-            notes.append(
-                "No sampling interval was given, so it is taken as the recorded value sampled divided by the items "
-                f"selected from it: ${_usd(sampled_population)} / {items_sampled:,} = ${_usd(sampling_interval)}."
+            # It cannot be worked out afterwards. Tolerable misstatement alone gives one that makes basic
+            # precision equal tolerable misstatement, so any error at all would fail; the count of items tested
+            # leaves out that a large item was selected more than once.
+            raise ValueError(
+                "Enter the sampling interval the sample was selected with. It is on the selection file and the design memo."
             )
 
         result = evaluate_mus_sample_stringer(

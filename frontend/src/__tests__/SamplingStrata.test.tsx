@@ -165,6 +165,12 @@ describe('a sample evaluated in a later session', () => {
     ))
   })
 
+  it('asks for the interval of a monetary unit sample', async () => {
+    const onRun = await submit(null, FIGURES)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter the sampling interval the sample was selected with.')
+    expect(onRun).not.toHaveBeenCalled()
+  })
+
   it('can be a simple random sample, which has no interval', async () => {
     const onRun = await submit(null, { ...FIGURES, 'How the Sample Was Selected': 'random' })
     expect(screen.queryByLabelText(/Sampling Interval/)).not.toBeInTheDocument()

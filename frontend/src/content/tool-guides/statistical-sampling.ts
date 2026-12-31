@@ -66,7 +66,7 @@ export const STATISTICAL_SAMPLING_GUIDE: ToolGuide = {
       },
       {
         heading: 'The evaluation',
-        body: 'Say how the sample was selected; for MUS, enter the sampling interval it was selected with. Without one, the interval is the value sampled divided by the number of items sampled, and the result says so. The summary shows errors found, total misstatement, projected misstatement, basic precision and, for MUS, the incremental allowance. Together these make the upper error limit. When understatements are present, a separate limit is shown for them. For a stratified sample, a table shows what was tested, found and projected in each stratum. The error table lists each item\'s recorded and audited amounts, misstatement and tainting.',
+        body: 'Say how the sample was selected; for MUS, enter the sampling interval it was selected with. It is on the selection file and the design memo. The summary shows errors found, total misstatement, projected misstatement, basic precision and, for MUS, the incremental allowance. Together these make the upper error limit. When understatements are present, a separate limit is shown for them. For a stratified sample, a table shows what was tested, found and projected in each stratum. The error table lists each item\'s recorded and audited amounts, misstatement and tainting.',
         bands: [
           { range: 'upper limit ≤ tolerable', label: 'PASS', meaning: 'Neither limit exceeds tolerable misstatement. Weigh the result with your other evidence.', tone: 'low' },
           { range: 'upper limit > tolerable', label: 'FAIL', meaning: 'At least one limit exceeds tolerable misstatement. The auditor may consider expanding the sample or other procedures.', tone: 'high' },

@@ -675,4 +675,4 @@
 - **2026-12-31 (Sprint 1185):** the sampling evaluation took its interval from the design, so it was right only in the session that made
   the design. Evaluated later, it assumed one from tolerable misstatement, and any error at all failed. Unit tests passed; running
   the page by hand with round numbers showed it. Rules: try each tool the way it is used, including coming back another day; when an
-  input is missing, ask for it or work it out from what was tested, and say so in the result, never from the limit it is compared with.
+  input is missing, ask for it; a guessed one decides the result by itself.
