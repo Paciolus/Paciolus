@@ -652,6 +652,7 @@ class SamplingSelectionCSVInput(MethodologyCarrier):
     method: str = "mus"
     population_size: int = 0
     population_value: float = 0.0
+    sampling_interval: Optional[float] = None  # MUS: the evaluation needs it
     # Printed when the sample is stratified: the evaluation needs both figures.
     stratification_threshold: Optional[float] = None
     high_value_total: Optional[float] = None

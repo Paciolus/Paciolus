@@ -1147,12 +1147,13 @@ class TestStratifiedEvaluation:
     MUS_ROWS = [("H0", 60_000, 0)] + [(f"H{i}", 60_000, 60_000) for i in range(1, 5)]
     MUS_ROWS += [(f"S{i}", 1_000, 1_000) for i in range(10)]
 
-    @pytest.mark.parametrize("interval", [73_333.33, None])
-    def test_mus_high_value_error_below_the_interval_is_not_projected(self, interval):
+    @pytest.mark.parametrize(("interval", "limit"), [(73_333.33, 280_000), (None, 270_000)])
+    def test_mus_high_value_error_below_the_interval_is_not_projected(self, interval, limit):
         """One 60,000 item audits at 0. It was tested because of the threshold, not picked by the interval.
 
         Interval  (300,000 - 50,000 x 1.6) / 3.0 = 73,333.33
         Limit  73,333.33 x 3.0 + 60,000 as found = 279,999.99, within 300,000
+        Not given: 700,000 / 10 sampled items = 70,000, and the limit is 270,000
         """
         result = evaluate_sample(
             self._csv(self.MUS_ROWS),
@@ -1165,7 +1166,7 @@ class TestStratifiedEvaluation:
         )
         assert result.projected_misstatement == pytest.approx(60_000)
         assert result.incremental_allowance == 0
-        assert result.upper_error_limit == pytest.approx(280_000, abs=0.02)
+        assert result.upper_error_limit == pytest.approx(limit, abs=0.02)
         assert result.conclusion == "pass"
         assert result.strata[0]["overstatement_projected"] == 60_000
         assert result.strata[1]["overstatement_projected"] == 0
@@ -1212,3 +1213,32 @@ class TestStratifiedEvaluation:
         result = evaluate_sample(self._csv(rows), "s.csv", config, 100_000, 100)
         assert result.projected_misstatement == pytest.approx(1_000)
         assert (result.strata, result.stratification_threshold) == ([], None)
+
+
+class TestIntervalOfASampleEvaluatedLater:
+    """An evaluation that is not told the interval uses the one the sample implies, never tolerable misstatement."""
+
+    CONFIG = SamplingConfig(method="mus", confidence_level=0.95, tolerable_misstatement=25_000)
+
+    def test_interval_is_the_value_sampled_over_the_items_sampled(self):
+        # $200,000 / 50 items = a $4,000 interval. One item wholly misstated projects to $4,000, and
+        # basic precision is $4,000 x 3.0 = $12,000: well inside $25,000.
+        rows = ["Item ID,Recorded Amount,Audited Amount", "A0,400,0", *(f"A{i},400,400" for i in range(1, 50))]
+        result = evaluate_sample("\n".join(rows).encode(), "s.csv", self.CONFIG, 200_000, 50)
+        assert (result.projected_misstatement, result.basic_precision) == (4_000, 12_000)
+        assert result.conclusion == "pass"
+        assert any("$200,000.00 / 50 = $4,000.00" in note for note in result.reading_notes)
+
+    def test_a_given_interval_is_used_as_given_and_adds_no_note(self):
+        rows = ["Item ID,Recorded Amount,Audited Amount", *(f"A{i},400,400" for i in range(50))]
+        result = evaluate_sample("\n".join(rows).encode(), "s.csv", self.CONFIG, 200_000, 50, sampling_interval=5_000)
+        assert result.basic_precision == 15_000
+        assert not any("sampling interval" in note for note in result.reading_notes)
+
+    def test_items_of_a_high_value_stratum_are_not_counted_as_sampled(self):
+        config = SamplingConfig(
+            method="mus", confidence_level=0.95, tolerable_misstatement=25_000, stratification_threshold=50_000
+        )
+        rows = ["Item ID,Recorded Amount,Audited Amount", "H1,60000,60000", *(f"A{i},400,400" for i in range(50))]
+        result = evaluate_sample("\n".join(rows).encode(), "s.csv", config, 260_000, 51, high_value_total=60_000)
+        assert result.basic_precision == 12_000  # (260,000 - 60,000) / 50 x 3.0

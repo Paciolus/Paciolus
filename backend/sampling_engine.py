@@ -1347,19 +1347,20 @@ def evaluate_sample(
             sampling_interval = 0.0  # every item was examined: no interval, so no basic precision
         # For MUS, need sampling interval
         elif sampling_interval is None or sampling_interval <= 0:
-            # Recalculate from parameters
-            if config.tolerable_misstatement > 0 and sampled_population > 0:
-                _, sampling_interval, _ = calculate_mus_sample_size(
-                    confidence_level=config.confidence_level,
-                    tolerable_misstatement=config.tolerable_misstatement,
-                    expected_misstatement=config.expected_misstatement,
-                    population_value=sampled_population,
-                )
-            else:
+            # The interval the sample was drawn with: the value sampled over the items selected from it. One
+            # worked out from tolerable misstatement alone would make basic precision equal tolerable
+            # misstatement whatever was tested, so any error at all would fail.
+            items_sampled = sample_size - (strata.high_value_items if strata is not None else 0)
+            if items_sampled <= 0 or sampled_population <= 0:
                 raise ValueError(
-                    "Sampling interval required for MUS evaluation. "
-                    "Provide tolerable_misstatement and population_value."
+                    "Enter the sampling interval the sample was selected with, or a sample size that counts the "
+                    "high-value items as well as the items sampled from the remainder."
                 )
+            sampling_interval = sampled_population / items_sampled
+            notes.append(
+                "No sampling interval was given, so it is taken as the recorded value sampled divided by the items "
+                f"selected from it: ${_usd(sampled_population)} / {items_sampled:,} = ${_usd(sampling_interval)}."
+            )
 
         result = evaluate_mus_sample_stringer(
             errors=errors,

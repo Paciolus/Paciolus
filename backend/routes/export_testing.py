@@ -588,6 +588,8 @@ def export_csv_sampling_selection(
         writer.writerow(["Sampling Method", sampling_input.method.upper()])
         writer.writerow(["Population Size", f"{sampling_input.population_size:,}"])
         writer.writerow(["Population Value", f"${sampling_input.population_value:,.2f}"])
+        if sampling_input.sampling_interval:
+            writer.writerow(["Sampling Interval", f"${sampling_input.sampling_interval:,.2f}"])
         if sampling_input.stratification_threshold:
             writer.writerow(["Stratification Threshold", f"${sampling_input.stratification_threshold:,.2f}"])
             writer.writerow(["High-Value Total", f"${sampling_input.high_value_total or 0:,.2f}"])

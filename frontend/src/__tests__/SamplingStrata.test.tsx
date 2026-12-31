@@ -153,3 +153,24 @@ describe('the evaluation result', () => {
     expect(screen.getByRole('status')).toHaveTextContent('20 of 109')
   })
 })
+
+describe('a sample evaluated in a later session', () => {
+  const FIGURES = { 'Population Value': '200000', 'Sample Size': '50', 'Tolerable Misstatement': '25000' }
+
+  it('takes the interval the sample was selected with', async () => {
+    const onRun = await submit(null, { ...FIGURES, 'Sampling Interval': '4000' })
+    await waitFor(() => expect(onRun).toHaveBeenCalledWith(
+      expect.any(File),
+      expect.objectContaining({ method: 'mus', sampling_interval: 4000 }),
+    ))
+  })
+
+  it('can be a simple random sample, which has no interval', async () => {
+    const onRun = await submit(null, { ...FIGURES, 'How the Sample Was Selected': 'random' })
+    expect(screen.queryByLabelText(/Sampling Interval/)).not.toBeInTheDocument()
+    await waitFor(() => expect(onRun).toHaveBeenCalledWith(
+      expect.any(File),
+      expect.objectContaining({ method: 'random' }),
+    ))
+  })
+})

@@ -29670,6 +29670,17 @@
             "title": "Reading Notes",
             "type": "array"
           },
+          "sampling_interval": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampling Interval"
+          },
           "selected_items": {
             "items": {},
             "title": "Selected Items",

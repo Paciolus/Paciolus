@@ -122,6 +122,7 @@ export default function StatisticalSamplingPage() {
       method: designResult.method,
       population_size: designResult.population_size,
       population_value: designResult.population_value,
+      sampling_interval: designResult.sampling_interval,
       stratification_threshold: designResult.stratification_threshold ?? null,
       high_value_total: designResult.high_value_total,
       reading_notes: designResult.reading_notes ?? [],

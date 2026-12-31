@@ -6,7 +6,7 @@ import { useFileUpload } from '@/hooks/useFileUpload'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import type { UploadStatus } from '@/types/shared'
-import type { SamplingEvaluationConfig, SamplingDesignResult } from '@/types/statisticalSampling'
+import type { SamplingDesignResult, SamplingEvaluationConfig, SamplingMethod } from '@/types/statisticalSampling'
 
 interface SamplingEvaluationPanelProps {
   status: UploadStatus
@@ -88,6 +88,37 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
       <div className="ledger-panel rounded-xs p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">Evaluation Parameters</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="eval-method" className="block font-sans text-sm text-content-secondary mb-1">How the Sample Was Selected</label>
+            <select
+              id="eval-method"
+              value={config.method}
+              onChange={e => setConfig(c => ({ ...c, method: e.target.value as SamplingMethod }))}
+              className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+            >
+              <option value="mus">Monetary Unit Sampling (MUS)</option>
+              <option value="random">Simple Random Sampling</option>
+            </select>
+          </div>
+          {config.method === 'mus' && (
+            <div>
+              <label htmlFor="eval-sampling-interval" className="block font-sans text-sm text-content-secondary mb-1">Sampling Interval ($)</label>
+              <input
+                id="eval-sampling-interval"
+                type="number"
+                min={0}
+                step="any"
+                value={config.sampling_interval ?? ''}
+                onChange={e => setConfig(c => ({ ...c, sampling_interval: parseFloat(e.target.value) || null }))}
+                placeholder="From your selection file or design memo"
+                aria-describedby="eval-interval-note"
+                className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+              />
+              <p id="eval-interval-note" className="font-sans text-xs text-content-tertiary mt-1">
+                If left empty, it is the value sampled divided by the number of items sampled.
+              </p>
+            </div>
+          )}
           <div>
             <label htmlFor="eval-population-value" className="block font-sans text-sm text-content-secondary mb-1">Population Value ($)</label>
             <input
