@@ -26,6 +26,7 @@ from auth import (
     create_access_token,
     create_refresh_token,
     create_user,
+    discard_pending_email_change,
     get_user_by_email,
     hash_token,
 )
@@ -41,6 +42,7 @@ from security_middleware import generate_csrf_token
 from security_utils import log_secure_operation
 from services.auth.identity import IdentityIssuance
 from shared.db_unit_of_work import db_transaction
+from shared.email_change_token import EmailChangeTokenError, verify_email_change_cancel
 from shared.log_sanitizer import mask_email
 
 
@@ -231,6 +233,34 @@ def complete_email_verification(db: Session, token: str) -> User:
         log_secure_operation("email_changed", "Email swapped from pending", db=db, user_id=user.id)
     log_secure_operation("email_verified", f"User {user.id} email verified")
     return user
+
+
+def cancel_email_change(db: Session, token: str) -> None:
+    """
+    Cancel the pending email change named by a link sent to the current address.
+
+    Raises `EmailVerificationError` when the link is not valid, has expired, or
+    the change it names is no longer pending.
+    """
+    no_longer_valid = (
+        "This link no longer works. The email change was already completed, cancelled or replaced, or the link expired."
+    )
+    try:
+        claim = verify_email_change_cancel(token)
+    except EmailChangeTokenError as e:
+        raise EmailVerificationError(no_longer_valid) from e
+
+    user = db.get(User, claim.user_id)
+    if user is None or not claim.is_for(user.pending_email):
+        raise EmailVerificationError(no_longer_valid)
+
+    with db_transaction(
+        db,
+        log_label="db_cancel_email_change",
+        log_message="Database error cancelling an email change",
+    ):
+        discard_pending_email_change(db, user)
+    log_secure_operation("email_change_cancelled", "Cancelled from the current address", db=db, user_id=user.id)
 
 
 @dataclass(frozen=True)

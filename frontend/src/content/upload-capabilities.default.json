@@ -73,6 +73,7 @@
   ],
   "bulk_max_files": 5,
   "max_request_body_bytes": 115343360,
+  "max_export_request_bytes": 67108864,
   "formats": [
     {
       "format": "csv",

@@ -97,6 +97,23 @@ class _FakeSortedSetRedis:
     def zcard(self, key) -> int:
         return len(self.sets.get(key, {}))
 
+    def zadd(self, key, members) -> None:
+        self.sets.setdefault(key, {}).update(members)
+
+    def expire(self, _key, _seconds) -> None: ...
+
+    def pipeline(self):
+        return self
+
+    def execute(self) -> None: ...
+
+    def zrange(self, key, _start, _end) -> list[bytes]:
+        return [m.encode() for m in self.sets.get(key, {})]
+
+    def zrem(self, key, *members) -> None:
+        for m in members:
+            self.sets[key].pop(m, None)
+
 
 class _FakeKeyValueRedis:
     """Just enough of redis for the bulk-job store."""
@@ -139,6 +156,31 @@ def test_reconnect_does_not_lift_an_active_ip_block(monkeypatch):
         # Once the window passes the memory failures expire as usual.
         now[0] += 900
         assert not tracker.is_blocked("203.0.113.9", window_seconds=900, threshold=20)
+    finally:
+        tracker._memory_store.clear()
+        tracker._reset_redis_probe_for_tests()
+
+
+def test_a_success_clears_only_its_own_accounts_failures_in_redis(monkeypatch):
+    """Three failures on account 7 and two on account 17: clearing 7 leaves the two on 17."""
+    tracker = ip_failure_tracker
+    tracker._reset_redis_probe_for_tests()
+    tracker._memory_store.clear()
+    monkeypatch.setattr(config, "REDIS_URL", "redis://example.invalid:6379/0")
+    client = _FakeSortedSetRedis()
+    _patch_redis(monkeypatch, [client])
+    ip = "203.0.113.10"
+    try:
+        # All in the same instant: each failure is still counted once.
+        monkeypatch.setattr(tracker.time, "time", lambda: 10_000.0)
+        for account in ("7", "7", "17", "7", "17"):
+            tracker.record_failure(ip, window_seconds=900, account=account)
+        assert client.zcard("ipfail:" + ip) == 5
+        tracker.forgive(ip, "7")
+        assert client.zcard("ipfail:" + ip) == 2
+        assert tracker.is_blocked(ip, window_seconds=900, threshold=2)
+        tracker.forgive(ip, "17")
+        assert not tracker.is_blocked(ip, window_seconds=900, threshold=1)
     finally:
         tracker._memory_store.clear()
         tracker._reset_redis_probe_for_tests()

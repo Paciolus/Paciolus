@@ -7901,6 +7901,22 @@
         "title": "BulkUploadStatusResponse",
         "type": "object"
       },
+      "CancelEmailChangeRequest": {
+        "description": "Request body for cancelling an email change from the current address.",
+        "properties": {
+          "token": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "CancelEmailChangeRequest",
+        "type": "object"
+      },
       "CancelRequest": {
         "description": "Optional cancellation reason for analytics.",
         "properties": {
@@ -25601,16 +25617,11 @@
           "timestamp": {
             "title": "Timestamp",
             "type": "string"
-          },
-          "version": {
-            "title": "Version",
-            "type": "string"
           }
         },
         "required": [
           "status",
           "timestamp",
-          "version",
           "dependencies"
         ],
         "title": "ReadinessResponse",
@@ -33001,6 +33012,10 @@
             "title": "Formats",
             "type": "array"
           },
+          "max_export_request_bytes": {
+            "title": "Max Export Request Bytes",
+            "type": "integer"
+          },
           "max_file_size_bytes": {
             "title": "Max File Size Bytes",
             "type": "integer"
@@ -33033,6 +33048,7 @@
           "row_limits",
           "bulk_max_files",
           "max_request_body_bytes",
+          "max_export_request_bytes",
           "formats"
         ],
         "title": "UploadCapabilitiesResponse",
@@ -37710,6 +37726,48 @@
           }
         ],
         "summary": "Export Account Data",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/cancel-email-change": {
+      "post": {
+        "description": "Cancel a pending email change with the link sent to the current address.",
+        "operationId": "cancel_pending_email_change_auth_cancel_email_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelEmailChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Pending Email Change",
         "tags": [
           "auth"
         ]

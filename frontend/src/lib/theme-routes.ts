@@ -56,6 +56,7 @@ export const DARK_ROUTES: ReadonlySet<string> = new Set([
   '/terms',
   '/trust',
   // (auth)
+  '/cancel-email-change',
   '/checkout',
   '/checkout/success',
   '/forgot-password',

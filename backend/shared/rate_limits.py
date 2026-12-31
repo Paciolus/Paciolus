@@ -50,11 +50,13 @@ Storage Outage Behavior:
 """
 
 import logging
+import re
 from collections.abc import Callable, Sequence
 from contextvars import ContextVar
 from typing import Any
 
 from fastapi.routing import iter_route_contexts
+from limits import parse as parse_limit
 from slowapi import Limiter
 from slowapi.middleware import SlowAPIMiddleware, _should_exempt, sync_check_limits
 from starlette.middleware.base import RequestResponseEndpoint
@@ -64,6 +66,7 @@ from starlette.routing import BaseRoute, Match
 from starlette.types import Scope
 
 from security_middleware import get_client_ip as _canonical_get_client_ip
+from shared.error_responses import send_error
 
 _logger = logging.getLogger(__name__)
 
@@ -172,6 +175,17 @@ class TieredLimit(str):
         return tier_limits.get(self._category, str(self))
 
 
+class AnonymousTierLimit(TieredLimit):
+    """The anonymous tier's limit, whoever is signed in.
+
+    For routes keyed by IP address: the amount is part of the counter's key, so a limit that changed
+    with the caller's plan would give one address a separate counter per plan.
+    """
+
+    def __call__(self) -> str:
+        return get_tier_policies()["anonymous"].get(self._category, str(self))
+
+
 # ---------------------------------------------------------------------------
 # Key function — user-aware
 # ---------------------------------------------------------------------------
@@ -189,6 +203,17 @@ def _get_rate_limit_key(request: Request) -> str:
         return f"user:{user_id}"
 
     # Fall back to client IP (proxy-aware)
+    key = _get_client_ip(request)
+    _probe_key_derivation(request, key)
+    return key
+
+
+def get_ip_rate_limit_key(request: Request) -> str:
+    """The client's IP address, signed in or not.
+
+    For the routes a person uses before signing in: they are limited per address, so holding a
+    session does not give the caller another counter.
+    """
     key = _get_client_ip(request)
     _probe_key_derivation(request, key)
     return key
@@ -503,6 +528,8 @@ def _production() -> bool:
 
 RATE_LIMIT_AUDIT = TieredLimit("audit", "10/minute")
 RATE_LIMIT_AUTH = TieredLimit("auth", "5/minute")
+# Sign-in, registration, verification and password reset. Used with key_func=get_ip_rate_limit_key.
+RATE_LIMIT_SIGN_IN = AnonymousTierLimit("auth", "5/minute")
 RATE_LIMIT_EXPORT = TieredLimit("export", "20/minute")
 RATE_LIMIT_WRITE = TieredLimit("write", "30/minute")
 RATE_LIMIT_DEFAULT = TieredLimit("default", "60/minute")
@@ -514,6 +541,9 @@ RATE_LIMIT_DEFAULT = TieredLimit("default", "60/minute")
 RATE_LIMIT_WEBHOOK = "300/minute"
 RATE_LIMIT_HEALTH = "60/minute"  # Health probes
 RATE_LIMIT_METRICS = "30/minute"  # Prometheus scrape endpoint
+# Requests per address to one public form, counted before the body is read. Above every per-route limit
+# on those routes, which still apply once the request is parsed.
+RATE_LIMIT_PUBLIC_FORM = "120/minute"
 
 
 # ---------------------------------------------------------------------------
@@ -572,3 +602,59 @@ class DefaultLimitMiddleware(SlowAPIMiddleware):
         if should_inject_headers:
             response = app_limiter._inject_headers(response, request.state.view_rate_limit)
         return response
+
+
+# ---------------------------------------------------------------------------
+# Public forms: limited before the body is read
+# ---------------------------------------------------------------------------
+
+# POST routes a person can use without a session. A decorator's limit runs after the body has been read and
+# parsed; this one runs first. The Stripe webhook is not a form and keeps its own limit
+# (RATE_LIMIT_WEBHOOK). /auth/refresh needs a session cookie and reads no body.
+_PUBLIC_FORM_ROUTES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(
+            r"^/auth/(register|login|verify-email|forgot-password|reset-password|cancel-email-change)$"
+            r"|^/contact/submit$|^/waitlist$"
+        ),
+        "",
+    ),
+    # One counter for every link: the token is the caller's choice.
+    (re.compile(r"^/export-sharing/[^/]+/download$"), "/export-sharing/{token}/download"),
+)
+
+
+def _public_form_scope(method: str, path: str) -> str | None:
+    """The counter a request belongs to, or None when it is not a public form."""
+    if method != "POST":
+        return None
+    for pattern, scope_name in _PUBLIC_FORM_ROUTES:
+        if pattern.match(path):
+            return scope_name or path
+    return None
+
+
+class PublicFormLimitMiddleware:
+    """Refuse an address over ``RATE_LIMIT_PUBLIC_FORM`` with 429 before reading the request body."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+        self._limit = parse_limit(RATE_LIMIT_PUBLIC_FORM)
+
+    async def __call__(self, scope: Scope, receive: Any, send: Any) -> None:
+        if scope["type"] != "http" or not limiter.enabled:
+            await self.app(scope, receive, send)
+            return
+        form = _public_form_scope(scope["method"], scope["path"])
+        if form is not None and not self._admit(Request(scope), form):
+            await send_error(send, scope, 429, "Too many requests. Please try again later.")
+            return
+        await self.app(scope, receive, send)
+
+    def _admit(self, request: Request, form: str) -> bool:
+        try:
+            return limiter.limiter.hit(self._limit, "public-form", _get_client_ip(request), form)
+        except Exception as exc:  # noqa: BLE001 — a counter outage must not close the sign-in page
+            # The route's own limit runs next; it switches the limiter to its in-process counters.
+            _logger.warning("public form limit skipped: %s", type(exc).__name__)
+            return True

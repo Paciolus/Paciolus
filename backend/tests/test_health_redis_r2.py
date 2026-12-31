@@ -118,7 +118,7 @@ class TestHealthR2:
         data = r.json()
         assert data["status"] == "healthy"
         assert data["details"]["r2"] == "reachable"
-        assert data["details"]["bucket"] == "paciolus-exports"
+        assert data["details"] == {"r2": "reachable"}  # the bucket name is not public
 
     @pytest.mark.asyncio
     async def test_returns_503_when_head_bucket_fails(self):

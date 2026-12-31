@@ -10,6 +10,7 @@ Tests cover:
 """
 
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -23,6 +24,7 @@ from auth import require_current_user, require_verified_user
 from database import get_db
 from main import app
 from models import Client, Industry, User, UserTier
+from organization_model import Organization, OrganizationMember, OrgRole
 
 # =============================================================================
 # Fixtures
@@ -283,3 +285,40 @@ class TestCompareToprior:
                 assert compare_resp.status_code == 200
                 data = compare_resp.json()
                 assert "categories" in data or "comparison" in data or compare_resp.status_code == 200
+
+    @pytest.mark.asyncio
+    async def test_a_period_is_out_of_reach_once_its_client_is(
+        self, db_session, override_current, override_verified, make_user, user_client
+    ):
+        """A member who saved a period for a firm client loses it on leaving the firm; so does anyone whose
+        client is archived."""
+        firm_owner = make_user(email="firm-owner@example.com")
+        firm = Organization(name="Firm", slug="firm-period-access", owner_user_id=firm_owner.id)
+        db_session.add(firm)
+        db_session.flush()
+        membership = OrganizationMember(organization_id=firm.id, user_id=override_verified.id, role=OrgRole.MEMBER)
+        db_session.add(membership)
+        user_client.organization_id = firm.id
+        db_session.flush()
+
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            saved = await client.post(f"/clients/{user_client.id}/periods", json=SAMPLE_PERIOD)
+            assert saved.status_code == 201, saved.text
+            comparison = {"prior_period_id": saved.json()["period_id"], "current_label": "Current", "total_assets": 1.0}
+            missing = {**comparison, "prior_period_id": 999999}
+
+            assert (await client.post("/audit/compare", json=comparison)).status_code == 200
+
+            db_session.delete(membership)
+            db_session.flush()
+            after = await client.post("/audit/compare", json=comparison)
+            unknown = await client.post("/audit/compare", json=missing)
+            assert after.status_code == unknown.status_code == 404
+            assert after.json()["detail"] == unknown.json()["detail"]  # "not yours" looks like "not there"
+
+            user_client.organization_id = None  # a personal client again: back in reach ...
+            db_session.flush()
+            assert (await client.post("/audit/compare", json=comparison)).status_code == 200
+            user_client.archived_at = datetime.now(UTC)  # ... until it is archived
+            db_session.flush()
+            assert (await client.post("/audit/compare", json=comparison)).status_code == 404

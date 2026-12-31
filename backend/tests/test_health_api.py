@@ -190,7 +190,7 @@ class TestReadinessProbe:
             data = response.json()
             assert data["status"] == "healthy"
             assert "timestamp" in data
-            assert "version" in data
+            assert "version" not in data  # the exact version is not public
             db = data["dependencies"]["database"]
             assert db["status"] == "healthy"
 

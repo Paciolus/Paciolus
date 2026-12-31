@@ -268,6 +268,7 @@ class TestProviderHTTPErrorCatch:
                 to_email="user@example.com",
                 new_email="new@example.com",
                 user_name="Test",
+                cancel_token="token",
             )
         assert result.success is False
         assert "403" in result.message

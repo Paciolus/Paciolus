@@ -17,7 +17,7 @@ export const DOWNLOAD_TIMEOUT = 60_000
 /**
  * Upload speed assumed when sizing an export's timeout (1 Mbit/s). An export
  * waits DOWNLOAD_TIMEOUT plus the time its request body takes to upload at this speed,
- * so the largest request the server accepts (110 MB) gets about 16 minutes, not 60 seconds.
+ * so the largest export request the server accepts (64 MB) gets about 10 minutes, not 60 seconds.
  */
 export const EXPORT_UPLOAD_BYTES_PER_SECOND = 125_000
 

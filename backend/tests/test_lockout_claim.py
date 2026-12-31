@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from auth import hash_password
 from security_middleware import (
     MAX_FAILED_ATTEMPTS,
+    check_ip_blocked,
     claim_login_attempt,
     reset_failed_attempts,
     reset_ip_failures,
@@ -175,3 +176,56 @@ def test_unknown_email_touches_no_account(db_session, user):
     assert exc.value.status_code == 401
     db_session.refresh(user)
     assert user.failed_login_attempts == 0
+
+
+class TestAddressCountAfterSuccess:
+    """A successful sign-in clears only its own account's failures from the address's count.
+
+    The address is refused at IP_FAILURE_THRESHOLD (20) failures in 15 minutes.
+    """
+
+    def _others(self, make_user, count: int):
+        return [make_user(email=f"other{i}@example.com", hashed_password=hash_password(PASSWORD)) for i in range(count)]
+
+    def _fail(self, db_session, email: str) -> None:
+        with pytest.raises(HTTPException):
+            authenticate_login(
+                db_session, email=email, password="wrong", client_ip=IP, user_agent=None, request_host=None
+            )
+
+    def test_a_success_does_not_clear_failures_against_other_accounts(self, db_session, user, make_user):
+        # 4 failures on each of 5 accounts is 20. One successful sign-in after every 4 changes nothing.
+        for other in self._others(make_user, 5):
+            assert not check_ip_blocked(IP)
+            for _ in range(4):
+                self._fail(db_session, other.email)
+            if not check_ip_blocked(IP):
+                _login(db_session, PASSWORD)
+        assert check_ip_blocked(IP)
+        with pytest.raises(HTTPException):
+            _login(db_session, PASSWORD)
+
+    def test_an_office_where_everyone_mistypes_once_is_not_blocked(self, db_session, user, make_user):
+        # 25 people, one typo each, then the right password: 25 failures, all cleared by their own success.
+        for person in self._others(make_user, 25):
+            self._fail(db_session, person.email)
+            authenticate_login(
+                db_session, email=person.email, password=PASSWORD, client_ip=IP, user_agent=None, request_host=None
+            )
+        assert not check_ip_blocked(IP)
+        _login(db_session, PASSWORD)
+
+    def test_one_person_retrying_a_locked_account_does_not_block_the_office(self, db_session, user, make_user):
+        # 5 wrong passwords lock the account; 25 further tries check no password and are not counted.
+        locked = self._others(make_user, 1)[0]
+        for _ in range(MAX_FAILED_ATTEMPTS + 25):
+            self._fail(db_session, locked.email)
+        assert not check_ip_blocked(IP)
+        _login(db_session, PASSWORD)
+
+    def test_failures_for_unknown_addresses_stay_after_a_success(self, db_session, user):
+        for i in range(19):
+            self._fail(db_session, f"nobody{i}@example.com")
+        _login(db_session, PASSWORD)
+        self._fail(db_session, "nobody19@example.com")  # the 20th
+        assert check_ip_blocked(IP)

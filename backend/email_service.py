@@ -24,6 +24,7 @@ from typing import Any, Optional
 from config import FRONTEND_URL
 from secrets_manager import get_secret
 from security_utils import log_secure_operation
+from shared.email_change_token import EMAIL_CHANGE_CANCEL_DAYS
 from shared.log_sanitizer import mask_email, sanitize_exception, token_fingerprint
 
 logger = logging.getLogger(__name__)
@@ -502,6 +503,8 @@ def send_email_change_notification(
     to_email: str,
     new_email: str,
     user_name: Optional[str] = None,
+    *,
+    cancel_token: str,
 ) -> EmailResult:
     """
     Send a security notification to the OLD email address when an email change
@@ -511,6 +514,7 @@ def send_email_change_notification(
         to_email: The user's current (old) email address
         new_email: The new email address (masked in the notification)
         user_name: Optional user name for personalization
+        cancel_token: Signed token for the link that cancels this change (shared.email_change_token)
 
     Returns:
         EmailResult indicating success/failure
@@ -529,7 +533,10 @@ def send_email_change_notification(
         f"New email: {masked}\n\n"
         f"A verification email has been sent to the new address. "
         f"Your current email will remain active until the new one is verified.\n\n"
-        f"If you did not request this change, please change your password immediately.\n\n"
+        f"If you did not request this change, cancel it here:\n"
+        f"{FRONTEND_URL}/cancel-email-change?token={cancel_token}\n\n"
+        f"Then change your password immediately.\n\n"
+        f"The cancel link works for {EMAIL_CHANGE_CANCEL_DAYS} days, while the change is waiting to be verified.\n\n"
         f"— The Paciolus Team\n"
     )
 

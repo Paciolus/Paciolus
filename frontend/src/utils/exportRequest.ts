@@ -2,7 +2,7 @@
  * Export requests checked before they are sent.
  *
  * The export body is compacted, serialized once and measured. A
- * request over the server's limit (`max_request_body_bytes` from
+ * request over the server's limit (`max_export_request_bytes` from
  * GET /upload/capabilities, enforced by MaxBodySizeMiddleware) is not sent: the server
  * would refuse it after the whole body had been uploaded. The caller tells the user
  * which export is too large and why. A request within the limit is sent with a timeout
@@ -46,7 +46,7 @@ export function exportTimeout(bytes: number): number {
 export function prepareExportRequest(
   endpoint: string,
   body: Record<string, unknown>,
-  limit: number = getUploadCapabilities().max_request_body_bytes,
+  limit: number = getUploadCapabilities().max_export_request_bytes,
 ): PreparedExport {
   const json = JSON.stringify(compactExportBody(endpoint, body))
   const bytes = utf8ByteLength(json)

@@ -39,6 +39,7 @@ export interface UploadCapabilities {
   bulk_max_files: number
   /** The largest request body the server accepts; export requests are checked against it. */
   max_request_body_bytes: number
+  max_export_request_bytes: number
   formats: UploadFormat[]
 }
 

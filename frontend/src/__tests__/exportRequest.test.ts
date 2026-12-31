@@ -32,8 +32,8 @@ describe('utf8ByteLength', () => {
 
 describe('prepareExportRequest', () => {
   it('reads the limit from the upload capabilities', () => {
-    expect(getUploadCapabilities().max_request_body_bytes).toBe(110 * 1024 * 1024)
-    setUploadCapabilities({ ...DEFAULT_UPLOAD_CAPABILITIES, max_request_body_bytes: 20 })
+    expect(getUploadCapabilities().max_export_request_bytes).toBe(64 * 1024 * 1024)
+    setUploadCapabilities({ ...DEFAULT_UPLOAD_CAPABILITIES, max_export_request_bytes: 20 })
     const body = { filename: 'a long enough name' }
     const r = prepareExportRequest('/export/csv/sampling-selection', body)
     expect(r).toEqual({ ok: false, bytes: JSON.stringify(body).length, limit: 20 })
@@ -60,13 +60,13 @@ describe('exportTimeout', () => {
     expect(exportTimeout(0)).toBe(DOWNLOAD_TIMEOUT)
     expect(exportTimeout(EXPORT_UPLOAD_BYTES_PER_SECOND * 10)).toBe(DOWNLOAD_TIMEOUT + 10_000)
     // The largest request the server accepts waits well past 60 seconds.
-    expect(exportTimeout(110 * 1024 * 1024)).toBeGreaterThan(15 * 60_000)
+    expect(exportTimeout(64 * 1024 * 1024)).toBeGreaterThan(8 * 60_000)
   })
 })
 
 describe('useTestingExport size check', () => {
   it('does not send an export over the limit and says which one and why', async () => {
-    setUploadCapabilities({ ...DEFAULT_UPLOAD_CAPABILITIES, max_request_body_bytes: 10 })
+    setUploadCapabilities({ ...DEFAULT_UPLOAD_CAPABILITIES, max_export_request_bytes: 10 })
     const { result } = renderHook(() => useTestingExport('/export/ap-testing-memo', '/export/csv/ap-testing'))
     await act(async () => { await result.current.handleExportCSV({ composite_score: {}, test_results: [] }) })
     expect(apiDownload).not.toHaveBeenCalled()

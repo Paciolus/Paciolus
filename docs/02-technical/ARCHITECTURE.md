@@ -289,6 +289,7 @@ const MappingContext = createContext<MappingContextType>({
 | `/login` | `login/page.tsx` | No | Login page |
 | `/register` | `register/page.tsx` | No | Registration |
 | `/verify-email` | `verify-email/page.tsx` | No | Email verification |
+| `/cancel-email-change` | `cancel-email-change/page.tsx` | No | Cancels a pending email change, from the link sent to the current address |
 | `/portfolio` | `portfolio/page.tsx` | Yes | Client management |
 | `/history` | `history/page.tsx` | Yes | Activity history |
 | `/settings` | `settings/page.tsx` | Yes | User preferences |
