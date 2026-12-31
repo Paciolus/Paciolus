@@ -161,6 +161,21 @@ describe('getRelativeTime', () => {
     expect(getRelativeTime(yesterday.toISOString())).toBe('Yesterday')
   })
 
+  describe('counts calendar days where the user is (the suite runs in New York)', () => {
+    afterEach(() => jest.useRealTimers())
+    // Each case: now, the moment described, the answer. January is UTC-5, July UTC-4.
+    it.each([
+      ['8 AM, for 11 PM the night before (9 hours ago)', '2026-01-15T13:00:00Z', '2026-01-15T04:00:00Z', 'Yesterday'],
+      ['11 PM, for 1 AM the same day (22 hours ago)', '2026-01-16T04:00:00Z', '2026-01-15T06:00:00Z', 'Today'],
+      ['8 AM, for 11 PM two nights before (33 hours ago)', '2026-01-15T13:00:00Z', '2026-01-14T04:00:00Z', '2 days ago'],
+      ['the day after clocks go forward, a 23-hour day', '2026-03-09T04:30:00Z', '2026-03-08T05:30:00Z', 'Yesterday'],
+      ['a date still to come', '2026-07-01T16:00:00Z', '2026-07-03T16:00:00Z', 'Jul 3, 2026'],
+    ])('%s', (_case, now, then, expected) => {
+      jest.useFakeTimers().setSystemTime(new Date(now))
+      expect(getRelativeTime(then)).toBe(expected)
+    })
+  })
+
   it('returns "X days ago" for recent dates', () => {
     const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
     expect(getRelativeTime(threeDaysAgo.toISOString())).toBe('3 days ago')
