@@ -20,8 +20,8 @@ Scope:
 
 - Tier 3 tests (T14-T18): Reciprocal Entries, Just-Below-Threshold,
   Account Frequency Anomaly, Description Length Anomaly, Unusual Account Combos
-- Stratified Sampling Engine with CSPRNG (secrets module)
-- Preview strata + execute sampling with reproducible seeds
+- Stratified sampling from a cryptographically random seed
+- Preview strata + execute sampling; a recorded seed repeats its selection
 
 - T19: Holiday Posting Detection (US federal holidays, 5 U.S.C. 6103; Paciolus convention)
 
@@ -37,6 +37,7 @@ PCAOB / ISA References:
 - ISA 520: Analytical Procedures (Benford's Law as analytical procedure)
 """
 
+import hashlib
 import re
 import secrets
 import statistics
@@ -578,7 +579,16 @@ class JournalEntry:
 
     @property
     def abs_amount(self) -> Decimal:
-        return max(self.debit, self.credit)
+        return max(abs(self.debit), abs(self.credit))
+
+    @property
+    def is_debit(self) -> bool:
+        """A debit line. Some ledgers post a reversal as a negative credit, which is a debit."""
+        return self.debit > 0 or self.credit < 0
+
+    @property
+    def is_credit(self) -> bool:
+        return self.credit > 0 or self.debit < 0
 
     def to_dict(self) -> dict:
         return {
@@ -779,7 +789,7 @@ class SamplingResult:
     total_sampled: int
     strata: list[SamplingStratum] = field(default_factory=list)
     sampled_entries: list[JournalEntry] = field(default_factory=list)
-    sampling_seed: str = ""  # Hex seed for reproducibility
+    sampling_seed: str = ""  # 32 hex digits; the same file, strata and seed give the same selection
     parameters: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
@@ -923,7 +933,7 @@ def assess_data_quality(
         ),
         FieldQualityConfig(
             "amount",
-            lambda e: e.debit > 0 or e.credit > 0,
+            lambda e: e.debit != 0 or e.credit != 0,
             weight=0.25,
             issue_threshold=0.90,
             issue_template="{unfilled} entries have zero amount (both debit and credit are 0)",
@@ -2607,9 +2617,9 @@ def _reciprocal_rows(
             out[d] = (total + 1, by_acct, by_eid, by_eid_acct)
         return out
 
-    debit_t = tally([(e, d) for e, d in dated if e.debit > 0])
-    credit_t = tally([(e, d) for e, d in dated if e.credit > 0])
-    both_t = tally([(e, d) for e, d in dated if e.debit > 0 and e.credit > 0])
+    debit_t = tally([(e, d) for e, d in dated if e.is_debit])
+    credit_t = tally([(e, d) for e, d in dated if e.is_credit])
+    both_t = tally([(e, d) for e, d in dated if e.is_debit and e.is_credit])
     all_dates = sorted(set(debit_t) | set(credit_t))
 
     def partners_on(
@@ -2633,8 +2643,8 @@ def _reciprocal_rows(
 
     result = []
     for e, d in dated:
-        is_d = e.debit > 0
-        is_c = e.credit > 0
+        is_d = e.is_debit
+        is_c = e.is_credit
         if not (is_d or is_c):
             continue
         classes: Counter[tuple[str, bool, Severity, float]] = Counter()
@@ -2679,10 +2689,10 @@ def _reciprocal_rows_by_comparison(
     seen: set[tuple[int, int]] = set()
     by_row: dict[int, tuple[JournalEntry, date, set[str], Counter, int]] = {}
     for d_entry, d_date in dated:
-        if not d_entry.debit > 0:
+        if not d_entry.is_debit:
             continue
         for c_entry, c_date in dated:
-            if not c_entry.credit > 0 or d_entry.row_number == c_entry.row_number:
+            if not c_entry.is_credit or d_entry.row_number == c_entry.row_number:
                 continue
             if d_entry.entry_id and d_entry.entry_id == c_entry.entry_id:
                 continue
@@ -2706,7 +2716,7 @@ def _reciprocal_rows_by_comparison(
                     by_row[entry.row_number] = (rec[0], rec[1], rec[2], rec[3], days)
     out = []
     for entry, e_date, _sides, classes, days_min in by_row.values():
-        side = "both" if (entry.debit > 0 and entry.credit > 0) else ("debit" if entry.debit > 0 else "credit")
+        side = "both" if (entry.is_debit and entry.is_credit) else ("debit" if entry.is_debit else "credit")
         out.append((entry, e_date, side, classes, days_min))
     return out
 
@@ -2778,7 +2788,7 @@ def test_just_below_threshold(
     for e in entries:
         d = e.posting_date or e.entry_date or ""
         if d and e.account and e.abs_amount > 0:
-            side = "debit" if e.debit > 0 else "credit"
+            side = "debit" if e.is_debit else "credit"
             key = (e.account.lower(), d, side)
             account_daily.setdefault(key, []).append(e)
 
@@ -3101,8 +3111,8 @@ def test_unusual_account_combinations(
     pair_groups: dict[tuple[str, str], list[str]] = {}
 
     for entry_id, group in id_groups.items():
-        debit_accounts = sorted(set(e.account.lower() for e in group if e.debit > 0 and e.account))
-        credit_accounts = sorted(set(e.account.lower() for e in group if e.credit > 0 and e.account))
+        debit_accounts = sorted(set(e.account.lower() for e in group if e.is_debit and e.account))
+        credit_accounts = sorted(set(e.account.lower() for e in group if e.is_credit and e.account))
 
         for da in debit_accounts:
             for ca in credit_accounts:
@@ -3214,25 +3224,34 @@ def preview_sampling_strata(
     ]
 
 
+def _selection_rank(seed: str, row_number: int) -> bytes:
+    """A line's place in the draw: the SHA-256 digest of "seed:row number"."""
+    return hashlib.sha256(f"{seed}:{row_number}".encode()).digest()
+
+
 def run_stratified_sampling(
     entries: list[JournalEntry],
     stratify_by: list[str],
     sample_rate: float = 0.10,
     fixed_per_stratum: Optional[int] = None,
+    seed: Optional[str] = None,
 ) -> SamplingResult:
-    """Run stratified random sampling using CSPRNG.
+    """Run stratified random sampling from a recorded seed.
+
+    Each line is ranked by the SHA-256 digest of the seed and its row number, and each stratum's sample is
+    its lowest-ranked lines. The seed is cryptographically random, so the draw is random; given the seed, it
+    can be repeated here or re-performed with any tool that computes SHA-256.
 
     Args:
         entries: Full population of journal entries
         stratify_by: Stratification criteria
         sample_rate: Percentage to sample (0.0-1.0), used if fixed_per_stratum is None
         fixed_per_stratum: Fixed count per stratum (overrides sample_rate)
+        seed: The seed of an earlier run, to repeat its selection; a new one is drawn when None
 
     Returns SamplingResult with strata and sampled entries.
     """
-    # Generate cryptographic seed for reproducibility
-    seed_bytes = secrets.token_bytes(16)
-    sampling_seed = seed_bytes.hex()
+    sampling_seed = seed.lower() if seed else secrets.token_hex(16)
 
     # Build strata
     strata_groups: dict[str, list[JournalEntry]] = {}
@@ -3262,9 +3281,7 @@ def run_stratified_sampling(
             sample_size = max(1, round(pop_size * sample_rate))
             sample_size = min(sample_size, pop_size)
 
-        # CSPRNG selection using secrets.SystemRandom
-        rng = secrets.SystemRandom()
-        sampled = rng.sample(population, sample_size)
+        sampled = sorted(population, key=lambda e: _selection_rank(sampling_seed, e.row_number))[:sample_size]
         sampled_rows = [e.row_number for e in sampled]
 
         strata_results.append(

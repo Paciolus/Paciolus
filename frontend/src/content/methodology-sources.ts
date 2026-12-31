@@ -223,7 +223,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Stratified sample selection',
-        rule: 'Optionally selects a random sample stratified by account, amount range, period and/or user, using a cryptographically secure random generator with a recorded seed. Default rate 10% per stratum (1%-100%), or a fixed count per stratum.',
+        rule: 'Optionally selects a random sample stratified by account, amount range, period and/or user, from a cryptographically random seed that is recorded. Each entry is ranked by the SHA-256 digest of the seed and its file row (seed:row), and the lowest ranks in each stratum are selected, so the seed repeats the selection. Default rate 10% per stratum (1%-100%), or a fixed count per stratum.',
         kind: 'convention',
         sources: [],
         configurable: true,

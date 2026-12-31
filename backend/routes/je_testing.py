@@ -148,11 +148,14 @@ async def sample_journal_entries(
     stratify_by: str = Form(default='["account","amount_range"]'),
     sample_rate: float = Form(default=0.10, ge=0.01, le=1.0),
     fixed_per_stratum: Optional[int] = Form(default=None),
+    sampling_seed: Optional[str] = Form(default=None, pattern=r"^[0-9a-fA-F]{32}$"),
     column_mapping: Optional[str] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, Any]:
     """Run stratified random sampling on a General Ledger extract.
+
+    ``sampling_seed`` repeats an earlier selection: the same file, criteria, size and seed select the same rows.
 
     Part of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the
     allowance - checked here, consumed on success. Database work runs in a worker thread with its own
@@ -199,6 +202,7 @@ async def sample_journal_entries(
                     stratify_by=stratify_list,
                     sample_rate=sample_rate,
                     fixed_per_stratum=fixed_per_stratum,
+                    seed=sampling_seed,
                 )
 
             sampling_result = await asyncio.to_thread(_sample)

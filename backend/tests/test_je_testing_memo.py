@@ -454,6 +454,18 @@ class TestJEHighSeverityDetail:
         detail = generate_je_testing_memo(_make_je_result_with_high_severity())
         assert len(detail) > len(basic)
 
+    def test_a_reversal_posted_as_a_negative_debit_shows_its_amount(self):
+        """A debit of -80,000.00 is listed at $80,000.00, not at $0.00."""
+        from tests.helpers.methodology_outputs import pdf_text
+
+        result = _make_je_result_with_preparer()
+        entry = {"entry_id": "JE-R", "entry_date": "2025-12-28", "account": "Rent", "debit": -80000.0, "credit": 0.0}
+        for tr in result["test_results"]:
+            if tr["test_key"] == "unbalanced_entries":
+                for fe in tr["flagged_entries"]:
+                    fe["entry"], fe["severity"] = entry, "high"
+        assert "$80,000.00" in pdf_text(generate_je_testing_memo(result))
+
     def test_no_detail_when_no_high_severity(self):
         result = _make_je_result()
         pdf = generate_je_testing_memo(result)

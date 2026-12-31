@@ -7011,6 +7011,18 @@
             "title": "Sample Rate",
             "type": "number"
           },
+          "sampling_seed": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sampling Seed"
+          },
           "stratify_by": {
             "default": "[\"account\",\"amount_range\"]",
             "title": "Stratify By",
@@ -36747,7 +36759,7 @@
     },
     "/audit/journal-entries/sample": {
       "post": {
-        "description": "Run stratified random sampling on a General Ledger extract.\n\nPart of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the\nallowance - checked here, consumed on success. Database work runs in a worker thread with its own\nsession.",
+        "description": "Run stratified random sampling on a General Ledger extract.\n\n``sampling_seed`` repeats an earlier selection: the same file, criteria, size and seed select the same rows.\n\nPart of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the\nallowance - checked here, consumed on success. Database work runs in a worker thread with its own\nsession.",
         "operationId": "sample_journal_entries_audit_journal_entries_sample_post",
         "requestBody": {
           "content": {

@@ -298,7 +298,7 @@ Upload a General Ledger export. Required columns: Entry Number, Date, Account, D
 
 1. Configure sample parameters (confidence level, expected error rate)
 2. Preview stratification (strata breakdown by amount range)
-3. Execute CSPRNG-based sample selection — picks entries for your follow-up; you set the rate or the number per stratum
+3. Execute random sample selection from a seed shown in full; the same file, settings and seed select the same entries — picks entries for your follow-up; you set the rate or the number per stratum
 
 ### 5.5 Exporting
 

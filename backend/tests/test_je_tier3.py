@@ -12,6 +12,9 @@ Covers:
 - Full Test Battery with Tier 3 verification
 """
 
+from collections import Counter
+from decimal import Decimal
+
 from je_testing_engine import (
     JETestingConfig,
     JournalEntry,
@@ -22,6 +25,7 @@ from je_testing_engine import (
     # Stratified Sampling
     _amount_range_label,
     preview_sampling_strata,
+    run_je_testing,
     run_stratified_sampling,
     # Battery
     run_test_battery,
@@ -901,6 +905,35 @@ class TestRunStratifiedSampling:
         # Seeds should be different (CSPRNG)
         assert result1.sampling_seed != result2.sampling_seed
 
+    def test_recorded_seed_repeats_the_selection(self):
+        """The rows drawn follow from the seed alone, so a recorded seed re-performs the sample."""
+        entries = self._make_sample_entries(60)
+        first = run_stratified_sampling(entries, ["account"], sample_rate=0.20)
+        again = run_stratified_sampling(entries, ["account"], sample_rate=0.20, seed=first.sampling_seed)
+        assert again.sampling_seed == first.sampling_seed
+        assert [s.sampled_rows for s in again.strata] == [s.sampled_rows for s in first.strata]
+
+    def test_selection_is_the_lowest_sha256_ranks_of_seed_and_row(self):
+        """Re-performed outside the engine, as an auditor could: rank SHA-256("seed:row"), take the lowest 3."""
+        import hashlib
+
+        seed = "00112233445566778899aabbccddeeff"
+        entries = [JournalEntry(account="Cash", debit=100, row_number=n) for n in range(1, 21)]
+        ranks = sorted(range(1, 21), key=lambda n: hashlib.sha256(f"{seed}:{n}".encode()).hexdigest())
+        result = run_stratified_sampling(entries, ["account"], fixed_per_stratum=3, seed=seed)
+        assert result.strata[0].sampled_rows == ranks[:3]
+
+    def test_every_row_can_be_drawn(self):
+        """400 draws of 1 in 4 rows: each is expected 100 times (standard deviation 8.7)."""
+        entries = [JournalEntry(account="Cash", debit=100, row_number=n) for n in range(1, 5)]
+        drawn = Counter(
+            run_stratified_sampling(entries, ["account"], fixed_per_stratum=1, seed=f"{n:032x}")
+            .strata[0]
+            .sampled_rows[0]
+            for n in range(400)
+        )
+        assert all(60 < drawn[row] < 140 for row in range(1, 5))
+
     def test_sample_size_at_least_one(self):
         """Even with low sample_rate, at least 1 entry per stratum."""
         entries = self._make_sample_entries(100)
@@ -939,6 +972,49 @@ class TestRunStratifiedSampling:
         result = run_stratified_sampling(entries, ["account"], sample_rate=0.30)
         for stratum in result.strata:
             assert len(stratum.sampled_rows) == stratum.sample_size
+
+
+# =============================================================================
+# REVERSALS POSTED AS NEGATIVE AMOUNTS
+# =============================================================================
+
+
+class TestNegativeDebitAndCreditAmounts:
+    """A debit of -80,000 is a credit of 80,000: it has a size, and it is not a zero amount."""
+
+    def test_amount_is_the_absolute_value(self):
+        assert JournalEntry(debit=Decimal("-80000")).abs_amount == Decimal("80000")
+        assert JournalEntry(credit=Decimal("-80000")).abs_amount == Decimal("80000")
+
+    def test_side_follows_the_effect_on_the_account(self):
+        reversal = JournalEntry(debit=Decimal("-80000"))
+        assert (reversal.is_debit, reversal.is_credit) == (False, True)
+        assert reversal.net_amount == Decimal("-80000")
+
+    def test_round_reversal_is_flagged_at_its_amount(self):
+        from je_testing_engine import test_round_amounts as run_round_amounts
+
+        entries = [JournalEntry(entry_id="R1", account="Cash", debit=Decimal("-100000"), row_number=1)]
+        flagged = run_round_amounts(entries, JETestingConfig()).flagged_entries
+        assert [f.severity for f in flagged] == [Severity.HIGH]
+
+    def test_data_quality_does_not_count_a_negative_amount_as_zero(self):
+        columns = ["Entry ID", "Date", "Account", "Debit", "Credit"]
+        rows = [
+            {"Entry ID": "R1", "Date": "2025-03-03", "Account": "Rent", "Debit": "-80000", "Credit": ""},
+            {"Entry ID": "R1", "Date": "2025-03-03", "Account": "Cash", "Debit": "", "Credit": "-80000"},
+        ]
+        quality = run_je_testing(rows, columns).data_quality
+        assert not any("zero amount" in issue for issue in quality.detected_issues)
+        assert quality.field_fill_rates["amount"] == 1.0
+
+    def test_reversal_offsets_the_original_as_an_opposite_side(self):
+        entries = [
+            JournalEntry(entry_id="J1", account="Rent", posting_date="2025-03-03", debit=80000, row_number=1),
+            JournalEntry(entry_id="J2", account="Rent", posting_date="2025-03-05", debit=-80000, row_number=2),
+        ]
+        flagged = run_reciprocal_test(entries, JETestingConfig()).flagged_entries
+        assert {f.entry.row_number for f in flagged} == {1, 2}
 
 
 # =============================================================================
