@@ -172,6 +172,8 @@ export function InsightRail() {
     proofReadiness,
     recentActivity,
     isLoading,
+    hasError,
+    retry,
   } = useWorkspaceInsights(activeEngagement?.id ?? null);
 
   const collapsedWidth = 0;
@@ -218,7 +220,20 @@ export function InsightRail() {
                   {...AXIS.vertical}
                   className="space-y-5"
                 >
-              {activeEngagement ? (
+              {activeEngagement && !isLoading && hasError ? (
+                <div role="alert" className="rounded-lg border-l-[3px] border-l-clay-500 bg-clay-50/80 px-3 py-2">
+                  <p className="text-xs font-sans text-content-primary">
+                    Insights for this engagement could not be loaded.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={retry}
+                    className="mt-1 text-xs font-sans font-medium text-clay-700 underline"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : activeEngagement ? (
                 <>
                   {/* Loading state */}
                   {isLoading && (

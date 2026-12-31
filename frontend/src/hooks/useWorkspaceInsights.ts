@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuthSession } from '@/contexts/AuthSessionContext';
 import type { FollowUpSummary, ToolRunTrend, TrendDirection } from '@/types/engagement';
+import type { ActivityHistoryResponse } from '@/types/history';
 import { apiGet } from '@/utils';
 
 /**
@@ -11,6 +12,7 @@ import { apiGet } from '@/utils';
  * Fetches engagement-scoped insight data when an active engagement changes:
  * - Follow-up summary (disposition breakdown)
  * - Tool run trends (score direction)
+ * - The user's five latest trial balance analyses
  * - Derives risk signals from high-severity unreviewed follow-ups + degrading trends
  *
  * Returns portfolio-level fallback when no engagement selected.
@@ -30,7 +32,6 @@ export interface ActivityEntry {
   id: number;
   action: string;
   timestamp: string;
-  detail: string;
 }
 
 export interface ProofReadiness {
@@ -49,6 +50,9 @@ export interface WorkspaceInsights {
   totalTools: number;
   proofReadiness: ProofReadiness;
   isLoading: boolean;
+  /** A request failed: the figures are empty because they are unknown, not because there are none. */
+  hasError: boolean;
+  retry: () => void;
 }
 
 const TOTAL_TOOLS = 12;
@@ -116,6 +120,7 @@ export function useWorkspaceInsights(engagementId: number | null): WorkspaceInsi
   const [recentActivity, setRecentActivity] = useState<ActivityEntry[]>([]);
   const [toolsCovered, setToolsCovered] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
   // The engagement most recently selected; answers about an earlier one are ignored.
   const wantedIdRef = useRef<number | null>(null);
@@ -127,9 +132,12 @@ export function useWorkspaceInsights(engagementId: number | null): WorkspaceInsi
       setToolRunTrends([]);
       setRecentActivity([]);
       setToolsCovered(0);
+      setHasError(false);
+      setIsLoading(false);
       return;
     }
 
+    setHasError(false);
     setIsLoading(true);
 
     const [summaryRes, trendsRes, activityRes] = await Promise.all([
@@ -143,27 +151,27 @@ export function useWorkspaceInsights(engagementId: number | null): WorkspaceInsi
         token,
         { skipCache: true },
       ),
-      apiGet<ActivityEntry[]>(
-        `/activity/history?limit=5`,
+      apiGet<ActivityHistoryResponse>(
+        `/activity/history?page=1&page_size=5`,
         token,
         { skipCache: true },
       ),
     ]);
     if (wantedIdRef.current !== engagementId) return;
 
-    if (summaryRes.ok && summaryRes.data) {
-      setFollowUpSummary(summaryRes.data);
-    }
-
-    if (trendsRes.ok && trendsRes.data) {
-      setToolRunTrends(trendsRes.data);
-      setToolsCovered(trendsRes.data.length);
-    }
-
-    if (activityRes.ok && activityRes.data) {
-      setRecentActivity(activityRes.data.slice(0, 5));
-    }
-
+    // A failed answer clears its part, so figures of an earlier engagement never stand in for this one.
+    const summary = summaryRes.ok ? summaryRes.data : undefined;
+    const trends = trendsRes.ok ? trendsRes.data : undefined;
+    const activity = activityRes.ok ? activityRes.data?.items : undefined;
+    setFollowUpSummary(summary ?? null);
+    setToolRunTrends(trends ?? []);
+    setToolsCovered(trends?.length ?? 0);
+    setRecentActivity((activity ?? []).map(({ id, filename_display, timestamp }) => ({
+      id,
+      action: `Trial balance: ${filename_display ?? 'unnamed file'}`,
+      timestamp,
+    })));
+    setHasError(!summary || !trends || !activity);
     setIsLoading(false);
   }, [isAuthenticated, token, engagementId]);
 
@@ -184,6 +192,8 @@ export function useWorkspaceInsights(engagementId: number | null): WorkspaceInsi
     totalTools: TOTAL_TOOLS,
     proofReadiness,
     isLoading,
+    hasError,
+    retry: fetchInsights,
   };
 }
 
