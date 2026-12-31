@@ -319,6 +319,18 @@ describe('SamplingPanel', () => {
     expect((mockApiPost.mock.calls[1][2] as FormData).get('sampling_seed')).toBe(seed)
   })
 
+  it('says how the amounts in the file were read', async () => {
+    const user = userEvent.setup()
+    const note = 'Every amount in “Credit” is zero or negative'
+    mockApiPost
+      .mockResolvedValueOnce({ ok: true, data: mockPreview })
+      .mockResolvedValueOnce({ ok: true, data: { ...mockResult, parameters: { ...mockResult.parameters, reading_notes: [note] } } })
+    render(<SamplingPanel {...defaultProps} />)
+    await user.click(screen.getByRole('button', { name: 'Preview Strata' }))
+    await user.click(await screen.findByRole('button', { name: 'Execute Sampling' }))
+    expect(await screen.findByText(note)).toBeInTheDocument()
+  })
+
   it('does not run with an incomplete seed', async () => {
     const user = userEvent.setup()
     render(<SamplingPanel {...defaultProps} />)

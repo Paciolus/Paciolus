@@ -24,6 +24,8 @@ from je_testing_engine import (
     TestTier,
     # Stratified Sampling
     _amount_range_label,
+    detect_gl_columns,
+    parse_gl_entries,
     preview_sampling_strata,
     run_je_testing,
     run_stratified_sampling,
@@ -1015,6 +1017,85 @@ class TestNegativeDebitAndCreditAmounts:
         ]
         flagged = run_reciprocal_test(entries, JETestingConfig()).flagged_entries
         assert {f.entry.row_number for f in flagged} == {1, 2}
+
+
+class TestCreditColumnOfNegatives:
+    """Whether a negative credit is a credit or a reversal depends on the rest of the file."""
+
+    COLUMNS = ["Entry ID", "Date", "Account", "Debit", "Credit"]
+
+    def _run(self, *lines):
+        rows = [{"Entry ID": e, "Date": "2025-03-03", "Account": a, "Debit": d, "Credit": c} for e, a, d, c in lines]
+        result = run_je_testing(rows, self.COLUMNS)
+        unbalanced = next(t for t in result.test_results if t.test_key == "unbalanced_entries")
+        return result, unbalanced
+
+    def _parse(self, *lines):
+        rows = [{"Entry ID": e, "Account": a, "Debit": d, "Credit": c} for e, a, d, c in lines]
+        detection = detect_gl_columns(self.COLUMNS)
+        return parse_gl_entries(rows, detection), detection.reading_notes
+
+    ALL_NEGATIVE = (
+        ("J1", "Rent", "500.00", "0"),
+        ("J1", "Cash", "", "-500.00"),
+        ("J2", "Supplies", "120.00", ""),
+        ("J2", "Tax", "30.00", ""),
+        ("J2", "Cash", "0", "(150.00)"),
+    )
+
+    def test_all_negative_credits_are_credits_of_the_absolute_amount(self):
+        """Credits of 500.00 and 150.00, against debits of 500.00 and 120.00 + 30.00."""
+        entries, notes = self._parse(*self.ALL_NEGATIVE)
+        assert [e.credit for e in entries] == [0, 500, 0, 0, 150]
+        assert [e.is_credit for e in entries] == [False, True, False, False, True]
+        assert sum(e.net_amount for e in entries) == 0
+        assert len(notes) == 1 and "“Credit”" in notes[0]
+
+    def test_a_balanced_entry_stays_balanced_and_the_result_says_how_it_was_read(self):
+        """J1: 500 - 500 = 0. J2: 120 + 30 - 150 = 0."""
+        result, unbalanced = self._run(*self.ALL_NEGATIVE)
+        assert unbalanced.entries_flagged == 0
+        issues = result.to_dict()["data_quality"]["detected_issues"]
+        assert len([i for i in issues if "read as a credit, not as a reversal" in i]) == 1
+
+    def test_an_unbalanced_entry_is_still_found(self):
+        """500.00 debit against a credit written -450.00: 50.00 out."""
+        _, unbalanced = self._run(("J1", "Rent", "500.00", ""), ("J1", "Cash", "", "-450.00"))
+        assert unbalanced.entries_flagged > 0
+        assert unbalanced.flagged_entries[0].details["difference"] == 50
+
+    def test_a_negative_credit_among_positive_ones_is_a_reversal(self):
+        """J1 posts 500.00; J2 reverses it: rent -500.00 debit, cash -500.00 credit, 0 net. Both balance."""
+        lines = (
+            ("J1", "Rent", "500.00", ""),
+            ("J1", "Cash", "", "500.00"),
+            ("J2", "Rent", "-500.00", ""),
+            ("J2", "Cash", "", "-500.00"),
+        )
+        entries, notes = self._parse(*lines)
+        assert [e.is_debit for e in entries] == [True, False, False, True]
+        assert notes == []
+        result, unbalanced = self._run(*lines)
+        assert unbalanced.entries_flagged == 0
+        assert not any("reversal" in issue for issue in result.data_quality.detected_issues)
+
+    def test_a_mixed_credit_column_is_not_re_signed_without_negative_debits(self):
+        """Cash 500.00 credited, then 80.00 of it taken back as a -80.00 credit against a sale of 80.00."""
+        entries, notes = self._parse(
+            ("J1", "Rent", "500.00", ""),
+            ("J1", "Cash", "", "500.00"),
+            ("J2", "Cash", "", "-80.00"),
+            ("J2", "Sales", "", "80.00"),
+        )
+        assert [e.credit for e in entries] == [0, 500, -80, 80]
+        assert entries[2].is_debit
+        assert notes == []
+
+    def test_negative_debits_leave_negative_credits_as_reversals(self):
+        """A file of reversals only: -80.00 rent, -80.00 cash."""
+        entries, notes = self._parse(("J1", "Rent", "-80.00", ""), ("J1", "Cash", "", "-80.00"))
+        assert [e.is_debit for e in entries] == [False, True]
+        assert notes == []
 
 
 # =============================================================================

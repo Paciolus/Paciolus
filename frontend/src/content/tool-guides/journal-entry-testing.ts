@@ -35,6 +35,7 @@ export const JOURNAL_ENTRY_TESTING_GUIDE: ToolGuide = {
       'Benford\'s Law needs at least 300 eligible amounts. That minimum is a Paciolus convention, not a requirement of the standards.',
       'Unusual account combinations needs at least 300 journal entries with an entry ID. In a smaller ledger almost every pairing is rare, so the test is not run. That minimum is a Paciolus convention.',
       'Holiday postings use US federal holidays. Before you upload, you can exclude holidays the client works and add its own closure days.',
+      'With separate debit and credit columns, a negative credit is read as a reversal. If every credit in the file is zero or negative and no debit is negative, the minus sign is taken as the file\'s way of writing credits: -500.00 is read as a credit of 500.00, and the data quality notes say so.',
     ],
   },
   checks: {

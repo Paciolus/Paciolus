@@ -418,6 +418,8 @@ class GLColumnDetectionResult:
     overall_confidence: float = 0.0
     all_columns: list[str] = field(default_factory=list)
     detection_notes: list[str] = field(default_factory=list)
+    # How the amounts were read, set by parse_gl_entries. Reported with the data quality, not here.
+    reading_notes: list[str] = field(default_factory=list)
 
     @property
     def requires_mapping(self) -> bool:
@@ -837,6 +839,15 @@ class JETestingResult:
 # =============================================================================
 
 
+def _credits_are_written_as_negatives(entries: list[JournalEntry]) -> bool:
+    """True when the file has negative credits, no positive credit and no negative debit.
+
+    The minus sign then only repeats what the column says. With a positive credit in the file, a negative
+    one is a reversal; with a negative debit, the file uses signs for reversals.
+    """
+    return any(e.credit < 0 for e in entries) and all(e.credit <= 0 and e.debit >= 0 for e in entries)
+
+
 def parse_gl_entries(
     rows: list[dict],
     detection: GLColumnDetectionResult,
@@ -895,6 +906,15 @@ def parse_gl_entries(
             entry.entry_id = safe_str(row.get(detection.entry_id_column))
 
         entries.append(entry)
+
+    detection.reading_notes = []
+    if detection.has_separate_debit_credit and _credits_are_written_as_negatives(entries):
+        for entry in entries:
+            entry.credit = abs(entry.credit)
+        detection.reading_notes.append(
+            f"Every amount in “{detection.credit_column}” is zero or negative and no debit is negative, so each "
+            "negative amount there is read as a credit, not as a reversal: -500.00 is a credit of 500.00."
+        )
 
     return entries
 
@@ -977,7 +997,7 @@ def assess_data_quality(
     return GLDataQuality(
         completeness_score=result.completeness_score,
         field_fill_rates=result.field_fill_rates,
-        detected_issues=result.detected_issues,
+        detected_issues=[*detection.reading_notes, *result.detected_issues],
         total_rows=result.total_rows,
     )
 

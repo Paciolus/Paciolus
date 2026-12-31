@@ -358,6 +358,10 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
                 <span className="font-mono text-xs text-content-secondary break-all select-all">{result.sampling_seed}</span>
               </div>
 
+              {result.parameters.reading_notes?.map(note => (
+                <p key={note} className="font-sans text-xs text-content-secondary">{note}</p>
+              ))}
+
               {/* Strata results */}
               <div className="max-h-60 overflow-y-auto rounded-xs border border-theme">
                 <div className="overflow-x-auto">

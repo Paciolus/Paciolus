@@ -197,13 +197,15 @@ async def sample_journal_entries(
 
                 entries = parse_gl_entries(rows, col_detection)
 
-                return run_stratified_sampling(
+                sampled = run_stratified_sampling(
                     entries=entries,
                     stratify_by=stratify_list,
                     sample_rate=sample_rate,
                     fixed_per_stratum=fixed_per_stratum,
                     seed=sampling_seed,
                 )
+                sampled.parameters["reading_notes"] = col_detection.reading_notes
+                return sampled
 
             sampling_result = await asyncio.to_thread(_sample)
 
