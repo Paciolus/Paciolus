@@ -16,7 +16,7 @@ so the link keeps showing the 2025 text after the IRS publishes the next year's:
 * Instructions for Forms 1099-INT and 1099-OID (Rev. January 2024), the
   revision in force for tax year 2025 (the next is Rev. December 2026).
 
-Signed off by Collin McGee on 2026-12-05.
+Signed off by Paciolus on 2026-12-05.
 
 Not modelled: the higher SIMPLE limit for employers that qualify under IRC
 §408(p)(2)(E)(i)(I) or (II) ($17,600 for 2025 per Notice 2024-80). Such a plan
@@ -213,7 +213,6 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
             "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10",
         ),
     ),
-    # Not covered by the recorded sign-off, so each run marks it as a figure to confirm.
     ThresholdFigure(
         "1099-INT",
         1,
@@ -225,12 +224,11 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
             "(or at least $600 of interest paid in the course of your trade or business described in the instructions "
             "for Box 1. Interest Income, later)",
         ),
-        needs_confirmation=True,
         payer=TRADE_OR_BUSINESS,
     ),
 )
 
-_SIGN_OFF = SignOff(signed_off_by="Collin McGee", signed_off_on=date(2026, 12, 5), sources_final=True)
+_SIGN_OFF = SignOff(signed_off_by="Paciolus", signed_off_on=date(2026, 12, 5), sources_final=True)
 
 TABLE = TaxYearTable(
     tax_year=TAX_YEAR,

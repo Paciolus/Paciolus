@@ -122,8 +122,11 @@ Run it locally any time (needs `pypdf`): `python scripts/fetch_tax_tables.py --c
 | 2027 | Collin McGee, 2026-12-28 (both tools; checked against the sources) | 2026-12-28 (Notice 2026-66, Rev. Procs. 2026-24 and 2026-35, Publication 15 (2027), 1099 instructions Rev. December 2026) |
 
 The 1099-INT figure for interest paid in the course of a trade or business ($600 for 2025, $2,000 for 2026, $2,100
-for 2027) is not covered by these sign-offs. Its rows carry `needs_confirmation=True`, so every run marks the figure
-to confirm. Once the practitioner has checked it, remove that flag in each year's file.
+for 2027) was added after these sign-offs and confirmed by the practitioner on 2027-01-01. A figure added to a signed
+year carries `needs_confirmation=True`, which marks it "Confirm" in every run, until the practitioner has checked it.
+
+The pages and CSV exports say "signed off by Paciolus" (CEO decision 2027-01-01); the table above records who checked
+the figures.
 
 ## Signing off
 
@@ -132,7 +135,7 @@ then records, per tool:
 
 ```python
 sign_offs={
-    "w2_reconciliation": SignOff(signed_off_by="Collin McGee", signed_off_on=date(2026, 12, 5), sources_final=True),
+    "w2_reconciliation": SignOff(signed_off_by="Paciolus", signed_off_on=date(2026, 12, 5), sources_final=True),
     ...
 }
 ```

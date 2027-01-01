@@ -303,7 +303,7 @@
 - [x] Pages: results, exports and saved figures always belong to the file and settings on screen; lists load every page; a completed engagement is read-only until reopened; times and dates follow the reader's clock.
 - [x] Limits: size and rate limits per kind of request; email-change safeguards. Data Handling Architecture 3.6 and Subprocessor List 2.4.
 - [x] Methodology revisions raised by one for 17 tools; sample reports, recorded outputs and the API description rebuilt.
-- [ ] CEO: check the 2025–2027 1099-INT amounts for business payers ($600, $2,000, $2,100); each run says they need confirmation until then.
+- [x] CEO confirmed the 2025–2027 1099-INT amounts for business payers ($600, $2,000, $2,100) on 2027-01-01; the "Confirm" mark is removed and the W-2 and 1099 sign-off lines name Paciolus.
 
 ### Pre-launch prompt queue (`tasks/prelaunch/`, added 2026-12-22)
 **Status:** IN PROGRESS: queue registered, orders 1–44 done (order 1 PR #501; the others on `prelaunch-queue`, not pushed). **Run order and rules:** [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md) and

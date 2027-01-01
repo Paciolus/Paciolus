@@ -101,10 +101,10 @@ class TestSourcesEndpoint:
             assert row["display_value"] in row["excerpt"]
             assert row["label"]
         assert body["signed_off"] is True
-        assert body["signed_off_by"] == "Collin McGee"
+        assert body["signed_off_by"] == "Paciolus"
         assert body["signed_off_on"] == "2026-12-05"
         assert body["sources_read_on"] == {2025: "2026-12-05", 2026: "2026-11-24"}[year]
-        assert body["sign_off_line"].startswith(f"Tax year {year} figures signed off by Collin McGee on 2026-12-05.")
+        assert body["sign_off_line"].startswith(f"Tax year {year} figures signed off by Paciolus on 2026-12-05.")
 
     @pytest.mark.asyncio
     async def test_1099_sources_for_an_early_year_name_the_table_applied(self, professional_user, db_session):
