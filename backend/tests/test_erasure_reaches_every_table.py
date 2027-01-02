@@ -101,6 +101,10 @@ CLASSIFICATION: dict[str, tuple[str, str]] = {
         KEPT,
         "append-only admin log; integer with no foreign key; protected by no_hard_delete",
     ),
+    "impersonation_revocations.revoked_by_user_id": (
+        KEPT,
+        "only superadmins act, and erasure refuses them; the row is deleted once the token has expired",
+    ),
     "preview_purge_requests.user_id": (KEPT, "written by the erasure itself to purge previews; expires on its own"),
     "organization_invites.invitee_email": (
         KEPT,

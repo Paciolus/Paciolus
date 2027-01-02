@@ -248,6 +248,8 @@ def _close_open_checkouts(db: Session, user_id: int) -> None:
         return
     try:
         purchase_admission.close_open_checkouts(db, user_id, customer_ids)
+        # Written now: the rows are deleted below, and a later save of these changes would find none.
+        db.flush()
     except Exception as exc:  # noqa: BLE001 — any provider failure aborts the erasure
         logger.error("Account erasure: open checkout not closed [%s]", type(exc).__name__)
         raise ErasureProviderError("We could not close an open checkout with our payment provider.") from exc

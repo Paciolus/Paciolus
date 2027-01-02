@@ -135,6 +135,8 @@ def open_checkout_session(
         # 400. The replacement `allowed_payment_method_types` keeps the card-only intent in code rather than
         # handing it to the Dashboard's dynamic payment method settings.
         "allowed_payment_method_types": ["card"],
+        # Link would offer a bank account beside the card.
+        "wallet_options": {"link": {"display": "never"}},
         "line_items": line_items,
         "mode": "subscription",
         "success_url": success_url,

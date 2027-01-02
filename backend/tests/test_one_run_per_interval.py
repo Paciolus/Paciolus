@@ -152,6 +152,7 @@ class TestOneRunPerInterval:
             "cleanup_refresh_tokens": "refresh_tokens",
             "cleanup_verification_tokens": "verification_tokens",
             "cleanup_tool_sessions": "tool_sessions",
+            "cleanup_impersonation_revocations": "impersonation_revocations",
             "cleanup_retention": "retention_cleanup",
         }
         try:

@@ -187,6 +187,7 @@ class TestRequestsAsRecorded:
             {
                 "customer": "cus_wire",
                 "allowed_payment_method_types[0]": "card",
+                "wallet_options[link][display]": "never",
                 "line_items[0][price]": PRO_MONTHLY,
                 "line_items[0][quantity]": "1",
                 "line_items[1][price]": SEAT_MONTHLY,

@@ -73,7 +73,7 @@ describe('Privacy Policy', () => {
   it('shows its effective date and no version (the policy states none)', () => {
     const { container } = render(<PrivacyPage />)
     const meta = squash(container.querySelector('.ps-legal-meta')?.textContent)
-    expect(meta).toContain('Effective Date: December 24, 2026')
+    expect(meta).toContain('Effective Date: January 2, 2027')
     expect(meta).not.toMatch(/version|\bv\d/i)
     expect(squash(container.querySelector('main')?.textContent)).not.toMatch(/\bversion\b|\bv\d+\.\d/i)
   })

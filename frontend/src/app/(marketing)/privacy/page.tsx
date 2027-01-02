@@ -15,7 +15,7 @@ export default function PrivacyPolicy() {
     <LegalLayout
       href="/privacy"
       title="Privacy Policy"
-      meta={[<Fragment key="effective"><b>Effective Date:</b> December 24, 2026</Fragment>]}
+      meta={[<Fragment key="effective"><b>Effective Date:</b> January 2, 2027</Fragment>]}
       brief={{ label: 'In brief', items: PRIVACY_COMMITMENTS }}
       toc={PRIVACY_SECTIONS}
     >
@@ -168,7 +168,7 @@ export default function PrivacyPolicy() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </td>
-                <td>Until you delete it or close your account</td>
+                <td>Until you delete your account. Deleting an entry or a client archives it (hidden, still stored)</td>
               </tr>
               <tr>
                 <td className="ps-legal-k">Database Backups</td>
@@ -974,7 +974,7 @@ export default function PrivacyPolicy() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </td>
-              <td className="ps-legal-c">Until you delete them or your account</td>
+              <td className="ps-legal-c">Until you delete your account; deleting an entry archives it</td>
             </tr>
             <tr>
               <td className="ps-legal-k">Billing History (plan changes, payments)</td>
@@ -1074,7 +1074,7 @@ export default function PrivacyPolicy() {
           We're committed to transparency and protecting your privacy. If you have questions or concerns about this Privacy Policy, contact us at <a href="mailto:privacy@paciolus.com">privacy@paciolus.com</a>.
         </p>
         <p className="ps-legal-small">
-          Last updated: December 24, 2026
+          Last updated: January 2, 2027
         </p>
       </div>
     </LegalLayout>

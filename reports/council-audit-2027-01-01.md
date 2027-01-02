@@ -93,8 +93,8 @@ Current tax, sampling limits and the 2025 and 2026 tax tables matched hand calcu
 | ID | Sev | Finding | Status |
 |---|---|---|---|
 | O-N1 | P1 | One failed payment event may alert nobody ✔ | Fixed in code and in the Sentry rule; no test email sent yet |
-| O-N2 | P1 | A website outage can go unseen for hours | Open: monitor on the CEO's list |
-| O-N3 | P1 | Domain registration ends 2027-02-27; renewal setting unknown | Open: CEO |
+| O-N2 | P1 | A website outage can go unseen for hours | Corrected 2027-01-02: the council missed an UptimeRobot monitor set up in December; its test alerts arrived |
+| O-N3 | P1 | Domain registration ends 2027-02-27; renewal setting unknown | Closed 2027-01-02: Vercel renews it on 2027-01-28 |
 | O-N4 | P2 | The 5xx alert is both blind and noisy | Open |
 | O-N5 | P2 | Backend CI takes 45 minutes | Open |
 | O-N6 | P2 | 20 users at once is untested | Open |
@@ -125,7 +125,7 @@ Current tax, sampling limits and the 2025 and 2026 tax tables matched hand calcu
 2. A test-mode rehearsal: purchase, three failures then a payment, cancel and repurchase, lost dispute, account deletion.
 3. Five or more outside CPAs: four finish unaided, three would use it on an engagement, two would pay, no wrong result open.
    These thresholds are the Consultant's judgement.
-4. Domain renewal confirmed, homepage monitor on, one test alert received by email.
+4. One test error alert received by email. (Domain renewal and the homepage monitor were confirmed on 2027-01-02.)
 5. A test with 20 users at once on the production image.
 6. Counsel's answer, or the CEO's recorded decision to use the current Terms with the archive wording corrected.
 

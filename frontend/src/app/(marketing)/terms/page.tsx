@@ -17,7 +17,7 @@ export default function TermsPage() {
     <LegalLayout
       href="/terms"
       title="Terms of Service"
-      meta={[<Fragment key="effective"><b>Effective Date:</b> December 24, 2026</Fragment>]}
+      meta={[<Fragment key="effective"><b>Effective Date:</b> January 2, 2027</Fragment>]}
       preamble={
         <div className="ps-legal-note">
           <p>
@@ -370,7 +370,7 @@ export default function TermsPage() {
             <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
             </svg>
-            <span>Anything you enter in an engagement, including materiality, follow-up items, intercompany mappings, analytical expectations (expected and actual values) and uncorrected misstatements (account, debit or credit, amount)</span>
+            <span>Anything you enter in an engagement, including materiality, follow-up items, intercompany mappings, analytical expectations (expected and actual values) and uncorrected misstatements (account, debit or credit, amount). Deleting an entry or a client archives it: it is hidden but still stored until you delete your account</span>
           </li>
           <li>
             <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">
@@ -382,7 +382,7 @@ export default function TermsPage() {
             <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
             </svg>
-            <span>A daily backup of the stored data above (not shared reports), kept as 30 daily and 3 monthly copies; data you delete leaves the backups within 90 days</span>
+            <span>A daily backup of the stored data above (not shared reports), kept as 30 daily and 3 monthly copies; data leaves the backups within 90 days after it is deleted</span>
           </li>
         </ul>
         <h3>

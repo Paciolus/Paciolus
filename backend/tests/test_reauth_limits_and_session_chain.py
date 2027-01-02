@@ -4,9 +4,8 @@
    delete) takes a slot from the same per-account counter as sign-in, so five
    wrong guesses lock the account for 15 minutes everywhere. Without it a
    stolen session could guess the password for as long as it lived.
-2. Revoking an impersonation token in production when Redis cannot record it
-   answers 503. Falling back to the worker's private memory would say
-   "revoked" while every other worker kept accepting the token.
+2. Revoking an impersonation token that cannot be recorded answers 503: it must
+   never say "revoked" while another worker keeps accepting the token.
 3. A refresh-token chain carries its start time and the remember-me choice; it
    ends 30 days after sign-in with "Remember me", 7 days without. Otherwise
    each rotation would grant a new 7 days and the chain would never end.
@@ -20,6 +19,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 from fastapi import HTTPException
+from sqlalchemy.exc import OperationalError
 
 from auth import (
     UserProfileUpdate,
@@ -141,50 +141,42 @@ class TestAccountDeleteRoute:
 # =============================================================================
 
 
-def _prod():
-    return patch.multiple("config", ENV_MODE="production", REDIS_URL="redis://example:6379/0")
-
-
 class TestRevocationIsShared:
-    @pytest.fixture(autouse=True)
-    def _clean(self):
-        rev._reset_for_tests()
-        yield
-        rev._reset_for_tests()
+    """The store is PostgreSQL, which every worker reads; a write that
+    fails still refuses rather than reporting success."""
 
-    def test_production_revoke_without_redis_refuses(self):
-        with _prod(), patch("redis.Redis.from_url", side_effect=ConnectionError("down")):
-            with pytest.raises(rev.RevocationUnavailable):
-                rev.revoke("jti-1", 900)
+    def test_revoke_that_cannot_be_written_refuses(self):
+        db = MagicMock()
+        db.get_bind.return_value.dialect.name = "postgresql"
+        db.execute.side_effect = OperationalError("INSERT", {}, Exception("down"))
+        with pytest.raises(rev.RevocationUnavailable):
+            rev.revoke(db, "jti-1", datetime.now(UTC) + timedelta(minutes=15))
 
-    def test_production_revoke_set_error_refuses(self):
-        client = MagicMock()
-        client.set.side_effect = ConnectionError("blip")
-        with _prod(), patch("redis.Redis.from_url", return_value=client):
-            with pytest.raises(rev.RevocationUnavailable):
-                rev.revoke("jti-2", 900)
+    def test_revoke_is_visible_to_another_session(self, db_engine):
+        from sqlalchemy.orm import sessionmaker
 
-    def test_production_revoke_with_redis_records_it(self):
-        client = MagicMock()
-        with _prod(), patch("redis.Redis.from_url", return_value=client):
-            rev.revoke("jti-3", 900)
-        client.set.assert_called_once_with(rev._KEY_PREFIX + "jti-3", "1", ex=900)
+        from impersonation_revocation_model import ImpersonationRevocation
 
-    def test_development_without_redis_keeps_the_memory_store(self):
-        with patch.multiple("config", ENV_MODE="development", REDIS_URL=""):
-            rev.revoke("jti-4", 900)
-            assert rev.is_revoked("jti-4") is True
+        Session = sessionmaker(bind=db_engine)
+        writer, reader = Session(), Session()
+        try:
+            rev.revoke(writer, "jti-914-shared", datetime.now(UTC) + timedelta(minutes=15))
+            writer.commit()
+            assert rev.is_revoked(reader, "jti-914-shared") is True
+        finally:
+            writer.query(ImpersonationRevocation).filter_by(jti="jti-914-shared").delete()
+            writer.commit()
+            writer.close()
+            reader.close()
 
 
 @pytest.mark.usefixtures("bypass_csrf")
 class TestStopEndpoint:
     @pytest.fixture(autouse=True)
     def _db(self, db_session):
-        rev._reset_for_tests()
         app.dependency_overrides[get_db] = lambda: db_session
         yield
         app.dependency_overrides.clear()
-        rev._reset_for_tests()
 
     @pytest.mark.asyncio
     async def test_stop_answers_503_and_writes_no_audit_entry_when_revocation_cannot_be_recorded(

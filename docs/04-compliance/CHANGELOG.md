@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Each entry speci
 
 ---
 
+## [2027-01-02] What deleting a client or an entry does
+
+**Type:** Minor — wording corrected to what the code already does.
+
+- **Privacy Policy** and **Terms of Service** (website pages), effective 2027-01-02: deleting a client or an
+  engagement entry archives it; it is removed when the account is deleted. Approved by the owner.
+- **Data Handling Architecture** 3.8: the same (3.7), and ended admin-impersonation sessions are recorded in Neon.
+
+---
+
 ## [2026-12-31] Session and sign-in data named
 
 **Type:** Minor — data already kept is now listed.

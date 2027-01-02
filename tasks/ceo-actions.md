@@ -12,15 +12,10 @@
    consent, backup removal "within 90 days", and the questions L-3, L-4, L-8, L-14, L-15 and L-19 from the council reports.
 2. [ ] **Five to ten CPAs outside your network** try the free plan on their own trial balance while you watch and say
    nothing. Ask the price question. Ask one of them whether credits should leave the sampling population value.
-3. [ ] **Stripe rehearsal in test mode**, on a local copy (the live site refuses test keys): the steps are under "Stripe live".
-   I can run it with you; it needs your Stripe test keys.
-4. [ ] **#484 (database migration):** decide on 2027-01-02.
-5. [ ] **Stripe live:** the section below. Point payouts at the business account the same day.
-6. [ ] **Launch posts and ten personal messages** (SC-4): one page with who, where and the text.
+3. [ ] **Stripe live:** the section below. Point payouts at the business account the same day.
+4. [ ] **Launch posts and ten personal messages** (SC-4): one page with who, where and the text.
 
 ## Small, any time
-- [ ] **Domain:** `paciolus.com` is registered until 2027-02-27. Confirm auto-renew and a valid card, or renew it now.
-- [ ] Homepage uptime monitor in Sentry (about $1 a month), or a free UptimeRobot one. The GitHub check can run hours late.
 - [ ] Confirm the CPA licence behind "CPA" on the About page is active.
 - [ ] Every Monday: `docs/runbooks/account-deletion.md`.
 - [ ] Free UptimeRobot monitor on `https://api.paciolus.com/health/deletion-job`.
@@ -34,8 +29,8 @@
 
 ## Stripe live
 
-Done in one sitting. Test mode stays as it is until the end. The live site refuses test keys, so practise in Stripe test
-mode on a local copy first: purchase, three failed payments then a payment, cancel and buy again, a lost dispute, account deletion.
+Done in one sitting. Test mode stays as it is until the end. The practice run in Stripe test
+mode passed on 2027-01-02: [`archive/stripe-rehearsal-2027-01-02.md`](archive/stripe-rehearsal-2027-01-02.md).
 
 - [ ] Failed-payment retries: set at least three retries and "mark as past due" when they end, so Stripe does not cancel before the date our emails give. Record what was chosen here.
 
