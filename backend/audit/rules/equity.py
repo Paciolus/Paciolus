@@ -13,6 +13,7 @@ from classification_rules import (
     EQUITY_TREASURY_KEYWORDS,
     AccountCategory,
 )
+from shared.rule_basis import materiality_param, rule_ref
 
 
 def detect_equity_signals(
@@ -81,6 +82,7 @@ def detect_equity_signals(
                     "matched_keywords": ["retained earnings", "deficit", "dividend"],
                     "requires_review": True,
                     "anomaly_type": "equity_signal",
+                    "rules": [rule_ref("Equity signals", materiality_param(materiality_threshold))],
                     "severity": "high" if is_material else "medium",
                     "suggestions": [],
                     "cross_reference_note": (

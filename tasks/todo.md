@@ -305,6 +305,13 @@
 - [x] Methodology revisions raised by one for 17 tools; sample reports, recorded outputs and the API description rebuilt.
 - [x] CEO confirmed the 2025–2027 1099-INT amounts for business payers ($600, $2,000, $2,100) on 2027-01-01; the "Confirm" mark is removed and the W-2 and 1099 sign-off lines name Paciolus.
 
+### Sprint 1186: Findings show their rule, threshold and source; currency conversion summary
+**Status:** COMPLETE 2027-01-01. **Source:** #481 and #485, wording approved by the CEO 2027-01-01. **Agents:** none convened. **Complexity Score:** 3/10.
+- [x] Each trial balance finding, and each test in the seven testing tools, opens to show its rule, the threshold and the source. Three wording changes the CEO approved: a convention's standard reads "related standard"; AP and Payroll tests a customer can change say their thresholds are the defaults; revenue and expense concentration reads "30% or more" / "40% or more", as the code works.
+- [x] The currency conversion section starts with a summary: accounts converted, accounts not converted by reason, rates used.
+- [x] W-2 and 1099 sign-off lines name Paciolus; the 1099-INT business-interest amounts are confirmed.
+- No finding, severity or score changes (recorded outputs differ only by the added text).
+
 ### Pre-launch prompt queue (`tasks/prelaunch/`, added 2026-12-22)
 **Status:** IN PROGRESS: queue registered, orders 1–44 done (order 1 PR #501; the others on `prelaunch-queue`, not pushed). **Run order and rules:** [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md) and
 [`prelaunch/RUNNER.md`](prelaunch/RUNNER.md); the prompt text lives only in `prelaunch/prompts/`. Run one with `/prelaunch-next [order]` in a fresh
@@ -424,8 +431,8 @@ pushes after reading the report. Branch: `prelaunch-queue`.
 Accounting Expert, Executor, Critic. Plan: [`reports/demo-video-storyboard-2026-12-13.md`](../reports/demo-video-storyboard-2026-12-13.md)
 (the CEO's review document has the frames, scripts and page spec). Found while capturing frames from a local build with
 the Northwind Supply sample file, 2026-12-13.
-- [ ] Each finding shows the rule it applies, the threshold and its source (or "Paciolus convention"), and opens to
-      show the detail. Today no finding does, which the About page's "every test names the rule it applies" promises.
+- [x] Each finding shows the rule it applies, the threshold and its source (or "Paciolus convention"), and opens to
+      show the detail. **Done in Sprint 1186.** Today no finding does, which the About page's "every test names the rule it applies" promises.
 - [x] Lead-sheet cards: colour by section (not grey), amounts not truncated, expanded lists not clipped.
       → Sprint 982 (PR #487, merged 2026-12-21 via #498).
 - [x] Financial statements on the light theme: Balance Sheet and Cash Flow text is near-invisible; Income Statement

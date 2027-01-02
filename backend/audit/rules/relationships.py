@@ -17,6 +17,7 @@ from classification_rules import (
 )
 from shared.keyword_match import any_word_in, word_in
 from shared.monetary import BALANCE_TOLERANCE
+from shared.rule_basis import materiality_param, rule_ref
 
 # A borrowing or advance word together with a party word, in any order and with any separator, is a
 # related-party balance ("Loan from Officer", "Loans from Directors", "Note Payable - Owner"), which a list
@@ -95,6 +96,7 @@ def detect_related_party_accounts(
                 "matched_keywords": matched,
                 "requires_review": True,
                 "anomaly_type": "related_party",
+                "rules": [rule_ref("Related-party accounts", materiality_param(materiality_threshold))],
                 "severity": "high" if is_material else "medium",
                 "suggestions": [],
             }
@@ -268,6 +270,7 @@ def detect_intercompany_imbalances(
                     "matched_keywords": ["intercompany"],
                     "requires_review": True,
                     "anomaly_type": "intercompany_imbalance",
+                    "rules": [rule_ref("Intercompany imbalance (single TB)", materiality_param(materiality_threshold))],
                     "severity": "high" if is_material else "medium",
                     "suggestions": [],
                     "cross_reference_note": f"Counterparty: {cp_name.title()} \u2014 net exposure: ${abs(net_total):,.2f}",

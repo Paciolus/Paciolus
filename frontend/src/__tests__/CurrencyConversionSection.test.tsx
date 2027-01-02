@@ -40,7 +40,7 @@ it('says why an account was not converted', () => {
   expect(within(gbpRow).getByText('No rate for this currency in your table')).toBeInTheDocument()
 })
 
-/* Sprint 985: a summary above the table: the engine's counts, reasons, and the rates applied. */
+/* A summary above the table: the engine's counts, reasons, and the rates applied. */
 describe('summary', () => {
   const summary = () => within(screen.getByTestId('currency-conversion-summary'))
 

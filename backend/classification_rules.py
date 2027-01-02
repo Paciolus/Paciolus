@@ -760,8 +760,8 @@ CONCENTRATION_MIN_CATEGORY_TOTAL = 1000.0
 
 # Revenue/Expense-specific concentration thresholds
 # Used in detect_revenue_concentration() and detect_expense_concentration()
-REVENUE_CONCENTRATION_THRESHOLD = 0.30  # 30% - single account > 30% of total revenue
-EXPENSE_CONCENTRATION_THRESHOLD = 0.40  # 40% - single account > 40% of total expenses
+REVENUE_CONCENTRATION_THRESHOLD = 0.30  # 30% - single account at 30% or more of total revenue
+EXPENSE_CONCENTRATION_THRESHOLD = 0.40  # 40% - single account at 40% or more of total expenses
 
 # Categories to analyze for concentration risk
 # (Revenue and Receivables are most common concerns)

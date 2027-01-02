@@ -23,7 +23,7 @@ interface RateUsed {
 }
 
 /**
- * Sprint 985: the rates the conversion applied, one per foreign currency, read from the rows
+ * The rates the conversion applied, one per foreign currency, read from the rows
  * (the engine applies a single closing rate per currency). Same-currency rows are left out.
  */
 function ratesUsed(data: TBCurrencyConversion): RateUsed[] {
@@ -41,7 +41,7 @@ function ratesUsed(data: TBCurrencyConversion): RateUsed[] {
   return [...byCurrency.values()].sort((a, b) => a.currency.localeCompare(b.currency))
 }
 
-/** Sprint 985: how many accounts were not converted, by reason, in ISSUE_TEXT order. */
+/** How many accounts were not converted, by reason, in ISSUE_TEXT order. */
 function issueCounts(data: TBCurrencyConversion): Array<{ issue: string; count: number }> {
   const counts = new Map<string, number>()
   for (const row of data.rows) {
@@ -71,7 +71,7 @@ export function CurrencyConversionSection({ data }: { data: TBCurrencyConversion
       </h3>
       <p className="font-sans text-sm text-content-secondary leading-relaxed mb-4">{data.label}</p>
 
-      {/* Sprint 985: a summary above the per-account table. Counts are the engine's; rates are read from the rows. */}
+      {/* A summary above the per-account table. Counts are the engine's; rates are read from the rows. */}
       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5 text-sm" data-testid="currency-conversion-summary">
         <div>
           <dt className="font-sans text-xs uppercase tracking-wider text-content-tertiary mb-1">Accounts converted</dt>

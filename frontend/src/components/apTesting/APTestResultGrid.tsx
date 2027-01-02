@@ -17,6 +17,7 @@ export function APTestResultGrid({ results }: APTestResultGridProps) {
   return (
     <TestResultGrid<FlaggedAPPayment, APTestResult>
       results={results}
+      toolKey="ap_testing"
       expandedLabel="payments"
       tierSections={TIER_SECTIONS}
       tierLabelOverrides={{ advanced: 'Fraud Indicators' }}

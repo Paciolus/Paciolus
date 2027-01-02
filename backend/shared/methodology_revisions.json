@@ -36,7 +36,7 @@
     "revision": 2
   },
   "journal_entry_testing": {
-    "logic_digest": "0420c5a257c173ba",
+    "logic_digest": "524e5befe05c87c0",
     "revision": 2
   },
   "multi_period": {
@@ -64,7 +64,7 @@
     "revision": 2
   },
   "trial_balance": {
-    "logic_digest": "30700eaa5036d725",
+    "logic_digest": "6f3fcde65f8dd237",
     "revision": 5
   },
   "w2_reconciliation": {

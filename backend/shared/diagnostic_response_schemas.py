@@ -711,6 +711,20 @@ class AbnormalBalanceSuggestionResponse(BaseModel):
     matched_keywords: list[str]
 
 
+class AbnormalBalanceRuleParameterResponse(BaseModel):
+    """One threshold a TB rule ran with, as labelled text."""
+
+    label: str
+    value: str
+
+
+class AbnormalBalanceRuleResponse(BaseModel):
+    """A methodology-catalog rule a TB finding applied."""
+
+    rule: str
+    parameters: list[AbnormalBalanceRuleParameterResponse] = []
+
+
 class AbnormalBalanceResponse(BaseModel):
     """Individual anomaly detected in trial balance.
 
@@ -757,6 +771,9 @@ class AbnormalBalanceResponse(BaseModel):
     # Emitted by the equity / intercompany rules and rendered by the
     # TB PDF (pdf/sections/diagnostic.py), but stripped here like coverage_analysis.
     cross_reference_note: Optional[str] = None
+    # The methodology rules that flagged this account, each with the
+    # thresholds it ran with (shared/rule_basis.py).
+    rules: list[AbnormalBalanceRuleResponse] = []
 
     # Optional: multi-sheet only
     sheet_name: Optional[str] = None

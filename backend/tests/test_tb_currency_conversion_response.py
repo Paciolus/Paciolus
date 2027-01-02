@@ -1,7 +1,7 @@
-"""Sprint 985: the TB response carries the currency conversion the page summarises.
+"""The TB response carries the currency conversion the page summarises.
 
 Sprint 884 listed "currency conversion never reaches the user" (the response model dropped
-``currency_conversion``). Sprint 890 declared the field; these tests pin what the Sprint 985
+``currency_conversion``); these tests pin what the
 summary reads from it, through the real ``/audit/trial-balance`` route:
 
 - when a conversion runs: the typed field is present, with the engine's converted/unconverted
