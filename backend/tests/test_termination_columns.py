@@ -125,6 +125,7 @@ class TestNonTerminationsKeepNoClock:
         handle_payment_failed(db_session, sub)
         handle_payment_failed(db_session, sub)
         episode = handle_payment_failed(db_session, sub)
+        sub.status = SubscriptionStatus.PAST_DUE  # the webhook handler sets this
         episode.last_failed_at = datetime.now(UTC) - timedelta(days=8)
         db_session.flush()
         assert process_grace_period_expirations(db_session) == 1

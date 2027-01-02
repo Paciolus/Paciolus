@@ -138,6 +138,7 @@ class TestGracePeriodExpiryIsBatched:
             db_session.flush()
             for _ in range(3):
                 episode = handle_payment_failed(db_session, sub)
+            sub.status = SubscriptionStatus.PAST_DUE  # the webhook handler sets this
             episode.last_failed_at = datetime.now(UTC) - timedelta(days=8)
             episodes.append(episode)
         db_session.flush()
