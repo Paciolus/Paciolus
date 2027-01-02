@@ -124,7 +124,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
       <p className="font-sans text-sm text-content-secondary mb-5">
         Enter book pretax income and the entity&apos;s total assets; the engine applies the M-3 threshold
         ($10 million assets) to pick M-1 vs. M-3 presentation. Rates default to the 21% federal rate;
-        override as needed. State tax is deducted before federal tax is computed.
+        override as needed. State tax is deducted before federal tax is computed, and deferred tax uses the two rates combined.
       </p>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">

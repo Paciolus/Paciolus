@@ -76,7 +76,10 @@ BOOK_TO_TAX_METHODOLOGY = MethodologySpec(
             DEFERRED,
             "Movement for the year",
             "",
-            lambda: "net temporary differences x federal tax rate; it reverses the opposite balance first",
+            lambda: (
+                "net temporary differences x the combined rate, federal + state x (1 - federal); "
+                "it reverses the opposite balance first"
+            ),
         ),
         fixed(
             "current_tax",

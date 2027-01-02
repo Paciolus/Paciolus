@@ -74,6 +74,7 @@ export default function WorkspaceDetailPage() {
     downloadConvergenceCsv,
     archiveEngagement,
     reopenEngagement,
+    completeEngagement,
   } = useWorkspaceContext();
 
   const {
@@ -114,6 +115,9 @@ export default function WorkspaceDetailPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('tools');
   const [confirmReopen, setConfirmReopen] = useState(false);
+  const [confirmComplete, setConfirmComplete] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [completeRefusal, setCompleteRefusal] = useState<string | null>(null);
   const [reopening, setReopening] = useState(false);
   const [reopenFailed, setReopenFailed] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -195,6 +199,20 @@ export default function WorkspaceDetailPage() {
       setReopenFailed(true);
     }
   }, [engagement, reopenEngagement]);
+
+  const handleComplete = useCallback(async () => {
+    if (!engagement) return;
+    setCompleting(true);
+    setCompleteRefusal(null);
+    const { engagement: completed, refusal } = await completeEngagement(engagement.id);
+    setCompleting(false);
+    if (completed) {
+      setEngagement(completed);
+      setConfirmComplete(false);
+    } else {
+      setCompleteRefusal(refusal);
+    }
+  }, [engagement, completeEngagement]);
 
   const clientName = clients.find(c => c.id === clientId)?.name || `Client #${clientId}`;
 
@@ -352,6 +370,14 @@ export default function WorkspaceDetailPage() {
             title={clientName}
             actions={
               engagement.status === 'active' ? (
+                <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => { setCompleteRefusal(null); setConfirmComplete(true); }}
+                  className="btn-primary px-4 py-2 text-sm"
+                >
+                  Complete engagement
+                </button>
                 <button
                   type="button"
                   onClick={handleArchive}
@@ -362,6 +388,7 @@ export default function WorkspaceDetailPage() {
                   </svg>
                   Archive
                 </button>
+                </div>
               ) : engagement.status === 'completed' ? (
                 <button
                   type="button"
@@ -495,6 +522,37 @@ export default function WorkspaceDetailPage() {
         ))}
       </div>
 
+      {confirmComplete && (
+        <ModalShell
+          role="alertdialog"
+          labelledBy="complete-title"
+          describedBy="complete-description"
+          onClose={() => setConfirmComplete(false)}
+          panelClassName="max-w-md p-6"
+        >
+          <h3 id="complete-title" className="text-lg font-serif font-bold text-content-primary mb-3">
+            Complete this engagement?
+          </h3>
+          <p id="complete-description" className="text-sm font-sans text-content-secondary mb-4">
+            Its details, follow-up items, workpapers and linked runs can then be read and exported, not changed. You can
+            reopen it later. The completion is recorded with your account and the time. Completing it is not an audit
+            opinion or a conclusion by Paciolus.
+          </p>
+          {completeRefusal && (
+            <p role="alert" className="text-sm font-sans text-clay-700 mb-4">
+              {completeRefusal}
+            </p>
+          )}
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setConfirmComplete(false)} disabled={completing} className="btn-secondary flex-1">
+              Cancel
+            </button>
+            <button type="button" onClick={handleComplete} disabled={completing} className="btn-primary flex-1 px-3 text-sm whitespace-nowrap">
+              {completing ? 'Completing…' : 'Complete engagement'}
+            </button>
+          </div>
+        </ModalShell>
+      )}
       {confirmReopen && (
         <ModalShell
           role="alertdialog"
@@ -519,7 +577,7 @@ export default function WorkspaceDetailPage() {
             <button type="button" onClick={() => setConfirmReopen(false)} disabled={reopening} className="btn-secondary flex-1">
               Cancel
             </button>
-            <button type="button" onClick={handleReopen} disabled={reopening} className="btn-primary flex-1">
+            <button type="button" onClick={handleReopen} disabled={reopening} className="btn-primary flex-1 px-3 text-sm whitespace-nowrap">
               {reopening ? 'Reopening…' : 'Reopen engagement'}
             </button>
           </div>

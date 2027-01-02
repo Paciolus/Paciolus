@@ -963,7 +963,7 @@ Both layouts are computed and returned; the `entity_size` field tells you which 
 ### 19.3 Reading the Output
 
 - **Schedule M-1 / M-3** — the reconciliation from book income to taxable income, adjustments classified permanent or temporary.
-- **Deferred tax rollforward** — beginning balances, the movement from this year's temporary differences, and ending deferred tax asset / liability.
+- **Deferred tax rollforward** — beginning balances, the movement from this year's temporary differences, and ending deferred tax asset / liability. The movement uses one combined rate: federal + state × (1 − federal), because state tax is deductible for federal tax.
 - **Tax provision** — current and deferred components at the supplied rates. State tax is deducted before federal tax is computed.
 
 **The engine is a calculator, not a tax opinion.** Whether a given adjustment is permanent or temporary for the entity's facts is the practitioner's determination, and the classification you supply is the classification it uses.

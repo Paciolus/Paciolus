@@ -12,10 +12,9 @@ These items are **tracked in [`ceo-actions.md`](ceo-actions.md)** — this file 
 
 | Item | Canonical location |
 |------|---------------------|
-| **Sprint 447 — Stripe Production Cutover** | [`ceo-actions.md` Phase 4.1](ceo-actions.md#41-stripe-production-cutover) (also in "This Week's Action Map" → Afternoon 2) |
-| **Terms of Service v2.0 — legal sign-off** | [`ceo-actions.md` Phase 4.2](ceo-actions.md#42-legal--policy-placeholders) |
-| **Privacy Policy v2.0 — legal sign-off** | [`ceo-actions.md` Phase 4.2](ceo-actions.md#42-legal--policy-placeholders) |
-| **Security Policy §12 — emergency contact phone** | [`ceo-actions.md` Phase 4.2](ceo-actions.md#42-legal--policy-placeholders) |
+| **Stripe production cutover** | [`ceo-actions.md`, Stripe live](ceo-actions.md#stripe-live) |
+| **Terms of Service and Privacy Policy: counsel sign-off** | [`ceo-actions.md`, Now](ceo-actions.md#now-in-this-order) |
+| **Security Policy §12: emergency contact phone** | [`ceo-actions.md`, Small](ceo-actions.md#small-any-time) |
 
 ---
 
@@ -41,7 +40,7 @@ These items are **tracked in [`ceo-actions.md`](ceo-actions.md)** — this file 
 
 | Sprint | Item | Status |
 |--------|------|--------|
-| 463 | SIEM / Log Aggregation (Grafana Loki) | **Scheduled 2026-04-24 as Sprint 716** — reframed from SOC 2 SIEM to free-tier ops tooling on Grafana Cloud Free. Tracked in [`tasks/todo.md`](todo.md) Active Phase. CEO blocker: Grafana Cloud signup. |
+| 463 | SIEM / Log Aggregation (Grafana Loki) | Built as Sprint 716 on the free tier; setup in `docs/runbooks/observability-loki.md`. |
 | 464 | Cross-Region DB Replication (pgBackRest to S3) | Decision made, sprint not yet scheduled. Note: Phase 4.4's daily `pg_dump` → S3 already covers launch-grade DR; pgBackRest is continuous WAL streaming for enterprise cross-region requirements. |
 | 466 | Secrets Vault Backup (AWS Secrets Manager) | Decision made, sprint not yet scheduled |
 | 467 | External Penetration Test | Deferred — budget not available. **Revisit trigger:** ~Month 2–3 post-launch once subscription revenue establishes the $5K–30K budget line. Council Review 2026-04-16 flagged this as the highest-value SOC 2 precursor once it becomes financeable. |

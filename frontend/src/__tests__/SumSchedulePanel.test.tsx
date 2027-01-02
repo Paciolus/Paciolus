@@ -87,6 +87,28 @@ describe('SumSchedulePanel', () => {
     defaultProps.onDownload.mockResolvedValue(undefined);
   });
 
+  it('adds a note to a recorded misstatement and keeps the draft when saving fails', async () => {
+    const user = userEvent.setup();
+    render(<SumSchedulePanel {...defaultProps} schedule={makeSchedule({ items: [item()] })} />);
+    await user.click(screen.getByRole('button', { name: 'Add note for misstatement 1' }));
+    await user.type(screen.getByLabelText(/^Note/), 'Offset in January');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(defaultProps.onUpdate).toHaveBeenCalledWith(1, { cpa_notes: 'Offset in January' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('The note was not saved');
+    expect(screen.getByLabelText(/^Note/)).toHaveValue('Offset in January');
+
+    defaultProps.onUpdate.mockResolvedValue(item({ cpa_notes: 'Offset in January' }));
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(screen.queryByLabelText(/^Note/)).not.toBeInTheDocument());
+  });
+
+  it('shows the whole note and no edit control when the engagement is closed', () => {
+    const cpa_notes = 'A reason longer than sixty characters, which the page used to cut off at the end.';
+    render(<SumSchedulePanel {...defaultProps} schedule={makeSchedule({ items: [item({ cpa_notes })] })} readOnly />);
+    expect(screen.getByText(`Note: ${cpa_notes}`)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /note for misstatement/ })).not.toBeInTheDocument();
+  });
+
   it('renders empty state when no schedule + no items', () => {
     render(<SumSchedulePanel {...defaultProps} />);
     expect(

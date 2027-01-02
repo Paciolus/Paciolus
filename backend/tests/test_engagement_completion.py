@@ -145,7 +145,7 @@ class TestCompletionGate:
         db_session.add(item)
         db_session.flush()
 
-        with pytest.raises(ValueError, match="1 follow-up item.*not_reviewed"):
+        with pytest.raises(ValueError, match="1 follow-up item has not been reviewed"):
             mgr.complete_engagement(user.id, eng.id)
 
         # Status should remain ACTIVE

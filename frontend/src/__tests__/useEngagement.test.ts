@@ -117,6 +117,23 @@ describe('useEngagement', () => {
     expect(result.current.engagements[0]?.status).toBe('active')
   })
 
+  it('completeEngagement shows the engagement as completed, or returns why the server refused', async () => {
+    mockApiGet.mockResolvedValue({ ok: true, data: { items: [mockEngagement], total_count: 1 } })
+    const { result } = renderHook(() => useEngagement({ autoFetch: false }))
+    await act(async () => { await result.current.fetchEngagements() })
+
+    mockApiPut.mockResolvedValueOnce({ ok: false, error: '1 follow-up item has not been reviewed.' })
+    let answer: unknown
+    await act(async () => { answer = await result.current.completeEngagement(1) })
+    expect(answer).toEqual({ engagement: null, refusal: '1 follow-up item has not been reviewed.' })
+    expect(result.current.engagements[0]?.status).toBe('active')
+
+    mockApiPut.mockResolvedValueOnce({ ok: true, data: { ...mockEngagement, status: 'completed' } })
+    await act(async () => { await result.current.completeEngagement(1) })
+    expect(mockApiPut).toHaveBeenLastCalledWith('/engagements/1', 'test-token', { status: 'completed' })
+    expect(result.current.engagements[0]?.status).toBe('completed')
+  })
+
   it('getEngagement fetches single engagement', async () => {
     mockApiGet.mockResolvedValueOnce({ ok: true, data: mockEngagement })
 

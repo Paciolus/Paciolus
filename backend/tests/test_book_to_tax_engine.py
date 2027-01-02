@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 
 from book_to_tax_engine import (
+    BEGINNING_BALANCE_RATE_NOTE,
     M3_THRESHOLD_TOTAL_ASSETS,
     STANDARD_ADJUSTMENTS,
     AdjustmentDirection,
@@ -324,3 +325,48 @@ class TestCatalogConsistency:
 
     def test_catalog_consistent_entry_is_accepted(self):
         assert calculate_book_to_tax(self._with()).schedule_m1 is not None
+
+
+class TestDeferredTaxIncludesStateTax:
+    """Federal 21% + state 5% x (1 - 21%) = 24.95%."""
+
+    @staticmethod
+    def _run(direction, state="0.05", **extra):
+        timing = AdjustmentEntry("Timing", Decimal("100000"), DifferenceType.TEMPORARY, direction)
+        return calculate_book_to_tax(
+            BookToTaxConfig(
+                tax_year=2025,
+                book_pretax_income=Decimal("1000000"),
+                total_assets=Decimal("5000000"),
+                federal_tax_rate=Decimal("0.21"),
+                state_tax_rate=Decimal(state),
+                adjustments=[timing],
+                **extra,
+            )
+        )
+
+    @pytest.mark.parametrize("direction", list(AdjustmentDirection))
+    def test_a_temporary_difference_does_not_change_the_effective_rate(self, direction):
+        result = self._run(direction)
+        assert result.tax_provision.total_tax_expense == Decimal("249500.00")
+        assert result.tax_provision.effective_rate == Decimal("0.2495")
+
+    def test_the_movement_uses_the_combined_rate(self):
+        # Tax deducts 100,000 more: 900,000 x 5% = 45,000 state; 855,000 x 21% = 179,550 federal; 24,950 deferred.
+        result = self._run(AdjustmentDirection.SUBTRACT)
+        assert result.deferred_tax.tax_rate == Decimal("0.2495")
+        assert result.deferred_tax.ending_dtl == Decimal("24950.00")
+        assert result.tax_provision.current_state_tax == Decimal("45000.00")
+        assert result.tax_provision.current_federal_tax == Decimal("179550.00")
+
+    def test_without_a_state_rate_the_federal_rate_applies(self):
+        result = self._run(AdjustmentDirection.SUBTRACT, state="0")
+        assert result.deferred_tax.ending_dtl == Decimal("21000.00")
+
+    def test_beginning_balances_carry_a_note_only_when_a_state_rate_applies(self):
+        opening = {"rollforward": DeferredTaxRollforwardInput(beginning_dtl=Decimal("21000"))}
+        assert BEGINNING_BALANCE_RATE_NOTE in self._run(AdjustmentDirection.ADD, **opening).tax_provision.limitations
+        assert (
+            BEGINNING_BALANCE_RATE_NOTE
+            not in self._run(AdjustmentDirection.ADD, state="0", **opening).tax_provision.limitations
+        )

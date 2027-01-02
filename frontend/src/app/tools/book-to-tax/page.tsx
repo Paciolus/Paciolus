@@ -87,7 +87,7 @@ export default function BookToTaxPage() {
                 <div className="ledger-panel p-6">
                   <h3 className="font-serif text-content-primary text-sm mb-2">ASC 740 Rollforward</h3>
                   <p className="font-sans text-content-tertiary text-xs">
-                    Temporary differences flow into the deferred tax rollforward at the configured rate;
+                    Temporary differences flow into the deferred tax rollforward at the federal and state rates combined;
                     the resulting movement becomes the deferred component of the tax provision &mdash;
                     closing the gap between current tax and book tax expense.
                   </p>

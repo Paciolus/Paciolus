@@ -6,44 +6,33 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `736c363e`
+**Main SHA:** `7505d9f4`
 
 ## START HERE — what the next session should pick up
 
-**1. Plan:** the START HERE block in `tasks/todo.md` (launch in the new year; Stripe live waits on the CEO's pre-Stripe
-items, the bank account step and counsel). CEO-only items: `tasks/ceo-actions.md`.
+**1. Plan:** `tasks/todo.md` (open items only). CEO-only items: `tasks/ceo-actions.md`.
 
-**2. Production (verified 2026-12-19 02:39 UTC):** Render live `dfd7373e` (Sprint 980), `/health/ready` healthy;
-Vercel production on `dfd7373e`. At the start of a session, confirm Render live SHA == the latest `main` commit touching
-`backend/` and Vercel == `main`.
+**2. Production:** at the start of a session, confirm the Render live SHA equals the latest `main` commit touching `backend/`,
+and Vercel equals `main`. A failed Render deploy keeps the old image running and is invisible from outside.
 
-**3. Open PRs:** none from this session. Held: #350 stripe 17 (Sprint 947, before Stripe live), #343 eslint 10 (upstream).
-Branch `counsel-redline-863` never merges before counsel signs off.
+**3. Open PRs:** #484 (Sprint 988, a database migration; the CEO decides). #343 eslint 10 waits upstream. Branch
+`counsel-redline-863` never merges before counsel signs off.
 
-**4. Open engineering (no CEO needed):** Sprint 949 leftovers (each finding shows its rule/threshold/source; lead-sheet
-card colours and truncation; engagement details on the PDF cover) — the first touches wording, so CEO review. Freeze
-is cancelled (2026-12-11): C-04 (blocking DB work in `async def`) is the best next performance item; Sprint 821's index
-migration and O-5 want a session with the CEO awake (production migrations).
-
-**5. Production facts.** Render workspace `tea-d6ie7bngi27c738fa2ag`; API `srv-d6ie9l56ubrc73c7eq2g` (health path
+**4. Production facts.** Render workspace `tea-d6ie7bngi27c738fa2ag`; API `srv-d6ie9l56ubrc73c7eq2g` (health path
 `/health/live`); cron `crn-dc91lhec6qcc73arv470`. Frontend (Vercel `paciolus`, root `frontend`) calls
 `https://api.paciolus.com`; Preview/Development keep `https://paciolus-api.onrender.com`. Email: Resend; inbound ImprovMX
-→ CEO Gmail. No `STRIPE_SECRET_KEY` until Phase 4.1. `S3_BUCKET_NAME` unset on purpose (Enterprise logos).
+→ CEO Gmail. No `STRIPE_SECRET_KEY` until Stripe live. `S3_BUCKET_NAME` unset on purpose (Enterprise logos).
 
-## This Session — 2026-12-18/19 (overnight, no CEO)
+## Last session — 2027-01-01
 
-- #475 (records: P3 materiality-default note) merged `1b665a5e`. Old worktrees for 973–976, 978 and the 12-09 records
-  copy removed; two orphaned `next start` servers (ports 3000/3001) from earlier sessions stopped.
-- Sprint 924 post-merge checks on production **PASS** (focus ring on the TB drop zone; PDF button under the totals).
-- **Sprint 979** (#476, `c2e54c5d`): a materiality default no longer starts the TB audit when a file is picked.
-- **Sprint 980** (#477, `dfd7373e`, live on Render): export filenames drop the upload's extension.
-- **Sprint 981** (#478, `736c363e`, live on Vercel, production check passed): financial statements readable on the light theme.
-- Sprints 924, 976, 978 archived to `tasks/archive/sprints-924-976-978-details.md`.
+- System review of 2026-12-31: all 64 findings fixed and live.
+- Sprints 1186–1188: findings show their rule and source, currency summary, completing an engagement from its page, a notice
+  when a payment fails, state tax in deferred tax. Nine dependency updates.
+- `tasks/todo.md` and `tasks/ceo-actions.md` cut to what is open; the earlier text is in `tasks/archive/`.
 
 ## Verification
 
-**Backend tests:** every PR merged this session passed full CI (backend on Python 3.12 and PostgreSQL 15, plus E2E)
-and a full local backend run before each push (all passed, 8 skipped).
+**Backend tests:** CI runs the full suite on Python 3.12 and PostgreSQL 15 for every pull request, plus the E2E check.
 
 ## Environment notes
 

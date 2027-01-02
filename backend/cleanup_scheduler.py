@@ -61,6 +61,7 @@ _EXPECTED_INTERVALS: dict[str, timedelta] = {
     "refresh_tokens": timedelta(minutes=CLEANUP_REFRESH_TOKEN_INTERVAL_MINUTES),
     "verification_tokens": timedelta(minutes=CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES),
     "tool_sessions": timedelta(minutes=CLEANUP_TOOL_SESSION_INTERVAL_MINUTES),
+    "impersonation_revocations": timedelta(hours=1),
     "retention_cleanup": timedelta(hours=CLEANUP_RETENTION_INTERVAL_HOURS),
     "verify_database_tls": timedelta(hours=24),
     "expired_export_shares": timedelta(minutes=10),
@@ -1389,6 +1390,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="cleanup_impersonation_revocations",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
