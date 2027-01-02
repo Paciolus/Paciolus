@@ -31,7 +31,7 @@
 # allowed starlette range is already fixed).
 # =============================================================================
 
-fastapi==0.170.1
+fastapi==0.170.4
 # FastAPI's built-in telemetry calls this package. Capped below the next minor version because 1.46.0
 # changed get_logger() and every request answered 500 with the FastAPI of that day. Raise it with a test run.
 opentelemetry-api>=1.46.2,<1.47.0
