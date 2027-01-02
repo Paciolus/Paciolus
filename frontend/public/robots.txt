@@ -9,6 +9,7 @@ Allow: /privacy
 Allow: /terms
 Disallow: /dashboard
 Disallow: /workspace
+Allow: /tools/*/guide
 Disallow: /tools
 Disallow: /settings
 Disallow: /engagements

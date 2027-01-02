@@ -50,7 +50,7 @@ const mockSchedule = {
     projected_net_income: 0,
     projected_net_assets: 0,
   },
-  aggregate: { net_income: -10000, net_assets: -10000, driver: 10000 },
+  aggregate: { net_income: -10000, net_assets: -10000, driver: 10000, largest_item: 10000 },
   materiality: { overall: 100000, performance: 75000, trivial: 5000 },
   bucket: 'immaterial',
   unreviewed_count: 1,

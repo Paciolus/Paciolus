@@ -12,13 +12,13 @@
    consent, backup removal "within 90 days", and the questions L-3, L-4, L-8, L-14, L-15 and L-19 from the council reports.
 2. [ ] **Five to ten CPAs outside your network** try the free plan on their own trial balance while you watch and say
    nothing. Ask the price question. Ask one of them whether credits should leave the sampling population value.
-3. [ ] **Stripe test purchase on the live site:** buy Solo monthly with a test card. Checkout opens, the success page says the
-   plan is active, and Stripe shows the webhook delivery as 200.
-4. [ ] **#484 (database migration):** decide on 2027-01-02.
-5. [ ] **Stripe live:** the section below. Point payouts at the business account the same day.
-6. [ ] **Launch posts and ten personal messages** (SC-4): one page with who, where and the text.
+3. [ ] **Stripe rehearsal in test mode**, on a local copy (the live site refuses test keys): the steps are under "Stripe live".
+   I can run it with you; it needs your Stripe test keys.
+4. [ ] **Stripe live:** the section below. Point payouts at the business account the same day.
+5. [ ] **Launch posts and ten personal messages** (SC-4): one page with who, where and the text.
 
 ## Small, any time
+- [ ] Confirm the CPA licence behind "CPA" on the About page is active.
 - [ ] Every Monday: `docs/runbooks/account-deletion.md`.
 - [ ] Free UptimeRobot monitor on `https://api.paciolus.com/health/deletion-job`.
 - [ ] Delete the old SendGrid API key in SendGrid. It no longer works, so nothing depends on it.
@@ -31,7 +31,10 @@
 
 ## Stripe live
 
-Done in one sitting. Test mode stays as it is until the end.
+Done in one sitting. Test mode stays as it is until the end. The live site refuses test keys, so practise in Stripe test
+mode on a local copy first: purchase, three failed payments then a payment, cancel and buy again, a lost dispute, account deletion.
+
+- [ ] Failed-payment retries: set at least three retries and "mark as past due" when they end, so Stripe does not cancel before the date our emails give. Record what was chosen here.
 
 - [ ] Stripe Tax registration monitoring on (free). Radar rule that blocks cards from outside the US. Receipts for successful
   payments and renewal reminders on. Terms URL in the public details, then `STRIPE_TERMS_CONSENT_REQUIRED=true` on Render.

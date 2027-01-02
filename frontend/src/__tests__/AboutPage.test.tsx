@@ -67,12 +67,13 @@ describe('About page', () => {
       'Access from any device without desktop software or plugins. Open a browser, upload a file, get documented results.',
       'It accepts 10 file formats: QuickBooks exports (QBO, IIF), bank feeds (OFX), Excel (.xlsx and .xls), CSV, TSV, TXT, PDF tables and Word (.docx) tables.',
       `${RESPONSIBILITY_STATEMENT} Exports are standard PDF, XLSX and CSV files.`,
-      'Every tool run is logged in your activity history with a timestamp, visible in your workspace.',
       'Paciolus is developed and operated by Paciolus LLC, a US company.',
       DOCUMENTATION_STATEMENT,
     ]) {
       expect(text).toContain(line)
     }
+    // Six tools record no run, so the page must not say that every run is logged.
+    expect(text).not.toMatch(/every (tool )?run/i)
   })
 
   it('keeps the is / is-not lists and links the upload line to /approach', () => {

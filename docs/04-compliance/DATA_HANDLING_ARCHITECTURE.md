@@ -1,9 +1,10 @@
 # Data Handling Architecture
 
-**Version:** 3.7 · **Effective:** 2027-01-02 · **Owner:** security@paciolus.com · **Classification:** Public
+**Version:** 3.8 · **Effective:** 2027-01-02 · **Owner:** security@paciolus.com · **Classification:** Public
 
-*(v3.7, 2027-01-02: ended admin-impersonation sessions are recorded in Neon, no longer in Render Key Value.
-v3.6, 2026-12-31: the IP address and browser string kept with each session named, with how long they are kept;
+*(v3.8, 2027-01-02: ended admin-impersonation sessions are recorded in Neon, no longer in Render Key Value.
+v3.7, 2027-01-01: the retention table says that deleting a client or an engagement entry archives it and that
+deleting the account removes it, as the Deletion section already did. v3.6, 2026-12-31: the IP address and browser string kept with each session named, with how long they are kept;
 failed sign-ins are counted by IP address and user ID; the tool activity summary stated as the fixed fields it
 holds, and completing or reopening an engagement recorded. v3.5, 2026-12-24: the upload row limits stated per tool. v3.4, 2026-12-24: the currency rate table's
 lifetime stated from the code — usable for 2 hours, then deleted within 30 minutes (it said "1–2 hours"). v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
@@ -44,10 +45,10 @@ removed before they are sent.
 | Data | Store | Retention |
 |------|-------|-----------|
 | **Accounts and settings** | Neon PostgreSQL, us-east-1 | Until account deletion |
-| **Client metadata** | Neon | Until you delete the client (archived — see Deletion) or the account |
+| **Client metadata** | Neon | Until you delete the account. Deleting the client archives it (see Deletion) |
 | **Analysis summaries** | Neon | 365 days, then archived; deleted with the account |
 | **Tool Run Records** | Neon | Run status, score and the flagged account names (no amounts) for each tool run in an engagement |
-| **Engagement entries** (materiality, follow-ups, intercompany mappings, analytical expectations, uncorrected misstatements) | Neon | Until you delete them or the account |
+| **Engagement entries** (materiality, follow-ups, intercompany mappings, analytical expectations, uncorrected misstatements) | Neon | Until you delete the account. Deleting an entry archives it (see Deletion) |
 | **Upload allowance usage** (Free and lapsed plans) | Neon | One row per successful analysis: tool name and time, nothing from the file. Not affected by "Clear history"; deleted with the account |
 | **Sessions and security events** | Neon | Session tokens hashed, until expiry; ended admin-impersonation sessions (token ID), until the token expires; security events (hashed IP) 365 days |
 | **IP address and browser string of each session** — the full address and the user-agent text your browser sends, recorded when you sign in so you can recognise and end your sessions | Neon | Deleted within about an hour of the session expiring: at most 7 days after you sign in, or 30 days with "Remember me", even if you sign out sooner. Deleted with the account |

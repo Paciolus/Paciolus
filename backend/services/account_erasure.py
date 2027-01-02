@@ -234,24 +234,51 @@ def check_erasable(db: Session, user: Any) -> None:
         )
 
 
+def _close_open_checkouts(db: Session, user_id: int) -> None:
+    """Expire checkout pages still open in another tab, which could otherwise be paid with no account left."""
+    from billing import purchase_admission
+    from billing.stripe_client import is_stripe_enabled
+    from subscription_model import Subscription
+
+    if not is_stripe_enabled():
+        return
+    sub = db.query(Subscription).filter(Subscription.user_id == user_id).first()
+    customer_ids = purchase_admission.known_customer_ids(db, user_id, sub)
+    if not customer_ids:
+        return
+    try:
+        purchase_admission.close_open_checkouts(db, user_id, customer_ids)
+    except Exception as exc:  # noqa: BLE001 — any provider failure aborts the erasure
+        logger.error("Account erasure: open checkout not closed [%s]", type(exc).__name__)
+        raise ErasureProviderError("We could not close an open checkout with our payment provider.") from exc
+
+
 def _cancel_stripe(db: Session, user_id: int) -> None:
+    _close_open_checkouts(db, user_id)
     subs = _t("subscriptions")
     row = db.execute(select(subs.c.stripe_subscription_id, subs.c.status).where(subs.c.user_id == user_id)).first()
     if row is None or not row[0]:
         return
     status = getattr(row[1], "value", row[1])
-    if status == "canceled":
-        return
     from billing.stripe_client import get_stripe, is_stripe_enabled
 
     if not is_stripe_enabled():
+        if status == "canceled":
+            return
         # A live subscription with Stripe unconfigured is not a
         # cancellation. Deleting the local rows here would leave Stripe billing
         # a customer who can no longer reach their billing settings.
         logger.error("Account erasure: live Stripe subscription but Stripe is not configured")
         raise ErasureProviderError("We could not reach our payment provider to cancel your subscription.")
+    # "canceled" here can be local only (an admin revoking access makes no Stripe call), so Stripe is
+    # always asked: once the account is gone, nobody could stop a charge.
     try:
-        get_stripe().Subscription.cancel(row[0])
+        from billing.dunning_engine import stripe_says_canceled
+
+        stripe = get_stripe()
+        if status == "canceled" and stripe_says_canceled(stripe, row[0]):
+            return
+        stripe.Subscription.cancel(row[0])
     except Exception as exc:  # noqa: BLE001 — any provider failure aborts the erasure
         logger.error("Account erasure: Stripe cancel failed [%s]", type(exc).__name__)
         raise ErasureProviderError("We could not cancel your subscription with our payment provider.") from exc

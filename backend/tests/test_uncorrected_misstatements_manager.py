@@ -346,6 +346,27 @@ class TestGateHelpers:
         # _FACTUAL_PAYLOAD is -10000 (well below 100000)
         assert mgr.has_material_aggregate(eng.id, user.id) is False
 
+    def test_two_large_items_that_offset_are_still_material(self, db_session, make_user, make_client):
+        user, eng = _make_engagement(db_session, make_user, make_client, materiality=100000.0)
+        mgr = UncorrectedMisstatementsManager(db_session)
+        for sign in ("600000.00", "-600000.00"):
+            mgr.create_misstatement(
+                user_id=user.id,
+                engagement_id=eng.id,
+                source_type=MisstatementSourceType.KNOWN_ERROR,
+                source_reference="x",
+                description="offsetting",
+                accounts_affected=[{"account": "Revenue", "debit_credit": "DR", "amount": 600000}],
+                classification=MisstatementClassification.FACTUAL,
+                fs_impact_net_income=Decimal(sign),
+                fs_impact_net_assets=Decimal(sign),
+            )
+        schedule = mgr.compute_sum_schedule(user.id, eng.id)
+        assert schedule["aggregate"]["driver"] == Decimal("0.00")
+        assert schedule["aggregate"]["largest_item"] == Decimal("600000.00")
+        assert schedule["bucket"] == MaterialityBucket.MATERIAL.value
+        assert mgr.has_material_aggregate(eng.id, user.id) is True
+
     def test_has_documented_override(self, db_session, make_user, make_client):
         user, eng = _make_engagement(db_session, make_user, make_client)
         mgr = UncorrectedMisstatementsManager(db_session)

@@ -13,7 +13,7 @@ export const W2_RECONCILIATION_GUIDE: ToolGuide = {
     'If you add the four quarterly Forms 941, their total is compared with payroll and with the W-3 totals of the draft W-2s. You get the W-3 totals, a list of employee discrepancies with the expected and actual amounts, a list of Form 941 mismatches, and a list of checks that could not run.',
   ],
   whyItMatters: {
-    intro: 'Employers must give each employee a Form W-2 and send copies to the Social Security Administration with a Form W-3. The W-2s, the W-3 and the four quarterly Forms 941 should all agree with payroll. Differences found before filing avoid corrected forms later; for an auditor, the same comparison is evidence about payroll expense and the related liabilities.',
+    intro: 'Employers must give each employee a Form W-2 and send copies to the Social Security Administration with a Form W-3. The W-2s, the W-3 and the four quarterly Forms 941 should all agree with payroll. Differences found before filing avoid corrected forms later.',
     standards: [
       { code: 'IRC §6051', why: 'The Internal Revenue Code section that requires an employer to furnish each employee a written statement of wages and taxes withheld — the Form W-2.' },
       { code: 'Form W-2', why: 'The statement itself. Its boxes 1 to 6 and the box 12 codes are what the tool compares with payroll.' },

@@ -10,6 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+import pytest
+
 from w2_reconciliation_engine import (
     DiscrepancyKind,
     EmployeePayroll,
@@ -229,3 +231,14 @@ class TestSocialSecurityWageBase:
         assert mismatch.expected == D("276100.00")
         assert mismatch.difference == D("73900.00")
         assert "$176,100.00 wage base" in mismatch.message
+
+
+@pytest.mark.parametrize(
+    ("tax_year", "deferral", "reported"),
+    [(2026, "32500", True), (2025, "31000", False), (2026, "20000", False)],
+)
+def test_a_catch_up_from_2026_says_the_roth_rule_was_not_checked(tax_year, deferral, reported):
+    emp = _employee(age=52, retirement_401k=D(deferral), retirement_plan_type="401k")
+    config = W2ReconciliationConfig(tax_year=tax_year, employees=[emp], w2_drafts=[], form_941_quarters=[])
+    checks = [n["check"] for n in reconcile_w2(config).checks_not_run]
+    assert ("roth_catch_up" in checks) is reported

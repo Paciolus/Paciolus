@@ -3,7 +3,7 @@
 > Archived 2027-01-01.
 
 ### Sprint 988: Impersonation revocations in PostgreSQL (O-5)
-**Status:** PR OPEN #484 — brought up to date 2027-01-01; the CEO decides on 2027-01-02. **Agents:** Executor, Guardian, Critic. **Priority:** P2
+**Status:** COMPLETE 2027-01-02 (#484). **Agents:** Executor, Guardian, Critic. **Priority:** P2
 (council 2026-11-25 O-5). Backend + one Alembic migration (`c988e5a7f3b1`, additive, runs on production at deploy).
 - [x] Revoked impersonation `jti`s move from Render Key Value (free, non-persistent, `allkeys_lru`: an eviction or
       restart could revive an ended session) to a new `impersonation_revocations` table (`jti` primary key,

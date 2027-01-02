@@ -10,6 +10,7 @@ import { render, screen, waitFor } from '@/test-utils'
 
 const mockReopen = jest.fn()
 const mockComplete = jest.fn()
+const mockArchive = jest.fn()
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
@@ -26,7 +27,7 @@ jest.mock('@/contexts/WorkspaceContext', () => ({
     getMateriality: jest.fn().mockResolvedValue(null),
     getConvergence: jest.fn().mockResolvedValue(null),
     downloadConvergenceCsv: jest.fn(),
-    archiveEngagement: jest.fn(),
+    archiveEngagement: (...args: unknown[]) => mockArchive(...args),
     reopenEngagement: (...args: unknown[]) => mockReopen(...args),
     completeEngagement: (...args: unknown[]) => mockComplete(...args),
   }),
@@ -38,7 +39,7 @@ const engagement = (status: string) => ({
   period_start: '2025-01-01T00:00:00', period_end: '2025-12-31T00:00:00',
 })
 const list = (item: object) => ({ items: [{ id: 1, engagement_id: 7, ...item }], total_count: 1, page: 1, page_size: 100 })
-const zero = { net_income: 0, net_assets: 0, driver: 0 }
+const zero = { net_income: 0, net_assets: 0, driver: 0, largest_item: 0 }
 
 function serve(status: string) {
   ;(apiGet as jest.Mock).mockImplementation(async (url: string) => {
@@ -93,7 +94,7 @@ const ALL_CONTROLS = [
   '+ Add Expectation', 'Remove', 'Capture', '+ Add Misstatement', 'Remove', 'Add note', 'Misstatement disposition',
 ]
 
-beforeEach(() => { mockReopen.mockReset(); mockComplete.mockReset() })
+beforeEach(() => { mockReopen.mockReset(); mockComplete.mockReset(); mockArchive.mockReset() })
 
 it('an active engagement offers every change control', async () => {
   serve('active')
@@ -133,6 +134,22 @@ it('completes only after a confirmation, then offers no changes', async () => {
   expect(mockComplete).toHaveBeenCalledWith(7)
   expect(screen.getByRole('status')).toHaveTextContent(/completed on Feb 10, 2026/)
   expect(await changeControls(user)).toEqual([])
+})
+
+it('archives only after a confirmation that says it is permanent, and says when it failed', async () => {
+  serve('active')
+  mockArchive.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  const user = userEvent.setup()
+  render(<WorkspaceDetailPage />)
+  await user.click(await screen.findByRole('button', { name: 'Archive' }))
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('An archived engagement cannot be reopened.')
+  expect(mockArchive).not.toHaveBeenCalled()
+
+  await user.click(screen.getByRole('button', { name: 'Archive permanently' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The engagement was not archived.')
+  await user.click(screen.getByRole('button', { name: 'Archive permanently' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  expect(mockArchive).toHaveBeenCalledWith(7)
 })
 
 it('says what is still open when the engagement cannot be completed yet', async () => {

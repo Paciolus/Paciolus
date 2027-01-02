@@ -64,7 +64,7 @@ export default function SODPage() {
         {isAuthenticated && isVerified && (
           <UpgradeGate
             toolName="sod_checker"
-            message="The Segregation of Duties Checker is available on all paid plans. Upgrade to analyze user-role matrices against the hardcoded SoD rule library with per-user risk ranking."
+            message="The Segregation of Duties Checker is available on all paid plans. Upgrade to analyze user-role matrices against the built-in library of conflicting duties with per-user risk ranking."
           >
             <div className="max-w-5xl mx-auto space-y-6">
               <SODFileUpload

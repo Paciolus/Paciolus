@@ -6,7 +6,7 @@ _Format rule (Sprint 857, enforced in CI by `scripts/check_state_docs.py`): keep
 ``**Main SHA:** `<short sha>` `` naming the current `origin/main` commit (`git rev-parse --short origin/main`). It
 must be an ancestor of HEAD. Refresh it after every merge._
 
-**Main SHA:** `7505d9f4`
+**Main SHA:** `2e667f50`
 
 ## START HERE — what the next session should pick up
 
@@ -15,7 +15,7 @@ must be an ancestor of HEAD. Refresh it after every merge._
 **2. Production:** at the start of a session, confirm the Render live SHA equals the latest `main` commit touching `backend/`,
 and Vercel equals `main`. A failed Render deploy keeps the old image running and is invisible from outside.
 
-**3. Open PRs:** #484 (Sprint 988, a database migration; the CEO decides). #343 eslint 10 waits upstream. Branch
+**3. Open PRs:** #343 eslint 10 waits upstream. Branch
 `counsel-redline-863` never merges before counsel signs off.
 
 **4. Production facts.** Render workspace `tea-d6ie7bngi27c738fa2ag`; API `srv-d6ie9l56ubrc73c7eq2g` (health path
@@ -23,8 +23,9 @@ and Vercel equals `main`. A failed Render deploy keeps the old image running and
 `https://api.paciolus.com`; Preview/Development keep `https://paciolus-api.onrender.com`. Email: Resend; inbound ImprovMX
 → CEO Gmail. No `STRIPE_SECRET_KEY` until Stripe live. `S3_BUCKET_NAME` unset on purpose (Enterprise logos).
 
-## Last session — 2027-01-01
+## Last session — 2027-01-02
 
+- Council of 2027-01-01: ready with conditions; its fixes are live (Sprint 1189, #536). #484 and the archive wording in the Privacy Policy and Terms follow it.
 - System review of 2026-12-31: all 64 findings fixed and live.
 - Sprints 1186–1188: findings show their rule and source, currency summary, completing an engagement from its page, a notice
   when a payment fails, state tax in deferred tax. Nine dependency updates.

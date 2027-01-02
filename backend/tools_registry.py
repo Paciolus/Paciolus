@@ -372,7 +372,7 @@ TOOLS: Final[tuple[Tool, ...]] = (
         standards=("COSO 2013", "ISA 315"),
         is_marketing_audit_tool=True,
         has_dedicated_page=True,
-        summary="Analyze user-role and role-permission matrices against a hardcoded SoD rule library — per-user risk ranking with mitigating control suggestions.",
+        summary="Analyze user-role and role-permission matrices against a built-in library of conflicting duties — per-user risk ranking with mitigating control suggestions.",
     ),
     Tool(
         slug="intercompany_elimination",

@@ -76,7 +76,7 @@ export function SODFileUpload({ onAnalyze, onExport, loading }: SODFileUploadPro
       <h2 className="font-serif text-lg text-content-primary mb-2">Upload Matrices</h2>
       <p className="font-sans text-sm text-content-secondary mb-5">
         Export your user-to-role and role-to-permission matrices from your IAM, ERP, or HRIS system as CSV,
-        then drop both files below. Analysis runs against the hardcoded SoD rule library plus any custom rules.
+        then drop both files below. Analysis runs against the built-in rule library plus any custom rules.
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">

@@ -45,10 +45,11 @@
 > What only the CEO can do is in [`ceo-actions.md`](ceo-actions.md).
 
 ### Before launch
-- [ ] **Stripe live (Solo only).** Waits on the CEO. Steps: `ceo-actions.md`, "Stripe live". The test-mode checkout on the deployed code comes first.
+- [ ] **Stripe live (Solo only).** Waits on the CEO. Steps: `ceo-actions.md`, "Stripe live". A rehearsal in test mode comes first, on a local copy: production refuses test keys.
 - [ ] **Terms and Privacy Policy.** The redline on branch `counsel-redline-863` merges only after counsel signs off. If counsel slips, launch under today's live Terms.
 - [ ] **Demand validation (Sprint 781).** Five to ten practising CPAs try the product on their own trial balance, unguided, and are asked the price question. No outside CPA has been asked yet. Do not build the service-invoice match, impairment screen, judgmental sampling or assertion-coverage worksheet until this reports.
-- [ ] **Impersonation revocations in PostgreSQL (Sprint 988, #484).** Up to date; holds a database migration. The CEO decides on 2027-01-02.
+- [ ] **Council 2027-01-01, still open** (`reports/council-audit-2027-01-01.md`): a test with 20 users at once on the production image; counts of how many new sign-ups succeed, for every tool and without our own accounts; a sample trial balance to try on the upload page; a "Solo" tag on locked tools for Free users; links from the home page and `/demo` to the 18 guides; the home page saying that exports are on the paid plans.
+- [ ] Counsel: the transfer-clause sentence and the provider table in the Privacy Policy.
 - [ ] Pillow security exception in `ci.yml` and `dependency-compliance.yml`: check from 2027-01-05 whether a fixed release exists, then remove the exception.
 
 ### After launch, or when a CPA asks
@@ -63,9 +64,13 @@
 - [ ] Payroll suggestions for PR-T12 and PR-T13, and the procedure wording table (`reports/sprint-887-wording.md`): CEO review.
 - [ ] A download button for the anomaly summary: CEO decides.
 - [ ] `shared/intercompany_resolver.py` looks up an engagement without checking its owner. Nothing calls that path; scope it before anything does.
-- [ ] Smaller council items: G-04, C-05, C-06, D-7 to D-10 (`reports/council-audit-2026-11-25.md`).
+- [ ] Smaller council items: C-05, C-06, D-7 to D-10 (`reports/council-audit-2026-11-25.md`); A-05 (PR-T13 skips zero deductions), A-08 (RT-02 on a one-month file), G-06 (contact acknowledgment has no limit per recipient).
+- [ ] Gross deferred tax asset and liability, tracked by item (the tool now shows one net figure).
+- [ ] ASC 275 is cited for account concentration in several places; an accountant should decide whether it fits. Ours are conventions.
+- [ ] A daily check of local plans against Stripe.
 
 ### Code upkeep, no deadline
+- [ ] Backend CI takes 45 minutes: split each long job into parallel shards behind the same required check names.
 - [ ] Middleware that wraps every request still uses `BaseHTTPMiddleware` (`security_middleware.py`, `http_metrics_middleware.py`). Measure first; the gain is unknown.
 - [ ] Testing pages: Journal Entry and Revenue do not use the shared page shell yet (17C).
 - [ ] Split the largest units one at a time (17D): the rest of `sampling_memo_generator`, then `population_profile_memo`, payroll, JE and revenue analysis.
@@ -80,5 +85,7 @@
 - **Hosting:** one Render instance with two workers; no paid Key Value. Repository public until launch, then revisit.
 
 ### Recent sprints
+- Sprint 988 (impersonation revocations in PostgreSQL): [`archive/sprint-988-details.md`](archive/sprint-988-details.md).
+- Sprint 1189 (council fixes: billing, accounting, uploads, wording): [`archive/sprint-1189-council-fixes.md`](archive/sprint-1189-council-fixes.md).
 - Sprints 1184–1188 (system review fixes, rules shown with findings, completing an engagement, payment notice, state tax in deferred tax): [`archive/sprints-1184-1188-details.md`](archive/sprints-1184-1188-details.md).
 - Pre-launch prompt queue: all orders done. Reports: [`prelaunch/reports/`](prelaunch/reports/), order list [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md).

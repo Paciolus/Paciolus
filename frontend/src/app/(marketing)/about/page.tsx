@@ -41,9 +41,8 @@ const fits: { key: string; title: string; body: string; big?: string }[] = [
   },
   { key: '02 · Formats', title: 'File formats', big: '10', body: FORMATS_SENTENCE },
   { key: '03 · Outputs', title: 'Files your firm keeps', body: `${RESPONSIBILITY_STATEMENT} Exports are standard PDF, XLSX and CSV files.` },
-  { key: '04 · History', title: 'Every run logged', body: 'Every tool run is logged in your activity history with a timestamp, visible in your workspace.' },
-  { key: '05 · Company', title: 'Paciolus LLC', body: 'Paciolus is developed and operated by Paciolus LLC, a US company.' },
-  { key: '06 · Your obligations', title: 'Not a substitute', body: DOCUMENTATION_STATEMENT },
+  { key: '04 · Company', title: 'Paciolus LLC', body: 'Paciolus is developed and operated by Paciolus LLC, a US company.' },
+  { key: '05 · Your obligations', title: 'Not a substitute', body: DOCUMENTATION_STATEMENT },
 ]
 
 /* ---------- Page Component ---------- */

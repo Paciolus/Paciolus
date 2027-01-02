@@ -144,7 +144,7 @@ export default function AccountRiskHeatmapPage() {
           <PageMasthead compact className="mb-8" eyebrow="Cross-Engine Triage" title="Account Risk Heatmap">
             <p className="m-0 max-w-3xl text-base text-content-secondary">
               Aggregate per-account audit signals across diagnostic engines into a single
-              triage-density view. Pre-normalized signals go in the raw signal form;
+              ranked list. Pre-normalized signals go in the raw signal form;
               upstream engine outputs can be pasted as JSON and translated automatically.
             </p>
           </PageMasthead>

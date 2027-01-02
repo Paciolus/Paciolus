@@ -168,22 +168,25 @@ class TestPaymentAfterDunningCancel:
 
         alert.assert_called_once()
         message = alert.call_args.args[0]
-        assert "after dunning canceled" in message and "in_970" in message
+        assert "after the plan was canceled" in message and "in_970" in message
         # The cancellation boundary holds; a person decides refund or reinstatement.
         db_session.refresh(sub)
         db_session.refresh(user)
         assert sub.status == SubscriptionStatus.CANCELED
         assert user.tier == UserTier.FREE
 
-    def test_invoice_paid_on_a_plan_the_customer_canceled_is_not_an_alert(self, db_session, expired_episode):
+    def test_any_payment_on_a_canceled_plan_is_an_alert_but_a_zero_invoice_is_not(self, db_session, expired_episode):
         _user, sub, episode = expired_episode
         db_session.delete(episode)
         sub.status = SubscriptionStatus.CANCELED
         db_session.flush()
 
         with patch.object(dunning_engine, "report_billing_alert") as alert:
+            zero = {"id": "in_0", "customer": CUSTOMER, "amount_paid": 0}
+            process_webhook_event(db_session, "invoice.paid", zero)
+            alert.assert_not_called()
             process_webhook_event(db_session, "invoice.paid", {"id": "in_970b", "customer": CUSTOMER})
-        alert.assert_not_called()
+        alert.assert_called_once()
 
     def test_alert_goes_to_sentry(self):
         with patch("sentry_sdk.capture_message") as capture:

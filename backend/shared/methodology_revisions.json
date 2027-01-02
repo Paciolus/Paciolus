@@ -12,7 +12,7 @@
     "revision": 2
   },
   "book_to_tax": {
-    "logic_digest": "16cc4ecdd512f56e",
+    "logic_digest": "d6e522e2057ce246",
     "revision": 3
   },
   "cash_flow_projector": {
@@ -68,7 +68,7 @@
     "revision": 5
   },
   "w2_reconciliation": {
-    "logic_digest": "d57a8196dcc2f7d4",
+    "logic_digest": "8899d3c6e91e8478",
     "revision": 2
   }
 }

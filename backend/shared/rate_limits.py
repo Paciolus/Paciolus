@@ -528,6 +528,9 @@ def _production() -> bool:
 
 RATE_LIMIT_AUDIT = TieredLimit("audit", "10/minute")
 RATE_LIMIT_AUTH = TieredLimit("auth", "5/minute")
+# Every full page load refreshes the session once, and an office shares one address. The token is random and
+# rotated on use, so this limit does not guard against guessing.
+RATE_LIMIT_SESSION_REFRESH = "30/minute"
 # Sign-in, registration, verification and password reset. Used with key_func=get_ip_rate_limit_key.
 RATE_LIMIT_SIGN_IN = AnonymousTierLimit("auth", "5/minute")
 RATE_LIMIT_EXPORT = TieredLimit("export", "20/minute")
