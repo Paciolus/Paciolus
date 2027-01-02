@@ -27,6 +27,8 @@ interface Props {
 
 export function BookToTaxResults({ result }: Props) {
   const { schedule_m1, deferred_tax, tax_provision, entity_size, tax_year } = result
+  // One net figure: the engine offsets temporary differences in opposite directions.
+  const endingNet = Number(deferred_tax.ending_dta) - Number(deferred_tax.ending_dtl)
 
   return (
     <div className="space-y-6">
@@ -66,8 +68,7 @@ export function BookToTaxResults({ result }: Props) {
           <Stat label="Beginning DTL" value={formatAmount(deferred_tax.beginning_dtl)} />
           <Stat label="Temporary net" value={formatAmount(deferred_tax.current_year_temporary_adjustments)} />
           <Stat label="Movement" value={formatAmount(deferred_tax.current_year_movement)} />
-          <Stat label="Ending DTA" value={formatAmount(deferred_tax.ending_dta)} />
-          <Stat label="Ending DTL" value={formatAmount(deferred_tax.ending_dtl)} />
+          <Stat label={endingNet < 0 ? 'Ending net deferred tax liability' : 'Ending net deferred tax asset'} value={formatAmount(Math.abs(endingNet).toFixed(2))} />
           <Stat label="Rate (federal and state combined)" value={formatRate(deferred_tax.tax_rate)} />
         </div>
       </section>

@@ -78,6 +78,10 @@ def _sign_off_clause(tool: str) -> str:
 _SOURCES_SENTENCE = "Each figure links to the IRS document it was read from."
 
 
+# The 1099-INT thresholds joined the tables after the dates the years carry.
+_INT_CHECKED = "The 1099-INT thresholds were checked on 2027-01-01."
+
+
 def w2_banner() -> str:
     years = tax_tables.w2_years()
     return (
@@ -91,7 +95,7 @@ def form_1099_banner() -> str:
     years = tax_tables.form_1099_years()
     return (
         f"Reporting thresholds built in for tax years through {max(years)} (years before {min(years)} use the "
-        f"{min(years)} figures); {_sign_off_clause('form_1099')}. {_SOURCES_SENTENCE} Later years are refused "
+        f"{min(years)} figures); {_sign_off_clause('form_1099')}. {_INT_CHECKED} {_SOURCES_SENTENCE} Later years are refused "
         "until their figures are added. Verify before relying."
     )
 

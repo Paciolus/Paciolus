@@ -1,7 +1,7 @@
 """One heavy request per worker, held through the response.
 
-The admission slot is taken before the multipart body is read and released after the response
-is sent. A second heavy request on the same worker is refused at once with 503 + Retry-After,
+The admission slot is taken once the body has arrived (or its first 16 MB) and released after the
+response is sent. A second heavy request on the same worker is refused at once with 503 + Retry-After,
 consumes no upload allowance and records nothing. Light endpoints never wait on it.
 """
 
@@ -30,6 +30,7 @@ def _one_slot():
     yield
     ha.configure(*previous)
     assert ha.active_count() == 0, "a test left an admission slot held"
+    assert ha._pending_bytes == 0, "a test left received bytes counted"
 
 
 def _ap_upload(client: httpx.AsyncClient) -> Any:
@@ -271,8 +272,127 @@ async def _noop_send(message: dict) -> None:
     return None
 
 
+def _receive_of(chunks: list[bytes], stall: bool = False):
+    """A client that sends these chunks; with ``stall`` it never finishes the body."""
+    left = list(chunks)
+
+    async def receive():
+        if not left:
+            if stall:
+                await asyncio.sleep(60)
+            return {"type": "http.disconnect"}
+        chunk = left.pop(0)
+        return {"type": "http.request", "body": chunk, "more_body": bool(left) or stall}
+
+    return receive
+
+
+def _recorder():
+    sent: list[dict] = []
+
+    async def send(message):
+        sent.append(message)
+
+    return sent, send
+
+
+async def _echo(scope, receive, send):
+    """Read the whole body and answer 200 with it."""
+    from starlette.requests import Request
+    from starlette.responses import Response
+
+    await Response(await Request(scope, receive).body())(scope, receive, send)
+
+
+# ---------------------------------------------------------------------------
+# Receiving the body
+# ---------------------------------------------------------------------------
+
+
 @pytest.mark.asyncio
-async def test_slot_released_after_client_disconnect_mid_upload():
+async def test_body_still_arriving_does_not_hold_the_slot():
+    """While one upload crawls in, another request runs."""
+    mw = ha.HeavyAdmissionMiddleware(_echo)
+    slow = asyncio.create_task(mw(_scope(), _receive_of([b"a"], stall=True), _noop_send))
+    await asyncio.sleep(0.05)
+    assert ha.active_count() == 0
+    sent, send = _recorder()
+    await mw(_scope(), _receive_of([b"one", b"two"]), send)
+    assert sent[0]["status"] == 200
+    assert sent[1]["body"] == b"onetwo"
+    slow.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await slow
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("holds_slot", [False, True])
+async def test_body_that_stalls_ends_with_408(monkeypatch, holds_slot):
+    monkeypatch.setattr(ha, "BODY_WINDOW_SECONDS", 0.05)
+    monkeypatch.setattr(ha, "_is_signed_in", lambda scope: True)
+    if holds_slot:
+        monkeypatch.setattr(ha, "PRE_ADMISSION_BYTES", 2)
+    sent, send = _recorder()
+    await ha.HeavyAdmissionMiddleware(_echo)(_scope(), _receive_of([b"abc"], stall=True), send)
+    assert [m["status"] for m in sent if "status" in m] == [408]
+    assert b"UPLOAD_TOO_SLOW" in sent[1]["body"]
+    assert ha.active_count() == 0
+
+
+@pytest.mark.asyncio
+async def test_a_trickle_is_too_slow_but_a_steady_upload_is_not(monkeypatch):
+    monkeypatch.setattr(ha, "BODY_WINDOW_SECONDS", 0.05)
+    monkeypatch.setattr(ha, "WAITING_BYTES_PER_SECOND", 1000)
+
+    def client(size: int, count: int):
+        left = [b"x" * size] * count
+
+        async def receive():
+            await asyncio.sleep(0.02)
+            left.pop()
+            return {"type": "http.request", "body": b"x" * size, "more_body": bool(left)}
+
+        return receive
+
+    sent, send = _recorder()
+    await ha.HeavyAdmissionMiddleware(_echo)(_scope(), client(1, 50), send)
+    assert sent[0]["status"] == 408
+    sent, send = _recorder()
+    await ha.HeavyAdmissionMiddleware(_echo)(_scope(), client(5000, 20), send)
+    assert sent[0]["status"] == 200
+    assert len(sent[1]["body"]) == 100_000
+
+
+@pytest.mark.asyncio
+async def test_large_body_needs_a_signed_in_caller_before_it_takes_the_slot(monkeypatch):
+    monkeypatch.setattr(ha, "PRE_ADMISSION_BYTES", 2)
+    sent, send = _recorder()
+    await ha.HeavyAdmissionMiddleware(_echo)(_scope(), _receive_of([b"abc", b"def"]), send)
+    assert sent[0]["status"] == 401
+
+    from auth import create_access_token
+
+    token, _expires = create_access_token(1, "signed-in@example.com")
+    scope = _scope()
+    scope["headers"].append((b"authorization", f"Bearer {token}".encode()))
+    sent, send = _recorder()
+    await ha.HeavyAdmissionMiddleware(_echo)(scope, _receive_of([b"abc", b"def"]), send)
+    assert sent[0]["status"] == 200
+    assert sent[1]["body"] == b"abcdef"
+
+
+@pytest.mark.asyncio
+async def test_bytes_waiting_for_a_slot_are_capped(monkeypatch):
+    monkeypatch.setattr(ha, "PENDING_BODY_BYTES", 4)
+    sent, send = _recorder()
+    await ha.HeavyAdmissionMiddleware(_echo)(_scope(), _receive_of([b"abc", b"def"]), send)
+    assert sent[0]["status"] == 503
+
+
+@pytest.mark.asyncio
+async def test_slot_released_after_client_disconnect_mid_upload(monkeypatch):
+    monkeypatch.setattr(ha, "PRE_ADMISSION_BYTES", 4)
+    monkeypatch.setattr(ha, "_is_signed_in", lambda scope: True)
     from starlette.requests import ClientDisconnect, Request
 
     seen: list[int] = []
@@ -412,7 +532,7 @@ async def test_memory_released_after_the_response_not_after_the_parse(monkeypatc
         await asyncio.to_thread(parse_in_thread)
         calls.append("response")
 
-    await ha.HeavyAdmissionMiddleware(app)(_scope(), None, _noop_send)
+    await ha.HeavyAdmissionMiddleware(app)(_scope(), _receive_of([b"x"]), _noop_send)
     await asyncio.sleep(0.2)  # the release runs in the default executor
     assert calls == ["response", "admission"]
 

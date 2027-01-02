@@ -341,7 +341,7 @@ export const faqItems: FaqItem[] = [
     ? []
     : [{
         question: 'How do I sign up for Professional or Enterprise?',
-        answer: "Professional and Enterprise are not available to buy online yet. Contact us and we will set up your firm's plan with you. Solo can be bought online today.",
+        answer: "Professional and Enterprise are not available to buy online yet. Contact us and we will set up your firm's plan with you.",
       }]),
   {
     question: 'What happens when my trial expires?',

@@ -156,8 +156,9 @@ class TestDunningLifecycle:
         handle_payment_failed(db_session, sub)
         episode = handle_payment_failed(db_session, sub)
 
-        # Backdate last_failed_at to simulate grace period expiration
+        # Backdate last_failed_at to simulate grace period expiration. The webhook marks the plan past due.
         episode.last_failed_at = datetime.now(UTC) - timedelta(days=8)
+        sub.status = SubscriptionStatus.PAST_DUE
         db_session.flush()
 
         canceled = process_grace_period_expirations(db_session)

@@ -320,7 +320,7 @@ class TestCancellationBoundaryHolds:
             patch("config.STRIPE_ENABLED", True),
             patch("billing.stripe_client.get_stripe", return_value=fake),
         ):
-            dunning_engine._cancel_at_stripe(sub)
+            dunning_engine.cancel_at_stripe(sub)
         fake.Subscription.cancel.assert_called_once_with(sub.stripe_subscription_id)
 
     def test_stripe_cancel_failure_does_not_raise(self, db_session, solo_subscriber):
@@ -336,4 +336,4 @@ class TestCancellationBoundaryHolds:
             patch("config.STRIPE_ENABLED", True),
             patch("billing.stripe_client.get_stripe", return_value=fake),
         ):
-            dunning_engine._cancel_at_stripe(sub)  # logs, does not raise
+            dunning_engine.cancel_at_stripe(sub)  # logs, does not raise

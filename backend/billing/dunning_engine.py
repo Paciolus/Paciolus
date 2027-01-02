@@ -63,7 +63,10 @@ def handle_payment_failed(
     # Determine the new state based on failure count
     old_state = episode.state
     episode.failure_count += 1
-    episode.last_failed_at = datetime.now(UTC)
+    # The grace period runs from the third failure, the date the final notice states. A later
+    # retry that also fails must not move it.
+    if episode.failure_count <= 3:
+        episode.last_failed_at = datetime.now(UTC)
 
     if episode.failure_count == 1:
         new_state = DunningState.FIRST_ATTEMPT_FAILED
@@ -145,6 +148,23 @@ def handle_payment_recovered(db: Session, sub: Subscription, amount: str | None 
     return episode
 
 
+def close_open_episode(db: Session, sub: Subscription) -> DunningEpisode | None:
+    """Close the open episode of a subscription that has ended or been replaced. Sends no email.
+
+    One local row serves every subscription an account ever has, so an episode left open here would
+    later cancel whatever subscription the row then holds.
+    """
+    episode = _get_active_episode(db, sub.id)
+    if not episode:
+        return None
+    episode.state = DunningState.CANCELED
+    episode.resolved_at = datetime.now(UTC)
+    episode.resolution = DunningResolution.CANCELED
+    episode.next_retry_at = None
+    db.flush()
+    return episode
+
+
 # Tests turn this off (conftest) so a developer's .env Stripe key is never called.
 STRIPE_CANCEL_ON_EXPIRY = True
 
@@ -160,8 +180,8 @@ def report_billing_alert(message: str) -> None:
         pass
 
 
-def _stripe_says_canceled(stripe: object, stripe_sub_id: str) -> bool:
-    """After a failed cancel call: is the subscription already canceled (or gone) at Stripe?"""
+def stripe_says_canceled(stripe: object, stripe_sub_id: str) -> bool:
+    """Is the subscription already canceled (or gone) at Stripe? False when Stripe cannot be read."""
     try:
         remote = stripe.Subscription.retrieve(stripe_sub_id)  # type: ignore[attr-defined]
     except Exception as exc:  # noqa: BLE001
@@ -171,8 +191,28 @@ def _stripe_says_canceled(stripe: object, stripe_sub_id: str) -> bool:
     return status == "canceled"
 
 
-def _cancel_at_stripe(sub: Subscription) -> bool:
-    """Cancel at Stripe when the dunning grace expires. Never raises.
+def _stripe_status_if_paid_up(sub: Subscription) -> SubscriptionStatus | None:
+    """ACTIVE or TRIALING when Stripe says the plan is in good standing, else None.
+
+    Webhooks can arrive late or not at all, so Stripe is asked before a plan is canceled. A failed
+    lookup returns None: the cancel call that follows reports the outage and leaves the plan alone.
+    """
+    from config import STRIPE_ENABLED
+
+    if not STRIPE_CANCEL_ON_EXPIRY or not STRIPE_ENABLED or not sub.stripe_subscription_id:
+        return None
+    try:
+        from billing.stripe_client import get_stripe, to_plain_dict
+
+        status = to_plain_dict(get_stripe().Subscription.retrieve(sub.stripe_subscription_id)).get("status")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Could not read sub %d from Stripe before canceling (%s)", sub.id, type(exc).__name__)
+        return None
+    return {"active": SubscriptionStatus.ACTIVE, "trialing": SubscriptionStatus.TRIALING}.get(str(status))
+
+
+def cancel_at_stripe(sub: Subscription, why: str = "Dunning grace expired") -> bool:
+    """Cancel a subscription at Stripe now. Never raises.
 
     Returns True when Stripe confirms the subscription is canceled (or there is nothing at
     Stripe to cancel), False when the cancel failed — the caller then leaves the plan as it is
@@ -189,20 +229,17 @@ def _cancel_at_stripe(sub: Subscription) -> bool:
 
         stripe = get_stripe()
     except Exception as exc:  # noqa: BLE001
-        report_billing_alert(
-            f"Dunning grace expired but Stripe is unavailable for sub {sub.id} ({type(exc).__name__}); will retry"
-        )
+        report_billing_alert(f"{why} but Stripe is unavailable for sub {sub.id} ({type(exc).__name__}); will retry")
         return False
     try:
         stripe.Subscription.cancel(stripe_sub_id)
         return True
     except Exception as exc:  # noqa: BLE001
-        if _stripe_says_canceled(stripe, stripe_sub_id):
-            logger.info("Dunning grace expired: sub %d was already canceled at Stripe", sub.id)
+        if stripe_says_canceled(stripe, stripe_sub_id):
+            logger.info("%s: sub %d was already canceled at Stripe", why, sub.id)
             return True
         report_billing_alert(
-            f"Dunning grace expired but Stripe cancel failed for sub {sub.id} ({type(exc).__name__}); "
-            "plan left unchanged, will retry next hourly run"
+            f"{why} but Stripe cancel failed for sub {sub.id} ({type(exc).__name__}); plan left unchanged, will retry"
         )
         return False
 
@@ -240,10 +277,29 @@ def process_grace_period_expirations(db: Session) -> int:
         if not sub:
             continue
 
+        if sub.status in (SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING):
+            handle_payment_recovered(db, sub)
+            continue
+        if sub.status == SubscriptionStatus.CANCELED:
+            close_open_episode(db, sub)
+            continue
+        if sub.status not in (SubscriptionStatus.PAST_DUE, SubscriptionStatus.UNPAID):
+            # A disputed plan is paused; closing the dispute decides what happens to it.
+            continue
+        paid_up = _stripe_status_if_paid_up(sub)
+        if paid_up is not None:
+            from billing.webhook_handler import restore_plan_tier
+
+            sub.status = paid_up
+            restore_plan_tier(db, sub, "dunning expiry")
+            handle_payment_recovered(db, sub)
+            logger.warning("Dunning expiry: sub %d is %s at Stripe; kept", sub.id, paid_up.value)
+            continue
+
         # Cancel the subscription — at Stripe first: only once
         # Stripe confirms. Otherwise Stripe keeps retrying the card while we show Free; the
         # episode stays THIRD_ATTEMPT_FAILED so the next hourly run tries again.
-        if not _cancel_at_stripe(sub):
+        if not cancel_at_stripe(sub):
             continue
         sub.status = SubscriptionStatus.CANCELED
         user = users_by_id.get(sub.user_id)

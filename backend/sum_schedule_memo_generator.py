@@ -465,9 +465,15 @@ class SumScheduleMemoGenerator:
 
             if bucket == "material":
                 story.append(Spacer(1, 8))
+                exceeds = (
+                    "Aggregate misstatement exceeds overall materiality. "
+                    if agg["driver"] > schedule["materiality"]["overall"]
+                    else "At least one misstatement exceeds overall materiality on its own, although others offset "
+                    "it in the aggregate. "
+                )
                 story.append(
                     Paragraph(
-                        "<b>NOTE:</b> Aggregate misstatement exceeds overall materiality. "
+                        f"<b>NOTE:</b> {exceeds}"
                         "ISA 450 requires the auditor to determine whether uncorrected misstatements "
                         "are material, individually or in aggregate (paragraph 11), and to communicate "
                         "them to those charged with governance (paragraph 12).",

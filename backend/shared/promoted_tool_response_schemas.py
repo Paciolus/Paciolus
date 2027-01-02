@@ -490,6 +490,7 @@ class W2CheckNotRunResponse(_Strict):
         "age_not_supplied",
         "form_941_quarters_incomplete",
         "hsa_coverage_not_supplied",
+        "roth_split_not_supplied",
         "form_941_field_not_supplied",
     ]
     employee_ids: list[str]

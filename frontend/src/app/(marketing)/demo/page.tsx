@@ -26,8 +26,8 @@ interface DemoTool {
   cluster: 'Analyze' | 'Detect' | 'Validate' | 'Assess'
 }
 
-// Every tool is on Solo and above (all paid plans include all of them).
-const TIER_LABEL = 'Solo'
+// Every tool is on Solo and above. The Free plan also runs Trial Balance Diagnostics.
+const FREE_TOOL = 'trial_balance'
 
 const DEMO_TOOLS: DemoTool[] = [
   { id: 'trial_balance', title: 'Trial Balance Diagnostics', description: 'Anomaly detection, ratio analysis, lead sheet mapping, and financial statement generation.', cluster: 'Analyze' },
@@ -118,7 +118,7 @@ export default function DemoPage() {
           <span className="ps-eyebrow ps-plain">Sample outputs on synthetic data</span>
           <h1 className="ps-display ps-grad-text font-serif">See Paciolus at work.</h1>
           <p className="ps-lead ps-demo-lead">
-            Explore all eighteen audit diagnostic tools using synthetic data.
+            Watch the overview, see the screens and download sample memos, all on synthetic data.
             Every test names the rule it applies, or says when a threshold is our own convention.
           </p>
           <p className="ps-demo-tag">
@@ -184,8 +184,9 @@ export default function DemoPage() {
               <span className="ps-eyebrow">Your own trial balance</span>
               <h2 className="font-serif">Run the tools on your own trial balance.</h2>
               <p className="ps-body-l">
-                Start the 7-day trial and run the tools on your own trial balance. A card is required;
-                you are not charged until the trial ends, and you can cancel before then.
+                The Free plan runs Trial Balance Diagnostics and Flux with results on screen, and needs no card.
+                Solo adds every tool and the PDF, Excel and CSV exports. It starts with a 7-day trial that needs a
+                card; you are not charged until it ends, and you can cancel before then.
               </p>
             </div>
             <div className="ps-demo-trial-side">
@@ -216,7 +217,7 @@ export default function DemoPage() {
               <li key={tool.id} data-testid="demo-tool">
                 <div className="ps-card ps-demo-tool">
                   <div className="ps-demo-tool-top">
-                    <span className="ps-demo-tier">{TIER_LABEL}</span>
+                    <span className="ps-demo-tier">{tool.id === FREE_TOOL ? 'Free' : 'Solo'}</span>
                     {tests !== null && (
                       <span className="ps-demo-tests font-mono">
                         <b>{tests}</b> tests

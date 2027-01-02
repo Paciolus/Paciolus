@@ -137,7 +137,7 @@ export const securityControls: SecurityControl[] = [
  * one-person operation could fail to meet. Say only what is true.
  */
 export const incidentStatements = [
-  'Errors are reported to Sentry and the site is checked for uptime every 15 minutes.',
+  'Errors are reported to Sentry and the site is checked for uptime automatically.',
   'Incidents are handled by the founder as soon as they are seen; there is no 24/7 on-call.',
   'If personal data is affected, we notify affected users and regulators as the law requires.',
 ]

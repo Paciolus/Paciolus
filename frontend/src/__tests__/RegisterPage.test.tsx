@@ -72,7 +72,7 @@ describe('RegisterPage', () => {
   // A bare /register lands on Free; only a plan link promises a trial.
   it('promises no trial on a bare /register', () => {
     render(<RegisterPage />)
-    expect(screen.getByText(/Free plan: TB Diagnostics and Flux — no card/)).toBeInTheDocument()
+    expect(screen.getByText(/Free plan: TB Diagnostics and Flux, results on screen — no card\. Exports are on Solo/)).toBeInTheDocument()
     expect(screen.queryByText(/Seven-day trial/)).not.toBeInTheDocument()
   })
 

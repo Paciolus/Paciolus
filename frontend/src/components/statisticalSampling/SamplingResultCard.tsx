@@ -40,7 +40,8 @@ export function SamplingResultCard({ result, onExportMemo, exporting }: Sampling
       {/* Conclusion Banner */}
       <div className={`rounded-xs border p-6 text-center ${conclusionBg}`}>
         <h3 className={`font-serif text-2xl font-bold ${conclusionColor}`}>
-          {result.conclusion === 'pass' ? 'PASS' : 'FAIL'}
+          {/* The memo's wording: a comparison, not a verdict on the population. */}
+          {result.conclusion === 'pass' ? 'UEL ≤ TM' : 'UEL > TM'}
         </h3>
         <p className="font-sans text-sm text-content-secondary mt-2 max-w-2xl mx-auto">
           {result.conclusion_detail}

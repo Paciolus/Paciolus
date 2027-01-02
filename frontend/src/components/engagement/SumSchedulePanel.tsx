@@ -212,7 +212,10 @@ export function SumSchedulePanel({
               </p>
               {schedule.bucket === 'material' && (
                 <p className="text-xs font-sans mt-2">
-                  Aggregate exceeds overall materiality. ISA 450 requires the auditor to determine whether
+                  {schedule.aggregate.driver > schedule.materiality.overall
+                    ? 'The aggregate exceeds overall materiality.'
+                    : 'At least one misstatement exceeds overall materiality on its own, although others offset it in the aggregate.'}{' '}
+                  ISA 450 requires the auditor to determine whether
                   uncorrected misstatements are material. Paciolus asks for a note with your reasons
                   on at least one of them before the engagement can be completed.
                 </p>
@@ -261,7 +264,8 @@ export function SumSchedulePanel({
       )}
 
       {/* Items */}
-      {isLoading ? (
+      {/* A refresh keeps the list on screen: taking it away would discard a note being typed. */}
+      {isLoading && !schedule ? (
         <div className="flex items-center justify-center py-8">
           <div className="w-6 h-6 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
         </div>

@@ -427,8 +427,8 @@ class TestSubscriptionCreated:
         assert [e.event_type for e in _billing_events(db_session, user.id)] == [BillingEventType.TRIAL_STARTED]
 
     def test_reconciliation_after_checkout_records_no_duplicate_event(self, db_session, make_user):
-        """checkout.session.completed usually lands first; this handler then
-        reconciles and must not double-count the creation in analytics."""
+        """checkout.session.completed usually lands first, with a later state than this event's. The
+        creation must not be counted twice, and the stored state must not be overwritten."""
         user = make_user(email="sub_created_dupe@example.com", tier=UserTier.SOLO)
         db_session.add(
             Subscription(
@@ -448,7 +448,7 @@ class TestSubscriptionCreated:
         ):
             handle_subscription_created(db_session, _subscription_event("price_solo"))
 
-        sync.assert_called_once()
+        sync.assert_not_called()
         assert _billing_events(db_session, user.id) == []
 
     def test_unresolvable_tier_aborts_without_syncing(self, db_session, make_user, make_subscription):

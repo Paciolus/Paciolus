@@ -41,7 +41,7 @@ export default function MultiCurrencyPage() {
           <p className="m-0 max-w-3xl text-base text-content-secondary">
             Upload an exchange-rate table or enter rates manually to convert foreign-currency trial
             balances into a single presentation currency &mdash; with ISO 4217 validation, cohort-aware
-            staleness detection, and defense-in-depth rate validation.
+            staleness detection, and checks on each rate.
           </p>
         </PageMasthead>
 

@@ -277,7 +277,7 @@ function Tools() {
       className="ps-home-tools"
       aside={
         <Link href="/demo" className="ps-link">
-          Explore all {CANONICAL_TOOL_COUNT} tools in the interactive demo
+          Watch the demo and download sample memos
         </Link>
       }
     >

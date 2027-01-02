@@ -40,6 +40,10 @@ NOL_CARRYFORWARD_SCOPE_NOTE = (
     "This tool has no input for net operating loss carryforwards from earlier years. In a profitable year "
     "after a loss, current tax is computed before any NOL deduction and may be overstated."
 )
+NET_DEFERRED_TAX_NOTE = (
+    "The ending deferred tax balance is one net figure. Temporary differences in opposite directions offset in it, so "
+    "it does not give the gross deferred tax asset and liability a tax footnote discloses."
+)
 BEGINNING_BALANCE_RATE_NOTE = (
     "Beginning deferred tax balances are used as entered. This year's movement includes state tax, so a beginning "
     "balance measured at the federal rate alone is not on the same basis."
@@ -590,6 +594,8 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
 
     loss_year = taxable_income < ZERO
     limitations = ([LOSS_YEAR_LIMITATION] if loss_year else []) + [NOL_CARRYFORWARD_SCOPE_NOTE]
+    if temporary_adds or temporary_subs or config.rollforward.beginning_dta or config.rollforward.beginning_dtl:
+        limitations.append(NET_DEFERRED_TAX_NOTE)
     if config.state_tax_rate and (config.rollforward.beginning_dta or config.rollforward.beginning_dtl):
         limitations.append(BEGINNING_BALANCE_RATE_NOTE)
     dividends_received = sum(

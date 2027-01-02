@@ -336,7 +336,14 @@ class UncorrectedMisstatementsManager:
         # Bucket uses the LARGER of |agg_income| and |agg_assets| as the
         # driver — both are F/S-relevant; the auditor needs the worst-case.
         driver = max(abs(aggregate_income), abs(aggregate_assets))
+        # ISA 450 paragraph 11: misstatements are evaluated individually and in aggregate. One item above
+        # overall materiality makes the schedule material even when another offsets it in the total.
+        largest_item = max(
+            (max(abs(m.fs_impact_net_income), abs(m.fs_impact_net_assets)) for m in items), default=Decimal("0.00")
+        )
         bucket = compute_materiality_bucket(driver, overall, performance, trivial)
+        if overall > 0 and largest_item > overall:
+            bucket = MaterialityBucket.MATERIAL
 
         unreviewed_count = sum(1 for m in items if m.cpa_disposition == MisstatementDisposition.NOT_YET_REVIEWED)
 
@@ -352,6 +359,7 @@ class UncorrectedMisstatementsManager:
                 "net_income": quantize_monetary(aggregate_income),
                 "net_assets": quantize_monetary(aggregate_assets),
                 "driver": quantize_monetary(driver),
+                "largest_item": quantize_monetary(largest_item),
             },
             "materiality": {
                 "overall": quantize_monetary(overall),
@@ -379,7 +387,7 @@ class UncorrectedMisstatementsManager:
         )
 
     def has_material_aggregate(self, engagement_id: int, user_id: int) -> bool:
-        """True if the SUM aggregate is in the MATERIAL bucket.
+        """True if the schedule is in the MATERIAL bucket: the aggregate, or one item alone, exceeds overall.
 
         Used by the completion gate's override-required-when-MATERIAL rule.
         Returns False for engagements with no items or no materiality set.

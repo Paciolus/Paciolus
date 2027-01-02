@@ -69,7 +69,13 @@ from services.auth.sessions import (
     revoke_session_by_id,
 )
 from shared.background_email import safe_background_email
-from shared.rate_limits import RATE_LIMIT_AUTH, RATE_LIMIT_SIGN_IN, get_ip_rate_limit_key, limiter
+from shared.rate_limits import (
+    RATE_LIMIT_AUTH,
+    RATE_LIMIT_SESSION_REFRESH,
+    RATE_LIMIT_SIGN_IN,
+    get_ip_rate_limit_key,
+    limiter,
+)
 from shared.response_schemas import SuccessResponse
 
 router = APIRouter(tags=["auth"])
@@ -451,7 +457,7 @@ def get_verification_status(current_user: User = Depends(require_current_user)) 
 
 
 @router.post("/auth/refresh", response_model=AuthResponse)
-@limiter.limit(RATE_LIMIT_AUTH)
+@limiter.limit(RATE_LIMIT_SESSION_REFRESH)
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)) -> AuthResponse:
     """Exchange the HttpOnly refresh cookie for a new access + refresh token pair."""
     # Defense-in-depth: require X-Requested-With header to mitigate cross-origin

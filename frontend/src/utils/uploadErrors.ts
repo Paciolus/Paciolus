@@ -25,6 +25,9 @@ export function getActionableError(
   if (status === 403) {
     return `Your current plan doesn't include ${toolName}. Upgrade to unlock all diagnostic tools.`
   }
+  if (status === 408) {
+    return 'The upload stopped or was too slow to finish. Check your connection and try again.'
+  }
   if (status === 413) {
     return fileTooLargeMessage()
   }

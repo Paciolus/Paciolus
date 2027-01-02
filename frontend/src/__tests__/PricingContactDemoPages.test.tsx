@@ -184,7 +184,7 @@ describe('Demo page', () => {
 
     expect(screen.getAllByText(BETA_TOOL_LABEL)).toHaveLength(TOOL_LEDGER.filter(t => t.beta).length)
     cards.forEach(c => {
-      expect(c.textContent).toMatch(/^Solo/)
+      expect(c.textContent).toMatch(/Trial Balance Diagnostics/.test(c.textContent ?? '') ? /^Free/ : /^Solo/)
       expect(c.textContent).toMatch(/Analyze|Detect|Validate|Assess/)
     })
   })

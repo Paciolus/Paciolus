@@ -80,7 +80,9 @@ def handle_stripe_webhook(payload: bytes, sig_header: Optional[str], session_sco
         except (ValueError, KeyError) as exc:
             db.info.pop(POST_COMMIT_ACTIONS_KEY, None)
             db.rollback()
-            logger.warning(
+            # ERROR, not WARNING: a signed Stripe event we could not apply needs a person, and only
+            # errors reach Sentry.
+            logger.error(
                 "Webhook data error for event %s (%s): %s: %s", event_id, event_type, type(exc).__name__, str(exc)
             )
             return WebhookOutcome(400)

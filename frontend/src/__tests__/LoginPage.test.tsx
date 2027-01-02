@@ -70,10 +70,10 @@ describe('LoginPage', () => {
 
   it('renders login form with all fields', () => {
     render(<LoginPage />)
-    expect(screen.getByText('Obsidian Vault')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
     expect(screen.getByLabelText('Email Address')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
-    expect(screen.getByText('Enter Vault')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   })
 
   it('shows the uploads-not-kept badge', () => {
@@ -107,7 +107,7 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Email Address'), 'test@example.com')
     await user.type(screen.getByLabelText('Password'), 'wrongpassword')
 
-    const button = screen.getByText('Enter Vault').closest('button')!
+    const button = screen.getByRole('button', { name: 'Sign in' })
     await user.click(button)
 
     await waitFor(() => {
@@ -130,7 +130,7 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Email Address'), 'alice@example.com')
     await user.type(screen.getByLabelText('Password'), 'password123')
 
-    const button = screen.getByText('Enter Vault').closest('button')!
+    const button = screen.getByRole('button', { name: 'Sign in' })
     await user.click(button)
 
     await waitFor(() => {
@@ -153,7 +153,7 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Email Address'), 'alice@example.com')
     await user.type(screen.getByLabelText('Password'), 'password123')
 
-    const submitButton = screen.getByText('Enter Vault').closest('button')!
+    const submitButton = screen.getByRole('button', { name: 'Sign in' })
     await user.click(submitButton)
 
     await waitFor(() => {
@@ -183,7 +183,7 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Email Address'), 'alice@example.com')
     await user.type(screen.getByLabelText('Password'), 'password123')
 
-    const submitButton = screen.getByText('Enter Vault').closest('button')!
+    const submitButton = screen.getByRole('button', { name: 'Sign in' })
     await user.click(submitButton)
 
     await waitFor(() => {
@@ -216,7 +216,7 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Email Address'), 'test@example.com')
     await user.type(screen.getByLabelText('Password'), 'password123')
 
-    const button = screen.getByText('Enter Vault').closest('button')!
+    const button = screen.getByRole('button', { name: 'Sign in' })
     await user.click(button)
 
     await waitFor(() => {
