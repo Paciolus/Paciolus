@@ -68,7 +68,7 @@ export function BookToTaxResults({ result }: Props) {
           <Stat label="Movement" value={formatAmount(deferred_tax.current_year_movement)} />
           <Stat label="Ending DTA" value={formatAmount(deferred_tax.ending_dta)} />
           <Stat label="Ending DTL" value={formatAmount(deferred_tax.ending_dtl)} />
-          <Stat label="Applied rate" value={formatRate(deferred_tax.tax_rate)} />
+          <Stat label="Rate (federal and state combined)" value={formatRate(deferred_tax.tax_rate)} />
         </div>
       </section>
 

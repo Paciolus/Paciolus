@@ -313,6 +313,11 @@
 - [x] W-2 and 1099 sign-off lines name Paciolus; the 1099-INT business-interest amounts are confirmed.
 - No finding, severity or score changes (recorded outputs differ only by the added text).
 
+### Sprint 1188: Book-to-tax measures deferred tax at the federal and state rates combined (826 B2)
+**Status:** PR OPEN — awaits the CEO's method decision. **Source:** Sprint 826 B2. **Agents:** none convened. **Complexity Score:** 2/10.
+- [x] Deferred tax used the federal rate alone, while current tax used both. On $1,000,000 of income with a $100,000 timing difference (21% and 5%) the effective rate read 24.56%; it is 24.95%.
+- [x] The combined rate is federal + state × (1 − federal). Without a state rate nothing changes. Beginning balances are used as entered; a note says so when a state rate applies. The old treatment was listed as a simplification on the sources page; that page and the tool guide now state the new one.
+
 ### Sprint 1187: Complete an engagement from its page; a failed payment is shown in the app
 **Status:** COMPLETE 2027-01-01. **Source:** the gap found in Sprint 1185 (no way to complete an engagement in the app) and QP-1. **Agents:** none convened. **Complexity Score:** 3/10.
 - [x] "Complete engagement" on the engagement page, with a confirmation. When something is still open, the page lists everything at once in plain words.
