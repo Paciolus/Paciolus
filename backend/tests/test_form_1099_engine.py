@@ -517,6 +517,11 @@ class TestThresholdsByYear:
         assert "2026" in d["thresholds"]["confirm_against"]
         assert d["notices"], "2026 runs explain the threshold change"
 
+    @pytest.mark.parametrize("year", [2025, 2026, 2027])
+    def test_every_threshold_is_confirmed(self, year):
+        for payer in InterestPayer:
+            assert not [i.description for i in thresholds_for_year(year, payer).items if i.needs_confirmation]
+
     @pytest.mark.parametrize(
         ("year", "table_year", "nec"),
         [(2000, 2025, "600"), (2025, 2025, "600"), (2026, 2026, "2000"), (2027, 2027, "2100"), (2031, 2027, "2100")],

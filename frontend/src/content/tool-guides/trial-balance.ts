@@ -46,7 +46,7 @@ export const TRIAL_BALANCE_GUIDE: ToolGuide = {
     'Round-number balances': 'Balances of $10,000 or more that are exact multiples of $10,000, $50,000 or $100,000, which are often estimates. Account types where round balances are normal, such as loans, are rated lower.',
     'Suspense and clearing accounts': 'Accounts whose names, or the form of the name, mark them as suspense or clearing accounts, and that still carry a balance.',
     'Category concentration': 'A single account holding a quarter or more of its category total — assets, liabilities, revenue or expenses.',
-    'Revenue and expense concentration': 'A single revenue account above 30% of total revenue, or a single expense account above 40% of total expenses.',
+    'Revenue and expense concentration': 'A single revenue account that is 30% or more of total revenue, or a single expense account that is 40% or more of total expenses.',
     'Related-party accounts': 'Accounts whose names point to related parties, so you can consider the disclosures.',
     'Intercompany imbalance (single TB)': 'Intercompany receivables and payables in the same trial balance that should offset by counterparty but do not.',
     'Equity signals': 'A retained-earnings deficit alongside declared dividends.',

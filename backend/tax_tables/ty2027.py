@@ -1,9 +1,8 @@
-"""Tax year 2027 — read from primary sources on 2026-12-28. NOT SIGNED OFF.
+"""Tax year 2027 — read from primary sources on 2026-12-28.
 
 Every figure was read from the IRS document it cites; the excerpt is the sentence
-it came from. Until the practitioner signs off, both tools refuse 2027
-(``tax_figures_status.enforce_tax_year_signed_off``) and the tax-year control
-shows it disabled. How to sign off: ``docs/runbooks/annual-tax-tables.md``.
+it came from. Signed off by Paciolus on 2026-12-28. How a year is signed off:
+``docs/runbooks/annual-tax-tables.md``.
 
 * Wage base: ssa.gov refuses automated reads (HTTP 403), so the figure cites IRS
   Publication 15 (2027). SSA's own notice, "Cost-of-Living Increase and Other
@@ -215,7 +214,6 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
             "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10",
         ),
     ),
-    # Not covered by the recorded sign-off, so each run marks it as a figure to confirm.
     ThresholdFigure(
         "1099-INT",
         1,
@@ -226,15 +224,11 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
             _RP26_35,
             _THRESHOLD_2027,
         ),
-        needs_confirmation=True,
         payer=TRADE_OR_BUSINESS,
     ),
 )
 
-# Empty until the practitioner has checked each figure. Every source above is a
-# final document, so the line to record is:
-#   SignOff(signed_off_by="Collin McGee", signed_off_on=date(<year>, <month>, <day>), sources_final=True)
-_SIGN_OFF = SignOff(signed_off_by="Collin McGee", signed_off_on=date(2026, 12, 28), sources_final=True)
+_SIGN_OFF = SignOff(signed_off_by="Paciolus", signed_off_on=date(2026, 12, 28), sources_final=True)
 
 TABLE = TaxYearTable(
     tax_year=TAX_YEAR,

@@ -2011,6 +2011,14 @@
             ],
             "title": "Rounding Pattern"
           },
+          "rules": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AbnormalBalanceRuleResponse"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
           "severity": {
             "enum": [
               "high",
@@ -2086,6 +2094,47 @@
           "suggestions"
         ],
         "title": "AbnormalBalanceResponse",
+        "type": "object"
+      },
+      "AbnormalBalanceRuleParameterResponse": {
+        "description": "One threshold a TB rule ran with, as labelled text.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "AbnormalBalanceRuleParameterResponse",
+        "type": "object"
+      },
+      "AbnormalBalanceRuleResponse": {
+        "description": "A methodology-catalog rule a TB finding applied.",
+        "properties": {
+          "parameters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AbnormalBalanceRuleParameterResponse"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "title": "AbnormalBalanceRuleResponse",
         "type": "object"
       },
       "AbnormalBalanceSuggestionResponse": {
@@ -18684,6 +18733,14 @@
             ],
             "title": "Pair Groups"
           },
+          "parameters": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RuleParameterResponse"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
           "representative": {
             "anyOf": [
               {
@@ -28340,6 +28397,25 @@
           "periods_analyzed"
         ],
         "title": "RollingAnalysisResponse",
+        "type": "object"
+      },
+      "RuleParameterResponse": {
+        "description": "One threshold a test or rule ran with, as labelled text.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "RuleParameterResponse",
         "type": "object"
       },
       "SamplingDesignMemoInput": {

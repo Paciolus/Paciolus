@@ -93,6 +93,17 @@ export interface AbnormalBalanceExtended {
    * from risk scoring by the backend.
    */
   coverage_analysis?: boolean;
+  /**
+   * The Sources & Methodology rules (catalog `test` names, tool
+   * 'trial_balance') that flagged this account, with the thresholds each ran with.
+   */
+  rules?: FindingRuleRef[];
+}
+
+/** A methodology rule a TB finding applied (backend `shared/rule_basis.py`). */
+export interface FindingRuleRef {
+  rule: string;
+  parameters: Array<{ label: string; value: string }>;
 }
 
 // Risk summary from the API

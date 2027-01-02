@@ -46,6 +46,7 @@ from shared.intake_utils import SUBTOTAL_ROWS_REPORTED
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 from shared.parse_concurrency import limit_parse_concurrency
 from shared.row_limits import TRIAL_BALANCE, max_rows_for
+from shared.rule_basis import money, param, rule_ref
 from shared.upload_pipeline import enforce_tb_row_cap
 
 
@@ -129,6 +130,7 @@ def _out_of_balance_entry(balanced: Any, difference: Any) -> tuple[Optional[dict
         "suggestions": [],
         "materiality": "material",
         "anomaly_type": "tb_out_of_balance",
+        "rules": [rule_ref("Trial balance in balance", param("Tolerance", money(BALANCE_TOLERANCE)))],
         "severity": "high",
         "confidence": 1.0,
     }, amount

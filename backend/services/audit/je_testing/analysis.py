@@ -75,6 +75,7 @@ from shared.parsing_helpers import (  # noqa: E402
     with_parse_memo,
 )
 from shared.plurals import counted
+from shared.rule_basis import JE_TEST_PARAMETERS, config_parameters  # noqa: E402
 from shared.test_aggregator import FLOOR_ELEVATED, FLOOR_MODERATE, apply_score_floor
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
@@ -648,6 +649,9 @@ class TestResult:
     severity: Severity
     description: str
     flagged_entries: list[FlaggedEntry] = field(default_factory=list)
+    # The thresholds this test ran with, from the run's config
+    # (shared/rule_basis.py). Labelled strings: [{"label": ..., "value": ...}].
+    parameters: list[dict[str, str]] = field(default_factory=list)
 
     # A test that did not run (disabled, a column it needs is
     # absent, or the population is below its minimum) says so, so no count
@@ -687,6 +691,7 @@ class TestResult:
             **({"pair_groups": decimals_to_floats(self.pair_groups)} if self.pair_groups is not None else {}),
             **({"listing": self.listing} if self.listing is not None else {}),
             **({"representative": self.representative} if self.representative else {}),
+            "parameters": list(self.parameters),
         }
 
 
@@ -3378,6 +3383,10 @@ def run_test_battery(
     results.append(test_account_frequency_anomaly(entries, config))
     results.append(test_description_length_anomaly(entries, config))
     results.append(test_unusual_account_combinations(entries, config))
+
+    # Each result carries the thresholds it ran with.
+    for tr in results:
+        tr.parameters = config_parameters(JE_TEST_PARAMETERS, tr.test_key, config)
 
     return results, benford_data
 

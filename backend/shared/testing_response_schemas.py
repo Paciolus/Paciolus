@@ -27,6 +27,13 @@ from shared.methodology_schemas import MethodologyRecordModel
 # ═══════════════════════════════════════════════════════════════
 
 
+class RuleParameterResponse(BaseModel):
+    """One threshold a test or rule ran with, as labelled text."""
+
+    label: str
+    value: str
+
+
 class TopFlagResponse(BaseModel):
     """One listed flag with explicit tool and test identifiers."""
 
@@ -184,6 +191,8 @@ class JETestResultResponse(BaseModel):
     listing: Optional[FlagListingResponse] = None
     # The reciprocal-entries test's pair groups (absent on other tests).
     pair_groups: Optional[list[JEPairGroupResponse]] = None
+    # The thresholds this test ran with (shared/rule_basis.py).
+    parameters: list[RuleParameterResponse] = []
 
 
 class GLColumnDetectionResponse(BaseModel):

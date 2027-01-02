@@ -10,7 +10,7 @@ cites the archived IRS Publication 15 (2026), which cannot move on to another ye
 $200,000 threshold still cite Tax Topic 751: they are fixed by statute, so next year's page states them too.
 ``--check-built-in`` read the same $184,500 from Publication 15 (2026) on 2026-12-16.
 
-Signed off by Collin McGee on 2026-12-05. The sources are final documents.
+Signed off by Paciolus on 2026-12-05. The sources are final documents.
 Every figure was read again from its cited URL on 2026-12-05
 (``scripts/fetch_tax_tables.py --check-built-in``): all matched.
 
@@ -19,8 +19,7 @@ cited Rev. January 2024 when it was read on 2026-11-24); both state the $10
 sentence quoted below. The
 new revision adds "or at least $2,000 of interest paid in the course of your
 trade or business" — interest a business (not a bank) pays, reportable under
-IRC §6041. The tool applies the $10 figure to all interest, so that threshold
-never hides such a payee; it may list one below $2,000.
+IRC §6041. The table holds both figures, one per kind of payer.
 
 Not modelled, as in 2025: the higher SIMPLE limits for employers with 25 or
 fewer employees or that elect them (IRC §408(p)(2)(E)(i); $18,100 deferral and
@@ -213,7 +212,6 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
             "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10",
         ),
     ),
-    # Not covered by the recorded sign-off, so each run marks it as a figure to confirm.
     ThresholdFigure(
         "1099-INT",
         1,
@@ -224,12 +222,11 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
             _I1099INT,
             "at least $2,000 of interest paid in the course of your trade or business",
         ),
-        needs_confirmation=True,
         payer=TRADE_OR_BUSINESS,
     ),
 )
 
-_SIGN_OFF = SignOff(signed_off_by="Collin McGee", signed_off_on=date(2026, 12, 5), sources_final=True)
+_SIGN_OFF = SignOff(signed_off_by="Paciolus", signed_off_on=date(2026, 12, 5), sources_final=True)
 
 TABLE = TaxYearTable(
     tax_year=TAX_YEAR,

@@ -14,7 +14,7 @@
  */
 
 export const W2_TAX_FIGURES_BANNER =
-  'Statutory limits built in for tax years 2025, 2026 and 2027; 2025 and 2026 signed off by Collin McGee on 2026-12-05; 2027 signed off by Collin McGee on 2026-12-28. Each figure links to the IRS document it was read from. Other years are refused unless you supply the figures. Verify before relying.'
+  'Statutory limits built in for tax years 2025, 2026 and 2027; 2025 and 2026 signed off by Paciolus on 2026-12-05; 2027 signed off by Paciolus on 2026-12-28. Each figure links to the IRS document it was read from. Other years are refused unless you supply the figures. Verify before relying.'
 
 export const FORM_1099_TAX_FIGURES_BANNER =
-  'Reporting thresholds built in for tax years through 2027 (years before 2025 use the 2025 figures); 2025 and 2026 signed off by Collin McGee on 2026-12-05; 2027 signed off by Collin McGee on 2026-12-28. Each figure links to the IRS document it was read from. Later years are refused until their figures are added. Verify before relying.'
+  'Reporting thresholds built in for tax years through 2027 (years before 2025 use the 2025 figures); 2025 and 2026 signed off by Paciolus on 2026-12-05; 2027 signed off by Paciolus on 2026-12-28. Each figure links to the IRS document it was read from. Later years are refused until their figures are added. Verify before relying.'

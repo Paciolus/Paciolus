@@ -28,9 +28,9 @@ function sources(year: number, overrides: Partial<TaxFigureSourcesResponse> = {}
     built_in_years: [2025, 2026],
     sources_read_on: year === 2025 ? '2026-12-05' : '2026-11-24',
     signed_off: true,
-    signed_off_by: 'Collin McGee',
+    signed_off_by: 'Paciolus',
     signed_off_on: '2026-12-05',
-    sign_off_line: `Tax year ${year} figures signed off by Collin McGee on 2026-12-05.`,
+    sign_off_line: `Tax year ${year} figures signed off by Paciolus on 2026-12-05.`,
     figures: [
       {
         key: 'ss_wage_base',
@@ -72,7 +72,7 @@ describe('TaxFigureSources', () => {
     expect(link).toHaveTextContent(/opens in a new tab/i)
 
     expect(screen.getByText('The base limit is $184,500.')).toBeInTheDocument()
-    expect(screen.getByText('Tax year 2026 figures signed off by Collin McGee on 2026-12-05.')).toBeInTheDocument()
+    expect(screen.getByText('Tax year 2026 figures signed off by Paciolus on 2026-12-05.')).toBeInTheDocument()
   })
 
   it('is a collapsible section with a keyboard-reachable summary', async () => {
