@@ -116,7 +116,7 @@ psutil>=7.0.0
 # R2 (S3 API) client for export-share storage. Without it production logs "boto3 not installed" on boot and
 # sharing never reaches R2, even with the R2_EXPORTS_* vars set. Floor: a leaf consumed through
 # put/get/head/delete only.
-boto3>=1.45.8
+boto3>=1.45.10
 
 # NOTE: numpy arrives through pandas and is also imported directly by the
 # streaming auditor (audit/streaming_auditor.py); pandas' own numpy range
