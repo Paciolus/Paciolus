@@ -1,0 +1,28 @@
+TASK: Apply two narrow dependency security patches and nothing else: python-multipart to 0.0.37 in the backend, and Next.js to the newest 16.5 patch release (16.5.2 or later) in the frontend.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21 December 2026) found both packages pinned below security fixes published in mid-December 2026. I've confirmed from public sources that the advisories exist; I haven't checked our code. Our own dependency audits passed while both applied, because the advisory feeds they read had not caught up. So a clean audit is not evidence here; the installed version is.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Make the two changes as separate commits so either can be reverted alone.
+- Change nothing else: no other upgrades, no refactoring, no lockfile churn beyond what these two packages need. If a test fails for an unrelated reason, tell me instead of fixing it here.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 1A: python-multipart
+What was found: backend/requirements.txt pins python-multipart==0.0.34 (around line 61). The maintainer published three advisories on 17 December 2026: GHSA-qj86-fwff-p8c8 (CPU exhaustion while parsing multipart bodies, fixed in 0.0.35), GHSA-2mhv-3mch-9wvq (header parameter smuggling, fixed in 0.0.35) and GHSA-v2qr-c7qm-5hwr (Windows path traversal, fixed in 0.0.36). Every upload route parses multipart before our own validation runs, so the first one is reachable.
+Check first: run `python -m pip index versions python-multipart` and confirm 0.0.37 exists. If it doesn't, stop and tell me.
+Change: set the pin to python-multipart==0.0.37. Leave FastAPI, Starlette and Pydantic alone.
+Tests: the upload and form suites, then the ordinary backend suite. The review named test_json_form_parsing.py, test_upload_validation.py, test_upload_spool.py, test_sprint_878_upload_ledger.py, test_sprint_890_multi_sheet_route.py, test_sprint_890_upload_capabilities.py and test_sprint_892_excel_reads.py. The parser changed how it reads headers and separators, so pay attention to multi-file uploads (bank reconciliation, three-way match), optional form fields and unusual filenames.
+Verify: `python -m pip show python-multipart` reports 0.0.37 and `python -m pip check` is clean. If Docker is available, build the backend image and confirm the version inside it.
+
+ITEM 1B: Next.js
+What was found: frontend/package.json asks for next ^16.5.1 and the lockfile resolves 16.5.1. The Next.js security release of 15 December 2026 (16.5.2) fixes eight advisories that cover 16.5.1. The review judged one clearly reachable for us: the build fetches Google fonts through next/font/google under Turbopack (app/layout.tsx and app/internal/typography-preview/page.tsx), which is the affected path.
+Check first: run `npm view next versions --json` and pick the newest 16.5.x at or above 16.5.2 (the review reported 16.5.3). Tell me which you chose.
+Change: upgrade next to that version and regenerate the lockfile. Keep react and react-dom at their current versions. Review the lockfile diff and tell me if anything other than next and its own platform packages moved.
+Keep: the CSP nonce handling, the standalone output, and the behavior of src/proxy.ts.
+Tests: `npm ci`, `npm ls next react react-dom`, `npx tsc --noEmit`, `npm run lint`, the Jest suite, `npm run build`, and the Playwright smoke tests if they run locally.
+Verify: the build log names the new version, and the home page, sign-in and one tool upload page render with their fonts.
+
+FINISH WITH
+A short table: item, outcome, version before and after, tests run and their result, and anything unexpected in the lockfile diff. Remind me that neither fix counts until it is deployed and the running versions are confirmed.

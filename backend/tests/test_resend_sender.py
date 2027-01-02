@@ -1,9 +1,7 @@
 """
-Sprint 915 — transactional email goes through Resend's HTTP API.
+Transactional email goes through Resend's HTTP API.
 
-SendGrid's trial ended on 2026-12-04 and the production key returned 401, so
-no verification, password-reset or contact-form email left the server. These
-tests pin the request ``email_service`` sends to Resend and how it reads the
+These tests pin the request ``email_service`` sends to Resend and how it reads the
 answer, with ``urllib.request.urlopen`` replaced so nothing leaves the machine.
 """
 
@@ -110,7 +108,7 @@ class TestResendFailures:
         return urllib.error.HTTPError("https://api.resend.com/emails", status, "err", Message(), None)
 
     def test_401_bad_key_is_reported_with_its_status(self):
-        """The failure that started Sprint 915, now against Resend."""
+        """The provider refusing the key."""
         with (
             patch("email_service.RESEND_API_KEY", "re_revoked"),
             patch("email_service.urllib.request.urlopen", side_effect=self._http_error(401)),
@@ -120,7 +118,7 @@ class TestResendFailures:
         assert result.message == "Email delivery failed (Resend 401)."
 
     def test_dunning_http_error_is_caught(self):
-        """Before Sprint 915 a provider HTTP error escaped the dunning helper."""
+        """A provider HTTP error must not escape the dunning helper."""
         with (
             patch("email_service.RESEND_API_KEY", "re_test_key"),
             patch("email_service.urllib.request.urlopen", side_effect=self._http_error(429)),
@@ -152,7 +150,29 @@ class TestResendFailures:
         assert email_service.is_email_service_configured() is False
 
 
-def test_get_service_status_names_resend():
-    status = email_service.get_service_status()
-    assert status["provider"] == "resend"
-    assert "from_email" in status
+class TestSenderConfiguration:
+    def test_configured_sender_and_key_reach_the_request(self):
+        """The From header and the bearer key are the configured ones, not fixed text."""
+        with (
+            patch("email_service.RESEND_API_KEY", "re_other_key"),
+            patch("email_service.EMAIL_FROM_NAME", "Paciolus Test"),
+            patch("email_service.EMAIL_FROM_ADDRESS", "sender@example.com"),
+            patch("email_service.urllib.request.urlopen", return_value=_ok_response()) as mock_urlopen,
+        ):
+            assert email_service.is_email_service_configured() is True
+            result = email_service.send_password_reset_email("user@example.com", "c" * 64)
+
+        assert result.success is True
+        req, payload = _sent_request(mock_urlopen)
+        assert req.get_header("Authorization") == "Bearer re_other_key"
+        assert payload["from"] == "Paciolus Test <sender@example.com>"
+        assert payload["to"] == ["user@example.com"]
+
+    def test_empty_key_is_not_configured_and_sends_nothing(self):
+        with (
+            patch("email_service.RESEND_API_KEY", ""),
+            patch("email_service.urllib.request.urlopen") as mock_urlopen,
+        ):
+            assert email_service.is_email_service_configured() is False
+            email_service.send_password_reset_email("user@example.com", "d" * 64)
+        mock_urlopen.assert_not_called()

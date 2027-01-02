@@ -1,0 +1,37 @@
+TASK: Stop rejecting valid CSV files on the strength of a sampled row estimate. Count logical records exactly, reading no more than the row limit plus one.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved. Two separate runs of the review reproduced Item 2A.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and confirm the problem exists before changing anything. Write the reproduction as a failing test first. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 2A: delimited text files
+What was found: in backend/shared/upload_pipeline.py, _estimate_csv_row_count (around lines 208-219) samples the first 64 KiB, and parse_uploaded_file_by_format (around 794-812) rejects the file with HTTP 400 when the estimate exceeds 120% of the row limit:
+    sample = file_bytes[:sample_bytes]
+    avg_line_bytes = len(sample) / newlines
+    estimated = int(len(file_bytes) / avg_line_bytes)
+A ledger whose early rows are short and whose later rows are long is over-estimated. The review measured a valid 100,000-row, 16.5 MB file estimated at 716,412 rows and rejected, and a valid 500,000-row, 66.7 MiB file estimated at 4,368,961 rows and rejected. Both were inside the real limits of 500,000 rows and 100 MiB.
+Reproduce: a four-column CSV with about 4,000 short rows followed by rows carrying 150-character descriptions, at 100,000 and 500,000 rows. Generate it in a temporary directory and don't commit it.
+Change: use the estimate only to choose a bounded parsing path, never to reject. Read at most max_rows + 1 logical records with the same encoding, delimiter and quoting rules the production parser uses, and reject on the actual count. Keep the byte-size guard. Apply the same to TSV and delimited TXT.
+Keep: identical parsing results for accepted files, including quoted fields with embedded newlines, Latin-1 and UTF-16 input, and header handling. Don't fully materialize an oversized file before rejecting it.
+
+ITEM 2B: XLSX boundary (one review run only, so confirm it first)
+What was found: the recorded sheet dimension includes the header row, so a workbook holding exactly the allowed number of data rows can be rejected.
+Change: if confirmed, compare data rows with the limit, not the raw dimension.
+
+OUT OF SCOPE
+Don't change the limits themselves. A lower launch row limit is a separate decision that will follow, so read every limit from its constant and don't hard-code 500,000 in new code or tests where the constant can be used.
+
+TESTS
+- One row under the limit, exactly at it, and one over, with short-first and long-first files.
+- Quoted multi-line descriptions, Latin-1 and UTF-16.
+- Row identities unchanged for accepted files.
+- Existing suites the review named: test_intake_utils.py, test_upload_validation.py, test_sprint925_utf16_text_uploads.py, test_sprint937_intake_duplicates_totals.py, test_parser_performance.py, test_sprint_892_excel_reads.py.
+Mark the large-file tests as slow in whatever way the suite already does.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added, and anything that needs my decision.

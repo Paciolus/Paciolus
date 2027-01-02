@@ -1,5 +1,5 @@
 /**
- * Minimal CSV parser for the SoD dual-upload flow — Sprint 689b.
+ * Minimal CSV parser for the SoD dual-upload flow.
  *
  * Handles: header row, quoted fields, escaped quotes, CRLF/LF.
  * Does NOT handle: mid-field newlines inside quotes (a deliberate tradeoff —

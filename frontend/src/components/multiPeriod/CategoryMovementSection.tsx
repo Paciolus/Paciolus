@@ -7,7 +7,7 @@ import { formatCurrency as formatCurrencyExact } from '@/utils/formatting'
 import { budgetDirectionColor, changeColor, economicChange, formatBalance, formatCurrency } from './constants'
 import { MovementBadge } from './MovementBadge'
 
-/** Sprint 917 (MP-4): a lead sheet's net change on the economic basis. */
+/** A lead sheet's net change on the economic basis. */
 function LeadSheetChange({ net }: { net: number }) {
   return (
     <span className={`font-mono text-sm ${changeColor(net)}`}>

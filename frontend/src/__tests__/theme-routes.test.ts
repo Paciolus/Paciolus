@@ -1,5 +1,5 @@
 /**
- * Sprint 809 — findings D-1 and D-4: the route → theme map.
+ * The route → theme map.
  *
  * D-4's defect was a hand-maintained exact-match array that had stopped
  * matching: `/forgot-password`, `/reset-password`, `/checkout` and
@@ -180,9 +180,9 @@ describe('route → theme map', () => {
 
   it('most routes are light, which is why the flash mattered', () => {
     const light = routes.filter((r) => resolveTheme(r.url) === 'light')
-    // The review measured 49 of 62. The exact split moves as routes are added;
-    // what matters is that the majority are light, so a hardcoded
-    // `data-theme="dark"` was wrong for most of the app.
+    // The exact split moves as routes are added; what matters is that the
+    // majority are light, so a hardcoded `data-theme="dark"` would be wrong for
+    // most of the app.
     expect(light.length).toBeGreaterThan(routes.length / 2)
   })
 })

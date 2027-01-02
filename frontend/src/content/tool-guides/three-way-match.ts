@@ -1,3 +1,4 @@
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Three-Way Match — reviewed against `backend/three_way_match_engine.py`, the tool page and METHODOLOGY_SOURCES. */
@@ -17,7 +18,6 @@ export const THREE_WAY_MATCH_GUIDE: ToolGuide = {
     standards: [
       { code: 'ISA 500', why: 'Deals with what makes audit evidence sufficient and appropriate. Agreeing purchase orders, receiving records and invoices is a way of gathering evidence about recorded purchases.' },
       { code: 'AS 1105', why: 'The PCAOB standard on audit evidence, with the same role in audits of issuers.' },
-      { code: 'ISA 330', why: 'Asks the auditor to respond to assessed risks with tests of controls, substantive procedures or both. A three-way match can support either, depending on how the auditor uses it.' },
     ],
   },
   whatYouNeed: {
@@ -36,10 +36,11 @@ export const THREE_WAY_MATCH_GUIDE: ToolGuide = {
     ],
     notes: [
       'The variance thresholds and the fuzzy-match cut-offs are Paciolus defaults. You can change most of them in the run settings or the tool\'s saved settings, and the results say which settings were applied.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {
-    'Phase 1: PO-number match': 'Links each PO line to the invoices and receipts that carry the same PO number. Several receipts against one line are treated as partial deliveries.',
+    'Phase 1: PO-number match': 'Links each PO line to the invoices and receipts that carry the same PO number. Several receipts against one line are added up as partial deliveries, and several invoices for the same item as part billings. An invoice that repeats the number, quantity and total of another is not added: it stays unmatched, as a possible double billing.',
     'Phase 2: Fuzzy fallback match': 'For POs still unlinked, finds the closest invoice and receipt by vendor name, amount, dates and quantity. A close vendor name and a high combined score are both required.',
     'Amount variance (PO vs invoice)': 'Differences between the PO total and the invoice total of more than $0.01, whatever their size. Severity depends on the difference as a share of the PO total: high above 10%, medium above 5%, otherwise low. Raise the amount tolerance in the run settings to ignore small differences.',
     'Quantity variance (PO vs receipt)': 'Differences between the quantity ordered and the quantity received.',
@@ -58,7 +59,7 @@ export const THREE_WAY_MATCH_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The risk assessment',
-        body: 'The match rate counts full matches, plus half of the partial matches, against the largest of the three document counts. Material variances are those rated high or medium. Together they place the run on a three-level scale:',
+        body: 'The match rate counts full matches, plus half of the partial matches, against the largest of the three document counts. Invoices or receipts added up against one PO line count as one document. Material variances are those rated high or medium. Together they place the run on a three-level scale:',
         bands: [
           { range: '90%+ and no material variances', label: 'Low', meaning: 'Nearly all documents agree.', tone: 'low' },
           { range: '70%+ and 5 or fewer material variances', label: 'Medium', meaning: 'Some documents unmatched or some differences to explain.', tone: 'raised' },
@@ -73,7 +74,7 @@ export const THREE_WAY_MATCH_GUIDE: ToolGuide = {
     ],
     caution: {
       title: 'A variance is a prompt for follow-up, not a misstatement.',
-      body: 'A delivery split into two shipments, or a price change agreed after the PO was raised, will show as variances. What matters is whether each one is supported by a PO amendment, a later receipt or the vendor\'s documents.',
+      body: 'A delivery split into two shipments under different PO numbers, or a price change agreed after the PO was raised, will show as variances. What matters is whether each one is supported by a PO amendment, a later receipt or the vendor\'s documents.',
     },
   },
   nextSteps: [

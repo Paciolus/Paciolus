@@ -1,5 +1,5 @@
 """
-W-2 / W-3 Reconciliation Engine (Sprint 636).
+W-2 / W-3 Reconciliation Engine.
 
 Reconciles per-employee payroll system totals against draft W-2 amounts
 and the four quarterly Forms 941 to catch the discrepancies that
@@ -9,11 +9,11 @@ HSAs and retirement plans, and 941 totals that do not agree to the payroll
 year-to-date totals or to the W-3.
 
 The four-quarter 941 sum is compared with payroll YTD and, when draft W-2s are
-supplied, with the W-3 totals of those drafts (Sprint 855, W4). Both annual
+supplied, with the W-3 totals of those drafts. Both annual
 comparisons run only when exactly one 941 is supplied for each of Q1-Q4, and
 only for the 941 fields every quarter supplies; otherwise the result's
-``checks_not_run`` says what was missing (W9). With no draft W-2s there is no
-W-3, and ``w3_totals`` is ``None`` rather than a row of zeros (W8).
+``checks_not_run`` says what was missing. With no draft W-2s there is no
+W-3, and ``w3_totals`` is ``None`` rather than a row of zeros.
 
 Zero-storage: form-input only. The engine is a diagnostic tool that
 flags discrepancies for practitioner review — it does not determine
@@ -22,15 +22,15 @@ the "correct" value when payroll and W-2 disagree.
 Statutory limits are keyed by tax year in ``STATUTORY_LIMITS_BY_YEAR`` and
 resolved per run by ``statutory_limits_for_year()``, which **refuses** a year it
 has no table for rather than substituting another year's figures. See the
-comment on that table for why (Sprint 811, finding A-7).
+comment on that table for why.
 
-Tabulated (Sprint 860, one file per year in ``backend/tax_tables``): tax years
-2025 and 2026. Any other year must supply the figures via the per-request
-``statutory_limits`` override (Sprint 793a). A built-in year whose figures no
+Tabulated (one file per year in ``backend/tax_tables``): tax years
+2025, 2026 and 2027. Any other year must supply the figures via the per-request
+``statutory_limits`` override. A built-in year whose figures no
 practitioner has signed off is refused by the routes after 2026-12-15
 (``tax_figures_status.enforce_tax_year_signed_off``).
 
-Catch-up limits (Sprint 826, W1/W2 — CEO decision "option C") are optional:
+Catch-up limits are optional:
 the HSA age-55 catch-up and the SIMPLE IRA age 50+ / 60-63 catch-ups run only
 when their figure is supplied (by the year's table or the override). When it is
 absent, or the employee's age is not in the data, the result's
@@ -41,11 +41,13 @@ the base limit is reported without asserting an excess contribution.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any, ClassVar
 
+from shared.methodology_record import MethodologyRecord, RanTest, build_methodology_record
+from shared.plurals import counted, pick
 from tax_tables import TABLES as TAX_TABLES
 from tax_tables import Figure, W2Figures
 
@@ -71,31 +73,23 @@ class StatutoryLimitsUnavailableError(W2ReconciliationInputError):
 # Statutory limits, keyed by tax year
 # =============================================================================
 #
-# Sprint 811 (finding A-7, structural half). This block used to be headed
-# `# --- 2026 reference values ---` and every figure in it was the **2025**
-# statutory set. A mislabelled block is worse than a stale one, because the
-# comment defeats the next reader's check.
+# A mislabelled block is worse than a stale one, because the comment defeats the next reader's check: label
+# every set of figures with its own year.
 #
-# The structural defect was larger than the label: `tax_year` is a *required*
-# input accepted for any year from 2000 to 2099 (`routes/w2_reconciliation.py`),
-# and **no statutory constant was keyed by it**. Every tax year got one fixed
-# set of limits, so the tool answered a 2026 question with 2025 law and said
-# nothing about it. The route's own docstring admitted as much.
+# `tax_year` is a *required* input accepted for any year from 2000 to 2099 (`routes/w2_reconciliation.py`),
+# so every statutory constant is keyed by it. One fixed set of limits would answer a 2026 question with 2025
+# law and say nothing about it.
 #
-# What this sprint changes: the figures are year-keyed, the 2025 set is labelled
-# 2025, and `statutory_limits_for_year()` **refuses** a year it has no table for
-# rather than falling back. Sprint 793a's per-request overrides are the
-# documented escape hatch and are unchanged.
+# `statutory_limits_for_year()` **refuses** a year it has no table for rather than falling back. The
+# per-request overrides are the documented escape hatch.
 #
-# Sprint 811 deliberately left out the 2026 figures: an unconfirmed row would
-# read as authoritative. Sprint 860 added them from the IRS sources, each with
-# the sentence it was read from, behind a per-year practitioner sign-off: an
-# unsigned year is refused after 2026-12-15 (`tax_figures_status`).
+# An unconfirmed row would read as authoritative, so each figure is recorded with the sentence it was read
+# from, behind a per-year practitioner sign-off: an unsigned year is refused after 2026-12-15
+# (`tax_figures_status`).
 #
 # ---------------------------------------------------------------------------
-# Sprint 793b practitioner confirmation list — every statutory figure below.
-# Paciolus is not an authority; these restate the authorities' figures, and each
-# needs a practitioner's sign-off against the cited source before 793b closes.
+# Every statutory figure below needs a practitioner's confirmation. Paciolus is not an authority; these
+# restate the authorities' figures, and each needs a practitioner's sign-off against the cited source.
 #
 #   Tax year 2025
 #   - SS wage base $176,100 ............ SSA 2025 COLA fact sheet
@@ -105,16 +99,14 @@ class StatutoryLimitsUnavailableError(W2ReconciliationInputError):
 #   - HSA $4,300 self-only / $8,550
 #     family ............................ IRC §223(b)(2); Rev. Proc. 2024-25
 #   - HSA age-55 catch-up $1,000 ....... IRC §223(b)(3)(B) (statutory, not indexed)
-#                                        [Sprint 826, W2]
 #   - 401(k) elective $23,500 .......... IRC §402(g); IRS Notice 2024-80
 #   - 401(k) catch-up 50+ $7,500 ....... IRC §414(v)(2)(B)(i); IRS Notice 2024-80
 #   - 401(k) catch-up 60-63 $11,250 .... IRC §414(v)(2)(E)(i) (SECURE 2.0 §109);
 #                                        IRS Notice 2024-80
 #   - SIMPLE elective $16,500 .......... IRC §408(p)(2)(E); IRS Notice 2024-80
 #   - SIMPLE catch-up 50+ $3,500 ....... IRC §414(v)(2)(B)(ii); IRS Notice 2024-80
-#                                        [Sprint 826, W1]
 #   - SIMPLE catch-up 60-63 $5,250 ..... IRC §414(v)(2)(E)(ii) (SECURE 2.0 §109);
-#                                        IRS Notice 2024-80 [Sprint 826, W1]
+#                                        IRS Notice 2024-80
 #   - HSA excess-contribution excise
 #     tax 6% (message text) ............ IRC §4973(a), §4973(g)
 #   - Age-60-63 tier from tax year 2025 . SECURE 2.0 Act §109 (taxable years
@@ -130,9 +122,7 @@ class StatutoryLimitsUnavailableError(W2ReconciliationInputError):
 #   employees, or that elect them with a higher employer contribution. A SIMPLE
 #   plan using them is checked against the standard figures above.
 #
-#   Tax year 2026: Sprint 860, read from IRS sources (backend/tax_tables/ty2026.py).
-#   The figures themselves now live in backend/tax_tables/; this list is kept as
-#   the authorities' index.
+#   The figures themselves live in backend/tax_tables/; this list is the authorities' index.
 # ---------------------------------------------------------------------------
 
 
@@ -154,12 +144,10 @@ class StatutoryLimits:
     limit_simple_ira: Decimal
     source: str
     verified_by: str
-    # Sprint 826 (W1/W2, CEO decision "option C"): catch-up limits are
-    # **optional**. A year whose figure is not tabulated (or a request override
-    # that does not supply it) leaves the field ``None``; the engine then does
-    # not run that catch-up check and says so in ``checks_not_run`` rather than
-    # skipping it silently or substituting a guess. Optional so that a 2026
-    # request which fully overrides the eleven required fields keeps working.
+    # Catch-up limits are **optional**. A year whose figure is not tabulated (or a request override that
+    # does not supply it) leaves the field ``None``; the engine then does not run that catch-up check and
+    # says so in ``checks_not_run`` rather than skipping it silently or substituting a guess. Optional so
+    # that a 2026 request which fully overrides the eleven required fields works.
     hsa_catchup_55: Decimal | None = None
     limit_simple_catchup_50: Decimal | None = None
     limit_simple_catchup_60_63: Decimal | None = None
@@ -167,7 +155,7 @@ class StatutoryLimits:
 
 
 def _limits_from_table(tax_year: int, figures: W2Figures) -> StatutoryLimits:
-    """Build one year's limits from its Sprint 860 table (``backend/tax_tables``)."""
+    """Build one year's limits from its table (``backend/tax_tables``)."""
 
     def optional(figure: Figure | None) -> Decimal | None:
         return figure.value if figure is not None else None
@@ -194,7 +182,7 @@ def _limits_from_table(tax_year: int, figures: W2Figures) -> StatutoryLimits:
     )
 
 
-# Sprint 860: the figures live in one file per tax year (``backend/tax_tables``),
+# The figures live in one file per tax year (``backend/tax_tables``),
 # each with its citation, source URL and the sentence it was read from. A year
 # the tables do not hold is still refused by ``statutory_limits_for_year()``.
 STATUTORY_LIMITS_BY_YEAR: dict[int, StatutoryLimits] = {
@@ -211,13 +199,13 @@ def statutory_limits_for_year(tax_year: int) -> StatutoryLimits:
     """
     Return the statutory limits for `tax_year`, or raise.
 
-    Sprint 811: refuses rather than falling back. Answering a 2026 engagement
+    Refuses rather than falling back. Answering a 2026 engagement
     with 2025 law and no disclosure is worse than declining to answer, because
     the W-2 and 941 findings it produces — wage-base exceeded, over-limit
     deferral — are wrong in a direction the practitioner cannot see.
 
     Callers that need a year with no table can supply the figures per request
-    via `statutory_limits` (Sprint 793a), which is the documented escape hatch.
+    via `statutory_limits`, which is the documented escape hatch.
     """
     limits = STATUTORY_LIMITS_BY_YEAR.get(tax_year)
     if limits is None:
@@ -240,9 +228,8 @@ def statutory_limits_for_year(tax_year: int) -> StatutoryLimits:
 
 _DEFAULTS = STATUTORY_LIMITS_BY_YEAR[DEFAULT_STATUTORY_YEAR]
 
-# The default year's wage base, which tests use to build matching W-2 drafts.
-# Sprint 817: the other ten aliases were unreferenced — the config's field
-# defaults now resolve through the year-keyed table, not these names.
+# The default year's wage base, which tests use to build matching W-2 drafts. The config's field defaults
+# resolve through the year-keyed table, not this name.
 DEFAULT_SS_WAGE_BASE = _DEFAULTS.ss_wage_base
 
 # Tolerance for rounding-only differences — $1.00 per line per side.
@@ -273,9 +260,8 @@ class DiscrepancyKind(str, Enum):
     HSA_OVER_LIMIT = "hsa_over_limit"
     RETIREMENT_OVER_LIMIT = "retirement_over_limit"
     FORM_941_MISMATCH = "form_941_mismatch"
-    # Sprint 826 (W3): the draft against what payroll actually withheld and
-    # deferred. Boxes 4 and 6 were only compared with a rate-based expectation,
-    # and Box 12 was never compared at all.
+    # The draft against what payroll actually withheld and deferred, Box 12 included. A rate-based
+    # expectation alone does not cover this.
     SS_TAX_WITHHELD_VS_PAYROLL = "ss_tax_withheld_vs_payroll"
     MEDICARE_TAX_WITHHELD_VS_PAYROLL = "medicare_tax_withheld_vs_payroll"
     BOX_12_VS_PAYROLL = "box_12_vs_payroll"
@@ -364,9 +350,8 @@ class Form941Quarter:
     """A single Form 941 quarterly filing (employer side of the check)."""
 
     quarter: int  # 1-4
-    # Sprint 855 (W4): ``None`` means "not supplied" and the field is left out
-    # of the comparison. A missing CSV column used to arrive as zero and draw a
-    # HIGH mismatch for a figure the 941 never stated.
+    # ``None`` means "not supplied" and the field is left out of the comparison. Read as zero, a missing CSV
+    # column would draw a HIGH mismatch for a figure the 941 never stated.
     total_federal_wages: Decimal | None = None  # 941 line 2
     total_federal_withholding: Decimal | None = None  # 941 line 3
     total_ss_wages: Decimal | None = None  # 941 line 5a col 1
@@ -391,9 +376,9 @@ class W2ReconciliationConfig:
     """
     One reconciliation run.
 
-    Sprint 811 (A-7): every statutory field defaults to ``None`` and is resolved
+    Every statutory field defaults to ``None`` and is resolved
     from ``tax_year`` in ``__post_init__``. A field the caller supplies wins —
-    that is Sprint 793a's per-request override, and it is the escape hatch for a
+    that is the per-request override, and it is the escape hatch for a
     year with no table. A field left ``None`` for a year with no table raises,
     rather than quietly receiving some other year's law.
 
@@ -431,12 +416,10 @@ class W2ReconciliationConfig:
     limit_401k_catchup_60_63: Decimal = None  # type: ignore[assignment]
     limit_simple_ira: Decimal = None  # type: ignore[assignment]
 
-    # Sprint 826 (W1/W2): optional catch-up limits. Honestly typed
-    # `Decimal | None` — unlike the eleven above, `None` survives __post_init__
-    # when neither the caller nor the year's table supplies the figure, and the
-    # check that needs it then reports itself in `checks_not_run`. They never
-    # count towards "missing": a request that overrides the eleven required
-    # fields is still a full override and consults no table (non-breaking).
+    # Optional catch-up limits. Honestly typed `Decimal | None` — unlike the eleven above, `None` survives
+    # __post_init__ when neither the caller nor the year's table supplies the figure, and the check that
+    # needs it then reports itself in `checks_not_run`. They never count towards "missing": a request that
+    # overrides the eleven required fields is still a full override and consults no table (non-breaking).
     hsa_catchup_55: Decimal | None = None
     limit_simple_catchup_50: Decimal | None = None
     limit_simple_catchup_60_63: Decimal | None = None
@@ -488,6 +471,57 @@ class W2ReconciliationConfig:
         object.__setattr__(self, "statutory_source", limits.source)
 
 
+@dataclass(frozen=True)
+class W2Settings:
+    """What one run applied, for its methodology record. ``None``: not supplied."""
+
+    tax_year: int | None = None
+    tolerance: Decimal = DEFAULT_TOLERANCE
+    statutory_year: int | None = None
+    ss_wage_base: Decimal | None = None
+    ss_rate: Decimal | None = None
+    medicare_rate: Decimal | None = None
+    additional_medicare_rate: Decimal | None = None
+    additional_medicare_threshold: Decimal | None = None
+    hsa_self_only_limit: Decimal | None = None
+    hsa_family_limit: Decimal | None = None
+    hsa_catchup_55: Decimal | None = None
+    limit_401k_elective: Decimal | None = None
+    limit_401k_catchup_50: Decimal | None = None
+    limit_401k_catchup_60_63: Decimal | None = None
+    limit_simple_ira: Decimal | None = None
+    limit_simple_catchup_50: Decimal | None = None
+    limit_simple_catchup_60_63: Decimal | None = None
+
+
+def year_defaults(applied: W2Settings) -> W2Settings:
+    """What the run would have applied with nothing overridden: its tax year's own table."""
+    limits = STATUTORY_LIMITS_BY_YEAR.get(applied.tax_year) if applied.tax_year is not None else None
+    if limits is None:
+        return W2Settings()
+    figures = {attr: getattr(limits, source) for attr, source in W2ReconciliationConfig._STATUTORY_FIELDS}
+    figures |= {attr: getattr(limits, attr) for attr in W2ReconciliationConfig._OPTIONAL_STATUTORY_FIELDS}
+    return W2Settings(statutory_year=limits.tax_year, **figures)
+
+
+FORM_941_STEP = "form_941"
+W2_DRAFT_STEP = "w2_drafts"
+LIMITS_STEP = "limits"
+
+
+def _methodology(config: W2ReconciliationConfig, form_941_problem: str) -> MethodologyRecord:
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+    applied = W2Settings(**{f.name: getattr(config, f.name) for f in fields(W2Settings)})
+    no_drafts = "" if config.w2_drafts else "No draft W-2s were supplied."
+    steps = (
+        RanTest(LIMITS_STEP),
+        RanTest(W2_DRAFT_STEP, skipped=bool(no_drafts), skip_reason=no_drafts),
+        RanTest(FORM_941_STEP, skipped=bool(form_941_problem), skip_reason=form_941_problem),
+    )
+    return build_methodology_record(SPECS["w2_reconciliation"], applied, steps)
+
+
 # =============================================================================
 # Output dataclasses
 # =============================================================================
@@ -526,7 +560,7 @@ class Form941Mismatch:
     actual: Decimal  # 941 side
     difference: Decimal
     message: str
-    # Sprint 855 (W4): what the 941 sum was compared with — "payroll_ytd" or "w3".
+    # What the 941 sum was compared with — "payroll_ytd" or "w3".
     compared_with: str = "payroll_ytd"
 
     def to_dict(self) -> dict[str, Any]:
@@ -571,10 +605,10 @@ class W2ReconciliationResult:
     tax_year: int
     employee_discrepancies: list[Discrepancy]
     form_941_mismatches: list[Form941Mismatch]
-    # Sprint 855 (W8): None when no draft W-2s were supplied — there is no W-3.
+    # None when no draft W-2s were supplied — there is no W-3.
     w3_totals: W3Totals | None
     summary: dict[str, Any]
-    # Sprint 811 (A-7): which statutory set actually produced these findings.
+    # Which statutory set actually produced these findings.
     # `statutory_basis` is the year whose table was used, or None when the
     # caller supplied every figure. It travels into the response and onto the
     # memo so the workpaper carries its own provenance — a reader can tell
@@ -582,14 +616,15 @@ class W2ReconciliationResult:
     # without having to go and read the engine.
     statutory_basis: int | None = None
     statutory_basis_source: str | None = None
-    # Sprint 826 (W1/W2, option C): checks that could not run, and why — a
-    # catch-up limit not supplied for the year, or no age in the data. Never a
-    # silent skip: each entry names the check, the employees affected, and the
-    # authority whose figure was missing.
+    # Checks that could not run, and why — a catch-up limit not supplied for the year, or no age in the
+    # data. Never a silent skip: each entry names the check, the employees affected, and the authority whose
+    # figure was missing.
     checks_not_run: list[dict[str, Any]] = field(default_factory=list)
+    methodology: MethodologyRecord | None = None  # What this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "tax_year": self.tax_year,
             "employee_discrepancies": [d.to_dict() for d in self.employee_discrepancies],
             "form_941_mismatches": [m.to_dict() for m in self.form_941_mismatches],
@@ -615,11 +650,15 @@ def _quantise(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+# A difference above this many times the tolerance is HIGH; a Paciolus convention.
+HIGH_ABOVE_TOLERANCES = 100
+
+
 def _severity_for_diff(diff: Decimal, tolerance: Decimal) -> DiscrepancySeverity:
     abs_diff = abs(diff)
     if abs_diff <= tolerance:
         return DiscrepancySeverity.LOW
-    if abs_diff <= tolerance * Decimal("100"):
+    if abs_diff <= tolerance * HIGH_ABOVE_TOLERANCES:
         return DiscrepancySeverity.MEDIUM
     return DiscrepancySeverity.HIGH
 
@@ -632,7 +671,7 @@ FIRST_YEAR_AGE_60_63_CATCHUP = 2025
 
 @dataclass(frozen=True)
 class _CatchUpTier:
-    """One age-based addition to a contribution limit (Sprint 826, W1/W2)."""
+    """One age-based addition to a contribution limit."""
 
     check: str  # stable id used in `checks_not_run`
     label: str  # human-readable, shown in messages
@@ -691,6 +730,8 @@ _SIMPLE_CATCHUP_50: _TierSpec = (
     None,
 )
 
+CATCH_UP_TIERS = (_HSA_CATCHUP_55, _401K_CATCHUP_50, _401K_CATCHUP_60_63, _SIMPLE_CATCHUP_50, _SIMPLE_CATCHUP_60_63)
+
 _AGE_UNKNOWN_LABELS: dict[str, str] = {
     "hsa_catchup_age_unknown": "HSA age-55 catch-up",
     "401k_catchup_age_unknown": "401(k) catch-up",
@@ -743,7 +784,7 @@ def _retirement_rule(plan_type: str, config: W2ReconciliationConfig) -> _LimitRu
 
 
 def _inferred_plan_type(employee: EmployeePayroll) -> str | None:
-    # Sprint 826 (W5): with no plan type the deferral went unchecked entirely —
+    # With no plan type the deferral went unchecked entirely —
     # $30,000 of 401(k) deferrals at age 40 raised nothing. Infer the plan from
     # which deferral field is populated.
     return employee.retirement_plan_type or (
@@ -764,12 +805,11 @@ def _check_contribution_limit(
 ) -> Discrepancy | None:
     """
     Compare a contribution with its limit, catch-ups included where they can be
-    established (Sprint 826, W1/W2).
+    established.
 
-    Documented choice (CEO option C). An amount over the *base* limit is always
-    reported, at HIGH as before — it is a potential excess contribution, and
-    missing one costs the employee an excise tax or a corrective distribution.
-    What changes is the claim: an excess (and its consequence) is asserted only
+    Documented choice. An amount over the *base* limit is always reported, at
+    HIGH — it is a potential excess contribution, and missing one costs the
+    employee an excise tax or a corrective distribution. An excess (and its consequence) is asserted only
     when the limit used accounts for every catch-up the employee could have.
     When it cannot — no age in the data, or the year's catch-up figure was not
     supplied — the finding says "exceeds the base limit", names what could not
@@ -848,7 +888,7 @@ def _checks_not_run(
     age_unknown_ids: dict[str, set[str]],
 ) -> list[dict[str, Any]]:
     """
-    Sprint 826 (W1/W2, option C): every catch-up check that could not run.
+    Every catch-up check that could not run.
 
     ``limit_not_supplied`` — the year's figure is absent (no table value and no
     override). Reported when at least one employee could qualify: covered by
@@ -857,6 +897,9 @@ def _checks_not_run(
 
     ``age_not_supplied`` — an amount over the base limit could not be resolved
     because the employee has no age.
+
+    ``hsa_coverage_not_supplied`` — the employee has HSA contributions and no
+    coverage tier, so there is no limit to compare them with.
     """
     missing: dict[str, tuple[_CatchUpTier, set[str]]] = {}
     for employee in employees:
@@ -872,6 +915,21 @@ def _checks_not_run(
                     missing.setdefault(tier.check, (tier, set()))[1].add(employee.employee_id)
 
     notices: list[dict[str, Any]] = []
+    no_coverage = [e for e in employees if e.hsa_contributions > ZERO and e.hsa_coverage == HsaCoverage.NONE]
+    if no_coverage:
+        total = sum((e.hsa_contributions for e in no_coverage), ZERO)
+        notices.append(
+            {
+                "check": "hsa_contribution_limit",
+                "reason": "hsa_coverage_not_supplied",
+                "employee_ids": sorted(e.employee_id for e in no_coverage),
+                "message": (
+                    f"HSA contribution limit not checked for {counted(len(no_coverage), 'employee')} with "
+                    f"${total:,.2f} of contributions: the payroll file gives no HSA coverage for them. Enter "
+                    f"self_only or family in the hsa_coverage column to run this check."
+                ),
+            }
+        )
     for check in sorted(missing):
         tier, ids = missing[check]
         notices.append(
@@ -881,7 +939,7 @@ def _checks_not_run(
                 "employee_ids": sorted(ids),
                 "message": (
                     f"{tier.label} check not run — the {tier.citation} limit for tax year "
-                    f"{config.tax_year} was not supplied. {len(ids)} employee(s) who may qualify were "
+                    f"{config.tax_year} was not supplied. {counted(len(ids), 'employee')} who may qualify {pick(len(ids), 'was', 'were')} "
                     f"checked against the base limit only; any amount above it is reported without "
                     f"asserting an excess contribution. Supply `{tier.config_field}` in the statutory "
                     f"limits to run this check."
@@ -898,7 +956,7 @@ def _checks_not_run(
                 "reason": "age_not_supplied",
                 "employee_ids": sorted(ids),
                 "message": (
-                    f"{_AGE_UNKNOWN_LABELS[check]} eligibility not verified for {len(ids)} employee(s) — "
+                    f"{_AGE_UNKNOWN_LABELS[check]} eligibility not verified for {counted(len(ids), 'employee')} — "
                     f"the data has no age for them. Their amounts above the base limit are reported as "
                     f"over the base limit, not as excess contributions. Add an age column (age at the "
                     f"end of the tax year) to assess catch-up eligibility."
@@ -929,7 +987,7 @@ def _check_employee(
 
     # --- SS wages ---
     expected_ss = min(employee.ss_wages, config.ss_wage_base)
-    # Sprint 826 (W6): with a supplied draft, what matters is whether *Box 3*
+    # With a supplied draft, what matters is whether *Box 3*
     # exceeds the base. Payroll routinely reports uncapped SS wages, so a draft
     # correctly capped at the base drew a HIGH "must be capped" finding. With no
     # draft, the engine builds a capped one itself and this finding is the only
@@ -1097,7 +1155,7 @@ def _check_employee(
             )
         )
 
-    # --- Draft vs payroll: tax actually withheld, and Box 12 (Sprint 826, W3) ---
+    # --- Draft vs payroll: tax actually withheld, and Box 12 ---
     for kind, box_label, drafted, payroll_value in (
         (
             DiscrepancyKind.SS_TAX_WITHHELD_VS_PAYROLL,
@@ -1151,7 +1209,7 @@ def _check_employee(
                 )
             )
 
-    # --- HSA over-limit (Sprint 826 W2: age-55 catch-up, IRC §223(b)(3)) ---
+    # --- HSA over-limit (age-55 catch-up, IRC §223(b)(3)) ---
     if employee.hsa_coverage != HsaCoverage.NONE:
         finding = _check_contribution_limit(
             employee,
@@ -1166,7 +1224,7 @@ def _check_employee(
         if finding is not None:
             issues.append(finding)
 
-    # --- Retirement over-limit (Sprint 826 W1: SIMPLE catch-up has its own figures) ---
+    # --- Retirement over-limit (SIMPLE catch-up has its own figures) ---
     plan_type = _inferred_plan_type(employee)
     if plan_type:
         retirement_total = employee.retirement_401k if plan_type == "401k" else employee.retirement_simple_ira
@@ -1197,7 +1255,7 @@ _FORM_941_FIELDS: tuple[tuple[str, str, DiscrepancyKind, str], ...] = (
 
 
 def _form_941_quarter_coverage(quarters: list[Form941Quarter]) -> tuple[list[int], list[int]]:
-    """Sprint 855 (W9): (missing quarters, duplicated quarters). No 941s at all is not a finding."""
+    """(missing quarters, duplicated quarters). No 941s at all is not a finding."""
     if not quarters:
         return [], []
     counts: dict[int, int] = defaultdict(int)
@@ -1213,11 +1271,11 @@ def _check_form_941(
     w3: W3Totals | None,
     quarters: list[Form941Quarter],
     tolerance: Decimal,
+    ss_wage_base: Decimal,
 ) -> tuple[list[Form941Mismatch], list[dict[str, Any]]]:
     """
-    Compare the four-quarter 941 sum with payroll YTD and, when there is a W-3,
-    with the W-3 (Sprint 855, W4). Returns the mismatches and any
-    ``checks_not_run`` notices.
+    Compare the four-quarter 941 sum with payroll YTD and, when there is a W-3, with the W-3. Returns the
+    mismatches and any ``checks_not_run`` notices.
 
     Both comparisons are annual, so they run only with exactly one 941 per
     quarter (W9): three quarters against a year of payroll is a guaranteed
@@ -1257,7 +1315,13 @@ def _check_form_941(
             continue
         actual = sum(values, ZERO)
 
-        comparisons = [("payroll_ytd", sum((getattr(e, payroll_field) for e in employees), ZERO), "payroll YTD")]
+        payroll = [getattr(e, payroll_field) for e in employees]
+        description = "payroll YTD"
+        if kind == DiscrepancyKind.SS_WAGES:
+            # A 941 (line 5a) and box 3 stop at the wage base for each employee; payroll wages do not.
+            payroll = [min(wages, ss_wage_base) for wages in payroll]
+            description = f"payroll YTD, each employee capped at the ${ss_wage_base:,.2f} wage base"
+        comparisons = [("payroll_ytd", sum(payroll, ZERO), description)]
         if w3 is not None:
             comparisons.append(("w3", getattr(w3, field_name), "the W-3 total of the draft W-2s"))
 
@@ -1269,7 +1333,9 @@ def _check_form_941(
                         quarter=None,
                         kind=kind,
                         severity=(
-                            DiscrepancySeverity.HIGH if abs(diff) > tolerance * 100 else DiscrepancySeverity.MEDIUM
+                            DiscrepancySeverity.HIGH
+                            if abs(diff) > tolerance * HIGH_ABOVE_TOLERANCES
+                            else DiscrepancySeverity.MEDIUM
                         ),
                         expected=_quantise(expected),
                         actual=_quantise(actual),
@@ -1306,15 +1372,14 @@ def reconcile_w2(config: W2ReconciliationConfig) -> W2ReconciliationResult:
     """Run the full W-2 / W-3 / 941 reconciliation."""
     if config.tax_year < 2000 or config.tax_year > 2099:
         raise W2ReconciliationInputError(f"Tax year must be a 4-digit year between 2000 and 2099 ({config.tax_year})")
-    # Sprint 826 (W10): a negative tolerance flagged every line HIGH with a
+    # A negative tolerance flagged every line HIGH with a
     # difference of zero.
     if config.tolerance < ZERO:
         raise W2ReconciliationInputError(f"Tolerance cannot be negative ({config.tolerance})")
 
-    # Sprint 826 (W4): IDs compared stripped ("B1 " is B1), and duplicate or
-    # orphan drafts are reported. Keyed naively, a duplicate silently replaced
-    # the first draft while the W-3 below still summed both, and a draft for no
-    # payroll employee was summed into the W-3 with no finding at all.
+    # IDs compared stripped ("B1 " is B1), and duplicate or orphan drafts are reported. Keyed naively, a
+    # duplicate would silently replace the first draft while the W-3 below still sums both, and a draft for
+    # no payroll employee would be summed into the W-3 with no finding at all.
     def _key(employee_id: str) -> str:
         return employee_id.strip()
 
@@ -1366,7 +1431,7 @@ def reconcile_w2(config: W2ReconciliationConfig) -> W2ReconciliationResult:
         )
 
     # --- W-3 totals (sum of every W-2) ---
-    # Sprint 855 (W8): with no drafts there is no W-3. Six zero totals and an
+    # With no drafts there is no W-3. Six zero totals and an
     # employee count of 0 read as a real, empty W-3.
     w3: W3Totals | None = None
     if config.w2_drafts:
@@ -1382,7 +1447,7 @@ def reconcile_w2(config: W2ReconciliationConfig) -> W2ReconciliationResult:
 
     # --- Form 941 check ---
     form_941_mismatches, form_941_notices = _check_form_941(
-        config.employees, w3, config.form_941_quarters, config.tolerance
+        config.employees, w3, config.form_941_quarters, config.tolerance, config.ss_wage_base
     )
     quarters_missing, quarters_duplicated = _form_941_quarter_coverage(config.form_941_quarters)
 
@@ -1398,10 +1463,9 @@ def reconcile_w2(config: W2ReconciliationConfig) -> W2ReconciliationResult:
         "employees_missing_w2_draft": employees_missing_w2,
         "duplicate_w2_drafts": duplicate_w2_drafts,
         "orphan_w2_drafts": orphan_w2_drafts,
-        # Sprint 826 (W7): the Additional Medicare threshold notice is
-        # informational — its amount is already inside the box 6 expectation —
-        # so it is counted on its own rather than as a discrepancy. A clean
-        # dataset with one high earner reported "1 discrepancy".
+        # The Additional Medicare threshold notice is informational — its amount is already inside the box 6
+        # expectation — so it is counted on its own rather than as a discrepancy. A clean dataset with one
+        # high earner reported "1 discrepancy".
         "total_employee_discrepancies": sum(
             1 for d in employee_discrepancies if d.kind != DiscrepancyKind.ADDITIONAL_MEDICARE
         ),
@@ -1415,6 +1479,12 @@ def reconcile_w2(config: W2ReconciliationConfig) -> W2ReconciliationResult:
         "discrepancies_by_kind": dict(by_kind),
     }
 
+    form_941_problem = ""
+    if not config.form_941_quarters:
+        form_941_problem = "No Form 941 was supplied."
+    elif quarters_missing or quarters_duplicated:
+        form_941_problem = "Not exactly one Form 941 for each quarter."
+
     return W2ReconciliationResult(
         tax_year=config.tax_year,
         employee_discrepancies=employee_discrepancies,
@@ -1424,4 +1494,5 @@ def reconcile_w2(config: W2ReconciliationConfig) -> W2ReconciliationResult:
         statutory_basis=config.statutory_year,
         statutory_basis_source=config.statutory_source,
         checks_not_run=_checks_not_run(config.employees, config, age_unknown_ids) + form_941_notices,
+        methodology=_methodology(config, form_941_problem),
     )

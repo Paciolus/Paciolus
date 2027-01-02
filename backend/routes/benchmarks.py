@@ -7,7 +7,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi import Path as PathParam
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from auth import require_verified_user
 from benchmark_engine import (
@@ -17,6 +17,7 @@ from benchmark_engine import (
     get_benchmark_set,
     get_benchmark_sources,
     get_percentile_band,
+    ratios_not_compared,
 )
 from models import Industry, User
 from security_utils import log_secure_operation
@@ -63,8 +64,15 @@ class BenchmarkComparisonResult(BaseModel):
     framework_note: Optional[str] = None
 
 
+class BenchmarkRatioNotCompared(BaseModel):
+    ratio_name: str
+    reason: str
+
+
 class BenchmarkComparisonRequest(BaseModel):
-    ratios: dict[str, float]
+    ratios: dict[str, float] = Field(
+        description="Ratio name to value, in the benchmarks' units: a 40% gross margin is 0.40."
+    )
     industry: str
 
 
@@ -72,6 +80,9 @@ class BenchmarkComparisonResponse(BaseModel):
     industry: str
     fiscal_year: int
     comparisons: list[BenchmarkComparisonResult]
+    not_compared: list[BenchmarkRatioNotCompared] = Field(
+        default_factory=list, description="Ratios with a benchmark whose value is not meaningful to compare."
+    )
     overall_score: float
     overall_health: str
     source_attribution: str
@@ -197,7 +208,14 @@ def compare_to_benchmarks(
         )
 
     comparisons = compare_ratios_to_benchmarks(payload.ratios, benchmark_set)
+    not_compared = ratios_not_compared(payload.ratios, benchmark_set)
 
+    if not comparisons and not_compared:
+        raise HTTPException(
+            status_code=400,
+            detail="None of the provided ratios can be compared. "
+            + " ".join(f"{r.ratio_name}: {r.reason}" for r in not_compared),
+        )
     if not comparisons:
         raise HTTPException(
             status_code=400,
@@ -230,6 +248,7 @@ def compare_to_benchmarks(
         industry=benchmark_set.industry.value,
         fiscal_year=benchmark_set.fiscal_year,
         comparisons=comparison_results,
+        not_compared=[BenchmarkRatioNotCompared(ratio_name=r.ratio_name, reason=r.reason) for r in not_compared],
         overall_score=overall_score,
         overall_health=overall_health,
         source_attribution=benchmark_set.source_attribution,

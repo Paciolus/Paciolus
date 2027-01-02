@@ -21,7 +21,7 @@ risks.
    - A report file written to the `reports/` directory
    - Your chat response summarizing findings
 3. Do not output secrets. Evidence-first. Prefer false positives for
-   Security, Zero-Storage, and Correctness categories.
+   Security, Data Handling, and Correctness categories.
 
 ---
 
@@ -73,9 +73,11 @@ checklist:
 - Secret exposure in error responses
 - Timing attack susceptibility in auth comparisons
 
-**Zero-Storage:**
-- No financial data in logs, DB, cache, telemetry, temp files
-- Export streams to client without intermediate disk writes
+**Data Handling:**
+- Verify upload disposal, permitted persistence, retention, deletion and logging, against `docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`
+- Uploaded source files: no copy in temp files, caches or telemetry; released after analysis
+- Persistence (models in `backend/models.py` and `backend/*_model.py`, migrations in `backend/migrations/alembic/`) stays inside the policy's inventory and retention
+- Export streams to client without intermediate disk writes (shared-link reports go only to the documented store)
 - Browser storage clean (no localStorage/sessionStorage/IndexedDB)
 
 **Correctness:**
@@ -184,7 +186,7 @@ Copy one of these into the PROBE CONFIGURATION section as a starting point:
 ```
 PROBE_NAME:     Billing Subscription Lifecycle
 TARGET_FILES:   backend/billing/*, backend/routes/billing.py,
-                backend/models/subscription.py
+                backend/subscription_model.py
 TARGET_DOMAINS: Billing, Multi-Tenant, Security
 HYPOTHESIS:     general review
 DEPTH:          exhaustive
@@ -197,10 +199,10 @@ KNOWN_CONTEXT:  Cross-tenant analytics leak and seat mutation bug were
 PROBE_NAME:     File Upload & Processing Pipeline
 TARGET_FILES:   backend/routes/upload.py, backend/services/parser*,
                 backend/services/analysis*
-TARGET_DOMAINS: Zero-Storage, Security, Correctness, Performance
+TARGET_DOMAINS: Data Handling, Security, Correctness, Performance
 HYPOTHESIS:     general review
 DEPTH:          exhaustive
-KNOWN_CONTEXT:  Zero-storage invariant is critical. Check for temp file
+KNOWN_CONTEXT:  Upload disposal is critical. Check for temp file
                 creation, memory exhaustion on large files, and formula
                 injection in CSV re-export.
 ```
@@ -209,7 +211,7 @@ KNOWN_CONTEXT:  Zero-storage invariant is critical. Check for temp file
 ```
 PROBE_NAME:     Diagnostic Computation Accuracy
 TARGET_FILES:   backend/diagnostics/*, backend/services/scoring*
-TARGET_DOMAINS: Correctness, Zero-Storage
+TARGET_DOMAINS: Correctness, Data Handling
 HYPOTHESIS:     Float arithmetic may still be present in scoring paths
 DEPTH:          exhaustive
 KNOWN_CONTEXT:  Known bugs include identical data quality scores, hardcoded

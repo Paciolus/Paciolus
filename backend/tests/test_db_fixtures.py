@@ -1,10 +1,10 @@
 """
-Sprint 96.5: Database fixture validation tests.
+Database fixture validation tests.
 Packet 5: Production DB guardrail tests.
-Sprint 303: Functional _hard_fail test + init_db() logging tests.
+Functional _hard_fail test + init_db() logging tests.
 
 These tests verify the in-memory SQLite test infrastructure works correctly.
-They serve as a template for Phase X engagement model tests.
+They serve as a template for engagement model tests.
 """
 
 import ast
@@ -300,7 +300,7 @@ class TestProductionDbGuardrail:
 
 
 # =============================================================================
-# init_db() Logging (Sprint 303)
+# init_db() Logging
 # =============================================================================
 
 

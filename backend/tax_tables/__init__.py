@@ -1,4 +1,4 @@
-"""Annual tax tables — Sprint 860 (CEO directive 2026-11-14).
+"""Annual tax tables.
 
 One module per tax year (``ty<year>.py``: a module name cannot start with a
 digit) holds every statutory figure the W-2 and 1099 tools apply for that year,
@@ -6,7 +6,7 @@ each with its citation, source URL and the sentence it was read from, plus a
 practitioner sign-off per tool. The engines read their tables from here.
 
 Adding a year: copy the latest module, update every figure from its source,
-add it to ``TABLES`` below, and run ``tests/test_sprint860_tax_tables.py`` — the
+add it to ``TABLES`` below, and run ``tests/test_tax_tables.py`` — the
 invariants (rates × bases, catch-up floors, year-over-year moves, citations)
 check the arithmetic. The tool refuses the year until the sign-off is recorded
 (``tax_figures_status.enforce_tax_year_signed_off``). The yearly calendar is in
@@ -15,12 +15,13 @@ check the arithmetic. The tool refuses the year until the sign-off is recorded
 
 from __future__ import annotations
 
-from tax_tables import ty2025, ty2026
+from tax_tables import ty2025, ty2026, ty2027
 from tax_tables._schema import Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
 
 TABLES: dict[int, TaxYearTable] = {
     2025: ty2025.TABLE,
     2026: ty2026.TABLE,
+    2027: ty2027.TABLE,
 }
 
 TOOLS: tuple[str, ...] = ("w2_reconciliation", "form_1099")

@@ -1,5 +1,5 @@
 """
-Lease Accounting Engine (Sprint 629).
+Lease Accounting Engine.
 
 Implements the ASC 842 lease classification and initial-measurement workflow
 for a single lease. Form-input only — zero-storage compliant.
@@ -109,6 +109,16 @@ class LeaseConfig:
             raise LeaseInputError("Asset useful life must be positive.")
         if self.asset_fair_value is not None and self.asset_fair_value <= 0:
             raise LeaseInputError("Asset fair value must be positive.")
+        if self.amortized_over_useful_life and self.asset_useful_life_years is None:
+            raise LeaseInputError(
+                "Asset useful life is required when ownership transfers or a purchase option is reasonably certain "
+                "to be exercised: the right-of-use asset is then amortized over it (ASC 842-20-35-8)."
+            )
+
+    @property
+    def amortized_over_useful_life(self) -> bool:
+        """The lessee keeps the asset after the term, so its right-of-use asset outlives the lease."""
+        return self.transfers_ownership or self.bargain_purchase_option
 
 
 # =============================================================================
@@ -264,6 +274,27 @@ def _period_rate(annual_rate: Decimal, frequency: PaymentFrequency) -> Decimal:
     return annual_rate / Decimal(PERIODS_PER_YEAR[frequency])
 
 
+def _period_date(config: LeaseConfig, period_number: int) -> Optional[date]:
+    """When a period's payment falls due: at its start in advance, at its end in arrears."""
+    if config.start_date is None:
+        return None
+    elapsed = period_number - 1 if config.payments_in_advance else period_number
+    due: date = config.start_date + relativedelta(months=MONTHS_PER_PERIOD[config.frequency] * elapsed)
+    return due
+
+
+def _rou_amortization_periods(config: LeaseConfig) -> int:
+    """Periods a finance lease's right-of-use asset is amortized over (ASC 842-20-35-8).
+
+    The asset's useful life when the lessee will own the asset; otherwise the shorter of the useful life
+    and the lease term.
+    """
+    if config.asset_useful_life_years is None:
+        return config.term_periods
+    useful_life = config.asset_useful_life_years * PERIODS_PER_YEAR[config.frequency]
+    return useful_life if config.amortized_over_useful_life else min(useful_life, config.term_periods)
+
+
 def _build_payment_stream(config: LeaseConfig) -> list[Decimal]:
     """Generate per-period payment amounts, applying the annual escalation."""
     base = config.payment_amount
@@ -391,7 +422,6 @@ def _build_liability_schedule(
     balance over the period.
     """
     schedule: list[LiabilityScheduleEntry] = []
-    months_per_period = MONTHS_PER_PERIOD[config.frequency]
     balance = initial_liability
     for idx, payment in enumerate(payments, start=1):
         is_final = idx == len(payments)
@@ -418,13 +448,10 @@ def _build_liability_schedule(
             balance_end = ZERO
         if balance_end < 0:
             balance_end = ZERO
-        payment_date: Optional[date] = None
-        if config.start_date is not None:
-            payment_date = config.start_date + relativedelta(months=months_per_period * (idx - 1))
         schedule.append(
             LiabilityScheduleEntry(
                 period_number=idx,
-                payment_date=payment_date,
+                payment_date=_period_date(config, idx),
                 payment=_q(payment),
                 interest=_q(interest),
                 principal=_q(principal_part),
@@ -443,10 +470,14 @@ def _build_operating_rou_schedule(
 ) -> list[RouScheduleEntry]:
     """Operating lease: total lease cost is straight-line over the term;
     ROU amortization plugs the difference between SL cost and period interest.
+
+    The cost is the lease payments, prepaid ones included, plus initial direct
+    costs and less incentives (ASC 842-20-25-6, 842-20-25-8).
     """
-    total_payments = sum(payments, ZERO)
-    sl_period_cost = total_payments / Decimal(config.term_periods)
-    months_per_period = MONTHS_PER_PERIOD[config.frequency]
+    total_cost = (
+        sum(payments, ZERO) + config.prepaid_lease_payments + config.initial_direct_costs - config.lease_incentives
+    )
+    sl_period_cost = max(total_cost, ZERO) / Decimal(config.term_periods)
     schedule: list[RouScheduleEntry] = []
     rou_balance = initial_rou
     for idx, liability_entry in enumerate(liability_schedule, start=1):
@@ -460,13 +491,10 @@ def _build_operating_rou_schedule(
         if rou_amortization < 0:
             rou_amortization = ZERO
         rou_balance = rou_balance - rou_amortization
-        payment_date: Optional[date] = None
-        if config.start_date is not None:
-            payment_date = config.start_date + relativedelta(months=months_per_period * (idx - 1))
         schedule.append(
             RouScheduleEntry(
                 period_number=idx,
-                payment_date=payment_date,
+                payment_date=_period_date(config, idx),
                 rou_amortization=_q(rou_amortization),
                 period_lease_cost=_q(sl_period_cost),
                 ending_rou_balance=_q(rou_balance),
@@ -480,28 +508,26 @@ def _build_finance_rou_schedule(
     liability_schedule: list[LiabilityScheduleEntry],
     initial_rou: Decimal,
 ) -> list[RouScheduleEntry]:
-    """Finance lease: ROU amortized straight-line, separate from interest."""
-    months_per_period = MONTHS_PER_PERIOD[config.frequency]
-    sl_amortization = initial_rou / Decimal(config.term_periods)
+    """Finance lease: ROU amortized straight-line, separate from interest.
+
+    The schedule runs until both the lease term and the amortization period have ended.
+    """
+    amortization_periods = _rou_amortization_periods(config)
+    sl_amortization = initial_rou / Decimal(amortization_periods)
     schedule: list[RouScheduleEntry] = []
     rou_balance = initial_rou
-    for idx, liability_entry in enumerate(liability_schedule, start=1):
-        is_final = idx == len(liability_schedule)
+    for idx in range(1, max(len(liability_schedule), amortization_periods) + 1):
+        interest = liability_schedule[idx - 1].interest if idx <= len(liability_schedule) else ZERO
         rou_amort = sl_amortization
-        if is_final:
-            rou_amort = rou_balance
-        if rou_amort > rou_balance:
+        if idx >= amortization_periods or rou_amort > rou_balance:
             rou_amort = rou_balance
         rou_balance = rou_balance - rou_amort
         # Period lease cost = ROU amortization + interest (not blended)
-        period_cost = rou_amort + liability_entry.interest
-        payment_date: Optional[date] = None
-        if config.start_date is not None:
-            payment_date = config.start_date + relativedelta(months=months_per_period * (idx - 1))
+        period_cost = rou_amort + interest
         schedule.append(
             RouScheduleEntry(
                 period_number=idx,
-                payment_date=payment_date,
+                payment_date=_period_date(config, idx),
                 rou_amortization=_q(rou_amort),
                 period_lease_cost=_q(period_cost),
                 ending_rou_balance=_q(rou_balance),
@@ -537,23 +563,16 @@ def _build_disclosure_tables(
     total_undiscounted = sum(payments, ZERO)
     less_interest = total_undiscounted - initial_liability
 
-    # Weighted-average remaining term: sum(remaining_periods * payment) / sum(payments)
-    # in years
-    if total_undiscounted == 0:
-        weighted_term = ZERO
-    else:
-        weighted_period_sum = sum(
-            (Decimal(idx) * pay for idx, pay in enumerate(payments, start=1)),
-            ZERO,
-        )
-        weighted_term = (weighted_period_sum / total_undiscounted) / Decimal(periods_per_year)
+    # ASC 842-20-55-12: each lease's remaining term weighted by its liability. For one lease, that is its
+    # own term; it does not depend on when the payments fall within it.
+    remaining_term = Decimal(config.term_periods) / Decimal(periods_per_year)
 
     return DisclosureTables(
         maturity_analysis=buckets,
         total_undiscounted_payments=_q(total_undiscounted),
         less_imputed_interest=_q(less_interest),
         present_value_of_lease_liability=_q(initial_liability),
-        weighted_average_remaining_term_years=weighted_term.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+        weighted_average_remaining_term_years=remaining_term.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
         weighted_average_discount_rate=config.annual_discount_rate.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
     )
 

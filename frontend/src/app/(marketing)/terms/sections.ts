@@ -2,7 +2,7 @@ import type { LegalTocItem } from '@/components/marketing/legal'
 
 /**
  * Terms of Service — the section headings, in order, and the ids of the
- * sections that carry them (Sprint 954). `__tests__/LegalPages.test.tsx` checks
+ * sections that carry them. `__tests__/LegalPages.test.tsx` checks
  * the labels match the page's headings and the ids resolve. `#section-8` is
  * linked from checkout and the order-confirmation email; keep the ids.
  */

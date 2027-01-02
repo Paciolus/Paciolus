@@ -1,12 +1,17 @@
 /**
  * Jest Configuration for Paciolus Frontend
- * Sprint 55: Frontend Test Foundation
  *
  * Configured for Next.js 16 with TypeScript, React Testing Library,
  * and CSS modules support.
  */
 
 const nextJest = require('next/jest')
+
+// Every test runs in US Eastern, the zone the team develops in, so a CI runner on UTC
+// sees the same dates as a local run. It must be set here, in the parent process,
+// before the workers start: a test file's own process.env is a sandbox copy, and
+// setting TZ there does not change the zone.
+process.env.TZ = 'America/New_York'
 
 const createJestConfig = nextJest({
   // Provide the path to your Next.js app to load next.config.js and .env files
@@ -42,11 +47,10 @@ const customJestConfig = {
     '**/?(*.)+(spec|test).[jt]s?(x)',
   ],
 
-  // Ignore patterns
-  // Sprint 820: e2e/ and helpers/ are matched without <rootDir>. On Windows,
-  // Jest's path-to-regex step reads a `\.` in the root path (e.g. a worktree
-  // under `.claude\worktrees\`) as an escaped dot, so the <rootDir> forms
-  // silently matched nothing there and the Playwright specs ran under Jest.
+  // Ignore patterns: e2e/ and helpers/ are matched without <rootDir>. On Windows, Jest's
+  // path-to-regex step reads a `\.` in the root path (e.g. a worktree under `.claude\worktrees\`)
+  // as an escaped dot, so the <rootDir> forms silently match nothing there and the Playwright specs
+  // run under Jest.
   testPathIgnorePatterns: [
     '<rootDir>/node_modules/',
     '<rootDir>/.next/',
@@ -73,13 +77,7 @@ const customJestConfig = {
     '!src/**/index.{js,ts}',
   ],
 
-  // Coverage thresholds (Sprint 551: raised from 26/25/33/32 to lock actual floor)
-  // 2026-04-09: Lowered hooks + app thresholds to match reality after the
-  // Sprints 570-593 backlog merge. Follow-up task tracked to raise these
-  // back in a dedicated coverage sprint once the Phase 1-4 launch work is done.
-  // 2026-04-23: Lowered hooks statements (66→65) and lines (67→65) to match
-  // reality after Sprints 689a-g added 6 untested hooks (432 LoC) for the new
-  // standalone tool pages. Same follow-up coverage sprint absorbs this.
+  // Coverage thresholds: a floor, so coverage cannot fall.
   coverageThreshold: {
     global: {
       branches: 27,

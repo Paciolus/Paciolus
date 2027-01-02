@@ -1,16 +1,13 @@
 """
-Segregation of Duties Routes (Sprint 630).
+Segregation of Duties Routes.
 
 Form/upload-input only — zero-storage compliant. Analyzes a user-role and
 role-permission matrix against a hardcoded SoD rule library and returns a
 ranked conflict matrix.
 
-Tier access (Sprint 789): standard entitlement gating, same as the other five
-tools promoted in Sprint 689b–g. This route previously carried a bespoke
-``require_enterprise_tier`` dependency that 403'd Solo and Professional — the
-only hardcoded tier comparison in any route module — while the entitlements
-table, the tool catalog, the Terms of Service tier table and the pricing page
-all sold Segregation of Duties to both. See Sprint 789 for the full surface list.
+Tier access: standard entitlement gating, same as the other promoted JSON tools. No hardcoded tier check:
+the entitlements table, the tool catalog, the Terms of Service tier table and the pricing page offer
+Segregation of Duties to Solo and Professional.
 """
 
 from __future__ import annotations
@@ -27,6 +24,7 @@ from auth import User, require_verified_user
 from database import get_db
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import MEDIA_CSV, attachment_response
+from shared.methodology_schemas import MethodologyCarrier, MethodologyRecordModel
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_route import enforce_tool_access, run_json_tool
 from sod_engine import (
@@ -75,8 +73,12 @@ class SodAnalysisRequest(BaseModel):
     user_assignments: list[UserAssignmentRequest] = Field(..., max_length=10000)
     role_permissions: list[RolePermissionRequest] = Field(..., max_length=2000)
     extra_rules: list[CustomRuleRequest] = Field(default_factory=list, max_length=200)
-    # Sprint 787b: optional engagement link so a run lands in the workpaper trail.
+    # Optional engagement link so a run lands in the workpaper trail.
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
+
+
+class SodExportRequest(SodAnalysisRequest, MethodologyCarrier):
+    """The analysis inputs, and the methodology record the analysis returned."""
 
 
 class SodAnalysisResponse(BaseModel):
@@ -87,6 +89,7 @@ class SodAnalysisResponse(BaseModel):
     users_with_conflicts: int
     high_risk_users: int
     unmatched_permissions: list[str] = []
+    methodology: Optional[MethodologyRecordModel] = None  # What this run applied
 
 
 # =============================================================================
@@ -168,12 +171,11 @@ def analyze_sod(
 ) -> SodAnalysisResponse:
     """Run the SoD checker against the supplied matrices."""
 
-    # Sprint 789: standard tier + upload-quota gating, matching 689c–g.
-    # Sprint 787b: unlike 689c–g this route maps no exception to a 400 itself,
-    # because the engine does not raise on bad input — _build_extra_rule does,
-    # as a 400 for an unrecognised severity. That is still a failed run from the
-    # engagement's point of view, so it is recorded and re-raised unchanged.
-    # Sprint 819: the sequence lives in shared/testing_route.py::run_json_tool.
+    # Standard tier + upload-quota gating, matching the other promoted tools. Unlike them, this route maps
+    # no exception to a 400 itself, because the engine does not raise on bad input — _build_extra_rule does,
+    # as a 400 for an unrecognised severity. That is still a failed run from the engagement's point of view,
+    # so it is recorded and re-raised unchanged. The sequence lives in
+    # shared/testing_route.py::run_json_tool.
     def _analyze() -> SodResult:
         users, roles, extra = _build_inputs(payload)
         return analyze_segregation_of_duties(users, roles, extra_rules=extra or None)
@@ -194,16 +196,16 @@ def analyze_sod(
 @limiter.limit(RATE_LIMIT_AUDIT)
 def analyze_sod_csv(
     request: Request,
-    payload: SodAnalysisRequest,
+    payload: SodExportRequest,
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
     """CSV export of the SoD analysis."""
-    # Sprint 789: export mirrors the analyze-route gating, minus the quota
-    # increment — the same split 689c–g use for their export.csv endpoints.
+    # Export mirrors the analyze-route gating, minus the quota
+    # increment — the same split the other promoted tools use for their export.csv endpoints.
     enforce_tool_access(current_user, "sod_checker", db)
 
     users, roles, extra = _build_inputs(payload)
     result = analyze_segregation_of_duties(users, roles, extra_rules=extra or None)
-    csv_text = sod_result_to_csv(result)
+    csv_text = sod_result_to_csv(result, payload.record_for(result.methodology))
     return attachment_response(csv_text, "sod_analysis.csv", MEDIA_CSV, quote_filename=False)

@@ -1,4 +1,4 @@
-"""Accounting Policy Guard — Sprint 378.
+"""Accounting Policy Guard.
 
 Standalone AST-based static analysis enforcing 5 accounting invariants.
 Zero external dependencies (stdlib only: ast, tomllib, pathlib, dataclasses).
@@ -23,11 +23,12 @@ from pathlib import Path
 @dataclass
 class Violation:
     """A single policy violation with file/line diagnostic."""
-    rule: str       # e.g. "no_float_monetary"
-    file: str       # relative path from backend/
-    line: int       # 1-indexed
+
+    rule: str  # e.g. "no_float_monetary"
+    file: str  # relative path from backend/
+    line: int  # 1-indexed
     message: str
-    severity: str   # "error"
+    severity: str  # "error"
 
 
 def load_config(config_path: Path) -> dict:

@@ -1,9 +1,12 @@
 # Data Handling Architecture
 
-**Version:** 3.4 · **Effective:** 2026-12-19 · **Owner:** security@paciolus.com · **Classification:** Public
+**Version:** 3.7 · **Effective:** 2027-01-02 · **Owner:** security@paciolus.com · **Classification:** Public
 
-*(v3.4, 2026-12-19: ended admin-impersonation sessions are recorded in Neon, no longer in Render Key Value.
-v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
+*(v3.7, 2027-01-02: ended admin-impersonation sessions are recorded in Neon, no longer in Render Key Value.
+v3.6, 2026-12-31: the IP address and browser string kept with each session named, with how long they are kept;
+failed sign-ins are counted by IP address and user ID; the tool activity summary stated as the fixed fields it
+holds, and completing or reopening an engagement recorded. v3.5, 2026-12-24: the upload row limits stated per tool. v3.4, 2026-12-24: the currency rate table's
+lifetime stated from the code — usable for 2 hours, then deleted within 30 minutes (it said "1–2 hours"). v3.3, 2026-12-07: "delete client" archives the client, its workspaces and their records, like "delete
 engagement". v3.2, 2026-11-20: checked against the code — flagged account names are saved with engagement tool runs,
 not every summary; adjusting entries are saved without their accounts and amounts; the currency tool's
 rate rows named as the one upload kept; Render Key Value's security counters listed. v3.1, 2026-11-14: renamed from its earlier filename, database backups added, and the deletion section
@@ -16,8 +19,9 @@ list, analysis summaries and anything you enter in an engagement.
 
 ## The life of an upload
 
-1. **Receive.** The file arrives in the request body (capped at 110 MB; files at 100 MB / 500,000
-   rows). Multipart parts are kept in memory up to the request cap rather than spooled to disk.
+1. **Receive.** The file arrives in the request body (capped at 110 MB; files at 100 MB, and at the
+   tool's row limit: 25,000 to 150,000 rows per file, 50,000 for a trial balance). Multipart parts are
+   kept in memory up to the request cap rather than spooled to disk.
 2. **Validate.** Signature, size, row/column/cell-length limits, archive-bomb limits per format, `defusedxml`.
 3. **Analyse** in memory. If you previewed the file first, its bytes are held in an in-memory cache for
    up to 10 minutes, bound to your account and consumable once.
@@ -46,8 +50,9 @@ removed before they are sent.
 | **Engagement entries** (materiality, follow-ups, intercompany mappings, analytical expectations, uncorrected misstatements) | Neon | Until you delete them or the account |
 | **Upload allowance usage** (Free and lapsed plans) | Neon | One row per successful analysis: tool name and time, nothing from the file. Not affected by "Clear history"; deleted with the account |
 | **Sessions and security events** | Neon | Session tokens hashed, until expiry; ended admin-impersonation sessions (token ID), until the token expires; security events (hashed IP) 365 days |
+| **IP address and browser string of each session** — the full address and the user-agent text your browser sends, recorded when you sign in so you can recognise and end your sessions | Neon | Deleted within about an hour of the session expiring: at most 7 days after you sign in, or 30 days with "Remember me", even if you sign out sooner. Deleted with the account |
 | **Shared report files** | Cloudflare R2 `paciolus-exports`, keyed by a hash of the share token | 24 h (Professional) / 48 h (Enterprise); the DB row is removed only after R2 confirms deletion |
-| **Rate-limit and security counters** — request counts by user or IP address, failed sign-ins by IP address | Render Key Value | Short-lived |
+| **Rate-limit and security counters** — request counts by user or IP address, failed sign-ins by IP address and user ID | Render Key Value | Short-lived |
 | **Database backups** — a daily copy of everything in Neon above | Cloudflare R2 `paciolus-backups` (a separate provider), written by a GitHub Actions job using a read-only database role | 30 daily and 3 monthly copies. A deleted account stays in older backups until they age out, within about 90 days |
 
 Exported PDFs, Excel and CSV files are generated on request and sent to the browser without being
@@ -77,7 +82,9 @@ Per analysis: category totals (assets, liabilities, revenue, expenses …), rati
 
 #### Tool Sessions Table
 
-Currency rate tables you load: each rate (date, currencies, rate). For 1–2 hours.
+Currency rate tables you load: each rate (date, currencies, rate). Usable for 2 hours after you load the table; a
+read after that deletes it, and a cleanup that runs every 30 minutes deletes it otherwise, so it is deleted within
+30 minutes of expiring.
 
 #### Engagements Table
 
@@ -113,7 +120,10 @@ Superadmin actions, including credit and refund amounts. Append-only.
 
 #### Tool Activities Table
 
-Per tool use: tool name, first characters of the filename, and a short caller-supplied summary (up to 2,000 characters).
+Per tool use: tool name, time, the start of the filename (up to 12 characters), number of records, the
+engagement if one was chosen, and a short summary limited to fixed fields (whether the trial balance
+balanced, number of items flagged, composite score). Also one row each time an engagement is completed or
+reopened: who did it, when, and which engagement.
 
 ### 2.3 What is not kept
 

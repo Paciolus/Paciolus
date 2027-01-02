@@ -2,11 +2,11 @@
 Tests for Journal Entry Testing Engine — Tier 1 Statistical Tests (T6-T8)
 
 Covers:
-- T6: Benford's Law (Sprint 65)
-- T7: Weekend Postings (Sprint 65)
-- T8: Month-End Clustering (Sprint 65)
-- Scoring calibration fixtures (Sprint 65)
-- Full pipeline with Benford integration (Sprint 65)
+- T6: Benford's Law
+- T7: Weekend Postings
+- T8: Month-End Clustering
+- Scoring calibration fixtures
+- Full pipeline with Benford integration
 """
 
 from je_testing_engine import (
@@ -88,7 +88,7 @@ def sample_gl_columns() -> list[str]:
 
 
 # =============================================================================
-# T6: BENFORD'S LAW (Sprint 65)
+# T6: BENFORD'S LAW
 # =============================================================================
 
 
@@ -225,7 +225,7 @@ class TestBenfordLaw:
 
 
 # =============================================================================
-# T7: WEEKEND POSTINGS (Sprint 65)
+# T7: WEEKEND POSTINGS
 # =============================================================================
 
 
@@ -305,7 +305,7 @@ class TestWeekendPostings:
 
 
 # =============================================================================
-# T8: MONTH-END CLUSTERING (Sprint 65)
+# T8: MONTH-END CLUSTERING
 # =============================================================================
 
 
@@ -406,7 +406,7 @@ class TestMonthEndClustering:
         result = run_month_end_test(entries, JETestingConfig())
         # Feb should be flagged but not Jan
         flagged_dates = [f.details.get("month") for f in result.flagged_entries]
-        # Sprint 889 (14C): February is flagged and January is not.
+        # February is flagged and January is not.
         assert "2025-02" in flagged_dates
         assert "2025-01" not in flagged_dates
 
@@ -418,7 +418,7 @@ class TestMonthEndClustering:
 
 
 # =============================================================================
-# SCORING CALIBRATION FIXTURES (Sprint 65)
+# SCORING CALIBRATION FIXTURES
 # =============================================================================
 
 
@@ -577,7 +577,7 @@ class TestScoringCalibration:
 
 
 # =============================================================================
-# FULL PIPELINE WITH BENFORD (Sprint 65)
+# FULL PIPELINE WITH BENFORD
 # =============================================================================
 
 

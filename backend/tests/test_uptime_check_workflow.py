@@ -1,6 +1,6 @@
-"""Sprint 852 (security review L10): the uptime probe fails on a degraded body.
+"""The uptime probe fails on a degraded body.
 
-Sprint 774 made a rate-limit storage outage non-fatal: each worker falls back
+A rate-limit storage outage is non-fatal: each worker falls back
 to its own in-memory counters, which loosens every limit by the worker count,
 and ``/health/ready`` reports ``"status": "degraded"`` behind an HTTP 200. A
 status-code-only monitor never sees it. This runs the real ``/health/ready``

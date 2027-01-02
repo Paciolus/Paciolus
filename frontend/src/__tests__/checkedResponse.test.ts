@@ -1,5 +1,5 @@
 /**
- * Sprint 890 (CEO brief 15C): upload responses are checked against the published schema's
+ * Upload responses are checked against the published schema's
  * required keys instead of being cast.
  */
 import { RESPONSE_REQUIRED_KEYS } from '@/types/generated/responseRequiredKeys'

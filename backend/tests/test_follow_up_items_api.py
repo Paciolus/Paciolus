@@ -143,8 +143,7 @@ class TestCreateFollowUpItem:
 
     @pytest.mark.asyncio
     async def test_create_invalid_engagement(self, override_auth):
-        """POST with non-existent engagement returns 404 (Sprint 853: "missing" and
-        "not yours" answer the same way)."""
+        """POST with non-existent engagement returns 404 ("missing" and "not yours" answer the same way)."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
                 "/engagements/999999/follow-up-items",

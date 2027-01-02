@@ -1,10 +1,10 @@
-"""Sprint 778b: off-provider backup, restore drill and DR verdict logic.
+"""Off-provider backup, restore drill and DR verdict logic.
 
 Covers ``scripts/pg_backup.py`` and ``scripts/verify_backup_integrity.py``
 with in-memory fakes for R2 and the Neon API — no network, no database, no
 boto3. Also parses the four backup/DR workflows and pins the properties that
 matter: every secret they read is one the runbook tells the CEO to add, no
-step uses ``set -x``, nothing still points at the deleted Render Postgres,
+step uses ``set -x``, nothing points at a Render Postgres,
 and the verdict jobs run under ``always()``.
 """
 
@@ -475,12 +475,12 @@ def test_alembic_checker_reads_the_real_migration_history():
 
 
 def test_alembic_checker_knows_revisions_from_before_the_baseline():
-    """Sprint 901 (PR #356 review): backups taken before 2026-11-25 carry revisions
-    the baseline replaced. The drill must still recognise them — they restore, and
-    are upgraded with alembic_legacy.ini first."""
+    """Backups taken before the migration baseline carry revisions the baseline
+    replaced. The drill must still recognise them — they restore, and are upgraded
+    with alembic_legacy.ini first."""
     known = pb.alembic_revision_checker(REPO_ROOT / "backend" / "alembic.ini")
-    assert known("b9d3f6a2c418")  # production's revision on 2026-11-20 (archived chain)
-    assert known("e2f21cb79a61")  # the old chain's root
+    assert known("b9d3f6a2c418")  # a revision from the archived chain
+    assert known("e2f21cb79a61")  # the archived chain's root
     assert known("e901a4c7b2d8")  # the current chain
 
 
@@ -536,7 +536,7 @@ def test_locate_reports_newest_complete(monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# due — Sprint 911: four cron slots, one backup a day
+# due — four cron slots, one backup a day
 # ---------------------------------------------------------------------------
 
 
@@ -607,7 +607,7 @@ def test_backup_workflow_gates_only_scheduled_runs():
     assert crons == ["41 1,7,13,19 * * *"]
     steps = {s.get("name"): s for s in wf["jobs"]["backup"]["steps"]}
     gate = steps["Is a backup due?"]
-    # Sprint 913: a dispatch with gate=true (the Render trigger) is gated like a scheduled run.
+    # A dispatch with gate=true (the Render trigger) is gated like a scheduled run.
     assert gate["if"] == "github.event_name == 'schedule' || inputs.gate"
     assert "pg_backup.py due" in gate["run"]
     gate_input = wf[True]["workflow_dispatch"]["inputs"]["gate"]
@@ -621,7 +621,7 @@ def test_backup_workflow_gates_only_scheduled_runs():
 
 
 # ---------------------------------------------------------------------------
-# dispatch_backup (Sprint 913: the Render cron trigger)
+# dispatch_backup (the Render cron trigger)
 # ---------------------------------------------------------------------------
 
 
@@ -956,7 +956,7 @@ def test_dr_combine_step(tmp_path, integrity, drill, expected):
         assert "UNVERIFIED — missing secret NEON_API_KEY" in report
 
 
-# Sprint 975: the Render trigger also starts the tax-figure check on its days.
+# The Render trigger also starts the tax-figure check on its days.
 
 
 @pytest.mark.parametrize(
@@ -974,6 +974,28 @@ def test_tax_check_due_matches_the_workflow_cron(day, due):
     assert db.tax_check_due(day) is due
 
 
+UPTIME = "uptime-check.yml/dispatches"
+
+
+def test_the_uptime_check_can_be_dispatched_without_inputs():
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / db.UPTIME_CHECK_WORKFLOW).read_text("utf-8"))
+    assert "workflow_dispatch" in workflow[True]
+    assert not workflow[True]["workflow_dispatch"]
+
+
+def test_a_failed_uptime_dispatch_fails_the_run_but_not_the_backup():
+    sent: list[str] = []
+
+    def opener(req, timeout):
+        if "uptime-check" in req.full_url:
+            raise urllib.error.URLError("down")
+        sent.append(req.full_url)
+        return _Resp(204)
+
+    assert db.main(now=datetime(2026, 12, 15, 8, 17), env={"GITHUB_DISPATCH_TOKEN": "x"}, opener=opener) == 1
+    assert len(sent) == 1 and "backup-pg-dump.yml" in sent[0]
+
+
 def test_main_dispatches_the_tax_check_on_its_days_only():
     urls: list[tuple[str, dict]] = []
 
@@ -983,14 +1005,15 @@ def test_main_dispatches_the_tax_check_on_its_days_only():
 
     env = {"GITHUB_DISPATCH_TOKEN": "s3cr3t-value"}
     assert db.main(now=datetime(2026, 12, 15, 2, 17), env=env, opener=opener) == 0
-    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches"]
+    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches", UPTIME]
     urls.clear()
-    assert db.main(now=datetime(2026, 12, 14, 8, 17), env=env, opener=opener) == 0  # a later slot: backup only
-    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches"]
+    assert db.main(now=datetime(2026, 12, 14, 8, 17), env=env, opener=opener) == 0  # a later slot: no tax check
+    assert [u for u, _ in urls] == ["backup-pg-dump.yml/dispatches", UPTIME]
     urls.clear()
     assert db.main(now=datetime(2026, 12, 14, 2, 17), env=env, opener=opener) == 0
     assert urls == [
         ("backup-pg-dump.yml/dispatches", {"ref": "main", "inputs": {"gate": "true"}}),
+        (UPTIME, {"ref": "main", "inputs": {}}),
         ("tax-tables-fetch.yml/dispatches", {"ref": "main", "inputs": {}}),
     ]
 
@@ -1002,3 +1025,66 @@ def test_a_failed_tax_dispatch_fails_the_run():
         return _Resp(204)
 
     assert db.main(now=datetime(2026, 12, 14, 2, 17), env={"GITHUB_DISPATCH_TOKEN": "x"}, opener=opener) == 1
+
+
+# ---------------------------------------------------------------------------
+# How long a deleted record survives in R2
+# ---------------------------------------------------------------------------
+
+# The figure the retention defaults produce, measured from the moment a record
+# is deleted from the database: with one healthy backup a day, a deletion made
+# just after the last backup of a 30-day month (30 June, 30 November) stays in
+# that month's monthly copy until the first backup three months on (1 September,
+# 1 February). Order 26 publishes "removed from backups within 90 days" from
+# this number; a retention change that moves it must fail here first.
+R2_MAX_DAYS_AFTER_DELETION = 63
+
+
+def _simulate_daily_backups(days: int, start: datetime) -> list[tuple[datetime, datetime | None]]:
+    """Back up once a day at a fixed time and run retention after each backup, as pg_backup does.
+
+    Returns (backup time, time the retention run deleted it or None) for every
+    backup, oldest first. Uses the script's default keep_daily / keep_monthly.
+    """
+    live: list[pb.BackupSet] = []
+    deleted_at: dict[str, datetime] = {}
+    stamps: list[datetime] = []
+    for i in range(days):
+        ts = start + timedelta(days=i)
+        stamps.append(ts)
+        live = _sets([b.ts for b in live] + [ts])
+        plan = pb.select_retention(live, now=ts)  # defaults: DEFAULT_KEEP_DAILY, DEFAULT_KEEP_MONTHLY
+        assert pb.backup_stem(ts) in plan.keep  # the backup that just ran is never deleted
+        gone = {
+            key.rsplit(".", 2)[0] if key.endswith(".manifest.json") else key[: -len(".dump")] for key in plan.delete
+        }
+        for stem in gone:
+            deleted_at.setdefault(stem, ts)
+        live = [b for b in live if b.stem not in gone]
+    return [(ts, deleted_at.get(pb.backup_stem(ts))) for ts in stamps]
+
+
+def test_a_deleted_record_leaves_r2_within_the_published_figure():
+    """For a deletion just after each backup, the longest any earlier backup survives."""
+    start = datetime(2025, 1, 1, 1, 41, tzinfo=timezone.utc)
+    history = _simulate_daily_backups(2 * 365, start)
+    # Ignore the last 100 days: their backups have not had time to age out.
+    settled = [(ts, gone) for ts, gone in history if ts <= history[-1][0] - timedelta(days=100)]
+    assert all(gone is not None for _ts, gone in settled)
+
+    worst = timedelta(0)
+    worst_at = None
+    last_copy_gone = datetime.min.replace(tzinfo=timezone.utc)
+    for ts, gone in settled:
+        # A record deleted just after the backup at `ts` is in every backup up to `ts`.
+        last_copy_gone = max(last_copy_gone, gone)
+        if last_copy_gone - ts > worst:
+            worst, worst_at = last_copy_gone - ts, ts
+    assert worst == timedelta(days=R2_MAX_DAYS_AFTER_DELETION), (worst, worst_at)
+    assert worst_at is not None and worst_at.day == 30 and worst_at.month in (6, 11)
+
+
+def test_the_published_figure_follows_the_retention_defaults():
+    assert (pb.DEFAULT_KEEP_DAILY, pb.DEFAULT_KEEP_MONTHLY) == (30, 3), (
+        "retention defaults changed: re-establish R2_MAX_DAYS_AFTER_DELETION and the published backup figure"
+    )

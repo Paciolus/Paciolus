@@ -1,12 +1,10 @@
 """
-Sprint 813 — rendering-equivalence harness for every memo PDF.
+Rendering-equivalence harness for every memo PDF.
 
-Sprint 813's structural items (``render_memo``, ``ledger_table_style``
-params, ``source_line``, the reference-prefix argument, the cached styles)
-are refactors: the PDFs a customer downloads must not change. This test
-pins that. Each case below renders one memo from a fixed fixture, with the
-clock frozen, and compares what came out against a snapshot recorded on the
-pre-refactor code (``fixtures/memo_render_snapshot.json``):
+Refactors of the memo layer (``render_memo``, ``ledger_table_style`` params, ``source_line``, the
+reference-prefix argument, the cached styles) must not change the PDFs a customer downloads. This test pins
+that. Each case below renders one memo from a fixed fixture, with the clock frozen, and compares what comes
+out against a recorded snapshot (``fixtures/memo_render_snapshot.json``):
 
 * page count, and each page's media box;
 * each page's extracted text;
@@ -135,10 +133,10 @@ def _measure(pdf: bytes) -> dict[str, Any]:
 
 
 def _sample(generator_name: str) -> Callable[[Any], bytes]:
-    """Render one ``generate_sample_reports`` generator and return its PDF."""
+    """Render one ``memo_render_inputs`` generator and return its PDF."""
 
     def render(_request: Any) -> bytes:
-        import generate_sample_reports as samples
+        from tests.fixtures import memo_render_inputs as samples
 
         captured: list[bytes] = []
         original = samples.save_pdf
@@ -402,9 +400,9 @@ def _measure_xlsx(data: bytes) -> dict[str, Any]:
 
 def _tb_audit_result(monkeypatch) -> dict[str, Any]:
     """The audit result the TB diagnostic sample renders, captured in flight."""
-    import generate_sample_reports as samples
     import pdf
     import pdf_generator
+    from tests.fixtures import memo_render_inputs as samples
 
     captured: dict[str, Any] = {}
 
@@ -412,7 +410,7 @@ def _tb_audit_result(monkeypatch) -> dict[str, Any]:
         captured["audit_result"] = audit_result
         return b""
 
-    # The sample imports it from ``pdf`` (Sprint 813) — patch the shim too.
+    # The sample imports it from ``pdf`` — patch the shim too.
     monkeypatch.setattr(pdf, "generate_audit_report", capture)
     monkeypatch.setattr(pdf_generator, "generate_audit_report", capture)
     monkeypatch.setattr(samples, "save_pdf", lambda *_a: None)

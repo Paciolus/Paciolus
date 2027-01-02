@@ -10,7 +10,7 @@ import { consumePendingPlanSelection } from '@/lib/authFlowState'
 import { fadeUp } from '@/lib/motion'
 
 /**
- * Email Verification Page — Sprint 58
+ * Email Verification Page
  *
  * URL: /verify-email?token=abc123... (token stripped from URL on load)
  * Auto-verifies on mount, shows success/error states.
@@ -58,7 +58,7 @@ function VerifyEmailContent() {
         if (isAuthenticated) {
           await refreshUser()
         }
-        // Sprint 603: if the user arrived from a pricing CTA, resume checkout flow.
+        // If the user arrived from a pricing CTA, resume checkout flow.
         const pendingPlan = consumePendingPlanSelection()
         // Auto-redirect after 3 seconds
         setTimeout(() => {

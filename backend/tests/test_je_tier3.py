@@ -2,15 +2,18 @@
 Tests for Journal Entry Testing Engine — Tier 3 Advanced Tests (T14-T18)
 
 Covers:
-- T14: Reciprocal Entries (Sprint 69)
-- T15: Just-Below-Threshold (Sprint 69)
-- T16: Account Frequency Anomaly (Sprint 69)
-- T17: Description Length Anomaly (Sprint 69)
-- T18: Unusual Account Combinations (Sprint 69)
-- Helper: _amount_range_label (Sprint 69)
-- Stratified Sampling: preview + run (Sprint 69)
-- Full Test Battery with Tier 3 verification (Sprint 69)
+- T14: Reciprocal Entries
+- T15: Just-Below-Threshold
+- T16: Account Frequency Anomaly
+- T17: Description Length Anomaly
+- T18: Unusual Account Combinations
+- Helper: _amount_range_label
+- Stratified Sampling: preview + run
+- Full Test Battery with Tier 3 verification
 """
+
+from collections import Counter
+from decimal import Decimal
 
 from je_testing_engine import (
     JETestingConfig,
@@ -19,9 +22,12 @@ from je_testing_engine import (
     # Enums & types
     Severity,
     TestTier,
-    # Stratified Sampling (Sprint 69)
+    # Stratified Sampling
     _amount_range_label,
+    detect_gl_columns,
+    parse_gl_entries,
     preview_sampling_strata,
+    run_je_testing,
     run_stratified_sampling,
     # Battery
     run_test_battery,
@@ -44,7 +50,7 @@ from je_testing_engine import (
 )
 
 # =============================================================================
-# T14: RECIPROCAL ENTRIES (Sprint 69)
+# T14: RECIPROCAL ENTRIES
 # =============================================================================
 
 
@@ -78,9 +84,10 @@ class TestReciprocalEntries:
         assert result.flagged_entries[0].details["cross_account"] is True
 
     def test_row_matched_to_several_partners_counts_once(self):
-        """Sprint 816: 3 debits x 3 credits of one amount form 9 pairs. The count
+        """3 debits x 3 credits of one amount form 9 pairs. The count
         and rate are of rows — it reported 18 of 6 entries, a 300% flag rate.
-        Each pair keeps its own flag in ``flagged_entries``."""
+        Each row is reported once with its 3 partners (the pairs
+        are rebuilt from the row's pair group, not listed one flag each)."""
         entries = [
             JournalEntry(account="Expense", debit=5000, credit=0, posting_date="2025-06-10", row_number=n)
             for n in (1, 2, 3)
@@ -91,7 +98,9 @@ class TestReciprocalEntries:
         result = run_reciprocal_test(entries, JETestingConfig())
         assert result.entries_flagged == 6
         assert result.flag_rate == 1.0
-        assert len(result.flagged_entries) == 18
+        assert len(result.flagged_entries) == 6
+        assert all(fe.details["partner_count"] == 3 for fe in result.flagged_entries)
+        assert result.pair_groups[0]["pair_count"] == 9
 
     def test_same_account_pair_medium_severity(self):
         """Same-account reciprocal pair gets MEDIUM severity."""
@@ -252,7 +261,7 @@ class TestReciprocalEntries:
 
 
 # =============================================================================
-# T15: JUST-BELOW-THRESHOLD (Sprint 69)
+# T15: JUST-BELOW-THRESHOLD
 # =============================================================================
 
 
@@ -371,7 +380,7 @@ class TestJustBelowThreshold:
 
 
 # =============================================================================
-# T16: ACCOUNT FREQUENCY ANOMALY (Sprint 69)
+# T16: ACCOUNT FREQUENCY ANOMALY
 # =============================================================================
 
 
@@ -463,7 +472,7 @@ class TestAccountFrequencyAnomaly:
 
 
 # =============================================================================
-# T17: DESCRIPTION LENGTH ANOMALY (Sprint 69)
+# T17: DESCRIPTION LENGTH ANOMALY
 # =============================================================================
 
 
@@ -592,13 +601,13 @@ class TestDescriptionLengthAnomaly:
             )
         entries.append(JournalEntry(account="Cash", debit=100, row_number=11, description=""))
         result = run_desc_length_test(entries, JETestingConfig())
-        # Sprint 889 (14C): the empty description (row 11) must be flagged.
+        # The empty description (row 11) must be flagged.
         assert result.entries_flagged >= 1
         assert "mean_length" in result.flagged_entries[0].details
 
 
 # =============================================================================
-# T18: UNUSUAL ACCOUNT COMBINATIONS (Sprint 69)
+# T18: UNUSUAL ACCOUNT COMBINATIONS
 # =============================================================================
 
 
@@ -658,10 +667,11 @@ class TestUnusualAccountCombinations:
         assert result.entries_flagged == 0
 
     def test_min_total_entries_threshold(self):
-        """Below min_total_entries (300, Sprint 869), analysis is skipped and says why."""
+        """Below min_total_entries (300), analysis is skipped and says why."""
         entries = []
         row = 1
-        # 58 entry groups, every pairing rare: the small ledger that flagged 52 of 58 before Sprint 869
+        # 58 entry groups, every pairing rare: a small ledger in which "rare" must not flag nearly every
+        # entry
         for i in range(58):
             eid = f"JE{i + 1:04d}"
             entries.extend(self._make_je_group(eid, f"Expense {i}", "Cash", 100, row))
@@ -670,8 +680,10 @@ class TestUnusualAccountCombinations:
         result = run_unusual_combo_test(entries, JETestingConfig())
         assert JETestingConfig().unusual_combo_min_total_entries == 300
         assert result.entries_flagged == 0
-        assert "population too small" in result.description
+        assert "population too small" in result.description.lower()
         assert "found 58" in result.description
+        assert result.skipped is True  # Not run, so not counted as run and clear
+        assert result.skip_reason == result.description
 
     def test_disabled_config(self):
         """Disabled config returns zero flags."""
@@ -706,7 +718,7 @@ class TestUnusualAccountCombinations:
         assert len(high_sev) >= 1
 
     def test_large_rare_combo_in_small_population_is_medium(self):
-        """Sprint 831: below 100 entries every pairing is rare, so a large one stays MEDIUM."""
+        """Below 100 entries every pairing is rare, so a large one stays MEDIUM."""
         config = JETestingConfig(unusual_combo_min_total_entries=10)
         result = run_unusual_combo_test(self._rare_large_combo(25), config)
         rare = [f for f in result.flagged_entries if f.entry.account == "Suspense"]
@@ -720,7 +732,7 @@ class TestUnusualAccountCombinations:
 
 
 # =============================================================================
-# HELPER: _amount_range_label (Sprint 69)
+# HELPER: _amount_range_label
 # =============================================================================
 
 
@@ -753,7 +765,7 @@ class TestAmountRangeLabel:
 
 
 # =============================================================================
-# STRATIFIED SAMPLING: PREVIEW (Sprint 69)
+# STRATIFIED SAMPLING: PREVIEW
 # =============================================================================
 
 
@@ -834,7 +846,7 @@ class TestPreviewSamplingStrata:
 
 
 # =============================================================================
-# STRATIFIED SAMPLING: RUN (Sprint 69)
+# STRATIFIED SAMPLING: RUN
 # =============================================================================
 
 
@@ -895,6 +907,35 @@ class TestRunStratifiedSampling:
         # Seeds should be different (CSPRNG)
         assert result1.sampling_seed != result2.sampling_seed
 
+    def test_recorded_seed_repeats_the_selection(self):
+        """The rows drawn follow from the seed alone, so a recorded seed re-performs the sample."""
+        entries = self._make_sample_entries(60)
+        first = run_stratified_sampling(entries, ["account"], sample_rate=0.20)
+        again = run_stratified_sampling(entries, ["account"], sample_rate=0.20, seed=first.sampling_seed)
+        assert again.sampling_seed == first.sampling_seed
+        assert [s.sampled_rows for s in again.strata] == [s.sampled_rows for s in first.strata]
+
+    def test_selection_is_the_lowest_sha256_ranks_of_seed_and_row(self):
+        """Re-performed outside the engine, as an auditor could: rank SHA-256("seed:row"), take the lowest 3."""
+        import hashlib
+
+        seed = "00112233445566778899aabbccddeeff"
+        entries = [JournalEntry(account="Cash", debit=100, row_number=n) for n in range(1, 21)]
+        ranks = sorted(range(1, 21), key=lambda n: hashlib.sha256(f"{seed}:{n}".encode()).hexdigest())
+        result = run_stratified_sampling(entries, ["account"], fixed_per_stratum=3, seed=seed)
+        assert result.strata[0].sampled_rows == ranks[:3]
+
+    def test_every_row_can_be_drawn(self):
+        """400 draws of 1 in 4 rows: each is expected 100 times (standard deviation 8.7)."""
+        entries = [JournalEntry(account="Cash", debit=100, row_number=n) for n in range(1, 5)]
+        drawn = Counter(
+            run_stratified_sampling(entries, ["account"], fixed_per_stratum=1, seed=f"{n:032x}")
+            .strata[0]
+            .sampled_rows[0]
+            for n in range(400)
+        )
+        assert all(60 < drawn[row] < 140 for row in range(1, 5))
+
     def test_sample_size_at_least_one(self):
         """Even with low sample_rate, at least 1 entry per stratum."""
         entries = self._make_sample_entries(100)
@@ -936,7 +977,129 @@ class TestRunStratifiedSampling:
 
 
 # =============================================================================
-# FULL TEST BATTERY WITH TIER 3 (Sprint 69)
+# REVERSALS POSTED AS NEGATIVE AMOUNTS
+# =============================================================================
+
+
+class TestNegativeDebitAndCreditAmounts:
+    """A debit of -80,000 is a credit of 80,000: it has a size, and it is not a zero amount."""
+
+    def test_amount_is_the_absolute_value(self):
+        assert JournalEntry(debit=Decimal("-80000")).abs_amount == Decimal("80000")
+        assert JournalEntry(credit=Decimal("-80000")).abs_amount == Decimal("80000")
+
+    def test_side_follows_the_effect_on_the_account(self):
+        reversal = JournalEntry(debit=Decimal("-80000"))
+        assert (reversal.is_debit, reversal.is_credit) == (False, True)
+        assert reversal.net_amount == Decimal("-80000")
+
+    def test_round_reversal_is_flagged_at_its_amount(self):
+        from je_testing_engine import test_round_amounts as run_round_amounts
+
+        entries = [JournalEntry(entry_id="R1", account="Cash", debit=Decimal("-100000"), row_number=1)]
+        flagged = run_round_amounts(entries, JETestingConfig()).flagged_entries
+        assert [f.severity for f in flagged] == [Severity.HIGH]
+
+    def test_data_quality_does_not_count_a_negative_amount_as_zero(self):
+        columns = ["Entry ID", "Date", "Account", "Debit", "Credit"]
+        rows = [
+            {"Entry ID": "R1", "Date": "2025-03-03", "Account": "Rent", "Debit": "-80000", "Credit": ""},
+            {"Entry ID": "R1", "Date": "2025-03-03", "Account": "Cash", "Debit": "", "Credit": "-80000"},
+        ]
+        quality = run_je_testing(rows, columns).data_quality
+        assert not any("zero amount" in issue for issue in quality.detected_issues)
+        assert quality.field_fill_rates["amount"] == 1.0
+
+    def test_reversal_offsets_the_original_as_an_opposite_side(self):
+        entries = [
+            JournalEntry(entry_id="J1", account="Rent", posting_date="2025-03-03", debit=80000, row_number=1),
+            JournalEntry(entry_id="J2", account="Rent", posting_date="2025-03-05", debit=-80000, row_number=2),
+        ]
+        flagged = run_reciprocal_test(entries, JETestingConfig()).flagged_entries
+        assert {f.entry.row_number for f in flagged} == {1, 2}
+
+
+class TestCreditColumnOfNegatives:
+    """Whether a negative credit is a credit or a reversal depends on the rest of the file."""
+
+    COLUMNS = ["Entry ID", "Date", "Account", "Debit", "Credit"]
+
+    def _run(self, *lines):
+        rows = [{"Entry ID": e, "Date": "2025-03-03", "Account": a, "Debit": d, "Credit": c} for e, a, d, c in lines]
+        result = run_je_testing(rows, self.COLUMNS)
+        unbalanced = next(t for t in result.test_results if t.test_key == "unbalanced_entries")
+        return result, unbalanced
+
+    def _parse(self, *lines):
+        rows = [{"Entry ID": e, "Account": a, "Debit": d, "Credit": c} for e, a, d, c in lines]
+        detection = detect_gl_columns(self.COLUMNS)
+        return parse_gl_entries(rows, detection), detection.reading_notes
+
+    ALL_NEGATIVE = (
+        ("J1", "Rent", "500.00", "0"),
+        ("J1", "Cash", "", "-500.00"),
+        ("J2", "Supplies", "120.00", ""),
+        ("J2", "Tax", "30.00", ""),
+        ("J2", "Cash", "0", "(150.00)"),
+    )
+
+    def test_all_negative_credits_are_credits_of_the_absolute_amount(self):
+        """Credits of 500.00 and 150.00, against debits of 500.00 and 120.00 + 30.00."""
+        entries, notes = self._parse(*self.ALL_NEGATIVE)
+        assert [e.credit for e in entries] == [0, 500, 0, 0, 150]
+        assert [e.is_credit for e in entries] == [False, True, False, False, True]
+        assert sum(e.net_amount for e in entries) == 0
+        assert len(notes) == 1 and "“Credit”" in notes[0]
+
+    def test_a_balanced_entry_stays_balanced_and_the_result_says_how_it_was_read(self):
+        """J1: 500 - 500 = 0. J2: 120 + 30 - 150 = 0."""
+        result, unbalanced = self._run(*self.ALL_NEGATIVE)
+        assert unbalanced.entries_flagged == 0
+        issues = result.to_dict()["data_quality"]["detected_issues"]
+        assert len([i for i in issues if "read as a credit, not as a reversal" in i]) == 1
+
+    def test_an_unbalanced_entry_is_still_found(self):
+        """500.00 debit against a credit written -450.00: 50.00 out."""
+        _, unbalanced = self._run(("J1", "Rent", "500.00", ""), ("J1", "Cash", "", "-450.00"))
+        assert unbalanced.entries_flagged > 0
+        assert unbalanced.flagged_entries[0].details["difference"] == 50
+
+    def test_a_negative_credit_among_positive_ones_is_a_reversal(self):
+        """J1 posts 500.00; J2 reverses it: rent -500.00 debit, cash -500.00 credit, 0 net. Both balance."""
+        lines = (
+            ("J1", "Rent", "500.00", ""),
+            ("J1", "Cash", "", "500.00"),
+            ("J2", "Rent", "-500.00", ""),
+            ("J2", "Cash", "", "-500.00"),
+        )
+        entries, notes = self._parse(*lines)
+        assert [e.is_debit for e in entries] == [True, False, False, True]
+        assert notes == []
+        result, unbalanced = self._run(*lines)
+        assert unbalanced.entries_flagged == 0
+        assert not any("reversal" in issue for issue in result.data_quality.detected_issues)
+
+    def test_a_mixed_credit_column_is_not_re_signed_without_negative_debits(self):
+        """Cash 500.00 credited, then 80.00 of it taken back as a -80.00 credit against a sale of 80.00."""
+        entries, notes = self._parse(
+            ("J1", "Rent", "500.00", ""),
+            ("J1", "Cash", "", "500.00"),
+            ("J2", "Cash", "", "-80.00"),
+            ("J2", "Sales", "", "80.00"),
+        )
+        assert [e.credit for e in entries] == [0, 500, -80, 80]
+        assert entries[2].is_debit
+        assert notes == []
+
+    def test_negative_debits_leave_negative_credits_as_reversals(self):
+        """A file of reversals only: -80.00 rent, -80.00 cash."""
+        entries, notes = self._parse(("J1", "Rent", "-80.00", ""), ("J1", "Cash", "", "-80.00"))
+        assert [e.is_debit for e in entries] == [False, True]
+        assert notes == []
+
+
+# =============================================================================
+# FULL TEST BATTERY WITH TIER 3
 # =============================================================================
 
 
@@ -971,7 +1134,7 @@ class TestRunTestBatteryTier3:
         assert keys[11] == "backdated_entries"
         assert keys[12] == "suspicious_keywords"
 
-        # T19: Holiday Postings (Sprint 356)
+        # T19: Holiday Postings
         assert keys[13] == "holiday_postings"
 
         # Tier 3 (T14-T18)

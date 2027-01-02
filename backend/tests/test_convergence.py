@@ -1,5 +1,5 @@
 """
-Tests for Sprint 288: Cross-Tool Account Convergence Index.
+Tests for the Cross-Tool Account Convergence Index.
 
 Covers:
 - Account extractors (per-tool)
@@ -389,6 +389,35 @@ class TestConvergenceAggregation:
         assert "Rent Expense" in accounts
         assert "Cash" not in accounts  # From older run
 
+    def test_a_clean_re_run_clears_the_tools_accounts(self, setup_engagement):
+        """AP flags "2000 AP", then an AP run flags nothing; the TB run still flags "2000 AP" and "1000 Cash".
+
+        After the first two runs 2000 AP is listed by 2 tools. The clean AP run leaves the TB run only:
+        both accounts are listed by 1 tool. A clean TB run then leaves nothing.
+        """
+        from engagement_model import ToolName, ToolRunStatus
+
+        manager, engagement, _ = setup_engagement
+
+        def run(tool, accounts, status=ToolRunStatus.COMPLETED):
+            manager.record_tool_run(
+                engagement_id=engagement.id, tool_name=tool, status=status, flagged_accounts=accounts
+            )
+            return {r["account"]: r["tools_flagging_it"] for r in manager.get_convergence_index(engagement.id)}
+
+        run(ToolName.AP_TESTING, ["2000 AP"])
+        assert run(ToolName.TRIAL_BALANCE, ["2000 AP", "1000 Cash"]) == {
+            "2000 AP": ["ap_testing", "trial_balance"],
+            "1000 Cash": ["trial_balance"],
+        }
+        assert run(ToolName.AP_TESTING, []) == {"2000 AP": ["trial_balance"], "1000 Cash": ["trial_balance"]}
+        # A failed run says nothing about the accounts, so the last completed run stands.
+        assert run(ToolName.TRIAL_BALANCE, None, ToolRunStatus.FAILED) == {
+            "2000 AP": ["trial_balance"],
+            "1000 Cash": ["trial_balance"],
+        }
+        assert run(ToolName.TRIAL_BALANCE, None) == {}
+
     def test_failed_run_excluded(self, setup_engagement):
         """Failed runs should be excluded from convergence."""
         from engagement_model import ToolName, ToolRunStatus
@@ -467,7 +496,7 @@ class TestConvergenceRouteRegistration:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 308: Flux extractor + A-Z lead sheet cross-refs + convergence coverage
+# Flux extractor + A-Z lead sheet cross-refs + convergence coverage
 # ---------------------------------------------------------------------------
 
 
@@ -526,7 +555,7 @@ class TestFluxAnalysisToolNameEnum:
 
 
 class TestLeadSheetCrossRefs:
-    """Sprint 308: Verify A-Z lead sheet codes are present in workpaper index."""
+    """Verify A-Z lead sheet codes are present in workpaper index."""
 
     def test_az_codes_in_workpaper_refs(self):
         from engagement_model import ToolName
@@ -582,7 +611,7 @@ class TestLeadSheetCrossRefs:
 
 
 class TestConvergenceResponseCoverage:
-    """Sprint 308: Verify tools_covered / tools_excluded in convergence response."""
+    """Verify tools_covered / tools_excluded in convergence response."""
 
     def test_convergence_constants_defined(self):
         from routes.engagements import CONVERGENCE_EXCLUDED, CONVERGENCE_TOOLS
@@ -593,9 +622,7 @@ class TestConvergenceResponseCoverage:
         assert "bank_reconciliation" in CONVERGENCE_EXCLUDED
         assert "statistical_sampling" in CONVERGENCE_EXCLUDED
 
-        # Sizes are derived, not asserted as literals: this test previously pinned
-        # 7 and 6, and the 6 went stale the moment Sprint 787 classified the six
-        # tools Sprint 689 had added. A convergence tool is exactly a tool with an
+        # Sizes are derived, not asserted as literals. A convergence tool is exactly a tool with an
         # account extractor, and the two lists must together cover the enum —
         # both relationships are asserted in tests/test_toolname_catalog_parity.py.
         from engagement_model import ToolName

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Weekly Security Digest — Sprint 455 (CC4.2 / C1.3)
+Weekly Security Digest
 
 Queries the Paciolus /metrics endpoint and extracts the security-relevant
 Prometheus counters needed for the weekly security event review.
@@ -105,34 +105,6 @@ def parse_metrics(text: str) -> dict[str, list[tuple[str, str, float]]]:
         result[name].append((labels, line, value))
 
     return result
-
-
-def summarize_metric(
-    name: str,
-    entries: list[tuple[str, str, float]],
-) -> str:
-    """
-    Return a human-readable summary string for a metric.
-    For counters with a single series: just the value.
-    For counters with labels: show per-label breakdown.
-    """
-    if not entries:
-        return "0"
-
-    if len(entries) == 1:
-        return str(int(entries[0][2]) if entries[0][2].is_integer() else entries[0][2])
-
-    # Multiple label combinations — show each on its own line
-    lines = []
-    total = 0.0
-    for labels, _, value in sorted(entries, key=lambda e: -e[2]):
-        label_str = labels.strip("{}")
-        val = int(value) if isinstance(value, float) and value.is_integer() else value
-        lines.append(f"  {label_str} = {val}")
-        total += value
-    total_val = int(total) if total.is_integer() else total
-    lines.insert(0, f"TOTAL {total_val}:")
-    return "\n".join(lines)
 
 
 def build_report(parsed: dict[str, list[tuple[str, str, float]]]) -> str:

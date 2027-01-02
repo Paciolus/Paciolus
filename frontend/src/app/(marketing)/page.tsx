@@ -9,6 +9,7 @@ import {
   CtaBand,
   DotGridHero,
   FloatingCard,
+  HeroVideo,
   IntroOfferRibbon,
   PaperPage,
   ProductFrame,
@@ -30,18 +31,18 @@ import { trackEvent } from '@/utils/telemetry'
 import './home.css'
 
 /**
- * Platform Homepage — Sprint 951 (Product Stage).
+ * Platform Homepage
  *
  * Hero with the results screen staged and two finding cards floating in front;
  * How it works (3 steps, each with a real frame); the 18 tools in five groups;
  * one proof band; one "Your data" block; closing call to action.
  *
- * Copy is the live home page's (Sprint 861/865), word for word, except the
+ * Copy is the live home page's, word for word, except the
  * section headings approved in the d2 mockup. Counts come from the catalog
  * (`content/tool-ledger.ts`), storage wording from `content/storage-statement.ts`.
  * Screenshots are real frames on a sample trial balance (`MARKETING_IMAGES`).
  *
- * Sprint 475: signed-in users go to /dashboard.
+ * Signed-in users go to /dashboard.
  */
 
 const SAMPLE_MEMO_HREF = '/samples/paciolus-sample-je-testing-memo.pdf'
@@ -57,7 +58,7 @@ const trackCta = (cta: string) => trackEvent('hero_cta_click', { cta })
 
 function Hero() {
   return (
-    <DotGridHero className="ps-home-hero" glow={{ width: 1100, height: 700, top: 460 }}>
+    <DotGridHero className="ps-home-hero" backdrop={<HeroVideo />}>
       <div className="ps-wrap">
         <IntroOfferRibbon className="ps-home-pill" />
         <h1 className="ps-display ps-grad-text font-serif ps-home-h1">Trial balance and ledger testing for audit teams.</h1>

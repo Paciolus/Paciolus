@@ -3,6 +3,7 @@
 import { useMappings } from '@/contexts/MappingContext'
 import { KeyMetricsSection } from '@/components/analytics'
 import { BenchmarkSection } from '@/components/benchmark'
+import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
 import { ClassificationQualitySection } from '@/components/diagnostics/ClassificationQualitySection'
 import { DownloadReportButton } from '@/components/export'
 import { FinancialStatementsPreview } from '@/components/financialStatements'
@@ -11,14 +12,18 @@ import { MappingToolbar } from '@/components/mapping'
 import { RiskDashboard } from '@/components/risk'
 import type { DisplayMode } from '@/components/sensitivity'
 import { SensitivityToolbar } from '@/components/sensitivity'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
 import { AccrualCompletenessSection } from '@/components/trialBalance/AccrualCompletenessSection'
 import { CurrencyConversionSection } from '@/components/trialBalance/CurrencyConversionSection'
 import { ExpenseCategorySection } from '@/components/trialBalance/ExpenseCategorySection'
 import { PopulationProfileSection } from '@/components/trialBalance/PopulationProfileSection'
 import { LedgerTable } from '@/components/ui/ledger'
+import type { TbShareKind } from '@/hooks/useTrialBalanceExports'
 import type { BenchmarkComparisonResponse } from '@/hooks'
 import type { AuditResult } from '@/types/diagnostic'
+import type { ShareFormat } from '@/types/exportSharing'
 import { AccountType } from '@/types/mapping'
+import type { ApiDownloadResult } from '@/utils/downloadAdapter'
 import { formatCurrency, formatNumber } from '@/utils/formatting'
 
 interface AuditResultsPanelProps {
@@ -26,6 +31,8 @@ interface AuditResultsPanelProps {
   isRecalculating: boolean
   filename: string
   token: string | null
+  /** Engagement Details for the PDF covers. */
+  engagementMetadata?: EngagementMetadata | null
   materialityThreshold: number
   setMaterialityThreshold: (v: number) => void
   displayMode: DisplayMode
@@ -35,7 +42,9 @@ interface AuditResultsPanelProps {
   comparisonResults: BenchmarkComparisonResponse | null
   isLoadingComparison: boolean
   onIndustryChange: (industry: string) => Promise<void>
-  onRerunAudit: () => void
+  onRerunAudit: (overrides?: Record<string, string>) => void
+  /** Account types changed since the run on screen; the page then asks for a re-run. */
+  typeChangesPending?: boolean
   onReset: () => void
   onExportPopulationProfilePDF?: () => void
   onExportPopulationProfileCSV?: () => void
@@ -43,6 +52,8 @@ interface AuditResultsPanelProps {
   onExportExpenseCategoryCSV?: () => void
   onExportAccrualCompletenessPDF?: () => void
   onExportAccrualCompletenessCSV?: () => void
+  /** Runs a TB export for the Share link controls (Professional+). */
+  shareTbExport?: (kind: TbShareKind, format: ShareFormat) => Promise<ApiDownloadResult>
 }
 
 export function AuditResultsPanel({
@@ -50,6 +61,7 @@ export function AuditResultsPanel({
   isRecalculating,
   filename,
   token,
+  engagementMetadata = null,
   materialityThreshold,
   setMaterialityThreshold,
   displayMode,
@@ -60,6 +72,7 @@ export function AuditResultsPanel({
   isLoadingComparison,
   onIndustryChange,
   onRerunAudit,
+  typeChangesPending = false,
   onReset,
   onExportPopulationProfilePDF,
   onExportPopulationProfileCSV,
@@ -67,9 +80,10 @@ export function AuditResultsPanel({
   onExportExpenseCategoryCSV,
   onExportAccrualCompletenessPDF,
   onExportAccrualCompletenessCSV,
+  shareTbExport,
 }: AuditResultsPanelProps) {
   const mappingContext = useMappings()
-  // Sprint 918: the pipeline drops a TOTAL row equal to the column sums (Sprint 917 MP-11)
+  // The pipeline drops a TOTAL row equal to the column sums
   // and reports it in data_quality; show it so the row count and totals reconcile.
   const totalsRowsExcluded = Number(result.data_quality?.totals_rows_excluded ?? 0) || 0
   const rawLabels = result.data_quality?.totals_row_labels
@@ -81,7 +95,7 @@ export function AuditResultsPanel({
         <div className="space-y-4">
           <div className="flex items-center justify-center gap-2 border-y border-obsidian-800 px-4 py-2">
             <div className="w-4 h-4 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin"></div>
-            <span className="text-content-primary text-sm font-sans font-bold">Recalculating with new threshold...</span>
+            <span className="text-content-primary text-sm font-sans font-bold">Recalculating with the new settings...</span>
           </div>
           <div className="flex flex-col items-center">
             <div className="w-16 h-16 rounded-full bg-oatmeal-200 animate-pulse relative overflow-hidden">
@@ -109,7 +123,8 @@ export function AuditResultsPanel({
       )}
 
       <div className={isRecalculating ? 'hidden' : ''}>
-        {/* Sprint 965 (E2 "Annual Report" look): the status over a ruled totals table —
+        <FileReadingNotes notes={result.data_quality?.reading_notes} className="mb-4" />
+        {/* The status over a ruled totals table —
             Difference is the total line, with a single rule above and a double underline. */}
         <div className="border-t-4 border-obsidian-800 pt-4 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] gap-x-10 gap-y-4 items-start">
           <div className="flex items-center gap-3">
@@ -165,7 +180,7 @@ export function AuditResultsPanel({
           </div>
         </div>
 
-        {/* Sprint 924 (QE-2): the report download sits right under the totals, as on the testing
+        {/* The report download sits right under the totals, as on the testing
             tools, instead of below the lead sheets and the financial statements preview. */}
         <div className="mt-5 text-left" data-testid="tb-report-download">
           <DownloadReportButton
@@ -173,6 +188,7 @@ export function AuditResultsPanel({
             filename={filename}
             disabled={isRecalculating}
             token={token}
+            engagementMetadata={engagementMetadata}
           />
         </div>
 
@@ -182,6 +198,17 @@ export function AuditResultsPanel({
               disabled={isRecalculating}
               onRerunAudit={onRerunAudit}
             />
+          </div>
+        )}
+
+        {typeChangesPending && (
+          <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-clay-700 bg-oatmeal-100 px-4 py-3">
+            <p className="m-0 text-sm font-sans text-content-primary">
+              You changed account types after this run. The results and exports still use the earlier types.
+            </p>
+            <button type="button" onClick={() => onRerunAudit()} disabled={isRecalculating} className="ledger-link text-sm">
+              Re-run with the new types
+            </button>
           </div>
         )}
 
@@ -230,6 +257,7 @@ export function AuditResultsPanel({
               data={result.population_profile}
               onExportPDF={onExportPopulationProfilePDF}
               onExportCSV={onExportPopulationProfileCSV}
+              shareExport={shareTbExport ? format => shareTbExport('population_profile', format) : undefined}
             />
           </div>
         )}
@@ -240,6 +268,7 @@ export function AuditResultsPanel({
               data={result.expense_category_analytics}
               onExportPDF={onExportExpenseCategoryPDF}
               onExportCSV={onExportExpenseCategoryCSV}
+              shareExport={shareTbExport ? format => shareTbExport('expense_category', format) : undefined}
             />
           </div>
         )}
@@ -250,6 +279,7 @@ export function AuditResultsPanel({
               data={result.accrual_completeness}
               onExportPDF={onExportAccrualCompletenessPDF}
               onExportCSV={onExportAccrualCompletenessCSV}
+              shareExport={shareTbExport ? format => shareTbExport('accrual_completeness', format) : undefined}
             />
           </div>
         )}
@@ -319,6 +349,8 @@ export function AuditResultsPanel({
             leadSheetGrouping={result.lead_sheet_grouping}
             filename={filename}
             token={token}
+            engagementMetadata={engagementMetadata}
+            methodology={result.methodology}
             disabled={isRecalculating}
           />
         )}

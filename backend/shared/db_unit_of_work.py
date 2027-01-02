@@ -1,5 +1,5 @@
 """
-Database unit-of-work helper (Sprint 745 — Phase 1.2).
+Database unit-of-work helper.
 
 Wraps the commit / rollback / HTTPException-mapping triad that's been
 copy-pasted across ~12 route modules with the shape:

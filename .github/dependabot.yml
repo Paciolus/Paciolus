@@ -23,7 +23,7 @@ updates:
         # included routers from `app.routes`; SQLAlchemy 2.1 maps a plain
         # `postgresql://` URL to psycopg 3, which is not installed). Kept out of
         # the group so they arrive as separate PRs and cannot hold the safe
-        # updates hostage — see Sprint 786b in tasks/todo.md.
+        # updates hostage.
         exclude-patterns:
           - "fastapi"
           - "sqlalchemy"
@@ -42,7 +42,7 @@ updates:
     commit-message:
       prefix: "deps(npm):"
     ignore:
-      # Pinned to the Node 22 runtime on purpose (PR #197).
+      # Pinned to the Node 22 runtime on purpose.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       # typescript-eslint does not support the next TypeScript major yet;
@@ -68,9 +68,7 @@ updates:
     commit-message:
       prefix: "deps(actions):"
 
-  # Docker base images — Sprint 897 (O-7). The backend image's
-  # python:3.12-slim-bookworm digest was pinned by hand on 2026-03-18 and never
-  # moved since, so OS-level fixes in the base layer never reached production.
+  # Docker base images, so OS-level fixes in the base layer reach production.
   - package-ecosystem: "docker"
     directory: "/backend"
     schedule:
@@ -82,6 +80,10 @@ updates:
     commit-message:
       prefix: "deps(docker):"
     ignore:
-      # Python 3.12 is the supported runtime; moving minor/major is deliberate work.
+      # Python 3.15 is the production runtime; moving minor/major is deliberate work.
+      # The image comes from AWS's mirror, so Dependabot calls it "docker/library/python";
+      # the plain name alone does not match it.
       - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "docker/library/python"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]

@@ -2,13 +2,12 @@
 Regression tests for lead sheet grouping aggregation (NEW-006).
 
 Verifies that grouping uses every account (all_accounts), producing correct A–Z aggregated
-groups instead of one-account-per-sheet. Sprint 890 (15D): grouping happens once, in the engine;
-the post-processor's abnormal-balances fallback was removed with its second grouping pass.
+groups instead of one-account-per-sheet. Grouping happens once, in the engine, not in the post-processor.
 """
 
 
 def apply_lead_sheet_grouping(result: dict, materiality_threshold: float = 0.0) -> None:
-    """Sprint 890 (15D): what both engines now do — group every account once."""
+    """What both engines do — group every account once."""
     from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
     result["lead_sheet_grouping"] = lead_sheet_grouping_to_dict(group_by_lead_sheet(result["all_accounts"]))

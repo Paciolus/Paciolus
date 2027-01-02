@@ -90,15 +90,29 @@ class TestFileExtensionValidation:
 
     @pytest.mark.asyncio
     async def test_xls_extension_accepted(self):
-        """Legacy Excel .xls files should be accepted."""
-        content = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
+        """Excel .xls files should be accepted (a genuine BIFF8 workbook)."""
+        from pathlib import Path
+
+        content = (Path(__file__).parent / "fixtures" / "xls" / "trial_balance.xls").read_bytes()
         mock_file = make_upload_file(content, "data.xls", "application/vnd.ms-excel")
         result = await validate_file_size(mock_file)
         assert result == content
 
     @pytest.mark.asyncio
+    async def test_xls_signature_without_a_workbook_refused(self):
+        """An OLE signature followed by zeros is not a workbook."""
+        from shared.upload_pipeline import XLS_CONTAINER_INVALID_MESSAGE
+
+        content = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
+        mock_file = make_upload_file(content, "data.xls", "application/vnd.ms-excel")
+        with pytest.raises(HTTPException) as exc:
+            await validate_file_size(mock_file)
+        assert exc.value.status_code == 400
+        assert exc.value.detail == XLS_CONTAINER_INVALID_MESSAGE
+
+    @pytest.mark.asyncio
     async def test_txt_extension_accepted(self):
-        """Text files should now be accepted (Sprint 422)."""
+        """Text files should be accepted."""
         content = b"col1\tcol2\n1\t2\n"
         mock_file = make_upload_file(content, "data.txt", "text/plain")
         result = await validate_file_size(mock_file)
@@ -106,7 +120,7 @@ class TestFileExtensionValidation:
 
     @pytest.mark.asyncio
     async def test_tsv_extension_accepted(self):
-        """TSV files should be accepted (Sprint 422)."""
+        """TSV files should be accepted."""
         content = b"col1\tcol2\n1\t2\n"
         mock_file = make_upload_file(content, "data.tsv", "text/tab-separated-values")
         result = await validate_file_size(mock_file)
@@ -247,8 +261,8 @@ class TestRowCountProtection:
         with pytest.raises(HTTPException) as exc_info:
             parse_uploaded_file(content, "test.csv", max_rows=1000)
         assert exc_info.value.status_code == 400
-        assert "1,001" in exc_info.value.detail  # formatted row count
-        assert "1,000" in exc_info.value.detail  # formatted limit
+        # The read stops at limit + 1 records, so the message gives the limit, not a count
+        assert "more than 1,000 rows" in exc_info.value.detail
 
     def test_file_at_exact_limit(self):
         """Files at exactly the row limit should parse normally."""
@@ -445,7 +459,7 @@ class TestAuthClassification:
 
 
 # =============================================================================
-# SPRINT 193: IDENTIFIER DTYPE PRESERVATION
+# IDENTIFIER DTYPE PRESERVATION
 # =============================================================================
 
 
@@ -466,7 +480,7 @@ class TestIdentifierDtypePreservation:
 
 
 # =============================================================================
-# SPRINT 195: FORMULA INJECTION SANITIZATION (CWE-1236)
+# FORMULA INJECTION SANITIZATION
 # =============================================================================
 
 
@@ -528,7 +542,7 @@ class TestSanitizeCsvValue:
 
 
 # =============================================================================
-# SPRINT 195: COLUMN COUNT PROTECTION
+# COLUMN COUNT PROTECTION
 # =============================================================================
 
 
@@ -565,7 +579,7 @@ class TestColumnCountProtection:
 
 
 # =============================================================================
-# SPRINT 195: CELL CONTENT LENGTH PROTECTION
+# CELL CONTENT LENGTH PROTECTION
 # =============================================================================
 
 
@@ -781,7 +795,7 @@ class TestArchiveBombProtection:
 
 
 # =============================================================================
-# SPRINT 304: XML BOMB PROTECTION
+# XML BOMB PROTECTION
 # =============================================================================
 
 
@@ -923,7 +937,7 @@ class TestXmlBombProtection:
 
 
 # =============================================================================
-# SPRINT 421: parse_uploaded_file_by_format REGRESSION TESTS
+# parse_uploaded_file_by_format REGRESSION TESTS
 # =============================================================================
 
 
@@ -972,7 +986,7 @@ class TestParseUploadedFileByFormat:
 
 
 # =============================================================================
-# SPRINT 421: INTERNAL PARSE FUNCTION TESTS
+# INTERNAL PARSE FUNCTION TESTS
 # =============================================================================
 
 
@@ -1016,7 +1030,7 @@ class TestInternalParseFunctions:
 
 
 # =============================================================================
-# SPRINT 422: TSV PARSING
+# TSV PARSING
 # =============================================================================
 
 
@@ -1071,7 +1085,7 @@ class TestTsvParsing:
 
 
 # =============================================================================
-# SPRINT 422: TXT DELIMITER DETECTION
+# TXT DELIMITER DETECTION
 # =============================================================================
 
 
@@ -1125,7 +1139,7 @@ class TestDelimiterDetection:
 
 
 # =============================================================================
-# SPRINT 422: TXT PARSING
+# TXT PARSING
 # =============================================================================
 
 
@@ -1176,17 +1190,17 @@ class TestTxtParsing:
         assert len(rows) == 2
 
     def test_txt_row_limit(self):
-        """TXT parser should respect row limit via _validate_and_convert_df."""
+        """TXT parser should respect the row limit (bounded read)."""
         lines = "col1\tcol2\n" + "\n".join(f"{i}\t{i}" for i in range(1001))
         content = lines.encode("utf-8")
         with pytest.raises(HTTPException) as exc_info:
             parse_uploaded_file_by_format(content, "test.txt", max_rows=1000)
         assert exc_info.value.status_code == 400
-        assert "1,001" in exc_info.value.detail
+        assert "more than 1,000 rows" in exc_info.value.detail
 
 
 # =============================================================================
-# SPRINT 422: TSV/TXT MAGIC BYTE GUARD
+# TSV/TXT MAGIC BYTE GUARD
 # =============================================================================
 
 
@@ -1235,7 +1249,7 @@ class TestTsvTxtMagicByteGuard:
 
 
 # =============================================================================
-# SPRINT 422: TSV/TXT INTEGRATION (validate_file_size → parse pipeline)
+# TSV/TXT INTEGRATION (validate_file_size → parse pipeline)
 # =============================================================================
 
 
@@ -1264,7 +1278,7 @@ class TestTsvTxtIntegration:
 
 
 # =============================================================================
-# SPRINT 423: OFX/QBO PARSING
+# OFX/QBO PARSING
 # =============================================================================
 
 # Minimal SGML OFX fixture for pipeline tests
@@ -1470,7 +1484,7 @@ class TestOfxIntegration:
 
 
 # =============================================================================
-# SPRINT 426: IIF PARSING
+# IIF PARSING
 # =============================================================================
 
 _MINIMAL_IIF_FIXTURE = b"""\

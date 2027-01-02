@@ -1,4 +1,4 @@
-"""Book-to-tax reconciliation generators (Sprint 823 item 3) — 5 generators.
+"""Book-to-tax reconciliation generators — 5 generators.
 
 Book-to-tax is a calculator, not a detector: there is no "flag" to raise. Each
 generator therefore injects one adjustment whose effect can be worked by hand
@@ -141,7 +141,7 @@ class BookToTaxPermanentSubtractGenerator(ConfigGenerator):
 
 
 class BookToTaxMiscodedAdjustmentGenerator(ConfigGenerator):
-    """B5 (Sprint 826): a coded permanent item entered as temporary is refused.
+    """A coded permanent item entered as temporary is refused.
 
     ``fines_penalties`` entered as temporary/subtract reduced taxable income
     and created a DTL.

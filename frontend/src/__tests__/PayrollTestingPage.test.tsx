@@ -1,6 +1,5 @@
 /**
- * Sprint 96.5 / Sprint 548: Payroll Testing page tests
- * Refactored to use shared toolPageScenarios harness.
+ * Payroll Testing page tests, on the shared toolPageScenarios harness.
  */
 import PayrollTestingPage from '@/app/tools/payroll-testing/page'
 import { usePayrollTesting } from '@/hooks/usePayrollTesting'
@@ -53,7 +52,7 @@ runStandardToolPageScenarios({
   getToolHookMock: () => usePayrollTesting as jest.Mock,
   heroText: 'Payroll & Employee Testing',
   uploadPromptPattern: /Upload Payroll Register/,
-  loadingTextPattern: /Running 13-test battery/,
+  loadingTextPattern: /Running up to 13-test battery/,
   successTestIds: ['payroll-score-card', 'payroll-test-grid', 'payroll-flagged-table'],
   infoCardLabels: ['Structural Tests', 'Statistical Tests', 'Fraud Indicators'],
   mockSuccessResult: { composite_score: {}, test_results: [], data_quality: {}, column_detection: {} },

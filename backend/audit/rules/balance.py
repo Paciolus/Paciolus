@@ -22,6 +22,7 @@ from classification_rules import (
 )
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
+from shared.rule_basis import materiality_param, rule_ref
 
 
 def detect_abnormal_balances_streaming(
@@ -109,6 +110,7 @@ def detect_abnormal_balances_streaming(
                     "matched_keywords": result.matched_keywords if not has_csv_type else ["CSV_ACCOUNT_TYPE"],
                     "requires_review": not has_csv_type and result.requires_review,
                     "anomaly_type": "natural_balance_violation",
+                    "rules": [rule_ref("Abnormal balance direction", materiality_param(materiality_threshold))],
                     "expected_balance": expected_balance.lower(),
                     "actual_balance": actual_balance.lower(),
                     "severity": "high" if is_material else "low",

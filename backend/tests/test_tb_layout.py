@@ -1,4 +1,4 @@
-"""Tests for backend.shared.tb_layout — Sprint 669."""
+"""Tests for backend.shared.tb_layout."""
 
 from shared.tb_layout import TBLayoutMode, detect_tb_layout
 

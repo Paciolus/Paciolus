@@ -1,5 +1,5 @@
 /**
- * Sprint 405: useTestingExport — export resolution state machine tests
+ * useTestingExport — export resolution state machine tests
  *
  * Verifies lastExportSuccess sets on successful download and auto-clears after 1.5s.
  */

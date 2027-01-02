@@ -1,6 +1,6 @@
 """
-Sprint 728c — Multi-period TB route matches ISA 520 expectations when
-engagement_id is supplied. Sprint 879b: it proposes actuals and saves nothing.
+Multi-period TB route matches ISA 520 expectations when
+engagement_id is supplied. It proposes actuals and saves nothing.
 """
 
 import sys
@@ -85,7 +85,7 @@ class TestMultiPeriodWiring:
             e["expectation_id"] == exp.id and e["status"] in ("within_threshold", "exceeds_threshold") for e in proposed
         ), proposed
 
-        # Sprint 879b: proposed, not saved.
+        # Proposed, not saved.
         db_session.refresh(exp)
         assert exp.result_status == ExpectationResultStatus.NOT_EVALUATED
         assert exp.result_actual_value is None

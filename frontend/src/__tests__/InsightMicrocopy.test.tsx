@@ -1,5 +1,5 @@
 /**
- * InsightMicrocopy Component Tests — Sprint 408: Phase LVII
+ * InsightMicrocopy Component Tests
  */
 
 import React from 'react'

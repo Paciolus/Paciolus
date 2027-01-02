@@ -1,7 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import type { SamplingEvaluationResult } from '@/types/statisticalSampling'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
+import type { EvaluatedStratum, SamplingEvaluationResult } from '@/types/statisticalSampling'
 import { SAMPLING_CONCLUSION_COLORS, SAMPLING_CONCLUSION_BG } from '@/types/statisticalSampling'
 
 interface SamplingResultCardProps {
@@ -10,11 +11,25 @@ interface SamplingResultCardProps {
   exporting: boolean
 }
 
+const money = (value: number) =>
+  `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+const STRATA_COLUMNS: { label: string; value: (row: EvaluatedStratum) => string }[] = [
+  { label: 'Population', value: row => money(row.population_value) },
+  { label: 'Items tested', value: row => row.items_evaluated.toLocaleString() },
+  { label: 'Value tested', value: row => money(row.sample_value) },
+  { label: 'Over found', value: row => money(row.overstatement_found) },
+  { label: 'Under found', value: row => money(row.understatement_found) },
+  { label: 'Over projected', value: row => money(row.overstatement_projected) },
+  { label: 'Under projected', value: row => money(row.understatement_projected) },
+]
+
 export function SamplingResultCard({ result, onExportMemo, exporting }: SamplingResultCardProps) {
   const conclusionColor = SAMPLING_CONCLUSION_COLORS[result.conclusion]
   const conclusionBg = SAMPLING_CONCLUSION_BG[result.conclusion]
   const underUel = result.understatement_upper_error_limit
   const hasUnderBound = typeof underUel === 'number'
+  const strata = result.strata ?? []
 
   return (
     <motion.div
@@ -31,6 +46,8 @@ export function SamplingResultCard({ result, onExportMemo, exporting }: Sampling
           {result.conclusion_detail}
         </p>
       </div>
+
+      <FileReadingNotes notes={result.reading_notes} />
 
       {/* Metrics Grid */}
       <div className="ledger-panel rounded-xs p-6">
@@ -52,8 +69,8 @@ export function SamplingResultCard({ result, onExportMemo, exporting }: Sampling
           {result.incremental_allowance > 0 && (
             <MetricCard label="Incremental Allowance" value={`$${result.incremental_allowance.toLocaleString(undefined, { minimumFractionDigits: 2 })}`} />
           )}
-          {/* Sprint 825 (S6): overstatement and understatement bounds are
-              evaluated separately and never netted; each is compared with TM. */}
+          {/* Overstatement and understatement bounds are evaluated separately and never netted;
+              each is compared with TM. */}
           <MetricCard
             label={hasUnderBound ? 'Upper Error Limit (Over)' : 'Upper Error Limit'}
             value={`$${result.upper_error_limit.toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
@@ -70,6 +87,46 @@ export function SamplingResultCard({ result, onExportMemo, exporting }: Sampling
           <MetricCard label="Confidence" value={`${(result.confidence_level * 100).toFixed(0)}%`} />
         </div>
       </div>
+
+      {result.missing_audited_warning && (
+        <p role="status" className="rounded-xs border border-clay-500/30 bg-clay-500/10 p-4 font-sans text-sm text-theme-error-text">
+          {result.missing_audited_warning}
+        </p>
+      )}
+
+      {strata.length > 0 && (
+        <div className="ledger-panel rounded-xs p-6">
+          <h3 className="font-serif text-lg text-content-primary mb-4">Results by Stratum</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" aria-label="Results by stratum">
+              <thead>
+                <tr className="border-b border-theme bg-surface-elevated">
+                  <th scope="col" className="text-left py-2 font-sans text-content-secondary font-medium">Stratum</th>
+                  {STRATA_COLUMNS.map(column => (
+                    <th key={column.label} scope="col" className="text-right py-2 pl-3 font-sans text-content-secondary font-medium">{column.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {strata.map(row => (
+                  <tr key={row.stratum} className="border-b border-theme/30">
+                    <th scope="row" className="text-left py-1.5 font-sans font-normal text-content-primary text-xs">
+                      {row.stratum === 'high_value' ? 'High value (all tested)' : 'Remainder (sampled)'}
+                    </th>
+                    {STRATA_COLUMNS.map(column => (
+                      <td key={column.label} className="py-1.5 pl-3 font-mono text-content-primary text-xs text-right">{column.value(row)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="font-sans text-xs text-content-tertiary mt-3">
+            Threshold <span className="font-mono">{money(result.stratification_threshold ?? 0)}</span>. High-value items were all
+            tested, so their misstatements are added as found. Only the sampled items are projected, to the value of the remainder.
+          </p>
+        </div>
+      )}
 
       {/* Error Details */}
       {result.errors.length > 0 && (

@@ -1,7 +1,7 @@
 """
 Tests for billing webhook route error classification.
 
-Sprint 564: Verifies that the webhook endpoint returns the correct HTTP
+Verifies that the webhook endpoint returns the correct HTTP
 status codes for different error categories:
 - 400 for data validation errors (bad payload, missing fields)
 - 500 for operational errors (DB failures, Stripe API timeouts)
@@ -153,9 +153,8 @@ class TestWebhookErrorClassification:
     @pytest.mark.asyncio
     async def test_missing_signature_header_returns_400(self, mock_stripe):
         """POST without ``stripe-signature`` header returns 400 (bad request,
-        not retryable). Sprint 733: explicit unit coverage for the early-return
-        branch at ``billing.py:365``. Previously only exercised by integration-level
-        tests; this asserts ``construct_event`` is never even called when the
+        not retryable). Explicit unit coverage for the early-return
+        branch at ``billing.py:365``. Asserts ``construct_event`` is never even called when the
         header is absent (signature is the gate, not an after-the-fact check).
         """
         from main import app
@@ -184,7 +183,7 @@ class TestWebhookErrorClassification:
         """Duplicate webhook event ID returns 200 silently and does NOT invoke
         ``process_webhook_event`` a second time.
 
-        Sprint 733: critical for Stripe retry semantics. The dedup INSERT is
+        Critical for Stripe retry semantics. The dedup INSERT is
         wrapped in ``try: db.flush() except IntegrityError`` (``billing.py:402-408``);
         if this regresses, duplicate Stripe deliveries get processed twice and
         side effects (subscription updates, refunds, etc.) double-run. The
@@ -231,8 +230,7 @@ class TestWebhookErrorClassification:
         """When ``is_stripe_enabled()`` returns False, the webhook short-circuits
         to 200 without any verification or processing.
 
-        Sprint 733 (bonus): documents the production safe-mode where Stripe is
-        intentionally disabled (e.g., during the pre-cutover window). Returns
+        Documents the production safe-mode where Stripe is intentionally disabled. Returns
         200 so Stripe doesn't mark the endpoint unreachable and back off.
         """
         from main import app

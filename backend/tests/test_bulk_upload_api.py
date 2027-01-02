@@ -1,14 +1,11 @@
-"""
-Tests for Bulk Upload API Endpoints — Route-level integration tests.
+"""Bulk upload route tests.
 
-Tests cover:
-- POST /upload/bulk — start bulk upload (Enterprise only)
-- GET /upload/bulk/{job_id}/status — poll job progress
-- Entitlement enforcement (403 for non-Enterprise)
-- Auth enforcement (401)
+Bulk upload is unavailable. The registered placeholder requires verification and refuses processing.
 
-NOTE: AUDIT-08 fixed the arg-order mismatch — route now calls
-check_bulk_upload_access(user, db) matching the function signature.
+Covered here: both routes are registered; POST /upload/bulk answers 401 without a
+session, 403 EMAIL_NOT_VERIFIED for an unverified account, and 501 with no job stored
+for any verified account whatever its plan; the status route answers 401 without a
+session and 404 for any job ID, since no job can be created.
 """
 
 import sys
@@ -27,7 +24,7 @@ from database import get_db
 from main import app
 from models import User, UserTier
 
-# Sprint 812: exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
+# Exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
 pytestmark = pytest.mark.usefixtures("limiter_enabled")
 
 # =============================================================================
@@ -53,7 +50,7 @@ def enterprise_user(db_session):
 
 @pytest.fixture
 def solo_user(db_session):
-    """Create a Solo-tier verified user (no bulk upload access)."""
+    """Create a Solo-tier verified user."""
     user = User(
         email="bulk_solo@example.com",
         name="Solo User",
@@ -123,8 +120,31 @@ class TestBulkUpload:
             assert response.status_code == 401
 
     @pytest.mark.asyncio
-    async def test_bulk_upload_is_not_available_even_for_enterprise(self, override_enterprise):
-        """Sprint 888: bulk upload runs no analysis yet, so it refuses with 501 and stores no job."""
+    async def test_bulk_upload_unverified_user_is_refused(self, db_session, make_user):
+        """A real session for an unverified account: 403 EMAIL_NOT_VERIFIED, before the 501."""
+        from auth import create_access_token
+
+        app.dependency_overrides.clear()
+        app.dependency_overrides[get_db] = lambda: db_session
+        user = make_user(email="bulk_unverified@example.com", tier=UserTier.ENTERPRISE, is_verified=False)
+        token, _ = create_access_token(user.id, user.email, user.password_changed_at)
+        try:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                response = await client.post(
+                    "/upload/bulk",
+                    headers={"Authorization": f"Bearer {token}"},
+                    files=[("files", ("test.csv", b"header\ndata", "text/csv"))],
+                )
+        finally:
+            app.dependency_overrides.clear()
+        assert response.status_code == 403, response.text
+        assert response.json()["detail"]["code"] == "EMAIL_NOT_VERIFIED"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("override", ["override_solo", "override_enterprise"])
+    async def test_bulk_upload_refuses_processing_with_501_for_any_verified_user(self, request, override):
+        """Bulk upload runs no analysis, so it answers 501 and stores no job, on every plan."""
+        request.getfixturevalue(override)
         from shared import bulk_job_store
 
         with patch.object(bulk_job_store, "put") as put:

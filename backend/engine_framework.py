@@ -1,5 +1,5 @@
 """
-engine_framework.py — Shared audit testing engine pipeline (Sprint 519 Phase 3)
+engine_framework.py — Shared audit testing engine pipeline
 
 Defines AuditEngineBase with the common pipeline sequence:
   detect columns → apply overrides → parse → quality checks →
@@ -9,7 +9,7 @@ Each tool-specific engine (JE, AP, Payroll, Inventory, Fixed Assets,
 Revenue) extends this base class and implements only the abstract methods
 for its domain.
 
-Sprint 819 item 5: manual column overrides are data, not code. An engine lists
+Manual column overrides are data, not code. An engine lists
 its overridable detection attributes in ``OVERRIDABLE_COLUMNS`` and gets the
 default ``apply_column_overrides``; ``after_column_overrides`` is the hook for
 flags derived from the mapping (JE's debit/credit mode, AP's dual dates).
@@ -19,6 +19,8 @@ Payroll keeps its own override — its mapping keys are suffix-less
 
 from abc import ABC, abstractmethod
 from typing import Any, Optional
+
+from shared.file_reading import apply_reading_rules
 
 
 class AuditEngineBase(ABC):
@@ -31,6 +33,9 @@ class AuditEngineBase(ABC):
     # Detection attributes a manual column mapping may set, keyed by the same
     # name (e.g. "amount_column"). Applied in this order.
     OVERRIDABLE_COLUMNS: tuple[str, ...] = ()
+
+    # The tools_registry slug whose methodology spec this engine applies ("" = none).
+    methodology_tool: str = ""
 
     def __init__(self, config: Any = None):
         self.config = config
@@ -115,6 +120,19 @@ class AuditEngineBase(ABC):
         """
         return None
 
+    def methodology(self, test_results: list) -> Any:
+        """The run's ``MethodologyRecord``, from the config the tests just read.
+
+        ``methodology_tool`` names the engine's spec in ``shared.methodology_specs``; an engine
+        without one builds no record.
+        """
+        if not self.methodology_tool:
+            return None
+        from shared.methodology_record import build_methodology_record
+        from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+        return build_methodology_record(SPECS[self.methodology_tool], self.config, test_results)
+
     def cleanup(self, rows: list[dict]) -> None:
         """Optional cleanup hook after result is built.
 
@@ -143,11 +161,16 @@ class AuditEngineBase(ABC):
         # Store detection for subclass access in run_tests()
         self.detection = detection
 
+        # 2b. Settle the date order and note what could not be read, before anything is parsed
+        reading_notes = apply_reading_rules(rows, detection)
+
         # 3. Parse raw data into domain objects
         entries = self.parse_data(rows, detection)
 
         # 4. Assess data quality
         data_quality = self.run_quality_checks(entries, detection)
+        if reading_notes and hasattr(data_quality, "detected_issues"):
+            data_quality.detected_issues = [*reading_notes, *data_quality.detected_issues]
 
         # 5. Optional enrichment
         enrichment = self.enrich(entries)
@@ -170,6 +193,11 @@ class AuditEngineBase(ABC):
             entries=entries,
             enrichment=enrichment,
         )
+
+        # 9b. The methodology record of this run
+        record = self.methodology(test_results)
+        if record is not None:
+            result.methodology = record
 
         # 10. Cleanup
         self.cleanup(rows)

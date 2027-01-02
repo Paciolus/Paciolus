@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Route layer purity lint (Sprint 756 — advisory).
+"""Route layer purity lint (advisory).
 
 Per ADR-015 (`docs/03-engineering/adr-015-backend-route-service-boundaries.md`),
 route handlers are orchestration-only:

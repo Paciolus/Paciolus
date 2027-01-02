@@ -1,5 +1,5 @@
 /**
- * Sprint 129 / Sprint 482: Trial Balance Diagnostics page tests
+ * Trial Balance Diagnostics page tests
  *
  * Rewritten to match the current page implementation which uses
  * useTrialBalanceAudit hook, GuestCTA, MaterialityControl, and
@@ -139,7 +139,7 @@ describe('TrialBalancePage', () => {
     expect(screen.getByText(/Drag and drop your trial balance/)).toBeInTheDocument()
   })
 
-  // Sprint 924 (QE-11, WCAG 2.4.7): the focus target is an invisible file input, so the drop
+  // WCAG 2.4.7: the focus target is an invisible file input, so the drop
   // zone draws the ring when that input has keyboard focus, and the input has a name.
   it('shows keyboard focus on the drop zone and names the file input', () => {
     render(<TrialBalancePage />)
@@ -152,7 +152,7 @@ describe('TrialBalancePage', () => {
     expect(zone!.className).toContain('has-[input:focus-visible]:outline-2')
   })
 
-  it('says why a picked file was refused (Sprint 924, QE-3)', () => {
+  it('says why a picked file was refused', () => {
     mockUseTrialBalanceAudit.mockReturnValue({ ...defaultHookReturn, fileProblem: 'Unsupported file format. Please upload a CSV file.' })
     render(<TrialBalancePage />)
     expect(screen.getByTestId('file-problem')).toHaveTextContent('Unsupported file format')
@@ -186,7 +186,7 @@ describe('TrialBalancePage', () => {
     expect(screen.getByText('Try again')).toBeInTheDocument()
   })
 
-  it('offers to run a refused duplicate again (Sprint 872)', () => {
+  it('offers to run a refused duplicate again', () => {
     const forceRerunAudit = jest.fn()
     mockUseTrialBalanceAudit.mockReturnValue({
       ...defaultHookReturn,
@@ -202,7 +202,7 @@ describe('TrialBalancePage', () => {
     expect(screen.getByRole('button', { name: 'Upload a different file' })).toBeInTheDocument()
   })
 
-  it('shows the stage and real elapsed time while loading (Sprint 906: no invented row count)', () => {
+  it('shows the stage and real elapsed time while loading (no invented row count)', () => {
     mockUseTrialBalanceAudit.mockReturnValue({ ...defaultHookReturn, auditStatus: 'loading', elapsedSeconds: 72 })
     render(<TrialBalancePage />)
     expect(screen.getByText(/Analyzing…/)).toBeInTheDocument()

@@ -1,12 +1,9 @@
 """
-Stripe webhook event handler — Sprint 366 + Phase LIX Sprint C + Self-Serve Checkout.
-Phase LX: BillingEvent recording for post-launch analytics.
+Stripe webhook event handler. Records BillingEvents for analytics.
 
-Processes Stripe webhook events to keep local subscription state in sync.
-Signature verification ensures events come from Stripe.
-Sprint C adds: customer.subscription.trial_will_end handler.
-Self-Serve Checkout: multi-item subscription handling, seat add-on filtering.
-Phase LX: Each handler records a BillingEvent for decision metrics.
+Processes Stripe webhook events to keep local subscription state in sync. Signature verification ensures
+events come from Stripe. Subscriptions can hold several items; seat add-ons are filtered out. Each handler
+records a BillingEvent for decision metrics.
 """
 
 import logging
@@ -15,7 +12,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from billing.subscription_manager import get_subscription, sync_subscription_from_stripe
+from billing.subscription_manager import base_plan_interval, get_subscription, sync_subscription_from_stripe
 from models import User, UserTier
 from subscription_model import PAID_ACCESS_STATUSES, BillingEventType, Subscription, SubscriptionStatus
 
@@ -26,7 +23,7 @@ def _auto_create_organization(db: Session, user_id: int, tier: str) -> None:
     """Auto-create an organization for Professional/Enterprise checkout.
 
     No-op if the user already belongs to an organization.
-    Phase LXIX — Pricing v3.
+    Pricing v3.
     """
     import re
     import secrets
@@ -113,7 +110,7 @@ def _apply_dpa_from_metadata(db: Session, user_id: int, metadata: dict) -> None:
     Called after sync_subscription_from_stripe() in handle_checkout_completed().
     Only stamps if the metadata carries DPA fields and the subscription doesn't already
     have a recorded acceptance (preserves any acceptance recorded before checkout).
-    Sprint 459 — PI1.3 / C2.1.
+    PI1.3 / C2.1.
     """
     from datetime import UTC, datetime
 
@@ -161,11 +158,9 @@ def _resolve_user_id(db: Session, event_data: dict) -> int | None:
             )
             # Fall through to customer ID lookup
         if candidate is not None:
-            # Sprint 844 / PR #237 review: an erased account's subscription
-            # metadata still names its user ID, and Stripe's cancellation
-            # webhook can arrive after the erasure. Treat a user that no longer
-            # exists as unresolvable, so every handler acknowledges the event
-            # instead of failing a foreign key and making Stripe retry.
+            # An erased account's subscription metadata still names its user ID, and Stripe's cancellation
+            # webhook can arrive after the erasure. Treat a user that no longer exists as unresolvable, so
+            # every handler acknowledges the event instead of failing a foreign key and making Stripe retry.
             if db.query(User.id).filter(User.id == candidate).first() is None:
                 logger.info("Webhook names a user that no longer exists (erased account); ignoring")
                 return None
@@ -182,7 +177,7 @@ def _resolve_user_id(db: Session, event_data: dict) -> int | None:
 
 
 def _flag_sales_only_tier(event: str, user_id: int, tier: str) -> None:
-    """Sprint 858: log when Stripe reports a sales-only tier.
+    """Log when Stripe reports a sales-only tier.
 
     Self-serve checkout and seat add-ons refuse Professional/Enterprise while
     ``SELF_SERVE_TEAM_TIERS_ENABLED`` is off, but Stripe itself can still put a
@@ -268,7 +263,7 @@ def handle_checkout_completed(db: Session, event_data: dict) -> None:
         price_id = base_item.get("price", {}).get("id", "")
         tier = _resolve_tier_from_price(price_id)
 
-    # Sprint 881 (AZ-09): the session's checkout attempt is done, whatever follows.
+    # The session's checkout attempt is done, whatever follows.
     from billing.purchase_admission import mark_attempt_completed
 
     mark_attempt_completed(db, event_data)
@@ -312,19 +307,25 @@ def handle_checkout_completed(db: Session, event_data: dict) -> None:
                     user_id,
                 )
 
-    # Phase LXIX: Auto-create organization for Professional/Enterprise tiers
+    # Auto-create organization for Professional/Enterprise tiers
     if tier in ("professional", "enterprise"):
         _auto_create_organization(db, user_id, tier)
 
-    # Sprint 459: Stamp DPA acceptance if carried in session metadata
+    # Stamp DPA acceptance if carried in session metadata
     _apply_dpa_from_metadata(db, user_id, event_data.get("metadata", {}))
 
-    # Phase LX: Record billing event
+    # Record billing event
     from billing.analytics import record_billing_event
 
     stripe_status = stripe_sub.get("status", "")
-    interval = stripe_sub.get("items", {}).get("data", [{}])[0].get("plan", {}).get("interval", "")
-    interval_mapped = "annual" if interval == "year" else "monthly"
+    interval = base_plan_interval(items)
+    interval_mapped = interval.value if interval else None
+    if interval is None:
+        logger.warning(
+            "checkout.session.completed: no billing interval on the base plan of subscription %s; "
+            "the analytics event is recorded without one",
+            subscription_id,
+        )
 
     if stripe_status == "trialing":
         record_billing_event(
@@ -343,12 +344,12 @@ def handle_checkout_completed(db: Session, event_data: dict) -> None:
             interval=interval_mapped,
         )
 
-    # Sprint 926 (QP-9): the post-checkout confirmation email.
+    # The post-checkout confirmation email.
     _queue_subscription_confirmation(db, user_id, stripe_sub, stripe_sub.get("id") or subscription_id, tier)
 
 
 # ---------------------------------------------------------------------------
-# Sprint 926 (QP-9): post-checkout confirmation email
+# Post-checkout confirmation email
 # ---------------------------------------------------------------------------
 
 POST_COMMIT_ACTIONS_KEY = "post_commit_actions"
@@ -501,14 +502,14 @@ def handle_subscription_updated(db: Session, event_data: dict) -> None:
     existing_sub = get_subscription(db, user_id)
     new_status = event_data.get("status", "")
 
-    # Sprint 881 (AZ-09): an update to a second live subscription is flagged, not applied.
+    # An update to a second live subscription is flagged, not applied.
     from billing.subscription_manager import flag_conflicting_subscription, is_conflicting_subscription
 
     if existing_sub is not None and is_conflicting_subscription(existing_sub, event_data.get("id")):
         flag_conflicting_subscription(db, existing_sub, str(event_data.get("id")))
         return
-    # QP-1 (PR #370 review): past_due now grants access too, so a late past_due update
-    # after the dunning grace expired must not restore a locally canceled plan either.
+    # past_due grants access, so a late past_due update after the dunning grace expired must not restore a
+    # locally canceled plan.
     if (
         existing_sub
         and existing_sub.status == SubscriptionStatus.CANCELED
@@ -543,7 +544,7 @@ def handle_subscription_updated(db: Session, event_data: dict) -> None:
         )
         return
 
-    # Phase LX: Detect trial→paid conversion or tier change before sync
+    # Detect trial→paid conversion or tier change before sync
     from billing.analytics import record_billing_event
 
     old_status = existing_sub.status if existing_sub else None
@@ -553,8 +554,8 @@ def handle_subscription_updated(db: Session, event_data: dict) -> None:
     logger.info("customer.subscription.updated: synced user %d to tier %s", user_id, tier)
     _flag_sales_only_tier("customer.subscription.updated", user_id, tier)
 
-    # If subscription transitions to any non-entitled state, downgrade (AUDIT-08-F2)
-    # QP-1: past_due is not here — it keeps paid access during Stripe's retries.
+    # If subscription transitions to any non-entitled state, downgrade
+    # past_due is not here — it keeps paid access during Stripe's retries.
     if new_status in ("canceled", "unpaid", "incomplete", "incomplete_expired", "paused"):
         user = db.query(User).filter(User.id == user_id).first()
         if user:
@@ -599,11 +600,9 @@ def handle_subscription_updated(db: Session, event_data: dict) -> None:
 def _downgrade_org_members_to_free(db: Session, user_id: int) -> int:
     """Downgrade all org members (including the owner) to FREE tier.
 
-    Sprint 849 (Codex review on PR #277): a non-owner member who pays for an
-    ACTIVE/TRIALING subscription of their own keeps it — the org's plan
-    ending must not switch off a separately billed one. Their entitlements
-    follow their own row (``get_effective_entitlements``), which reads
-    ``User.tier``, so their tier is left as is.
+    A non-owner member who pays for an ACTIVE/TRIALING subscription of their own keeps it — the org's plan
+    ending must not switch off a separately billed one. Their entitlements follow their own row
+    (``get_effective_entitlements``), which reads ``User.tier``, so their tier is left as is.
 
     Returns the number of members downgraded.
     """
@@ -664,7 +663,7 @@ def handle_subscription_deleted(db: Session, event_data: dict) -> None:
 
     sub = get_subscription(db, user_id)
 
-    # Sprint 881 (AZ-09): deleting a duplicate subscription (the remedy for a flagged
+    # Deleting a duplicate subscription (the remedy for a flagged
     # conflict) must not cancel the live one the account is using.
     deleted_id = event_data.get("id")
     if sub and sub.stripe_subscription_id and deleted_id and deleted_id != sub.stripe_subscription_id:
@@ -696,7 +695,7 @@ def handle_subscription_deleted(db: Session, event_data: dict) -> None:
 
     logger.info("customer.subscription.deleted: user %d and org members downgraded to free", user_id)
 
-    # Phase LX: Record churn event (subscription actually ended)
+    # Record churn event (subscription actually ended)
     from billing.analytics import record_billing_event
 
     old_tier = sub.tier if sub else None
@@ -711,7 +710,7 @@ def handle_subscription_deleted(db: Session, event_data: dict) -> None:
 def handle_invoice_payment_failed(db: Session, event_data: dict) -> None:
     """Handle invoice.payment_failed — payment issue.
 
-    AUDIT-08-F2: Now also revokes paid access (user.tier → FREE) and
+    Revokes paid access (user.tier → FREE) and
     downgrades org members, not just sub.status.
     """
     customer_id = event_data.get("customer")
@@ -720,15 +719,14 @@ def handle_invoice_payment_failed(db: Session, event_data: dict) -> None:
 
     sub = db.query(Subscription).filter(Subscription.stripe_customer_id == customer_id).first()
     if sub:
-        # QP-1 (CEO 2026-12-01): PAST_DUE keeps paid access while Stripe retries
-        # (PAID_ACCESS_STATUSES). The dunning engine cancels and drops the user
-        # to Free 7 days after the third failure. AUDIT-08-F2 used to downgrade here.
+        # PAST_DUE keeps paid access while Stripe retries (PAID_ACCESS_STATUSES). The dunning engine cancels
+        # and drops the user to Free 7 days after the third failure, so there is no downgrade here.
         sub.status = SubscriptionStatus.PAST_DUE
 
         db.flush()
         logger.warning("invoice.payment_failed: user %d is now past_due (paid access kept during retries)", sub.user_id)
 
-        # Phase LX: Record payment failure event
+        # Record payment failure event
         from billing.analytics import record_billing_event
 
         record_billing_event(
@@ -738,11 +736,14 @@ def handle_invoice_payment_failed(db: Session, event_data: dict) -> None:
             tier=sub.tier,
         )
 
-        # Sprint 591: Advance dunning state machine
-        from billing.dunning_engine import handle_payment_failed
+        # Advance dunning state machine
+        from billing.dunning_engine import failed_invoice_amount_text, handle_payment_failed
 
         stripe_invoice_id = event_data.get("id")
-        handle_payment_failed(db, sub, stripe_invoice_id=stripe_invoice_id)
+        # The email states this invoice's own amount, not a list price.
+        handle_payment_failed(
+            db, sub, stripe_invoice_id=stripe_invoice_id, amount=failed_invoice_amount_text(event_data)
+        )
 
 
 def _restore_plan_tier(db: Session, sub: Subscription, event: str) -> None:
@@ -769,14 +770,14 @@ def handle_invoice_paid(db: Session, event_data: dict) -> None:
     sub = db.query(Subscription).filter(Subscription.stripe_customer_id == customer_id).first()
     if sub and sub.status == SubscriptionStatus.PAST_DUE:
         sub.status = SubscriptionStatus.ACTIVE
-        # Sprint 893: invoice.payment_failed set user.tier to FREE, so recovery gives the plan
+        # invoice.payment_failed set user.tier to FREE, so recovery gives the plan
         # back here. Stripe's customer.subscription.updated for the same recovery is often
         # skipped as stale (this write bumps updated_at), so it cannot be relied on.
         _restore_plan_tier(db, sub, "invoice.paid")
         db.flush()
         logger.info("invoice.paid: user %d recovered to active", sub.user_id)
 
-        # Phase LX: Record payment recovery event
+        # Record payment recovery event
         from billing.analytics import record_billing_event
 
         record_billing_event(
@@ -786,16 +787,16 @@ def handle_invoice_paid(db: Session, event_data: dict) -> None:
             tier=sub.tier,
         )
 
-        # Sprint 591: Resolve dunning episode on payment recovery
-        from billing.dunning_engine import handle_payment_recovered
+        # Resolve dunning episode on payment recovery
+        from billing.dunning_engine import handle_payment_recovered, invoice_amount_text
 
-        handle_payment_recovered(db, sub)
+        handle_payment_recovered(db, sub, amount=invoice_amount_text(event_data, "amount_paid"))
     elif sub and sub.status == SubscriptionStatus.CANCELED:
         _alert_if_paid_after_dunning_cancel(db, sub, event_data)
 
 
 def _alert_if_paid_after_dunning_cancel(db: Session, sub: Subscription, event_data: dict) -> None:
-    """Council 2026-12-15 C-07: a payment on a plan dunning already canceled needs a person.
+    """A payment on a plan dunning already canceled needs a person.
 
     The customer was charged but is on Free; access is not restored automatically (the
     cancellation boundary holds), so a refund or a manual reinstatement is needed.
@@ -823,11 +824,10 @@ def _alert_if_paid_after_dunning_cancel(db: Session, sub: Subscription, event_da
 def handle_subscription_trial_will_end(db: Session, event_data: dict) -> None:
     """Handle customer.subscription.trial_will_end — 3 days before trial expires.
 
-    Phase LIX Sprint C. Logs the event for monitoring.
+    Logs the event for monitoring.
 
-    Sprint 690: sends the trial-ending email via ``send_trial_ending_email``.
-    Previously this handler was logging-only — users didn't get the standard
-    3-day warning that Stripe's hook is designed to trigger.
+    Sends the trial-ending email via ``send_trial_ending_email``. This is the standard 3-day warning that
+    Stripe's hook is designed to trigger.
     """
     user_id = _resolve_user_id(db, event_data)
     trial_end = event_data.get("trial_end")
@@ -842,7 +842,7 @@ def handle_subscription_trial_will_end(db: Session, event_data: dict) -> None:
         trial_end,
     )
 
-    # Phase LX: Record trial ending warning (3-day notice — NOT actual expiration)
+    # Record trial ending warning (3-day notice — NOT actual expiration)
     from billing.analytics import record_billing_event
 
     sub = get_subscription(db, user_id)
@@ -853,7 +853,7 @@ def handle_subscription_trial_will_end(db: Session, event_data: dict) -> None:
         tier=sub.tier if sub else None,
     )
 
-    # Sprint 690: fire the trial-ending email.
+    # Fire the trial-ending email.
     # Wrapped in try/except so an email-provider outage or bad template cannot break
     # webhook processing — the billing event is the source of truth; email
     # is best-effort. Failures are surfaced via secure_operation logs.
@@ -876,7 +876,7 @@ def handle_subscription_trial_will_end(db: Session, event_data: dict) -> None:
             portal_url=portal_url,
         )
         if not result.success:
-            # Sprint 905 (A7): ERROR so Sentry records it (params are scrubbed).
+            # ERROR so Sentry records it (params are scrubbed).
             logger.error(
                 "trial_will_end email dispatch failed for user %d: %s",
                 user_id,
@@ -887,7 +887,7 @@ def handle_subscription_trial_will_end(db: Session, event_data: dict) -> None:
 
 
 def _days_until(epoch_seconds: int | None) -> int:
-    """Sprint 690: convert a Stripe epoch-seconds timestamp into an integer
+    """Convert a Stripe epoch-seconds timestamp into an integer
     "days from now" count, clamped to [0, 365]. Returns 3 when the timestamp
     is missing (Stripe's trial_will_end hook fires 3 days before conversion
     by default, so 3 is the best guess when the field is absent)."""
@@ -907,7 +907,7 @@ def _days_until(epoch_seconds: int | None) -> int:
 
 
 def _portal_url_for_user(db: Session, user_id: int) -> str:
-    """Sprint 690: resolve a Stripe Customer Portal URL for the trial-ending
+    """Resolve a Stripe Customer Portal URL for the trial-ending
     email CTA. Falls back to the in-app billing-settings page if the portal
     session cannot be created — the webhook handler must never crash on a
     URL lookup and the in-app settings page always works for authenticated
@@ -933,7 +933,7 @@ def _portal_url_for_user(db: Session, user_id: int) -> str:
 def handle_subscription_created(db: Session, event_data: dict) -> None:
     """Handle customer.subscription.created — subscription created outside Checkout.
 
-    AUDIT-08-F3: Catches subscriptions created via API, Stripe dashboard, or future
+    Catches subscriptions created via API, Stripe dashboard, or future
     integrations that bypass checkout.session.completed. Calls sync_subscription_from_stripe
     to ensure local state is consistent. If checkout.session.completed already handled
     this subscription, this is a no-op reconciliation.
@@ -974,7 +974,7 @@ def handle_subscription_created(db: Session, event_data: dict) -> None:
     conflict = existing_sub is not None and is_conflicting_subscription(existing_sub, stripe_subscription_id)
     sync_subscription_from_stripe(db, user_id, event_data, customer_id, tier)
     if conflict:
-        # Sprint 881 (AZ-09): a second live subscription — flagged by sync, nothing else applied.
+        # A second live subscription — flagged by sync, nothing else applied.
         return
     logger.info("customer.subscription.created: synced user %d to tier %s", user_id, tier)
     _flag_sales_only_tier("customer.subscription.created", user_id, tier)
@@ -1003,7 +1003,7 @@ def handle_subscription_created(db: Session, event_data: dict) -> None:
 def handle_invoice_payment_succeeded(db: Session, event_data: dict) -> None:
     """Handle invoice.payment_succeeded — successful payment confirmation.
 
-    AUDIT-08-F4: Complements invoice.paid. Restores access from non-entitled states
+    Complements invoice.paid. Restores access from non-entitled states
     (PAST_DUE, INCOMPLETE, UNPAID) back to ACTIVE with the plan-appropriate tier.
     No-op if subscription is already ACTIVE (idempotent).
     """
@@ -1061,11 +1061,9 @@ def _customer_id_of(value: object) -> str | None:
 def _resolve_dispute_customer_id(event_data: dict, event_type: str) -> str | None:
     """Find the customer a Dispute belongs to.
 
-    Sprint 871 (#273): Stripe's Dispute object has no ``customer`` field, and a
-    webhook delivers ``charge`` as a ``ch_...`` string, not an expanded object.
-    The handlers used to read ``customer`` and then ``charge`` only when it was
-    a dict, so every real dispute logged "could not resolve customer_id" and
-    the AUDIT-08-F5 policy (suspend on open, restore/cancel on close) never ran.
+    Stripe's Dispute object has no ``customer`` field, and a webhook delivers ``charge`` as a ``ch_...``
+    string, not an expanded object. Both forms are resolved, or the dispute policy (suspend on open,
+    restore/cancel on close) would never run.
 
     Order: a ``customer`` on the payload (test doubles, future API versions);
     an expanded ``charge``; the ``charge`` ID via ``Charge.retrieve``; failing
@@ -1117,7 +1115,7 @@ def _resolve_dispute_customer_id(event_data: dict, event_type: str) -> str | Non
 def handle_dispute_created(db: Session, event_data: dict) -> None:
     """Handle charge.dispute.created — payment dispute opened.
 
-    AUDIT-08-F5 dispute access policy: On dispute, immediately suspend access
+    Dispute access policy: On dispute, immediately suspend access
     (status → PAUSED, tier → FREE) pending resolution. This protects against
     fraud and forced payment reversals on a financial SaaS platform.
     """
@@ -1163,7 +1161,7 @@ def handle_dispute_created(db: Session, event_data: dict) -> None:
 def handle_dispute_closed(db: Session, event_data: dict) -> None:
     """Handle charge.dispute.closed — dispute resolved.
 
-    AUDIT-08-F5 dispute resolution policy:
+    Dispute resolution policy:
     - Won (merchant prevails): restore access to plan tier.
     - Lost (customer prevails): cancel subscription, downgrade permanently.
     - Other statuses: leave suspended, log for operator review.
@@ -1236,7 +1234,7 @@ def handle_dispute_closed(db: Session, event_data: dict) -> None:
 def handle_invoice_created(db: Session, event_data: dict) -> None:
     """Handle invoice.created — invoice lifecycle visibility.
 
-    AUDIT-08-F6: Observability only — records analytics event for invoice creation
+    Observability only — records analytics event for invoice creation
     (including proration invoices). No status/tier changes.
     """
     customer_id = event_data.get("customer")
@@ -1282,7 +1280,7 @@ WEBHOOK_HANDLERS: dict[str, Callable] = {
     "customer.subscription.trial_will_end": handle_subscription_trial_will_end,
     "invoice.payment_failed": handle_invoice_payment_failed,
     "invoice.paid": handle_invoice_paid,
-    # AUDIT-08: New handlers
+    # Dispute and refund handlers
     "customer.subscription.created": handle_subscription_created,
     "invoice.payment_succeeded": handle_invoice_payment_succeeded,
     "charge.dispute.created": handle_dispute_created,
@@ -1329,15 +1327,12 @@ def process_webhook_event(
                 sub_updated = sub.updated_at
                 if sub_updated.tzinfo is None:
                     sub_updated = sub_updated.replace(tzinfo=UTC)
-                # Sprint 719 fix: changed `<` → `<=` so equal-second events
-                # are also treated as stale. event_created is second-resolution
-                # from Stripe; sub.updated_at is millisecond-precision from our
-                # write. event_time == sub_updated overwhelmingly means
-                # "Stripe redelivered the same event we already processed,"
-                # not "a brand-new event landed in the same second" — handlers
-                # are idempotent regardless, but skipping is the safer default
-                # and matches what every other audit-time check in this file
-                # already does.
+                # `<=`, so equal-second events are also treated as stale. event_created is second-resolution
+                # from Stripe; sub.updated_at is millisecond-precision from our write. event_time ==
+                # sub_updated overwhelmingly means "Stripe redelivered the same event we already processed,"
+                # not "a brand-new event landed in the same second" — handlers are idempotent regardless,
+                # but skipping is the safer default and matches what every other audit-time check in this
+                # file already does.
                 if event_time <= sub_updated:
                     logger.warning(
                         "Stale %s event (created=%s) arrived at-or-before local update (%s) for user %d — skipping",

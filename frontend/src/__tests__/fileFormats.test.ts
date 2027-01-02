@@ -1,7 +1,7 @@
 /**
- * Sprint 890 (CEO brief 15B): accepted types, labels and limits are derived from the
+ * Accepted types, labels and limits are derived from the
  * backend's GET /upload/capabilities response; DEFAULT_UPLOAD_CAPABILITIES mirrors the
- * backend defaults (100 MiB, 500,000 rows, 5 bulk files, ODS off).
+ * backend defaults (100 MiB, per-tool row limits, 5 bulk files, ODS off).
  */
 import {
   DEFAULT_UPLOAD_CAPABILITIES,
@@ -10,8 +10,11 @@ import {
   formatsLabel,
   getUploadCapabilities,
   isAcceptedFileType,
+  maxRowsFor,
+  rowLimitLabel,
   setUploadCapabilities,
   sizeLimitLabel,
+  uploadLimitsSummary,
   type UploadCapabilities,
 } from '@/utils/fileFormats'
 
@@ -28,10 +31,15 @@ const withOds: UploadCapabilities = {
 afterEach(() => setUploadCapabilities(DEFAULT_UPLOAD_CAPABILITIES))
 
 describe('defaults mirror the backend', () => {
-  it('100 MB, 500,000 rows, 5 bulk files', () => {
+  it('100 MB, per-tool row limits, 5 bulk files', () => {
     expect(DEFAULT_UPLOAD_CAPABILITIES.max_file_size_bytes).toBe(100 * 1024 * 1024)
     expect(sizeLimitLabel(DEFAULT_UPLOAD_CAPABILITIES)).toBe('100 MB')
-    expect(DEFAULT_UPLOAD_CAPABILITIES.max_rows).toBe(500_000)
+    expect(DEFAULT_UPLOAD_CAPABILITIES.default_max_rows).toBe(25_000)
+    expect(DEFAULT_UPLOAD_CAPABILITIES.trial_balance_max_rows).toBe(50_000)
+    expect(maxRowsFor('journal_entry_testing', DEFAULT_UPLOAD_CAPABILITIES)).toBe(50_000)
+    expect(maxRowsFor('ap_testing', DEFAULT_UPLOAD_CAPABILITIES)).toBe(150_000)
+    expect(maxRowsFor('bank_reconciliation', DEFAULT_UPLOAD_CAPABILITIES)).toBe(75_000)
+    expect(DEFAULT_UPLOAD_CAPABILITIES).not.toHaveProperty('max_rows')
     expect(DEFAULT_UPLOAD_CAPABILITIES.bulk_max_files).toBe(5)
   })
 
@@ -72,5 +80,41 @@ describe('messages follow the served limit', () => {
     expect(fileTooLargeMessage()).toContain('100 MB')
     setUploadCapabilities({ ...DEFAULT_UPLOAD_CAPABILITIES, max_file_size_mb: 25 })
     expect(fileTooLargeMessage()).toContain('25 MB')
+  })
+})
+
+describe('row limits (pre-launch order 20)', () => {
+  it('a tool without its own entry has the default', () => {
+    expect(maxRowsFor('revenue_testing', DEFAULT_UPLOAD_CAPABILITIES)).toBe(DEFAULT_UPLOAD_CAPABILITIES.default_max_rows)
+    expect(maxRowsFor('not_listed', DEFAULT_UPLOAD_CAPABILITIES)).toBe(DEFAULT_UPLOAD_CAPABILITIES.default_max_rows)
+  })
+
+  it('labels a tool limit with thousands separators', () => {
+    expect(rowLimitLabel('trial_balance', DEFAULT_UPLOAD_CAPABILITIES)).toBe('50,000 rows')
+    expect(rowLimitLabel('payroll_testing', DEFAULT_UPLOAD_CAPABILITIES)).toBe('150,000 rows')
+  })
+
+  it('the published summary is written from the capabilities', () => {
+    expect(uploadLimitsSummary(DEFAULT_UPLOAD_CAPABILITIES)).toBe(
+      'Files can be up to 100 MB. A trial balance can have up to 50,000 rows, counted across the sheets you select. ' +
+        'Other tools count rows in each file (each file separately where a tool takes more than one): ' +
+        '50,000 for Journal Entry Testing, 150,000 for AP Payment Testing and Payroll Testing, ' +
+        '75,000 for Bank Reconciliation and 25,000 for every other tool.',
+    )
+  })
+
+  it('follows the served limits when they change', () => {
+    const changed: UploadCapabilities = {
+      ...DEFAULT_UPLOAD_CAPABILITIES,
+      default_max_rows: 30_000,
+      trial_balance_max_rows: 40_000,
+      row_limits: DEFAULT_UPLOAD_CAPABILITIES.row_limits.map(r =>
+        r.tool === 'trial_balance' ? { ...r, max_rows: 40_000 } : r.max_rows === 25_000 ? { ...r, max_rows: 30_000 } : r,
+      ),
+    }
+    setUploadCapabilities(changed)
+    expect(rowLimitLabel('revenue_testing')).toBe('30,000 rows')
+    expect(uploadLimitsSummary()).toContain('up to 40,000 rows, counted across the sheets you select')
+    expect(uploadLimitsSummary()).toContain('30,000 for every other tool')
   })
 })

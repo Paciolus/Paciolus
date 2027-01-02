@@ -16,6 +16,7 @@ import { WorkbookInspector } from '@/components/workbook'
 import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useTrialBalanceAudit } from '@/hooks/useTrialBalanceAudit'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
+import { registryStandards } from '@/content/tool-ledger'
 import { PLANS_HREF } from '@/utils/tierLimit'
 
 /** Extended preflight report type that includes balance_check (not in base PreFlightReport type) */
@@ -28,26 +29,29 @@ interface PreFlightReportWithBalance {
   }
 }
 
-/** "0:07", "1:23" — Sprint 906 (UX-3). */
+/** "0:07", "1:23". */
 function formatElapsed(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 function HomeContent() {
   const upload = useUploadCapabilities()
+  // Declared before the audit hook so its memo exports can put these on the cover.
+  const [engagementMetadata, setEngagementMetadata] = useState<EngagementMetadata>(DEFAULT_ENGAGEMENT_METADATA)
   const {
     // Auth
     user, isAuthenticated, token, isVerified,
-    // Pre-flight (Sprint 283)
+    // Pre-flight
     preflightStatus, preflightReport, preflightError,
     showPreflight,
     handlePreflightProceed, handlePreflightExportPDF, handlePreflightExportCSV,
-    // Population Profile (Sprint 287)
+    // Population Profile
     handlePopulationProfileExportPDF, handlePopulationProfileExportCSV,
-    // Expense Category (Sprint 289)
+    // Expense Category
     handleExpenseCategoryExportPDF, handleExpenseCategoryExportCSV,
-    // Accrual Completeness (Sprint 290)
+    // Accrual Completeness
     handleAccrualCompletenessExportPDF, handleAccrualCompletenessExportCSV,
+    shareTbExport,
     // Audit state
     auditStatus, auditResult, auditError, isDuplicate, showPlansLink, forceRerunAudit,
     selectedFile, isRecalculating, elapsedSeconds,
@@ -60,7 +64,7 @@ function HomeContent() {
     // Workbook inspector
     showWorkbookInspector, pendingWorkbookInfo,
     handleWorkbookInspectorConfirm, handleWorkbookInspectorClose,
-    // PDF preview (Sprint 427)
+    // PDF preview
     showPdfPreview, pendingPdfPreview,
     handlePdfPreviewConfirm, handlePdfPreviewClose,
     // Benchmarks
@@ -68,10 +72,8 @@ function HomeContent() {
     // File upload
     isDragging, handleDrop, handleDragOver, handleDragLeave, handleFileSelect, fileProblem,
     // Actions
-    resetAudit, handleRerunAudit,
-  } = useTrialBalanceAudit()
-
-  const [engagementMetadata, setEngagementMetadata] = useState<EngagementMetadata>(DEFAULT_ENGAGEMENT_METADATA)
+    resetAudit, handleRerunAudit, typeChangesPending,
+  } = useTrialBalanceAudit({ engagementMetadata })
 
   useCanvasAccentSync(auditStatus)
 
@@ -83,7 +85,7 @@ function HomeContent() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="trial_balance"
           eyebrow={<>References ISA 520</>}
@@ -91,7 +93,7 @@ function HomeContent() {
           subtitle={<>Upload a trial balance for streaming diagnostic analysis &mdash; ratio analysis, anomaly detection, benchmarks, and lead sheet generation.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="trial_balance" status={auditStatus} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -147,7 +149,7 @@ function HomeContent() {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
                     <p className="text-content-primary font-serif font-bold text-lg mb-2">Drag and drop your trial balance</p>
-                    <p className="text-content-secondary text-sm font-sans">or click to browse. CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel}</p>
+                    <p className="text-content-secondary text-sm font-sans">or click to browse. CSV, TSV, TXT, or Excel &mdash; up to {upload.sizeLabel} and {upload.rowLimitLabel('trial_balance')}</p>
                   </>
                 )}
 
@@ -164,6 +166,7 @@ function HomeContent() {
                     onProceed={handlePreflightProceed}
                     onExportPDF={handlePreflightExportPDF}
                     onExportCSV={handlePreflightExportCSV}
+                    shareExport={format => shareTbExport('preflight', format)}
                   />
                 )}
 
@@ -182,7 +185,7 @@ function HomeContent() {
                 {auditStatus === 'loading' && (
                   <div className="flex flex-col items-center" aria-live="polite">
                     <div className="w-12 h-12 border-4 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin mb-4"></div>
-                    {/* Sprint 906 (UX-3): stage + real elapsed time; no invented row count or progress bar. */}
+                    {/* Stage + real elapsed time; no invented row count or progress bar. */}
                     <p className="text-content-secondary font-sans mb-2">
                       {elapsedSeconds < 3 ? 'Uploading…' : 'Analyzing…'}{' '}
                       <span className="font-mono text-content-primary">({formatElapsed(elapsedSeconds)})</span>
@@ -198,6 +201,7 @@ function HomeContent() {
                     isRecalculating={isRecalculating}
                     filename={selectedFile?.name || 'diagnostic'}
                     token={token}
+                    engagementMetadata={engagementMetadata}
                     materialityThreshold={materialityThreshold}
                     setMaterialityThreshold={setMaterialityThreshold}
                     displayMode={displayMode}
@@ -208,6 +212,7 @@ function HomeContent() {
                     isLoadingComparison={isLoadingComparison}
                     onIndustryChange={handleIndustryChange}
                     onRerunAudit={handleRerunAudit}
+                    typeChangesPending={typeChangesPending}
                     onReset={resetAudit}
                     onExportPopulationProfilePDF={handlePopulationProfileExportPDF}
                     onExportPopulationProfileCSV={handlePopulationProfileExportCSV}
@@ -215,6 +220,7 @@ function HomeContent() {
                     onExportExpenseCategoryCSV={handleExpenseCategoryExportCSV}
                     onExportAccrualCompletenessPDF={handleAccrualCompletenessExportPDF}
                     onExportAccrualCompletenessCSV={handleAccrualCompletenessExportCSV}
+                    shareTbExport={shareTbExport}
                   />
                 )}
 
@@ -275,7 +281,7 @@ function HomeContent() {
                   and ratio analysis and are not audit conclusions. They are not a substitute for professional
                   judgment or sufficient audit evidence per <Citation code="ISA 500" />.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 520', 'ISA 500', 'ISA 315']} />
+                <CitationFooter standards={registryStandards('trial_balance')} />
               </div>
             )}
 

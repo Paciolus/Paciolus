@@ -1,5 +1,5 @@
 /**
- * Shared Types (Sprint 225)
+ * Shared Types
  *
  * Cross-domain type definitions used by diagnostics, testing, engagement,
  * and other modules. Single source of truth for common enumerations.

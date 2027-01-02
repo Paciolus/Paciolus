@@ -3,9 +3,9 @@ import { PolicyDocument } from '@/components/marketing/legal'
 import { DATA_HANDLING_ARCHITECTURE_MD } from '@/content/policies.generated'
 
 /**
- * Data Handling Architecture — Sprint 862. Rendered from docs/04-compliance/ via
+ * Data Handling Architecture. Rendered from docs/04-compliance/ via
  * scripts/sync_policy_docs.py; edit the markdown, not this page.
- * Sprint 954: shown in the shared legal layout (components/marketing/legal).
+ * Shown in the shared legal layout (components/marketing/legal).
  */
 export const metadata: Metadata = {
   title: 'Data Handling Architecture — Paciolus',

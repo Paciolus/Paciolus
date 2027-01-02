@@ -8,7 +8,7 @@ import { apiPost } from '@/utils/apiClient'
 import { fadeUp } from '@/lib/motion'
 
 /**
- * Reset Password Page — Sprint 572
+ * Reset Password Page
  *
  * URL: /reset-password?token=abc123...
  * Collects new password, calls POST /auth/reset-password.

@@ -18,6 +18,7 @@ import {
   AccountMapping,
   MappingConfig,
 } from '@/types/mapping';
+import { localIsoDate } from '@/utils/localDate';
 
 interface MappingContextValue {
   // State
@@ -28,11 +29,14 @@ interface MappingContextValue {
   setAccountType: (accountName: string, type: AccountType, detectedType?: AccountType | null) => void;
   clearMapping: (accountName: string) => void;
   clearAllMappings: () => void;
+  /** Forget every account, its detected type and its manual type: the file is gone. */
+  resetMappings: () => void;
   initializeFromAudit: (abnormalBalances: Array<{ account: string; category?: string; confidence?: number }>) => void;
 
   // Persistence (data-handling: sessionStorage + file export)
   exportConfig: () => MappingConfig;
-  importConfig: (config: MappingConfig) => void;
+  /** Add a saved configuration to the manual types; returns every manual type then in force. */
+  importConfig: (config: MappingConfig) => Record<string, string>;
   downloadConfig: () => void;
   getOverridesForApi: () => Record<string, string>;
 }
@@ -48,7 +52,7 @@ export function useMappings(): MappingContextValue {
 }
 
 /**
- * Sprint 945: the mappings when a provider is mounted, else null. The tools layout mounts
+ * The mappings when a provider is mounted, else null. The tools layout mounts
  * one, so the Account Type mappings made on the trial balance tool also apply to the
  * multi-period comparison's period uploads (React state only — never stored).
  */
@@ -61,7 +65,7 @@ interface MappingProviderProps {
 }
 
 export function MappingProvider({ children }: MappingProviderProps): React.ReactElement {
-  // Sprint 945: a provider inside another one (the trial balance page inside the tools
+  // A provider inside another one (the trial balance page inside the tools
   // layout) shares the outer mappings instead of starting an empty set.
   const parent = useContext(MappingContext);
   if (parent) {
@@ -129,6 +133,8 @@ function MappingStateProvider({ children }: MappingProviderProps): React.ReactEl
     });
   }, []);
 
+  const resetMappings = useCallback(() => setMappings(new Map()), []);
+
   // Initialize mappings from audit result
   const initializeFromAudit = useCallback((
     abnormalBalances: Array<{ account: string; category?: string; confidence?: number }>
@@ -168,9 +174,13 @@ function MappingStateProvider({ children }: MappingProviderProps): React.ReactEl
   }, [mappings]);
 
   // Import configuration from JSON
-  const importConfig = useCallback((config: MappingConfig) => {
-    if (!config.mappings) return;
-
+  const importConfig = useCallback((config: MappingConfig): Record<string, string> => {
+    const inForce: Record<string, string> = {
+      ...Object.fromEntries(
+        [...mappings].flatMap(([name, m]) => (m.isManual && m.overrideType ? [[name, m.overrideType]] : []))
+      ),
+      ...config.mappings,
+    };
     setMappings(prev => {
       const newMap = new Map(prev);
       Object.entries(config.mappings).forEach(([accountName, type]) => {
@@ -185,7 +195,8 @@ function MappingStateProvider({ children }: MappingProviderProps): React.ReactEl
       });
       return newMap;
     });
-  }, []);
+    return inForce;
+  }, [mappings]);
 
   // Download config as JSON file (user's local machine)
   const downloadConfig = useCallback(() => {
@@ -194,7 +205,7 @@ function MappingStateProvider({ children }: MappingProviderProps): React.ReactEl
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `paciolus-mappings-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `paciolus-mappings-${localIsoDate()}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -218,6 +229,7 @@ function MappingStateProvider({ children }: MappingProviderProps): React.ReactEl
     setAccountType,
     clearMapping,
     clearAllMappings,
+    resetMappings,
     initializeFromAudit,
     exportConfig,
     importConfig,

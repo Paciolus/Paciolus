@@ -1,9 +1,8 @@
-"""Sprint 852 (security review L2): ENV_MODE fails closed.
+"""ENV_MODE fails closed.
 
-Every production guard in config.py is ``ENV_MODE == "production"``, so an
-unrecognised value ("prod", "Production", a typo) used to silently run the
-service with all of them off. config.py now accepts only an allow-list and
-refuses to start on a Render host unless ENV_MODE is exactly "production".
+Every production guard in config.py is ``ENV_MODE == "production"``, so an unrecognised value ("prod",
+"Production", a typo) would silently run the service with all of them off. config.py accepts only an
+allow-list and refuses to start on a Render host unless ENV_MODE is exactly "production".
 
 Subprocess: config is evaluated at import time, and the SecretsManager
 singleton caches env reads, so in-process monkeypatching cannot re-run it.
@@ -19,7 +18,7 @@ import pytest
 _BACKEND_ROOT = Path(__file__).resolve().parent.parent
 
 # The Render-run production values; mirrors _prod_env in
-# test_security_hardening_2026_04_20.py so production mode loads cleanly.
+# test_passcode_kdf_and_token_transport.py so production mode loads cleanly.
 _PROD_EXTRA = {
     "CORS_ORIGINS": "https://paciolus.com",
     "AUDIT_CHAIN_SECRET_KEY": "z" * 64,
@@ -35,7 +34,9 @@ _PROD_EXTRA = {
 }
 
 
-def _import_config(env_mode: str, *, render: str | None = None, production: bool = False):
+def _import_config(
+    env_mode: str, *, render: str | None = None, production: bool = False, extra: dict[str, str] | None = None
+):
     env = {k: v for k, v in os.environ.items() if k not in ("ENV_MODE", "RENDER")}
     env.update(
         {
@@ -54,6 +55,7 @@ def _import_config(env_mode: str, *, render: str | None = None, production: bool
         env.update(_PROD_EXTRA)
     if render is not None:
         env["RENDER"] = render
+    env.update(extra or {})
     return subprocess.run(
         [sys.executable, "-c", "import config; print('ENV_MODE=' + config.ENV_MODE)"],
         cwd=_BACKEND_ROOT,
@@ -93,3 +95,18 @@ def test_render_host_requires_production(env_mode):
 def test_render_host_in_production_loads():
     proc = _import_config("production", render="true", production=True)
     assert proc.returncode == 0, proc.stderr
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [
+        ({"JWT_SECRET_KEY": ""}, "JWT_SECRET_KEY is required in production mode"),
+        ({"JWT_SECRET_KEY": "x" * 31}, "JWT_SECRET_KEY is too short (31 chars)"),
+        ({"DATABASE_URL": "sqlite:///./env_mode_test.db"}, "SQLite is not supported in production mode"),
+    ],
+)
+def test_production_refuses_missing_or_weak_secrets(extra, message):
+    """An unset DATABASE_URL falls back to SQLite, so the SQLite refusal covers a missing one too."""
+    proc = _import_config("production", production=True, extra=extra)
+    assert proc.returncode != 0, f"config imported in production with {sorted(extra)}: {proc.stdout!r}"
+    assert message in proc.stderr

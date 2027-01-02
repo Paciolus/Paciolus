@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * SoD rule library reference — Sprint 689b.
+ * SoD rule library reference.
  *
  * Collapsible card listing the hardcoded SoD rule library returned by
  * GET /audit/sod/rules. Users can cross-reference rule codes to the

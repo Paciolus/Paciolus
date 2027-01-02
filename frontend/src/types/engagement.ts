@@ -1,6 +1,5 @@
 /**
- * Engagement Types — Sprint 98: Engagement Workspace
- * Phase X: The Engagement Layer
+ * Engagement Types: The Engagement Layer
  *
  * Types matching backend EngagementResponse, ToolRunResponse, MaterialityResponse.
  *
@@ -12,7 +11,8 @@
 // Enums / Literal Unions
 // ---------------------------------------------------------------------------
 
-export type EngagementStatus = 'active' | 'archived';
+/** Only an active engagement can be changed; a completed one can be reopened. */
+export type EngagementStatus = 'active' | 'completed' | 'archived';
 
 export type MaterialityBasis = 'revenue' | 'assets' | 'manual';
 
@@ -71,12 +71,23 @@ export const TOOL_SLUGS: Record<ToolName, string> = {
   flux_analysis: 'trial-balance',
 };
 
+export const ENGAGEMENT_STATUS_LABELS: Record<EngagementStatus, string> = {
+  active: 'Active',
+  completed: 'Completed',
+  archived: 'Archived',
+};
+
 /** Oat & Obsidian status colors. */
 export const ENGAGEMENT_STATUS_COLORS: Record<EngagementStatus, { bg: string; text: string; border: string }> = {
   active: {
     bg: 'bg-sage-50',
     text: 'text-sage-700',
     border: 'border-sage-200',
+  },
+  completed: {
+    bg: 'bg-oatmeal-100',
+    text: 'text-obsidian-800',
+    border: 'border-obsidian-800',
   },
   archived: {
     bg: 'bg-oatmeal-100',
@@ -100,13 +111,15 @@ export interface Engagement {
   materiality_amount: number | null;
   performance_materiality_factor: number;
   trivial_threshold_factor: number;
+  completed_at?: string | null;
+  completed_by?: number | null;
   created_by: number;
   created_at: string;
   updated_at: string;
 }
 
 /**
- * Sprint 544: Unified to PaginatedResponse shape (items key).
+ * Unified to PaginatedResponse shape (items key).
  */
 export interface EngagementListResponse {
   items: Engagement[];
@@ -162,7 +175,7 @@ export interface EngagementUpdateInput {
 }
 
 // ---------------------------------------------------------------------------
-// Follow-Up Items (Sprint 100)
+// Follow-Up Items
 // ---------------------------------------------------------------------------
 
 export type FollowUpSeverity = 'high' | 'medium' | 'low';
@@ -243,7 +256,7 @@ export interface FollowUpSummary {
 }
 
 // ---------------------------------------------------------------------------
-// Follow-Up Item Comments (Sprint 112/113)
+// Follow-Up Item Comments
 // ---------------------------------------------------------------------------
 
 export interface FollowUpComment {
@@ -267,7 +280,7 @@ export interface FollowUpCommentUpdateInput {
 }
 
 // ---------------------------------------------------------------------------
-// Workpaper Index (Sprint 100)
+// Workpaper Index
 // ---------------------------------------------------------------------------
 
 export interface WorkpaperEntry {
@@ -295,11 +308,11 @@ export interface WorkpaperIndex {
 }
 
 // ---------------------------------------------------------------------------
-// Convergence Index (Sprint 288)
+// Convergence Index
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Tool Run Trends (Sprint 311)
+// Tool Run Trends
 // ---------------------------------------------------------------------------
 
 export type TrendDirection = 'improving' | 'stable' | 'degrading';
@@ -314,7 +327,7 @@ export interface ToolRunTrend {
 }
 
 // ---------------------------------------------------------------------------
-// Convergence Index (Sprint 288)
+// Convergence Index
 // ---------------------------------------------------------------------------
 
 export interface ConvergenceItem {

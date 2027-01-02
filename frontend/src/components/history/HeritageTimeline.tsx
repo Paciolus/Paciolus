@@ -24,8 +24,8 @@ interface HeritageTimelineProps {
  * - Ledger-style ruled lines and columns
  * - Empty state with encouraging CTA
  *
- * Sprint 963 (E2 "Annual Report" look): the runs are rows of a ledger table
- * under a ruled heading; the "What History Keeps" note is a ruled aside.
+ * The runs are rows of a ledger table under a ruled heading; the "What History Keeps" note is a
+ * ruled aside.
  *
  * See: skills/theme-factory/themes/oat-and-obsidian.md
  */
@@ -237,7 +237,7 @@ export function HeritageTimeline({ activities, onReRun }: HeritageTimelineProps)
       {/* Footer note */}
       <div className="pt-2">
         <p className="text-content-secondary text-xs font-sans">
-          History is stored locally on your device. Clearing browser data will remove this history.
+          History is saved to your account, not your browser. Deleting your account (Settings &rarr; Profile &rarr; Your Data) deletes it.
         </p>
       </div>
     </div>

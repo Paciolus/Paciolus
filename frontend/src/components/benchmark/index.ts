@@ -1,5 +1,5 @@
 /**
- * Benchmark Components - Sprint 46
+ * Benchmark Components
  *
  * Components for displaying industry benchmark comparisons.
  */

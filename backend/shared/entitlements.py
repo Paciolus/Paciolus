@@ -1,7 +1,6 @@
 """
 Tier-based entitlement configuration.
 
-Phase LXIX: Pricing Restructure v3.
 - 4 tiers: Free, Solo, Professional, Enterprise
 - All paid tiers get all 18 tools
 - FREE tier = view only (TB + Flux Analysis, no exports)
@@ -38,17 +37,17 @@ class TierEntitlements:
     csv_export: bool
     workspace: bool  # Engagement workspace access
     priority_support: bool
-    # Phase LXIX: New feature entitlements
+    # Feature entitlements
     export_sharing: bool
     activity_logs: bool
     admin_dashboard: bool
     bulk_upload: bool
     custom_branding: bool
-    # Sprint 593: Tier-configurable share link TTL (0 = no sharing)
+    # Tier-configurable share link TTL (0 = no sharing)
     share_ttl_hours: int
 
 
-# Sprint 891 (CEO brief 16B): limits and gates come from shared/plans.json, the one plan file
+# Limits and gates come from shared/plans.json, the one plan file
 # (prices, seat rates and seat ceilings live there too). Lists become frozensets; an empty set
 # still means "all".
 _PLANS_PATH = Path(__file__).with_name("plans.json")

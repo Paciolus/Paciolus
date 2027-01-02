@@ -1,22 +1,23 @@
-"""Sprint 718 — Per-IP failure tracker with Redis backend + in-memory fallback.
+"""Per-IP failure tracker with Redis backend + in-memory fallback.
 
 Records failed authentication attempts per source IP and exposes a
-sliding-window block check. Supersedes the process-local
-``_ip_failure_tracker`` dict that previously lived in
-``security_middleware.py``.
+sliding-window block check.
 
-Why this module exists:
-    The in-memory dict was per-worker and per-process. Under multi-worker
-    Render, an attacker could distribute attempts across workers to evade
-    the threshold. Every deploy reset the counters. The 2026-04-24
-    security review (M-03) flagged the gap; this module closes it.
+Why the count is shared:
+    With a per-worker count, an attacker could distribute attempts across
+    workers to evade the threshold, and every deploy would reset the counters.
 
 Storage strategy:
     - REDIS_URL set + reachable → Redis sorted-set per IP, score = epoch
       seconds, ZREMRANGEBYSCORE prunes per call. Cross-worker, survives
       deploys.
-    - Else → in-memory dict fallback (same shape as pre-718 behavior).
+    - Else → in-memory dict fallback.
       Acceptable for local dev / single-worker.
+
+Which failures a success clears:
+    Each failure can carry the account it was for. A successful sign-in clears only that account's
+    failures from that address (``forgive``), so somebody's typo leaves nothing behind while failures
+    against other accounts keep counting. Only an administrator's unlock clears a whole address.
 
 The pattern mirrors ``shared/impersonation_revocation.py`` for consistency.
 """
@@ -26,6 +27,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+import uuid
 from typing import Final
 
 _logger = logging.getLogger(__name__)
@@ -37,11 +39,22 @@ _MAX_IPS_IN_MEMORY: Final[int] = 10_000
 _redis_client: object | None = None
 _redis_checked = False
 _redis_lock = threading.Lock()
-# Sprint 897 (O-4): a failed probe is retried after this many seconds, as in
-# Sprint 877's impersonation store, instead of pinning the worker to its
-# private in-memory store for the life of the process after one Redis blip.
+# A failed probe is retried after this many seconds, as in the impersonation store, instead of pinning the
+# worker to its private in-memory store for the life of the process after one Redis blip.
 _REDIS_RETRY_SECONDS = 30.0
 _redis_retry_at = 0.0
+
+
+class _Failure(float):
+    """The time of one failure, with the account it was for (None when not known)."""
+
+    account: str | None
+
+    def __new__(cls, at: float, account: str | None = None) -> _Failure:
+        entry = super().__new__(cls, at)
+        entry.account = account
+        return entry
+
 
 _memory_store: dict[str, list[float]] = {}
 _memory_lock = threading.Lock()
@@ -120,8 +133,8 @@ def _memory_recent_count(ip: str, cutoff: float) -> int:
         return len(recent)
 
 
-def record_failure(ip: str, *, window_seconds: int) -> None:
-    """Record one failed attempt from ``ip``.
+def record_failure(ip: str, *, window_seconds: int, account: str | None = None) -> None:
+    """Record one failed attempt from ``ip``, against ``account`` when it is known.
 
     Window is enforced by the storage layer (Redis ZREMRANGEBYSCORE or
     in-memory list pruning). Caller passes window so the module stays
@@ -138,7 +151,7 @@ def record_failure(ip: str, *, window_seconds: int) -> None:
             key = f"{_KEY_PREFIX}{ip}"
             pipe = client.pipeline()
             pipe.zremrangebyscore(key, "-inf", cutoff)
-            pipe.zadd(key, {f"{now}:{id(now)}": now})
+            pipe.zadd(key, {f"{now}:{uuid.uuid4().hex}:{account or ''}": now})
             pipe.expire(key, window_seconds + 60)  # small grace
             pipe.execute()
             return
@@ -152,7 +165,7 @@ def record_failure(ip: str, *, window_seconds: int) -> None:
                 _evict_stale_in_memory(cutoff)
             _memory_store[ip] = []
         entries = [t for t in _memory_store[ip] if t > cutoff]
-        entries.append(now)
+        entries.append(_Failure(now, account))
         _memory_store[ip] = entries
 
 
@@ -171,7 +184,7 @@ def is_blocked(ip: str, *, window_seconds: int, threshold: int) -> bool:
             count = int(client.zcard(key))
             # Failures recorded in memory while Redis was down never reach
             # Redis, so they are added until they leave the window: a
-            # reconnect must not lift an active block (PR #341 review).
+            # reconnect must not lift an active block.
             return count + _memory_recent_count(ip, cutoff) >= threshold
         except Exception as exc:  # noqa: BLE001
             _logger.warning("IP failure tracker: Redis is_blocked failed (%s)", exc)
@@ -180,8 +193,31 @@ def is_blocked(ip: str, *, window_seconds: int, threshold: int) -> bool:
     return _memory_recent_count(ip, cutoff) >= threshold
 
 
+def forgive(ip: str, account: str) -> None:
+    """Clear the failures ``ip`` recorded against ``account``; every other failure stays."""
+    if not ip or not account:
+        return
+    client = _get_redis()
+    if client is not None:
+        try:
+            key = f"{_KEY_PREFIX}{ip}"
+            suffix = f":{account}"
+            members = [m.decode() if isinstance(m, bytes) else str(m) for m in client.zrange(key, 0, -1)]
+            own = [m for m in members if m.endswith(suffix)]
+            if own:
+                client.zrem(key, *own)
+        except Exception as exc:  # noqa: BLE001
+            _logger.warning("IP failure tracker: Redis forgive failed (%s)", exc)
+    with _memory_lock:
+        kept = [t for t in _memory_store.get(ip, []) if getattr(t, "account", None) != account]
+        if kept:
+            _memory_store[ip] = kept
+        else:
+            _memory_store.pop(ip, None)
+
+
 def reset(ip: str) -> None:
-    """Clear all recorded failures for ``ip`` (e.g. after a successful login or admin unlock)."""
+    """Clear all recorded failures for ``ip`` (admin unlock)."""
     if not ip:
         return
     client = _get_redis()
@@ -197,7 +233,7 @@ def reset(ip: str) -> None:
 def reset_all_for_admin_unlock() -> int:
     """Clear every IP's failure history.
 
-    Used by the admin lockout-recovery endpoint (Sprint 718). Returns the
+    Used by the admin lockout-recovery endpoint. Returns the
     number of IP entries cleared (Redis returns the count of deleted keys;
     memory returns the number of dict entries removed).
     """

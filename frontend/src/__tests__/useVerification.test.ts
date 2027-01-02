@@ -1,5 +1,5 @@
 /**
- * Sprint 276: useVerification hook tests
+ * useVerification hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useVerificationContext } from '@/contexts/VerificationContext'

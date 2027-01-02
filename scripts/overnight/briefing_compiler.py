@@ -35,7 +35,7 @@ AGENTS = [
 
 STATUS_EMOJI = {
     "green": "\U0001f7e2", "yellow": "\U0001f7e1", "red": "\U0001f534",
-    # Sprint 854: an agent that ran but checked nothing (0 tests) is neither a
+    # An agent that ran but checked nothing (0 tests) is neither a
     # pass nor a failure. A white circle, never green.
     "unverified": "⚪",
 }
@@ -48,13 +48,8 @@ def _head_sha() -> str | None:
     """
     The repository's current HEAD, or None if git cannot be read.
 
-    Sprint 810 (finding T-4). The brief published a headline verdict with no
-    record of what it was a verdict *about*. `reports/nightly/2026-10-22.md`
-    reported RED with 14 failures across the two audit-gate test files; re-run
-    on the tree later the same day, those same files were 60 passed / 0 failed.
-    The suite runs at 02:00 and the fixes landed during the day. The DEC report
-    records the identical artifact for the prior day — **two consecutive days
-    where the headline verdict was wrong by clock.**
+    The brief records what its headline verdict is *about*. The suite runs at 02:00 and fixes can land
+    during the day, so a verdict without a commit can be wrong by clock.
 
     That is worse than a stale number. A RED that is routinely a timing artifact
     trains its reader to discount RED, which is how a real one gets missed.
@@ -124,7 +119,7 @@ def _agent_run_check(
     manifest: dict | None,
     sentinel_mtimes: dict[str, float | None],
 ) -> list[dict]:
-    """Sprint 854: every agent that did not complete this run, and why.
+    """Every agent that did not complete this run, and why.
 
     Only 43 of 109 dormant-period nights produced a qa_warden sentinel, and
     nobody noticed: a missing agent was one RED section among six, under a
@@ -180,7 +175,7 @@ def _overall_status(
             statuses.append("red")  # Missing agent = problem
         else:
             statuses.append(data.get("status", "yellow"))
-    # Sprint 854: an environment that does not match the pins, or an agent
+    # An environment that does not match the pins, or an agent
     # that did not complete, is RED regardless of what the sentinels say.
     if preflight and preflight.get("status") == "red":
         statuses.append("red")
@@ -200,10 +195,10 @@ _TEST_AGENTS = ("qa_warden", "coverage_sentinel", "report_auditor")
 def _tested_as_of(manifest: dict | None, agent_data: dict[str, dict | None]) -> tuple[str | None, str | None, str]:
     """(sha, timestamp, source) for the tree the suites ran against.
 
-    Sprint 854. The 10-28 brief's `a9dfeb69` was HEAD at 04:00, when the brief
-    was compiled; the suites ran at 02:00-03:00.
+    The suites run at 02:00-03:00 and the brief is compiled at 04:00, so HEAD at compile time may not be the
+    tested commit.
 
-    PR #288 review: the test-running agents' own stamps win over the
+    The test-running agents' own stamps win over the
     orchestrator's run-start SHA. The agents start up to an hour apart (and
     after a pre-flight of up to 600 s), so HEAD can move between them; the
     orchestrator's SHA would then label every result with a tree some of them
@@ -513,7 +508,7 @@ def _format_dependency_section(data: dict | None) -> str:
 
 
 def _format_coverage_section(data: dict | None) -> str:
-    """Format Coverage Sentinel section (Sprint 599)."""
+    """Format Coverage Sentinel section."""
     if not data:
         return (
             f"## \U0001f4ca Coverage Sentinel — \U0001f534 AGENT DID NOT RUN\n"
@@ -585,7 +580,7 @@ def run() -> dict:
     for name in AGENTS:
         agent_data[name] = _load_agent_data(name)
 
-    # Sprint 854: the orchestrator's record of this run, and the env pre-flight.
+    # The orchestrator's record of this run, and the env pre-flight.
     manifest = _load_json(RUN_MANIFEST_PATH)
     preflight = _load_json(PREFLIGHT_PATH)
     sentinel_mtimes = {}
@@ -607,7 +602,7 @@ def run() -> dict:
     # Compute tomorrow's date
     tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
 
-    # Sprint 810 (T-4) + Sprint 854: record the commit this verdict is about —
+    # Record the commit this verdict is about —
     # as of when the suites ran, not when this brief was compiled — and state
     # plainly whether it still describes the tree.
     compiled_at = datetime.datetime.now()
@@ -679,7 +674,7 @@ def run() -> dict:
     return {
         "agent": "briefing_compiler",
         "status": overall,
-        # Sprint 810 (T-4): so a consumer of this payload — the report auditor
+        # So a consumer of this payload — the report auditor
         # above all — can tell whether the verdict still describes the tree.
         "tested_sha": tested_sha,
         "tested_at": tested_at,

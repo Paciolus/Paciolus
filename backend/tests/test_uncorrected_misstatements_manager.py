@@ -1,5 +1,5 @@
 """
-Sprint 729a — UncorrectedMisstatementsManager: CRUD, validation,
+UncorrectedMisstatementsManager: CRUD, validation,
 bucket logic, aggregation, completion-gate helpers.
 """
 

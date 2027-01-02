@@ -1,6 +1,6 @@
-"""Sprint 854: nightly environment parity.
+"""Nightly environment parity.
 
-The 2026-10-28 nightly went RED with no defect in the code:
+A nightly can go RED with no defect in the code:
 
 - `backend/venv` had fastapi 0.136.1 against a `fastapi==0.162.0` pin, so 99
   test modules failed to import (Coverage Sentinel) — reported as a test failure;
@@ -69,7 +69,7 @@ class TestPins:
         assert "fastapi" in pins
         assert "cryptography" not in pins, "floors must not be treated as pins"
 
-    def test_the_2026_10_28_drift_is_named(self):
+    def test_version_drift_is_named(self):
         """The exact shape of the 10-28 failure: one stale framework pin."""
         sync = {"ok": True, "reason": None, "elapsed_s": 12.0}
         result = env_parity.evaluate(
@@ -382,7 +382,7 @@ class TestOverallStatus:
 
 class TestTestedAsOf:
     def test_agent_stamps_win_over_the_run_start_sha(self):
-        """PR #288 review: HEAD can move between run start and an agent's start."""
+        """HEAD can move between run start and an agent's start."""
         manifest = {"head_sha": "a" * 40, "started_at": "2026-10-28T02:00:02"}
         data = {"qa_warden": {"tested_sha": "b" * 40, "tested_at": "2026-10-28T02:00:05"}}
         sha, at, source = briefing_compiler._tested_as_of(manifest, data)

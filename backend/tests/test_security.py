@@ -1,6 +1,5 @@
 """
-Tests for Sprint 49 Security Hardening.
-Sprint 261: Updated for stateless HMAC CSRF + DB-backed account lockout.
+Security tests: stateless HMAC CSRF + DB-backed account lockout.
 
 Tests cover:
 - Security headers middleware
@@ -37,7 +36,7 @@ from security_middleware import (
 )
 
 # =============================================================================
-# CSRF TOKEN TESTS (Sprint 261: Stateless HMAC)
+# CSRF TOKEN TESTS (stateless HMAC)
 # =============================================================================
 
 
@@ -170,7 +169,7 @@ class TestCSRFTokenValidation:
 
 
 # =============================================================================
-# ACCOUNT LOCKOUT TESTS (Sprint 261: DB-backed)
+# ACCOUNT LOCKOUT TESTS (DB-backed)
 # =============================================================================
 
 
@@ -544,7 +543,7 @@ class TestAccountLockoutIntegration:
 
     @pytest.mark.asyncio
     async def test_failed_login_returns_generic_401(self):
-        """Failed login should return generic 401 with no lockout details (AUDIT-07 F4)."""
+        """Failed login should return generic 401 with no lockout details."""
         import uuid
 
         from main import app
@@ -569,14 +568,14 @@ class TestAccountLockoutIntegration:
             data = response.json()
             assert isinstance(data["detail"], dict)
             assert data["detail"]["message"] == "Invalid email or password"
-            # AUDIT-07 F4: No lockout info in response (prevents account enumeration)
+            # No lockout info in response (prevents account enumeration)
             assert "lockout" not in data["detail"]
 
     @pytest.mark.asyncio
     async def test_nonexistent_user_returns_identical_shape(self):
         """Failed login for nonexistent user must be indistinguishable from existing user.
 
-        AUDIT-07 F4: Same status, same message, no lockout details.
+        Same status, same message, no lockout details.
         """
         from main import app
 
@@ -593,7 +592,7 @@ class TestAccountLockoutIntegration:
 
     @pytest.mark.asyncio
     async def test_locked_user_returns_401_not_429(self):
-        """Locked account must return 401, not 429 (AUDIT-07 F4).
+        """Locked account must return 401, not 429.
 
         Prevents account existence leakage through HTTP status code.
         """
@@ -626,17 +625,15 @@ class TestAccountLockoutIntegration:
 
 
 # =============================================================================
-# PER-IP FAILURE TRACKING TESTS (AUDIT-07 Phase 4, Finding #2)
+# PER-IP FAILURE TRACKING TESTS
 # =============================================================================
 
 
 class TestPerIpFailureTracking:
     """Tests for per-IP brute-force tracking.
 
-    Sprint 718: storage moved to ``shared/ip_failure_tracker.py`` (Redis
-    backend with in-memory fallback). Tests still poke the in-memory store
-    via the module's ``_memory_store`` attribute since no REDIS_URL is set
-    during pytest.
+    Storage is ``shared/ip_failure_tracker.py`` (Redis backend with in-memory fallback). Tests poke the
+    in-memory store via the module's ``_memory_store`` attribute since no REDIS_URL is set during pytest.
     """
 
     def setup_method(self):
@@ -693,7 +690,7 @@ class TestPerIpFailureTracking:
 
 
 # =============================================================================
-# SPRINT 193: SECURITY_UTILS DTYPE PASSTHROUGH
+# SECURITY_UTILS DTYPE PASSTHROUGH
 # =============================================================================
 
 

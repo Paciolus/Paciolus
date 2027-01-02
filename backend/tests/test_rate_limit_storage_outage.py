@@ -1,5 +1,5 @@
 """
-Sprint 774: a rate-limit storage outage must not take the API down.
+A rate-limit storage outage must not take the API down.
 
 Production incident this guards against (2026-05 → 2026-10): the configured
 Upstash Redis host stopped resolving. Every rate-limited route — i.e. the
@@ -74,11 +74,9 @@ class TestStorageOutageDoesNotBreakRequests:
     async def test_dead_redis_without_fallback_fails_hard(self):
         """Control: without the fallback, the storage error escapes the app.
 
-        This is the pre-Sprint-774 production behavior. Under uvicorn the
-        unhandled ConnectionError is rendered as HTTP 500 by the server's
-        error middleware (what users actually saw); under ASGITransport
-        there is no such middleware, so it propagates to the caller. Either
-        way the request fails.
+        With no fallback, an outage reaches the user: under uvicorn the unhandled ConnectionError is
+        rendered as HTTP 500 by the server's error middleware; under ASGITransport there is no such
+        middleware, so it propagates to the caller. Either way the request fails.
 
         If this test ever stops raising, the dead-Redis simulation has
         stopped working and test_dead_redis_with_fallback_returns_200 would

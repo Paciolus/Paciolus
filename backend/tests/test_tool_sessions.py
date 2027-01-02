@@ -1,5 +1,5 @@
 """
-Tests for DB-backed Tool Sessions — Sprint 262
+Tests for DB-backed Tool Sessions
 
 Validates:
 - ToolSession model CRUD (load, save, delete, cleanup)
@@ -795,7 +795,7 @@ class TestFinancialDataSanitization:
 
 
 # =============================================================================
-# Legacy Session Cleanup (Packet 2)
+# Session Cleanup
 # =============================================================================
 
 
@@ -919,7 +919,7 @@ class TestLegacySessionCleanup:
         assert second == 0
 
     def test_sanitize_existing_sessions_removed_from_startup(self):
-        """Sprint 279: sanitize_existing_sessions is no longer called on startup.
+        """sanitize_existing_sessions is not called on startup.
 
         It was a one-time migration — running a full-table scan on every boot
         is wasteful after all legacy sessions have been cleaned.
@@ -932,7 +932,7 @@ class TestLegacySessionCleanup:
 
 
 # =============================================================================
-# Allowlist Enforcement (Sprint 301)
+# Allowlist Enforcement
 # =============================================================================
 
 

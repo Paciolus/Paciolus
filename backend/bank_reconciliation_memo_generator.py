@@ -1,5 +1,5 @@
 """
-Bank Reconciliation Testing Memo PDF Generator (Sprint 128 / Sprint 503 rewrite)
+Bank Reconciliation Testing Memo PDF Generator
 
 Auto-generated reconciliation memo with reference to ISA 500 (Audit Evidence).
 The tool reconciles the client's bank and ledger records; a bank confirmation
@@ -27,7 +27,10 @@ from reportlab.platypus import Spacer, Table, TableStyle
 
 from bank_reconciliation import (
     AGING_CATEGORY_LABELS,
+    INTERBANK_THRESHOLD_COMPARISON,
     THRESHOLD_SOURCE_LABELS,
+    describe_interbank_scope,
+    interbank_thresholds_applied,
     threshold_source,
 )
 from pdf import (
@@ -54,7 +57,10 @@ from shared.memo_base import (
     source_line,
     wrap_table_strings,
 )
+from shared.methodology_record import applicability_note, standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.parsing_helpers import safe_decimal
+from shared.plurals import counted, pick
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -97,19 +103,21 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
         "indicate fictitious disbursements recorded in the ledger."
     ),
     "nsf_items": (
-        "Searches transaction description fields for keywords indicating returned "
-        "or dishonored items (NSF, RETURN, INSUFFICIENT, R01, R02, CHARGEBACK, "
-        "REVERSED, DISHONORED). NSF items may indicate customer financial distress "
-        "or payment fraud per ISA 240."
+        "Searches transaction description fields for a fixed list of terms that banks "
+        "use for payments that did not clear. NSF items may indicate customer financial "
+        "distress or payment fraud, a risk the auditor considers under ISA 240."
     ),
+    # "{interbank_scope}" is filled from the run's applied thresholds
+    # (_interbank_values). "above $10,000" put a $10,000.00 pair out of scope in
+    # the memo while the engine flagged it.
     "interbank_transfers": (
-        "Flags same-day matching debit/credit pairs above $10,000 (a Paciolus default) "
-        "as potential check-kiting indicators. Kiting involves exploiting float between "
+        "Flags same-day matching debit/credit pairs with each side {interbank_scope} "
+        "(Paciolus defaults), as potential check-kiting indicators. Kiting involves exploiting float between "
         "accounts to artificially inflate balances, a fraud risk the auditor considers under ISA 240."
     ),
     "high_value_transactions": (
         "Flags individual transactions at or above overall materiality. High-value "
-        "items warrant individual verification per ISA 500 to confirm proper "
+        "items may warrant individual review of supporting documents for proper "
         "authorization and recording."
     ),
 }
@@ -120,11 +128,18 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
 # =============================================================================
 
 
+def _interbank_values(rec_result: dict) -> dict[str, str]:
+    """The transfer pair test's scope in words, from the run's applied thresholds."""
+    threshold, tolerance = interbank_thresholds_applied(rec_result.get("active_thresholds"))
+    return {"interbank_scope": describe_interbank_scope(threshold, tolerance)}
+
+
 def _build_methodology_table(
     story: list,
     styles: dict,
     doc_width: float,
     test_results: list[dict],
+    rec_result: Optional[dict] = None,
 ) -> None:
     """Build Section II: Methodology table with all 8 tests."""
     story.append(Paragraph("II. Methodology", styles["MemoSection"]))
@@ -144,6 +159,8 @@ def _build_methodology_table(
     for tr in test_results:
         test_key = tr.get("test_key", "")
         desc = _TEST_DESCRIPTIONS.get(test_key, tr.get("description", ""))
+        if test_key in _TEST_DESCRIPTIONS and "{" in desc:
+            desc = desc.format_map(_interbank_values(rec_result or {}))
         method_data.append(
             [
                 Paragraph(user_text(tr.get("test_name", "")), styles["MemoTableCell"]),
@@ -172,11 +189,11 @@ def _build_methodology_table(
     story.append(Spacer(1, 8))
 
 
-# Sprint 969 (A-01): the four signed reconciling-item totals. Items in the books
+# The four signed reconciling-item totals. Items in the books
 # but not yet at the bank (deposits in transit, outstanding checks) adjust the
 # bank side; items at the bank but not yet in the books (interest, direct
 # credits, fees, returned items) adjust the book side. Same method as the
-# app's ReconciliationBridge (Sprint 829).
+# app's ReconciliationBridge.
 _BRIDGE_KEYS = (
     "deposits_in_transit",
     "outstanding_checks",
@@ -356,7 +373,7 @@ def _build_reconciliation_results(
     )
     story.append(Spacer(1, 8))
 
-    # IMPROVEMENT-02 / Sprint 969 (A-01): Ending Balance Reconciliation
+    # Ending Balance Reconciliation
     ending_balance = rec_result.get("ending_balance_reconciliation")
     if ending_balance:
         _build_ending_balance_bridge(story, styles, summary, ending_balance)
@@ -420,11 +437,9 @@ def _build_outstanding_aging_tables(
 ) -> None:
     """Build Section IV: Outstanding Items, aged as the engine aged them.
 
-    Sprint 886 (OUT-10): reads ``outstanding_aging`` — one entry per category
+    Reads ``outstanding_aging`` — one entry per category
     (bank only, ledger only) with counts over 10 and 30 days and the oldest
-    item, aged to the statement's closing date. The previous code read an
-    ``aging_summary`` / ``outstanding_deposits`` structure the engine never
-    emits, so the aging never printed.
+    item, aged to the statement's closing date.
     """
     bank_only = summary.get("bank_only_count", 0)
     ledger_only = summary.get("ledger_only_count", 0)
@@ -488,7 +503,7 @@ def _build_outstanding_aging_tables(
 
 
 def _build_thresholds_applied(story: list, styles: dict, rec_result: dict) -> None:
-    """The thresholds the run applied and where each came from (Sprint 886, OUT-10/16)."""
+    """The thresholds the run applied and where each came from."""
     thresholds = rec_result.get("active_thresholds")
     story.append(Paragraph("<b>Thresholds applied</b>", styles["MemoBodySmall"]))
     if thresholds is None:
@@ -508,6 +523,15 @@ def _build_thresholds_applied(story: list, styles: dict, rec_result: dict) -> No
         lines.append(("Amount tolerance", f"${thresholds['amount_tolerance']:,.2f} \u2014 Paciolus default"))
     if thresholds.get("date_tolerance_days") is not None:
         lines.append(("Date tolerance", f"{thresholds['date_tolerance_days']} days \u2014 Paciolus default"))
+    # The transfer pair test's threshold (inclusive) and pairing tolerance.
+    interbank_threshold, interbank_tolerance = interbank_thresholds_applied(thresholds)
+    lines.append(
+        (
+            "Same-day transfer pairs",
+            f"each side {INTERBANK_THRESHOLD_COMPARISON} ${interbank_threshold:,.2f} \u2014 Paciolus default",
+        )
+    )
+    lines.append(("Transfer pairing tolerance", f"${interbank_tolerance:,.2f} \u2014 Paciolus default"))
     for label, value in lines:
         story.append(Paragraph(create_leader_dots(label, value), styles["MemoLeader"]))
     story.append(Spacer(1, 6))
@@ -641,26 +665,111 @@ def _build_key_findings(
         )
         story.append(
             Paragraph(
-                f"{user_text(flagged)} item(s) flagged by the {user_text(test_name)} test.",
+                f"{user_text(counted(flagged, 'item'))} flagged by the {user_text(test_name)} test.",
                 styles["MemoBody"],
             )
         )
-        # Sprint 887 (OUT-17): the test's own identifier; a test without one gets no suggestion.
-        procedure = get_follow_up_procedure("bank_reconciliation", str(rt.get("test_key") or ""))
+        if rt.get("pair_groups"):
+            _build_transfer_groups(story, styles, doc_width, rt)
+        # The test's own identifier; a test without one gets no suggestion.
+        procedure = get_follow_up_procedure(
+            "bank_reconciliation", str(rt.get("test_key") or ""), values=_interbank_values(rec_result)
+        )
         if procedure:
             story.append(Paragraph(f"<i>Suggested follow-up: {user_text(procedure)}</i>", styles["MemoBodySmall"]))
         story.append(Spacer(1, 4))
 
     if finding_num == 0:
-        # Sprint 893: say what the tests flagged, not whether investigation is needed (the auditor decides).
+        # Say what the tests flagged, not whether investigation is needed (the auditor decides).
         story.append(
             Paragraph(
-                "No exceptions flagged: the reconciliation tests flagged no items.",
+                "No exceptions flagged: the reconciliation tests flagged no items."
+                if rec_tests
+                else "The reconciliation tests were not run on this reconciliation.",
                 styles["MemoBody"],
             )
         )
 
     story.append(Spacer(1, 8))
+
+
+def _compress_rows(rows: list[int], limit_chars: int = 160) -> str:
+    """Row numbers as ranges ("2-6, 9"); cut at ``limit_chars`` with a count."""
+    ordered = sorted(rows)
+    parts: list[str] = []
+    i = 0
+    while i < len(ordered):
+        j = i
+        while j + 1 < len(ordered) and ordered[j + 1] == ordered[j] + 1:
+            j += 1
+        parts.append(str(ordered[i]) if i == j else f"{ordered[i]}-{ordered[j]}")
+        i = j + 1
+    text = ", ".join(parts)
+    if len(text) > limit_chars:
+        text = text[:limit_chars].rsplit(", ", 1)[0] + f", ... ({len(ordered):,} rows; the CSV export lists every row)"
+    return text
+
+
+_MAX_GROUP_ROWS = 20
+
+
+def _build_transfer_groups(story: list, styles: dict, doc_width: float, rt: dict[str, Any]) -> None:
+    """The same-day transfer pairs as groups listed once.
+
+    Each group's debits and credits pair whenever their amounts agree within the
+    tolerance; the count above is the number of pairs, the table lists each
+    transaction once (by source and row) through its group.
+    """
+    groups = rt.get("pair_groups") or []
+    items = rt.get("flagged_items") or []
+    story.append(
+        Paragraph(
+            f"The {user_text(counted(rt.get('flagged_count', 0), 'pair'))} "
+            f"{pick(rt.get('flagged_count', 0), 'is', 'are')} among {user_text(counted(len(items), 'transaction'))} in "
+            f"{user_text(len(groups))} group{'' if len(groups) == 1 else 's'}. "
+            f"{user_text(groups[0].get('rule', ''))}",
+            styles["MemoBodySmall"],
+        )
+    )
+    cell = styles["MemoTableCell"]
+    data = [["Group", "Date", "Amounts", "Debits (source rows)", "Credits (source rows)", "Pairs"]]
+    for g in groups[:_MAX_GROUP_ROWS]:
+        members = g.get("members") or []
+
+        def rows_text(side: str, members: list = members) -> str:
+            by_source: dict[str, list[int]] = {}
+            for m in members:
+                if m.get("side") == side:
+                    by_source.setdefault(str(m.get("source", "")), []).append(int(m.get("row_number", 0)))
+            return "; ".join(f"{src} {_compress_rows(rows)}" for src, rows in sorted(by_source.items()))
+
+        lo, hi = g.get("amount_min", 0), g.get("amount_max", 0)
+        amounts = f"${float(lo):,.2f}" if lo == hi else f"${float(lo):,.2f} to ${float(hi):,.2f}"
+        data.append(
+            [
+                Paragraph(user_text(str(g.get("group_id", ""))), cell),
+                Paragraph(user_text(str(g.get("date", ""))), cell),
+                Paragraph(user_text(amounts), cell),
+                Paragraph(user_text(rows_text("debit")), cell),
+                Paragraph(user_text(rows_text("credit")), cell),
+                Paragraph(user_text(f"{int(g.get('pair_count', 0)):,}"), cell),
+            ]
+        )
+    table = Table(
+        data,
+        colWidths=[0.5 * inch, 0.8 * inch, 1.2 * inch, 1.75 * inch, 1.75 * inch, 0.6 * inch],
+        repeatRows=1,
+    )
+    table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (5, 0), (5, -1), "RIGHT")]))
+    story.append(table)
+    if len(groups) > _MAX_GROUP_ROWS:
+        story.append(
+            Paragraph(
+                f"Showing {_MAX_GROUP_ROWS} of {len(groups):,} groups. See CSV export for complete listing.",
+                styles["MemoBodySmall"],
+            )
+        )
+    story.append(Spacer(1, 4))
 
 
 # =============================================================================
@@ -703,7 +812,7 @@ def generate_bank_rec_memo(
         bank_detection = rec_result.get("bank_column_detection", {})
         ledger_detection = rec_result.get("ledger_column_detection", {})
         test_results = rec_result.get("test_results", [])
-        # Sprint 886 (OUT-10): None when the export did not carry it — printed
+        # None when the export did not carry it — printed
         # as "Not available", never as a LOW tier or a zero score.
         composite = rec_result.get("composite_score")
 
@@ -766,7 +875,7 @@ def generate_bank_rec_memo(
         # II. METHODOLOGY
         # ──────────────────────────────────────────────────────────────
         if test_results:
-            _build_methodology_table(story, styles, doc_width, test_results)
+            _build_methodology_table(story, styles, doc_width, test_results, rec_result)
         else:
             # Fallback: build from rec_tests
             story.append(Paragraph("II. Methodology", styles["MemoSection"]))
@@ -780,7 +889,7 @@ def generate_bank_rec_memo(
             )
             story.append(Spacer(1, 8))
 
-        # Sprint 833: the split-match search is bounded (a Paciolus convention);
+        # The split-match search is bounded (a Paciolus convention);
         # disclose the bounds and how many open bank items were not searched
         # exhaustively. Those items remain reconciling items in Section IV.
         _build_thresholds_applied(story, styles, rec_result)
@@ -790,6 +899,9 @@ def generate_bank_rec_memo(
         if split_note:
             story.append(Paragraph(f"<b>Split matching:</b> {xml_escape(str(split_note))}", styles["MemoBodySmall"]))
             story.append(Spacer(1, 6))
+
+        # Which methodology ran; the full record is the appendix.
+        build_methodology_identity(story, styles, rec_result.get("methodology"))
 
         # Methodology statement
         build_methodology_statement(
@@ -893,9 +1005,9 @@ def generate_bank_rec_memo(
         score_text = f"{composite['score']:.1f}" if composite else ""
         tier_label = f"{base_tier_label} ({score_text}/100)"
 
-        # BUG-002: dict-based conclusion lookup (replaces if/elif chain)
+        # Dict-based conclusion lookup
         _bank_rec_suffixes = {
-            # PR #235 review: a low composite does not mean no test flagged anything
+            # A low composite does not mean no test flagged anything
             # (high-value and stale items add only a few points), so this tier makes
             # no claim about individual items.
             "low": (
@@ -952,10 +1064,16 @@ def generate_bank_rec_memo(
             sources_tool="bank_reconciliation",
             domain="bank reconciliation analysis testing procedures",
             isa_reference=(
-                "ISA 500 (Audit Evidence). It reconciles the client's own records and is not a bank "
-                "confirmation under ISA 505 (External Confirmations) or PCAOB AS 2310"
+                f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}). "
+                "It reconciles the client's own records and is not a bank confirmation under "
+                f"{standard_label('ISA 505')} ({standard_from_registry('ISA 505').title}) or "
+                f"{standard_label('AS 2310')} ({standard_from_registry('AS 2310').title}). "
+                f"{applicability_note('AS 2310').rstrip('.')}"
             ),
         )
+
+        # APPENDIX
+        build_methodology_appendix(story, styles, doc_width, rec_result.get("methodology"))
 
     pdf_bytes = render_memo(
         "Bank Reconciliation Memo",

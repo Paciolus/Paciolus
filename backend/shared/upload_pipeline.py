@@ -16,8 +16,9 @@ Ten-step defense from request ingress through DataFrame materialization:
          c. Total uncompressed ≤ 1 GB
          d. Compression ratio ≤ 100:1
          e. XML bomb scan (no <!DOCTYPE> or <!ENTITY>)
+    → enforce_format_access():  the plan may read this format (``read_upload``)
     → parse_uploaded_file_by_format():
-      7. Row count ≤ 500,000
+      7. Row count ≤ the tool's limit (shared/row_limits.py), counted on a bounded read
       8. Column count ≤ 1,000
       9. Cell length ≤ 100,000 chars
       10. Formula injection sanitization (CWE-1236, on export)
@@ -35,11 +36,13 @@ import zlib
 from collections import Counter
 from collections.abc import Generator
 from contextlib import contextmanager
+from typing import TYPE_CHECKING
 
 import pandas as pd
 from fastapi import HTTPException, UploadFile
 
 from security_utils import clear_memory, log_secure_operation
+from shared.delimited_text import is_identifier_header, read_delimited
 from shared.file_formats import (
     ALLOWED_CONTENT_TYPES,
     ALLOWED_EXTENSIONS,
@@ -49,8 +52,28 @@ from shared.file_formats import (
     detect_format,
     get_active_extensions_display,
 )
+from shared.file_reading import (
+    NOTES_ATTR,
+    UploadedRows,
+    clean_headers,
+    first_sheet_note,
+    read_negative_credits,
+    split_marked_balances,
+)
 from shared.parse_concurrency import limit_parse_concurrency
-from shared.text_encoding import bom_encoding, decode_text, text_encodings
+from shared.row_limits import (
+    DEFAULT_MAX_ROWS,
+    TRIAL_BALANCE,
+    max_rows_for,
+    refuse_rows_over,
+    row_limit_message,
+)
+from shared.text_encoding import bom_encoding, decode_text
+from shared.xlsx_reader import MAX_COL_COUNT, open_workbook, read_sheet, sheet_to_read, too_many_columns_message
+
+if TYPE_CHECKING:
+    from database import SessionScope
+    from models import User
 
 logger = logging.getLogger(__name__)
 
@@ -61,20 +84,14 @@ logger = logging.getLogger(__name__)
 
 MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024
 MAX_FILE_SIZE_MB = 100
-MAX_ROW_COUNT = 500_000
-# Sprint 974 (CEO 2026-12-16): a trial balance lists each account once. Measured
-# 2026-12-16, a 240k-row TB took ~9 minutes and ~2 GB per process on the server,
-# and Render has 2 GB. Real TBs are a few thousand rows; 100k leaves wide room.
-# Ledger-shaped tools (JE, AP, payroll) keep MAX_ROW_COUNT.
-TB_MAX_ROW_COUNT = 100_000
-MAX_COL_COUNT = 1_000
+# Row limits are per tool and live in shared/row_limits.py.
+# The column limit is in shared/xlsx_reader.py, which applies it while it reads.
 MAX_CELL_LENGTH = 100_000
 
 # Archive bomb detection limits (XLSX, ODS and DOCX are ZIP containers)
 MAX_ZIP_ENTRIES = 10_000
-# Sprint 840 (S7): the first limits were 1 GB uncompressed at 100:1, so a 10 MB
-# upload could expand to 1 GB of XML before parsing began. Measured on a
-# 50,000-row, 6-column ledger (2026-10-24): openpyxl peaks at ~6x the XLSX's
+# Without a tight cap a 10 MB upload could expand to 1 GB of XML before parsing begins. Measured on a
+# 50,000-row, 6-column ledger: openpyxl peaks at ~6x the XLSX's
 # XML size (15 MB -> 98 MB) and real XLSX compresses 10-13:1; odfpy builds a
 # full DOM and peaks at ~19x (37 MB -> 706 MB), and real ODS compresses ~37:1.
 # The caps keep the worst-case parse near 1-1.3 GB on either path.
@@ -200,22 +217,31 @@ def _validate_xlsx_archive(file_bytes: bytes, filename: str) -> None:
         )
 
 
-# ---------------------------------------------------------------------------
-# Pre-parse row-count estimation & content sniff
-# ---------------------------------------------------------------------------
+XLS_CONTAINER_INVALID_MESSAGE = (
+    "The .xls file is not a valid Excel 97-2003 workbook. Please verify the file is a valid Excel workbook."
+)
 
 
-def _estimate_csv_row_count(file_bytes: bytes, sample_bytes: int = 65536) -> int:
-    """Estimate total row count from average line length in a byte sample."""
-    sample = file_bytes[:sample_bytes]
-    if not sample:
-        return 0
-    newlines = sample.count(b"\n")
-    if newlines == 0:
-        return 1
-    avg_line_bytes = len(sample) / newlines
-    estimated = int(len(file_bytes) / avg_line_bytes)
-    return estimated
+def _validate_xls_container(file_bytes: bytes) -> None:
+    """Open a legacy .xls's container and workbook globals, as the .xlsx ZIP check does for .xlsx.
+
+    A truncated file or an OLE container with no Workbook stream
+    is refused at upload, like a broken .xlsx archive, instead of with a different message on
+    each route. Only the container and workbook globals are parsed (no sheet is loaded). A
+    missing reader is not caught: it is a server error, never an invalid-file message.
+    """
+    from shared import xls_reader
+
+    try:
+        xls_reader.open_book(file_bytes).release_resources()
+    except xls_reader.XlsReadError as exc:
+        log_secure_operation("xls_container_invalid", f"Legacy .xls could not be opened ({exc})")
+        raise HTTPException(status_code=400, detail=XLS_CONTAINER_INVALID_MESSAGE)
+
+
+# ---------------------------------------------------------------------------
+# Content sniff
+# ---------------------------------------------------------------------------
 
 
 def _sniff_text_format(file_bytes: bytes, declared_extension: str) -> bool:
@@ -232,7 +258,7 @@ def _sniff_text_format(file_bytes: bytes, declared_extension: str) -> bool:
     ext = declared_extension.lower()
 
     if ext in (".csv", ".tsv", ".txt"):
-        # Sprint 925 (QE-6): UTF-16/32 text has NUL bytes by design; check the decoded text instead.
+        # UTF-16/32 text has NUL bytes by design; check the decoded text instead.
         codec = bom_encoding(header)
         if codec:
             return "\x00" not in header.decode(codec, errors="ignore")
@@ -307,30 +333,47 @@ async def validate_file_size(file: UploadFile) -> bytes:
     """Read uploaded file with size, content-type, and extension validation."""
     filename, ext = _check_upload_headers(file)
 
-    contents = bytearray()
-    chunk_size = 1024 * 1024
+    # One bounded read straight into bytes. The multipart parser has already buffered the part in memory, so
+    # it is not copied again piece by piece. Reading one byte past the limit shows an oversized file without
+    # reading the rest of it.
+    if isinstance(file.size, int):
+        _refuse_oversize(file, file.size)
+    file_bytes = await file.read(MAX_FILE_SIZE_BYTES + 1)
+    _refuse_oversize(file, len(file_bytes))
 
-    while True:
-        chunk = await file.read(chunk_size)
-        if not chunk:
-            break
-        contents.extend(chunk)
-        _refuse_oversize(file, len(contents))
-
-    file_bytes = bytes(contents)
-
-    # Sprint 890 (15E step 3): reading needs the event loop; validating does not. The checks
+    # Reading needs the event loop; validating does not. The checks
     # below open ZIP entries and decompress XML, so they run in the thread pool.
     await asyncio.to_thread(validate_upload_bytes, file_bytes, ext, filename, file.filename)
     return file_bytes
 
 
-async def validate_upload_contents(file: UploadFile, file_bytes: bytes) -> bytes:
-    """``validate_file_size`` for bytes the route has already read (Sprint 892, 17A step 3).
+async def read_upload(file: UploadFile, user: User, session_scope: SessionScope) -> bytes:
+    """The upload's bytes, once the size, content and plan checks have passed.
 
-    The trial balance route reads the whole upload to hash it for de-duplication; it used to
-    rewind and have ``validate_file_size`` read it again. The checks and their order are the same:
-    headers, size, then the content checks in the thread pool.
+    Every route that parses an uploaded file reads it through here, so a format the user's plan
+    does not include is refused by each of them. The file name decides before anything is read; a
+    name without an extension is decided from the bytes.
+    """
+
+    def _check_plan(file_bytes: bytes | None = None) -> None:
+        from shared.entitlement_checks import enforce_format_access
+
+        with session_scope() as db:
+            enforce_format_access(user, db, file.filename, file_bytes=file_bytes)
+
+    await asyncio.to_thread(_check_plan)
+    file_bytes = await validate_file_size(file)
+    if not os.path.splitext(file.filename or "")[1]:
+        await asyncio.to_thread(_check_plan, file_bytes)
+    return file_bytes
+
+
+async def validate_upload_contents(file: UploadFile, file_bytes: bytes) -> bytes:
+    """``validate_file_size`` for bytes the route has already read.
+
+    The trial balance route has already read the whole upload to hash it for de-duplication, so it is not
+    read again here. The checks and their order match ``validate_file_size``: headers, size, then the
+    content checks in the thread pool.
     """
     filename, ext = _check_upload_headers(file)
     _refuse_oversize(file, len(file_bytes))
@@ -339,7 +382,7 @@ async def validate_upload_contents(file: UploadFile, file_bytes: bytes) -> bytes
 
 
 def validate_upload_bytes(file_bytes: bytes, ext: str, filename: str, original_filename: str | None) -> None:
-    """Synchronous content checks for an upload already read into memory (Sprint 890, 15E step 3).
+    """Synchronous content checks for an upload already read into memory.
 
     Empty file, file signature against the extension, text-format sniffing, and the ZIP / XML bomb
     scan for ZIP-based formats. Raises HTTPException exactly as ``validate_file_size`` always did.
@@ -362,6 +405,7 @@ def validate_upload_bytes(file_bytes: bytes, ext: str, filename: str, original_f
                 status_code=400,
                 detail="File content does not match .xls format. Please verify the file is a valid Excel workbook.",
             )
+        _validate_xls_container(file_bytes)
     elif ext == ".ods":
         if not file_bytes.startswith(_XLSX_MAGIC):
             log_secure_operation("magic_byte_mismatch", "File has .ods extension but invalid ZIP signature")
@@ -438,58 +482,65 @@ def memory_cleanup() -> Generator[None, None, None]:
 # ---------------------------------------------------------------------------
 
 
-def _parse_csv(file_bytes: bytes, filename: str) -> pd.DataFrame:
-    """Parse CSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1 (Sprint 925)."""
-    df = None
-    for encoding in text_encodings(file_bytes):
-        try:
-            df = pd.read_csv(io.BytesIO(file_bytes), encoding=encoding)
-            break
-        except UnicodeDecodeError:
-            continue
-        except pd.errors.EmptyDataError:
-            raise HTTPException(
-                status_code=400,
-                detail="The uploaded file appears to be empty or has no readable columns.",
-            )
-        except pd.errors.ParserError:
-            raise HTTPException(
-                status_code=400,
-                detail="The CSV file format is invalid. Please verify it is a properly formatted CSV file.",
-            )
-    if df is None:
+def _row_cap(max_rows: int | None) -> int | None:
+    """Records to read from a delimited text file: one past the limit shows it is exceeded."""
+    return None if max_rows is None else max_rows + 1
+
+
+def _refuse_rows_past_limit(df: pd.DataFrame, max_rows: int | None, tool: str | None = None) -> None:
+    """Refuse a file on its actual row count, read bounded.
+
+    The read stops at ``max_rows + 1`` rows, so the full count of an oversized file is
+    never known; the message says "more than" instead of an estimate. The message is
+    ``row_limits.row_limit_message``, the same for every format and every check.
+    """
+    refuse_rows_over(len(df), max_rows, tool)
+
+
+def _parse_text(
+    file_bytes: bytes, sep: str, max_rows: int | None, tool: str | None, *, invalid: str, save_as: str
+) -> pd.DataFrame:
+    """Read delimited text, bounded to one row past the limit; a file that cannot be read is a 400."""
+    try:
+        df = read_delimited(file_bytes, sep, max_rows=_row_cap(max_rows))
+    except UnicodeDecodeError:
         raise HTTPException(
             status_code=400,
-            detail="The file contains characters that could not be decoded. Try saving the file as UTF-8 CSV.",
+            detail=f"The file contains characters that could not be decoded. Try saving the file as {save_as}.",
         )
+    except pd.errors.EmptyDataError:
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded file appears to be empty or has no readable columns.",
+        )
+    except pd.errors.ParserError:
+        raise HTTPException(status_code=400, detail=invalid)
+    _refuse_rows_past_limit(df, max_rows, tool)
     return df
 
 
-def _parse_tsv(file_bytes: bytes, filename: str) -> pd.DataFrame:
-    """Parse TSV bytes: a UTF-16/32 byte-order mark decides, else UTF-8 → Latin-1 (Sprint 925)."""
-    df = None
-    for encoding in text_encodings(file_bytes):
-        try:
-            df = pd.read_csv(io.BytesIO(file_bytes), sep="\t", encoding=encoding)
-            break
-        except UnicodeDecodeError:
-            continue
-        except pd.errors.EmptyDataError:
-            raise HTTPException(
-                status_code=400,
-                detail="The uploaded file appears to be empty or has no readable columns.",
-            )
-        except pd.errors.ParserError:
-            raise HTTPException(
-                status_code=400,
-                detail="The TSV file format is invalid. Please verify it is a properly formatted tab-separated file.",
-            )
-    if df is None:
-        raise HTTPException(
-            status_code=400,
-            detail="The file contains characters that could not be decoded. Try saving the file as UTF-8.",
-        )
-    return df
+def _parse_csv(file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None) -> pd.DataFrame:
+    """Parse CSV bytes (encoding: ``shared.text_encoding``)."""
+    return _parse_text(
+        file_bytes,
+        ",",
+        max_rows,
+        tool,
+        invalid="The CSV file format is invalid. Please verify it is a properly formatted CSV file.",
+        save_as="UTF-8 CSV",
+    )
+
+
+def _parse_tsv(file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None) -> pd.DataFrame:
+    """Parse TSV bytes (encoding: ``shared.text_encoding``)."""
+    return _parse_text(
+        file_bytes,
+        "\t",
+        max_rows,
+        tool,
+        invalid="The TSV file format is invalid. Please verify it is a properly formatted tab-separated file.",
+        save_as="UTF-8",
+    )
 
 
 def _detect_delimiter(file_bytes: bytes, filename: str) -> str:
@@ -539,45 +590,28 @@ def _detect_delimiter(file_bytes: bytes, filename: str) -> str:
     return best_delimiter
 
 
-def _parse_txt(file_bytes: bytes, filename: str) -> pd.DataFrame:
+def _parse_txt(file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None) -> pd.DataFrame:
     """Parse a plain text file by detecting its delimiter, then reading as CSV."""
-    delimiter = _detect_delimiter(file_bytes, filename)
-
-    df = None
-    for encoding in text_encodings(file_bytes):
-        try:
-            df = pd.read_csv(io.BytesIO(file_bytes), sep=delimiter, encoding=encoding)
-            break
-        except UnicodeDecodeError:
-            continue
-        except pd.errors.EmptyDataError:
-            raise HTTPException(
-                status_code=400,
-                detail="The uploaded file appears to be empty or has no readable columns.",
-            )
-        except pd.errors.ParserError:
-            raise HTTPException(
-                status_code=400,
-                detail="The text file format is invalid. Please verify it has a consistent delimiter.",
-            )
-    if df is None:
-        raise HTTPException(
-            status_code=400,
-            detail="The file contains characters that could not be decoded. Try saving the file as UTF-8.",
-        )
-    return df
+    return _parse_text(
+        file_bytes,
+        _detect_delimiter(file_bytes, filename),
+        max_rows,
+        tool,
+        invalid="The text file format is invalid. Please verify it has a consistent delimiter.",
+        save_as="UTF-8",
+    )
 
 
-def _parse_ofx(file_bytes: bytes, filename: str) -> pd.DataFrame:
+def _parse_ofx(file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None) -> pd.DataFrame:
     from shared.ofx_parser import parse_ofx
 
-    return parse_ofx(file_bytes, filename)
+    return parse_ofx(file_bytes, filename, max_rows=max_rows, tool=tool)
 
 
-def _parse_iif(file_bytes: bytes, filename: str) -> pd.DataFrame:
+def _parse_iif(file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None) -> pd.DataFrame:
     from shared.iif_parser import parse_iif
 
-    return parse_iif(file_bytes, filename)
+    return parse_iif(file_bytes, filename, max_rows=max_rows, tool=tool)
 
 
 def _parse_pdf(file_bytes: bytes, filename: str) -> pd.DataFrame:
@@ -598,7 +632,53 @@ def _parse_docx(file_bytes: bytes, filename: str) -> pd.DataFrame:
     return parse_docx(file_bytes, filename)
 
 
-def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) -> pd.DataFrame:
+def _refuse_recorded_rows_past_limit(
+    recorded_rows: int, max_rows: int | None, filename: str, tool: str | None = None
+) -> None:
+    """The pre-parse row check on a sheet's recorded dimensions (data rows, header excluded).
+
+    The same message as the bounded read's check, so a file over the limit gets one answer whichever check
+    refuses it first.
+    """
+    if max_rows is not None and recorded_rows > max_rows:
+        log_secure_operation(
+            "pre_parse_row_limit",
+            f"File '{filename}' has {recorded_rows:,} rows in metadata (limit {max_rows:,})",
+        )
+        raise HTTPException(status_code=400, detail=row_limit_message(max_rows, tool))
+
+
+def _parse_xls(file_bytes: bytes, filename: str, max_rows: int | None, tool: str | None = None) -> pd.DataFrame:
+    """Read the first sheet of a legacy .xls, bounded.
+
+    The sheet's data-row count comes from the reader's sheet dimensions before any row
+    becomes a DataFrame; over ``max_rows`` is refused with the row-limit message.
+    The read then asks for at most ``max_rows + 1`` rows and is refused on the actual
+    count, as the delimited-text parsers do.
+    """
+    from shared import xls_reader
+
+    book = xls_reader.open_book(file_bytes)
+    try:
+        sheet_rows, _cols = xls_reader.sheet_dimensions(book, 0, keep_loaded=True)
+        if sheet_rows == 0:
+            raise HTTPException(status_code=400, detail="Uploaded workbook contains no header row.")
+        _refuse_recorded_rows_past_limit(sheet_rows - 1, max_rows, filename, tool)
+        # dtype=object keeps each cell's own value (text stays text, so "0100" keeps its
+        # leading zero); infer_objects then types the columns the way the .xlsx path's
+        # DataFrame constructor does, so the same data gives the same rows in both formats.
+        df = xls_reader.read_sheet(book, 0, nrows=_row_cap(max_rows), dtype=object).infer_objects()
+        names = xls_reader.sheet_names(book)
+        df.attrs[NOTES_ATTR] = [first_sheet_note(names)] if len(names) > 1 else []
+    finally:
+        book.release_resources()
+    _refuse_rows_past_limit(df, max_rows, tool)
+    return df
+
+
+def _parse_excel(
+    file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None
+) -> pd.DataFrame:
     """Parse Excel (.xlsx/.xls) bytes into a DataFrame.
 
     SECURITY NOTE: XLSX ingestion explicitly disables formula evaluation,
@@ -608,14 +688,20 @@ def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) 
     engine behavior varies and does not guarantee formula suppression across
     all supported file formats.
 
-    For .xls (legacy binary), xlrd 2.x is used via pandas. xlrd 2.x dropped
-    formula support entirely, so formulas are not evaluated.
+    For .xls (legacy binary), ``_parse_xls`` reads through ``shared/xls_reader.py``
+    (xlrd 2.0.x, engine named explicitly). xlrd never evaluates a formula: a formula
+    cell returns the value cached in the file. The sheet's row count is checked from
+    its dimensions before any row is read, and the read is bounded to max_rows + 1.
+
+    The .xlsx read is bounded too. An unsized sheet (no recorded
+    dimension) or one whose dimension understates it yields at most max_rows + 1 data rows,
+    and the file is refused on that count before the DataFrame's rows become dictionaries.
     """
     ext = os.path.splitext(filename or "")[1].lower()
 
     if ext == ".xls":
         try:
-            return pd.read_excel(io.BytesIO(file_bytes), engine="xlrd")
+            return _parse_xls(file_bytes, filename, max_rows, tool)
         except (ValueError, KeyError, OSError, UnicodeDecodeError) as e:
             logger.warning("XLS parse failed: %s", type(e).__name__)
             raise HTTPException(
@@ -623,55 +709,20 @@ def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) 
                 detail="The Excel file could not be read. Please verify it is a valid .xls file.",
             )
 
-    import openpyxl
-
     try:
-        buf = io.BytesIO(file_bytes)
-        wb = openpyxl.load_workbook(
-            buf,
-            read_only=True,
-            data_only=True,  # returns cached formula results, never re-evaluates
-            keep_vba=False,  # explicitly discard VBA content
-            keep_links=False,  # do not follow external links
-        )
+        wb = open_workbook(file_bytes)
         try:
-            ws = wb.active
-            # Sprint 941: a Paciolus input template saved with its Instructions or Example
-            # tab open makes that tab the active sheet; read the data sheet instead.
-            from shared.template_marker import GUIDE_SHEETS_ONLY_MESSAGE, guide_sheet_names
-
-            guides = guide_sheet_names(wb)
-            if guides and (ws is None or ws.title in guides):
-                data_sheets = [sheet for sheet in wb.worksheets if sheet.title not in guides]
-                if not data_sheets:
-                    # Codex #436: never read the Example tab's fictional rows as the upload.
-                    raise HTTPException(status_code=400, detail=GUIDE_SHEETS_ONLY_MESSAGE)
-                ws = data_sheets[0]
-            # Sprint 892 (17A): the row-limit check on the sheet's recorded dimensions, made on
-            # this open of the workbook — it used to open it a second time just for this.
-            # Unsized sheets report None, as before; the post-parse check covers them.
+            ws, sheet_note = sheet_to_read(wb)
+            # The row-limit check on the sheet's recorded dimensions, made on this open of the workbook.
+            # Unsized sheets report None; the post-parse check covers them. The recorded dimension includes
+            # the header row; compare data rows.
             if max_rows is not None:
-                recorded_rows = ws.max_row or 0
-                if recorded_rows > max_rows:
-                    log_secure_operation(
-                        "pre_parse_row_limit",
-                        f"File '{filename}' has {recorded_rows:,} rows in metadata (limit {max_rows:,})",
-                    )
-                    raise HTTPException(
-                        status_code=400,
-                        detail=f"File appears to exceed the maximum row limit of {max_rows:,} rows "
-                        f"(estimated {recorded_rows:,} rows). Please reduce the file size.",
-                    )
-            data = ws.values
-            headers = next(data, None)
-            if headers is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Uploaded workbook contains no header row.",
-                )
-            df = pd.DataFrame(data, columns=headers)
+                _refuse_recorded_rows_past_limit(max((ws.max_row or 0) - 1, 0), max_rows, filename, tool)
+            df = read_sheet(ws, max_rows=_row_cap(max_rows))
         finally:
             wb.close()
+        _refuse_rows_past_limit(df, max_rows, tool)
+        df.attrs[NOTES_ATTR] = [sheet_note] if sheet_note else []
         return df
     except HTTPException:
         raise
@@ -688,31 +739,34 @@ def _parse_excel(file_bytes: bytes, filename: str, max_rows: int | None = None) 
 # ---------------------------------------------------------------------------
 
 
+# The tools that take Debit and Credit columns. A single amount column with a Dr/Cr
+# column beside it becomes that pair before they see the rows.
+_DR_CR_MARK_TOOLS = frozenset({TRIAL_BALANCE, "journal_entry_testing", "bank_reconciliation", "revenue_testing"})
+
+
 def _validate_and_convert_df(
     df: pd.DataFrame,
     max_rows: int,
-) -> tuple[list[str], list[dict]]:
+    tool: str | None = None,
+    *,
+    dr_cr_marks: bool | None = None,
+) -> tuple[list[str], UploadedRows]:
     """Validate parsed DataFrame and convert to column names + row dicts.
 
-    Checks: row count, column count, zero data rows, cell length, identifier dtype.
+    Checks: row count, column count, zero data rows, cell length, identifier dtype. The rows carry
+    the notes made while reading the file (``shared.file_reading``). The row count is checked before
+    any row becomes a dictionary, with the one row-limit message.
     """
     if len(df) > max_rows:
-        row_count = len(df)
         del df
-        raise HTTPException(
-            status_code=400,
-            detail=f"The file contains {row_count:,} rows, which exceeds the maximum of "
-            f"{max_rows:,}. Please reduce the file size or split into smaller files.",
-        )
+        raise HTTPException(status_code=400, detail=row_limit_message(max_rows, tool))
 
     if len(df.columns) > MAX_COL_COUNT:
         col_count = len(df.columns)
         del df
-        raise HTTPException(
-            status_code=400,
-            detail=f"The file contains {col_count:,} columns, which exceeds the maximum of "
-            f"{MAX_COL_COUNT:,}. Please reduce the number of columns.",
-        )
+        raise HTTPException(status_code=400, detail=too_many_columns_message(col_count))
+
+    notes = [*df.attrs.pop(NOTES_ATTR, []), *clean_headers(df)]
 
     if len(df) == 0:
         del df
@@ -722,9 +776,9 @@ def _validate_and_convert_df(
             "Please upload a file with at least one row of data.",
         )
 
-    # Cell content length protection (prevent OOM from oversized string operations).
-    # pandas 3.0 uses pd.StringDtype() ("str") for string columns instead of object;
-    # is_string_dtype() covers both the legacy object dtype and the new str dtype.
+    # Cell content length protection (prevent OOM from oversized string operations). pandas 3.0 uses
+    # pd.StringDtype() ("str") for string columns instead of object; is_string_dtype() covers both the
+    # object dtype and the str dtype.
     for col in df.columns:
         if pd.api.types.is_string_dtype(df[col]):
             max_len = df[col].astype(str).str.len().max()
@@ -736,24 +790,27 @@ def _validate_and_convert_df(
                     f"{MAX_CELL_LENGTH:,} characters. Please reduce cell content size.",
                 )
 
-    # Preserve leading zeros in identifier columns (account codes, IDs).
-    _IDENTIFIER_HINTS = {"account", "acct", "code", "id", "number", "no", "num", "gl"}
+    # An identifier column a workbook stores as numbers is read as text: 1000, not 1000.0.
+    # (The delimited reader has done this already, with the leading zeros in place.)
     for col in df.columns:
-        col_lower = str(col).lower().strip()
-        if any(hint in col_lower for hint in _IDENTIFIER_HINTS):
-            if pd.api.types.is_numeric_dtype(df[col]):
-                # Sprint 814: guard on isfinite — int(inf) raised OverflowError,
-                # 500ing any upload with "Infinity" or "1e999999" in an ID column.
-                df[col] = df[col].apply(
-                    lambda x: (
-                        str(int(x))
-                        if pd.notna(x) and math.isfinite(float(x)) and float(x) == int(float(x))
-                        else (str(x) if pd.notna(x) else "")
-                    )
+        if is_identifier_header(col) and pd.api.types.is_numeric_dtype(df[col]):
+            # Guard on isfinite — int(inf) raises OverflowError.
+            df[col] = df[col].apply(
+                lambda x: (
+                    str(int(x))
+                    if pd.notna(x) and math.isfinite(float(x)) and float(x) == int(float(x))
+                    else (str(x) if pd.notna(x) else "")
                 )
+            )
+
+    if dr_cr_marks if dr_cr_marks is not None else tool in _DR_CR_MARK_TOOLS:
+        df, mark_notes = split_marked_balances(df, required=tool == TRIAL_BALANCE)
+        notes += mark_notes
+    if dr_cr_marks or tool == TRIAL_BALANCE:
+        notes += read_negative_credits(df)
 
     column_names = list(df.columns.astype(str))
-    rows = df.to_dict("records")
+    rows = UploadedRows(df.to_dict("records"), notes)
     del df
     return column_names, rows
 
@@ -763,14 +820,24 @@ def _validate_and_convert_df(
 # ---------------------------------------------------------------------------
 
 
-@limit_parse_concurrency  # Sprint 897 (O-2): bounded concurrent parses per process
+@limit_parse_concurrency  # Bounded concurrent parses per process
 def parse_uploaded_file_by_format(
     file_bytes: bytes,
     filename: str,
     content_type: str | None = None,
-    max_rows: int = MAX_ROW_COUNT,
-) -> tuple[list[str], list[dict]]:
-    """Parse file bytes using ``detect_format()`` to dispatch to the correct parser."""
+    max_rows: int | None = None,
+    *,
+    tool: str | None = None,
+    dr_cr_marks: bool | None = None,
+) -> tuple[list[str], UploadedRows]:
+    """Parse file bytes using ``detect_format()`` to dispatch to the correct parser.
+
+    ``tool`` (a ``tools_registry`` slug) sets the row limit and names
+    the tool in the refusal; every route passes it. ``max_rows`` alone is for tests and
+    internal callers; with neither, the ledger default applies. ``dr_cr_marks`` says whether an amount
+    column with a Dr/Cr column becomes Debit and Credit columns; by default the tool decides.
+    """
+    max_rows, tool = _resolve_row_limit(max_rows, tool)
     from shared.file_formats import is_format_enabled
     from shared.parser_metrics import (
         active_parses,
@@ -791,38 +858,25 @@ def parse_uploaded_file_by_format(
 
     parse_total.labels(format=fmt_label, stage="detect").inc()
 
-    # Pre-parse row-count gate (20% buffer — estimates aren't exact).
-    _TEXT_FORMATS = {FileFormat.CSV, FileFormat.TSV, FileFormat.TXT}
-    row_estimate_limit = int(max_rows * 1.2)
-
-    if detected.format in _TEXT_FORMATS:
-        estimated_rows = _estimate_csv_row_count(file_bytes)
-        if estimated_rows > row_estimate_limit:
-            log_secure_operation(
-                "pre_parse_row_limit",
-                f"File '{filename}' estimated at {estimated_rows:,} rows (limit {max_rows:,})",
-            )
-            raise HTTPException(
-                status_code=400,
-                detail=f"File appears to exceed the maximum row limit of {max_rows:,} rows "
-                f"(estimated {estimated_rows:,} rows). Please reduce the file size.",
-            )
+    # Delimited text (CSV, TSV, TXT) is not refused on a sampled row estimate. Its parser reads at most
+    # max_rows + 1 records with the production encoding, delimiter and quoting rules and refuses on the
+    # actual count. The byte-size guard in validate_file_size still applies first.
 
     active_parses.labels(format=fmt_label).inc()
     try:
         with parse_duration_seconds.labels(format=fmt_label, stage="parse").time():
             if detected.format in (FileFormat.XLSX, FileFormat.XLS):
-                df = _parse_excel(file_bytes, filename, max_rows=max_rows)
+                df = _parse_excel(file_bytes, filename, max_rows=max_rows, tool=tool)
             elif detected.format == FileFormat.CSV:
-                df = _parse_csv(file_bytes, filename)
+                df = _parse_csv(file_bytes, filename, max_rows=max_rows, tool=tool)
             elif detected.format == FileFormat.TSV:
-                df = _parse_tsv(file_bytes, filename)
+                df = _parse_tsv(file_bytes, filename, max_rows=max_rows, tool=tool)
             elif detected.format == FileFormat.TXT:
-                df = _parse_txt(file_bytes, filename)
+                df = _parse_txt(file_bytes, filename, max_rows=max_rows, tool=tool)
             elif detected.format in (FileFormat.QBO, FileFormat.OFX):
-                df = _parse_ofx(file_bytes, filename)
+                df = _parse_ofx(file_bytes, filename, max_rows, tool)
             elif detected.format == FileFormat.IIF:
-                df = _parse_iif(file_bytes, filename)
+                df = _parse_iif(file_bytes, filename, max_rows, tool)
             elif detected.format == FileFormat.PDF:
                 df = _parse_pdf(file_bytes, filename)
             elif detected.format == FileFormat.ODS:
@@ -830,19 +884,17 @@ def parse_uploaded_file_by_format(
             elif detected.format == FileFormat.DOCX:
                 df = _parse_docx(file_bytes, filename)
             elif detected.format == FileFormat.UNKNOWN:
-                filename_lower = (filename or "").lower()
-                if filename_lower.endswith((".xlsx", ".xls")):
-                    df = _parse_excel(file_bytes, filename)
-                else:
-                    # Guard: reject binary files that slipped through format detection.
-                    # Prevents binary-as-CSV parsing which produces garbage data.
-                    if file_bytes[:4] in (XLSX_MAGIC, XLS_MAGIC) or file_bytes.startswith(b"%PDF"):
-                        raise HTTPException(
-                            status_code=400,
-                            detail="File appears to be a binary format but could not be identified. "
-                            "Please save as CSV or a supported Excel format.",
-                        )
-                    df = _parse_csv(file_bytes, filename)
+                # A name ending .xlsx or .xls never arrives here: detect_format resolves
+                # those extensions first, whatever the bytes.
+                # Guard: reject binary files that slipped through format detection.
+                # Prevents binary-as-CSV parsing which produces garbage data.
+                if file_bytes[:4] in (XLSX_MAGIC, XLS_MAGIC) or file_bytes.startswith(b"%PDF"):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="File appears to be a binary format but could not be identified. "
+                        "Please save as CSV or a supported Excel format.",
+                    )
+                df = _parse_csv(file_bytes, filename, max_rows=max_rows, tool=tool)
             else:
                 raise HTTPException(
                     status_code=400,
@@ -858,34 +910,38 @@ def parse_uploaded_file_by_format(
     finally:
         active_parses.labels(format=fmt_label).dec()
 
-    return _validate_and_convert_df(df, max_rows)
+    return _validate_and_convert_df(df, max_rows, tool, dr_cr_marks=dr_cr_marks)
 
 
 def parse_uploaded_file(
     file_bytes: bytes,
     filename: str,
-    max_rows: int = MAX_ROW_COUNT,
-) -> tuple[list[str], list[dict]]:
+    max_rows: int | None = None,
+    *,
+    tool: str | None = None,
+    dr_cr_marks: bool | None = None,
+) -> tuple[list[str], UploadedRows]:
     """Parse CSV/Excel file bytes into column names and row dicts.
 
     Thin wrapper around :func:`parse_uploaded_file_by_format` for callers
     that never supply a content-type.
     """
-    return parse_uploaded_file_by_format(file_bytes, filename, max_rows=max_rows)
+    return parse_uploaded_file_by_format(file_bytes, filename, max_rows=max_rows, tool=tool, dr_cr_marks=dr_cr_marks)
+
+
+def _resolve_row_limit(max_rows: int | None, tool: str | None) -> tuple[int, str | None]:
+    if tool is not None:
+        if max_rows is not None:
+            raise ValueError("pass tool or max_rows, not both: the tool sets its own limit")
+        return max_rows_for(tool), tool
+    return (DEFAULT_MAX_ROWS if max_rows is None else max_rows), None
 
 
 def enforce_tb_row_cap(rows_read: int) -> None:
-    """Refuse a trial balance past TB_MAX_ROW_COUNT rows, during ingestion (Sprint 974).
+    """Refuse a trial balance past its row limit, counted across the selected sheets.
 
     Raised before classification and the anomaly rules run, which is where the time and
-    memory go, so an oversized file fails in seconds instead of exhausting the worker.
+    memory go. The limit and the message are ``row_limits``', the same
+    ones the preflight and the other trial-balance analyses use.
     """
-    if rows_read > TB_MAX_ROW_COUNT:
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                f"The file has more than {TB_MAX_ROW_COUNT:,} rows, the limit for a trial balance. "
-                "A trial balance lists each account once; if this is a general ledger or journal "
-                "export, use Journal Entry Testing, or summarize it to account balances first."
-            ),
-        )
+    refuse_rows_over(rows_read, max_rows_for(TRIAL_BALANCE), TRIAL_BALANCE)

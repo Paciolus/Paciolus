@@ -14,15 +14,14 @@
 #   1.  /health returns 200 within 10s (cold-start tolerated up to 45s)
 #   2.  /auth/csrf without auth returns 401 (proves auth middleware wired)
 #   3.  /auth/register succeeds and sets paciolus_access + paciolus_refresh HttpOnly cookies
-#   4.  Register response includes access_token + csrf_token + user object
-#       (register/login send "X-Token-Response: bearer" — Sprint 768 made the
-#        JSON access_token opt-in for non-browser API clients, so this both
-#        keeps the assertion meaningful and exercises the opt-in contract)
+#   4.  Register response includes access_token + csrf_token + user object (register/login send
+#       "X-Token-Response: bearer" — the JSON access_token is opt-in for non-browser API clients, so this
+#       both keeps the assertion meaningful and exercises the opt-in contract)
 #   5.  /auth/me with the register cookies returns 200 and the same user
 #   6.  /auth/login with the CORRECT password returns 200 (proves login works)
 #   7.  /auth/login with a known-bad password returns 401 (proves wrong creds rejected)
 #   8.  /auth/login with the registered email in DIFFERENT CASE returns 200
-#       (regression guard for case-sensitivity lockout — see 2026-04-09 incident)
+#       (regression guard for case-sensitivity lockout)
 #   9.  /auth/logout succeeds and the Set-Cookie header clears both cookies
 #  10.  /auth/me after logout returns 401 (session is actually revoked)
 #
@@ -37,8 +36,7 @@
 # Test account domain: @example.com (RFC 2606 documentation domain — no MX
 # record, so the verification email bounces rather than reaching anyone).
 # It must NOT be @paciolus.test: email-validator rejects special-use/reserved
-# TLDs outright, so /auth/register answered 422 and this script could never
-# get past step 3. Fixed in Sprint 774.
+# TLDs outright, so /auth/register would answer 422 and this script could not get past step 3.
 
 set -euo pipefail
 
@@ -145,10 +143,8 @@ pass "/auth/me returned correct user"
 # -----------------------------------------------------------------------------
 # Step 5a: /auth/login with CORRECT password (should be 200)
 #
-# Without this check, a broken login path can ship silently because /auth/me
-# succeeds via the cookie set by /auth/register. The 2026-04-09 incident
-# (case-sensitive email lookup locking out a mixed-case registration) went
-# undetected precisely because this assertion was missing.
+# Without this check, a broken login path can ship silently because /auth/me succeeds via the cookie set by
+# /auth/register. A case-sensitive email lookup that locks out a mixed-case registration is one example.
 # -----------------------------------------------------------------------------
 step "5a. /auth/login (correct password)"
 GOOD_LOGIN=$(jq -n --arg email "$TEST_EMAIL" --arg pw "$TEST_PASSWORD" \

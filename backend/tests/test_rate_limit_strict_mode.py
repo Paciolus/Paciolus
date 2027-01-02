@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 class TestStrictModeFailClosed:
     """RATE_LIMIT_STRICT_MODE governs whether Redis must be CONFIGURED.
 
-    Sprint 774 split the two concerns this class originally conflated:
+    Two separate concerns:
 
     - ``RATE_LIMIT_STRICT_MODE`` — Redis must be configured at all. Still a
       production hard-fail when REDIS_URL is unset (see
@@ -29,17 +29,16 @@ class TestStrictModeFailClosed:
       backend is UNREACHABLE. Covered by
       tests/test_rate_limit_storage_outage.py.
 
-    Conflating them meant a transient cache outage was treated as a
-    configuration error, which is how a dead Redis became a 5.5-month
-    production outage with no self-heal path.
+    Conflating them would treat a transient cache outage as a configuration
+    error, and a dead Redis would keep the app down with no self-heal path.
     """
 
     def test_strict_mode_unreachable_redis_does_not_block_startup(self):
-        """Strict mode alone no longer refuses to start on an unreachable backend.
+        """Strict mode alone does not refuse to start on an unreachable backend.
 
         Under the default ``degrade`` policy the URI is retained so slowapi's
-        in-memory fallback can serve traffic and later restore Redis. Opting
-        back into the old behavior requires an explicit
+        in-memory fallback can serve traffic and later restore Redis. Refusing
+        to start requires an explicit
         RATE_LIMIT_STORAGE_FAILURE_POLICY=fail_closed.
         """
         mock_storage_cls = MagicMock()
@@ -113,9 +112,9 @@ class TestPermissiveModePreservesFallback:
     def test_permissive_mode_redis_unreachable_does_not_raise(self):
         """Non-strict + unreachable Redis → startup proceeds, no exception.
 
-        The resolved URI is now the Redis URI rather than memory:// (Sprint
-        774) so slowapi's fallback can self-heal. The property this test
-        actually guards — permissive mode never blocks startup — is unchanged.
+        The resolved URI is the Redis URI rather than memory:// so slowapi's
+        fallback can self-heal. The property this test guards is that
+        permissive mode never blocks startup.
         """
         mock_storage_cls = MagicMock()
         mock_storage_cls.return_value.check.side_effect = ConnectionError("Connection refused")

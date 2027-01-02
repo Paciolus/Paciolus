@@ -1,4 +1,4 @@
-"""Tests for lease_accounting_engine (Sprint 629)."""
+"""Tests for lease_accounting_engine."""
 
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ class TestClassification:
             term_periods=12,
             annual_discount_rate=Decimal("0.05"),
             transfers_ownership=True,
+            asset_useful_life_years=10,
         )
         result = compute_lease_accounting(config)
         assert result.classification_result.classification == LeaseClassification.FINANCE
@@ -50,6 +51,7 @@ class TestClassification:
             term_periods=24,
             annual_discount_rate=Decimal("0.06"),
             bargain_purchase_option=True,
+            asset_useful_life_years=10,
         )
         result = compute_lease_accounting(config)
         assert result.classification_result.classification == LeaseClassification.FINANCE
@@ -113,10 +115,8 @@ class TestClassification:
 
 class TestInitialMeasurement:
     def test_initial_liability_equals_pv_of_payments(self):
-        # 12 monthly payments of $1,000 at 6%, payments in advance.
-        # Sprint 889 (14E), worked by hand with exact decimals:
-        # PV = 1000 + 1000 * (1 - 1.005^-11) / 0.005 = 1,000 + 10,677.03 = 11,677.03
-        # (the earlier comment said ~11,716.55, which is wrong; the test accepted 11,600-12,000).
+        # 12 monthly payments of $1,000 at 6%, payments in advance. Worked by hand with exact decimals: PV =
+        # 1000 + 1000 * (1 - 1.005^-11) / 0.005 = 1,000 + 10,677.03 = 11,677.03.
         config = LeaseConfig(
             lease_name="Test",
             payment_amount=Decimal("1000"),
@@ -128,7 +128,7 @@ class TestInitialMeasurement:
         assert result.initial_lease_liability == Decimal("11677.03")
 
     def test_two_annual_payments_in_arrears(self):
-        # Sprint 889 (14E): 100 / 1.10 + 100 / 1.21 = 90.909... + 82.644... = 173.55
+        # 100 / 1.10 + 100 / 1.21 = 90.909... + 82.644... = 173.55
         config = LeaseConfig(
             lease_name="Arrears",
             payment_amount=Decimal("100"),
@@ -259,6 +259,7 @@ class TestFinanceRou:
             term_periods=12,
             annual_discount_rate=Decimal("0.06"),
             transfers_ownership=True,  # forces finance
+            asset_useful_life_years=10,
         )
         result = compute_lease_accounting(config)
         assert result.classification_result.classification == LeaseClassification.FINANCE
@@ -278,6 +279,7 @@ class TestFinanceRou:
             term_periods=24,
             annual_discount_rate=Decimal("0.10"),
             transfers_ownership=True,
+            asset_useful_life_years=10,
         )
         result = compute_lease_accounting(config)
         # Period 1 cost should be larger than later periods (interest is
@@ -321,19 +323,20 @@ class TestDisclosures:
         # Total - PV = imputed interest
         assert d.total_undiscounted_payments - d.present_value_of_lease_liability == d.less_imputed_interest
 
-    def test_weighted_avg_term_for_uniform_payments(self):
-        """For uniform payments, weighted-avg term is roughly half the lease
-        term (more precisely: (n+1)/2 periods → ((n+1)/2)/periods_per_year years)."""
+    @pytest.mark.parametrize(
+        ("frequency", "periods", "years"), [("monthly", 24, "2.00"), ("monthly", 60, "5.00"), ("quarterly", 10, "2.50")]
+    )
+    def test_weighted_average_remaining_term_of_one_lease_is_its_term(self, frequency, periods, years):
+        """The weights are lease liabilities (ASC 842-20-55-12), so one lease reports its own remaining term."""
         config = LeaseConfig(
             lease_name="Test",
             payment_amount=Decimal("1000"),
-            term_periods=24,  # 2 years monthly
+            term_periods=periods,
             annual_discount_rate=Decimal("0.06"),
+            frequency=frequency,
         )
         result = compute_lease_accounting(config)
-        # Expected: ((24+1)/2) / 12 = 1.04 years
-        weighted = result.disclosure_tables.weighted_average_remaining_term_years
-        assert Decimal("1.0") <= weighted <= Decimal("1.1")
+        assert result.disclosure_tables.weighted_average_remaining_term_years == Decimal(years)
 
 
 # =============================================================================
@@ -420,3 +423,83 @@ class TestSerialization:
         assert "rou_schedule" in payload
         assert "disclosure_tables" in payload
         assert payload["classification"]["classification"] in {"operating", "finance"}
+
+
+# =============================================================================
+# Lease cost, amortization period and payment dates
+# =============================================================================
+
+
+class TestLeaseCost:
+    """$1,000 a month for 60 months in arrears at 6%, so the initial liability is $51,725.56."""
+
+    @staticmethod
+    def _lease(**overrides):
+        return compute_lease_accounting(
+            LeaseConfig(
+                lease_name="Test",
+                payment_amount=Decimal("1000"),
+                term_periods=60,
+                annual_discount_rate=Decimal("0.06"),
+                payments_in_advance=False,
+                **overrides,
+            )
+        )
+
+    def test_operating_cost_spreads_initial_direct_costs(self):
+        """(60 x 1,000 + 6,000) / 60 = 1,100 a month, 66,000 in all."""
+        result = self._lease(initial_direct_costs=Decimal("6000"))
+        assert {e.period_lease_cost for e in result.rou_schedule} == {Decimal("1100.00")}
+        assert result.total_lease_cost == Decimal("66000.00")
+        # Last period: interest on the last 1,000 is 1,000 - 1,000 / 1.005 = 4.98; 1,100 - 4.98 = 1,095.02.
+        assert result.rou_schedule[-1].rou_amortization == pytest.approx(Decimal("1095.02"), abs=Decimal("0.05"))
+        assert result.rou_schedule[-1].ending_rou_balance == Decimal("0.00")
+
+    def test_operating_cost_adds_prepaid_rent_and_deducts_incentives(self):
+        """(60,000 + 1,200 - 3,000) / 60 = 970."""
+        result = self._lease(prepaid_lease_payments=Decimal("1200"), lease_incentives=Decimal("3000"))
+        assert result.rou_schedule[0].period_lease_cost == Decimal("970.00")
+
+    @pytest.mark.parametrize("flag", ["transfers_ownership", "bargain_purchase_option"])
+    def test_asset_the_lessee_will_own_is_amortized_over_its_useful_life(self, flag):
+        """51,725.56 / 240 months = 215.52, continuing after the 60 payments end (ASC 842-20-35-8)."""
+        result = self._lease(asset_useful_life_years=20, **{flag: True})
+        assert len(result.liability_schedule) == 60
+        assert len(result.rou_schedule) == 240
+        assert result.rou_schedule[0].rou_amortization == Decimal("215.52")
+        assert result.rou_schedule[60].period_lease_cost == Decimal("215.52")  # no interest after the term
+        assert result.rou_schedule[-1].ending_rou_balance == Decimal("0.00")
+
+    def test_useful_life_shorter_than_the_term_ends_amortization_early(self):
+        """A 4-year life: 51,725.56 / 48 = 1,077.62 for 48 months, then only interest."""
+        result = self._lease(asset_useful_life_years=4)
+        assert result.classification_result.classification == LeaseClassification.FINANCE
+        assert result.rou_schedule[0].rou_amortization == Decimal("1077.62")
+        assert result.rou_schedule[47].ending_rou_balance == Decimal("0.00")
+        assert result.rou_schedule[48].rou_amortization == Decimal("0.00")
+        assert result.rou_schedule[48].period_lease_cost == result.liability_schedule[48].interest
+
+    def test_finance_lease_without_transfer_is_amortized_over_the_term(self):
+        """6-year life, 5-year term (83%): 51,725.56 / 60 = 862.09."""
+        result = self._lease(asset_useful_life_years=6)
+        assert result.rou_schedule[0].rou_amortization == Decimal("862.09")
+        assert len(result.rou_schedule) == 60
+
+    def test_useful_life_is_required_when_the_lessee_will_own_the_asset(self):
+        with pytest.raises(LeaseInputError, match="useful life is required"):
+            self._lease(transfers_ownership=True)
+
+    def test_payments_in_arrears_fall_due_at_the_end_of_each_period(self):
+        result = self._lease(start_date=date(2026, 1, 1))
+        assert result.liability_schedule[0].payment_date == date(2026, 2, 1)
+        assert result.rou_schedule[-1].payment_date == date(2031, 1, 1)
+
+    def test_payments_in_advance_start_on_the_first_day(self):
+        config = LeaseConfig(
+            lease_name="Test",
+            payment_amount=Decimal("1000"),
+            term_periods=12,
+            annual_discount_rate=Decimal("0.06"),
+            start_date=date(2026, 1, 1),
+        )
+        assert compute_lease_accounting(config).liability_schedule[0].payment_date == date(2026, 1, 1)

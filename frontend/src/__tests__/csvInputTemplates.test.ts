@@ -1,5 +1,5 @@
 /**
- * Sprint 942 guard: the CSV input templates are read cleanly by the browser parsers.
+ * The CSV input templates are read cleanly by the browser parsers.
  *
  * SoD, Intercompany, W-2/W-3 and 1099 parse their uploads in the browser with
  * CSV-only parsers. Their templates are defined once, in the backend
@@ -111,7 +111,7 @@ function withHeaderRenamed(csv: string, index: number): string {
   return lines.join('\n')
 }
 
-describe('CSV input templates (Sprint 942)', () => {
+describe('CSV input templates', () => {
   it('the fixture covers every browser-parsed tool, and every parser is wired', () => {
     expect(new Set(templates.map(t => t.tool))).toEqual(
       new Set(['sod_checker', 'intercompany_elimination', 'w2_reconciliation', 'form_1099']),

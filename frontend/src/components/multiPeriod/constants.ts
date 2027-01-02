@@ -5,7 +5,7 @@ export const MOVEMENT_TYPE_LABELS: Record<string, string> = {
   increase: 'Increase',
   decrease: 'Decrease',
   unchanged: 'Unchanged',
-  // Sprint 917 (MP-3): three-way only — a budget line with no actuals in either period.
+  // Three-way only — a budget line with no actuals in either period.
   budget_only: 'Budget Only',
 }
 
@@ -41,13 +41,13 @@ export const formatCurrency = (val: number): string => {
   return val < 0 ? `-${formatted}` : formatted
 }
 
-/** Sprint 917 (MP-4): a debit-positive balance as "$8.2K Dr" / "$9.1K Cr". */
+/** A debit-positive balance as "$8.2K Dr" / "$9.1K Cr". */
 export const formatBalance = (val: number, format: (v: number) => string = formatCurrency): string => {
   if (Math.abs(val) < 0.005) return format(0)
   return `${format(Math.abs(val))} ${val > 0 ? 'Dr' : 'Cr'}`
 }
 
-/** Sprint 917 (MP-4): change amount and % on the economic basis (raw when the response lacks it). */
+/** Change amount and % on the economic basis (raw when the response lacks it). */
 export function economicChange(m: {
   change_amount: number
   change_percent: number | null
@@ -60,10 +60,10 @@ export function economicChange(m: {
   return { amount: m.display_change_amount, percent: m.display_change_percent ?? null }
 }
 
-/** Sprint 917 (MP-4): colour a change by its economic direction (matches the Increase/Decrease badge). */
+/** Colour a change by its economic direction (matches the Increase/Decrease badge). */
 export const changeColor = (amount: number): string =>
   amount > 0 ? 'text-sage-700' : amount < 0 ? 'text-clay-700' : 'text-content-tertiary'
 
-/** Sprint 917 (MP-9): colour a budget variance by favorable / unfavorable, never by its raw sign. */
+/** Colour a budget variance by favorable / unfavorable, never by its raw sign. */
 export const budgetDirectionColor = (direction: string | undefined | null): string =>
   direction === 'favorable' ? 'text-sage-700' : direction === 'unfavorable' ? 'text-clay-700' : 'text-content-tertiary'

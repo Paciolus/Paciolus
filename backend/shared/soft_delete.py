@@ -1,5 +1,5 @@
 """
-Soft-delete infrastructure for audit-history immutability — Phase XLVI, Sprint 345.
+Soft-delete infrastructure for audit-history immutability.
 
 Protected tables (audit trail):
   - activity_logs
@@ -65,11 +65,14 @@ def soft_delete_bulk(
     query: Any,
     user_id: int | None,
     reason: str,
+    *,
+    commit: bool = True,
 ) -> int:
     """Bulk-archive rows matching *query*.  Returns count of rows updated.
 
     Uses SQLAlchemy ``.update()`` for efficiency.
     Caller should pass a query already filtered to active rows.
+    ``commit=False`` leaves the commit to the caller, to archive a parent with its children.
     """
     now = datetime.now(UTC)
     count: int = query.update(
@@ -80,7 +83,7 @@ def soft_delete_bulk(
         },
         synchronize_session=False,
     )
-    if count > 0:
+    if commit and count > 0:
         db.commit()
     return count
 

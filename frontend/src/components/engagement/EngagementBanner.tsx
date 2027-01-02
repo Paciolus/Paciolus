@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * EngagementBanner — Sprint 103: Tool-Engagement Integration
+ * EngagementBanner — Tool-Engagement Integration
  *
  * Thin bar displayed at top of tool pages when an engagement is active.
  * Shows client name + period range + Unlink button.
@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useClients } from '@/hooks/useClients'
 import type { Engagement } from '@/types/engagement'
@@ -49,6 +50,8 @@ export function EngagementBanner({ activeEngagement, onUnlink }: EngagementBanne
     }
   }
 
+  const isClosed = activeEngagement !== null && activeEngagement.status !== 'active'
+
   return (
     <AnimatePresence>
       {activeEngagement && (
@@ -78,6 +81,24 @@ export function EngagementBanner({ activeEngagement, onUnlink }: EngagementBanne
               Unlink
             </button>
           </div>
+          {isClosed && (
+            <div role="alert" className="bg-oatmeal-100 border-b border-clay-700 px-4 py-2 text-sm font-sans text-content-primary">
+              {activeEngagement.status === 'completed'
+                ? 'This engagement is completed, so new runs cannot be linked to it. Unlink it to run this tool on its own, or '
+                : 'This engagement is archived, so new runs cannot be linked to it. Unlink it to run this tool on its own.'}
+              {activeEngagement.status === 'completed' && (
+                <>
+                  <Link
+                    href={`/portfolio/${activeEngagement.client_id}/workspace/${activeEngagement.id}`}
+                    className="ledger-link"
+                  >
+                    open the engagement
+                  </Link>
+                  {' to reopen it.'}
+                </>
+              )}
+            </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

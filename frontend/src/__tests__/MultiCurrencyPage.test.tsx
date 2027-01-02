@@ -1,5 +1,5 @@
 /**
- * Sprint 689a: MultiCurrencyPage gating + happy-path render test.
+ * MultiCurrencyPage gating + happy-path render test.
  */
 import MultiCurrencyPage from '@/app/tools/multi-currency/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

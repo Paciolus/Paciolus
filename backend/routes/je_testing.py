@@ -10,7 +10,7 @@ from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel
 
 from auth import require_verified_user
@@ -26,22 +26,24 @@ from je_testing_engine import (
 from models import User
 from security_utils import log_secure_operation
 from shared.account_extractors import extract_je_accounts
+from shared.engagement_lock import require_linkable_engagement
 from shared.entitlement_checks import check_upload_limit
 from shared.error_messages import sanitize_error
+from shared.file_reading import apply_reading_rules
 from shared.helpers import (
     parse_json_list,
     parse_json_mapping,
 )
 from shared.holiday_calendar import us_federal_holiday_names
+from shared.metered_delivery import consume_upload_on_delivery
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.saved_testing_config import JE_SPEC, load_saved_testing_config
 from shared.testing_response_schemas import JETestingResponse, SamplingResultResponse
 from shared.testing_route import enforce_tool_access, run_single_file_testing
-from shared.tool_run_recorder import consume_upload
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
-    validate_file_size,
+    read_upload,
 )
 
 router = APIRouter(tags=["je_testing"])
@@ -59,7 +61,7 @@ _MAX_CLOSURE_DATES = 60
 def _parse_holiday_calendar(raw: Optional[str]) -> Optional[JETestingConfig]:
     """Build a JE config from the auditor's holiday calendar for this client.
 
-    Sprint 831 (CEO decision 3). ``raw`` is JSON:
+    ``raw`` is JSON:
     ``{"exclude": ["Columbus Day"], "closed_dates": ["2025-12-24"]}``.
     ``exclude`` names statutory holidays the client works (5 U.S.C. 6103 list);
     ``closed_dates`` adds client-specific closure days. Anything malformed is a
@@ -100,7 +102,9 @@ def _parse_holiday_calendar(raw: Optional[str]) -> Optional[JETestingConfig]:
     )
 
 
-@router.post("/audit/journal-entries", response_model=JETestingResponse)
+@router.post(
+    "/audit/journal-entries", response_model=JETestingResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_journal_entries(
     request: Request,
@@ -111,9 +115,9 @@ async def audit_journal_entries(
     holiday_calendar: Optional[str] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> dict[str, Any]:
+) -> Response:
     """Run automated journal entry testing on a General Ledger extract."""
-    # Sprint 836: saved practice settings, with the per-run holiday calendar
+    # Saved practice settings, with the per-run holiday calendar
     # as the base (saved settings cannot touch the calendar fields).
     saved = load_saved_testing_config(current_user, JE_SPEC, _parse_holiday_calendar(holiday_calendar))
     config = saved.config
@@ -128,6 +132,7 @@ async def audit_journal_entries(
         mapping_key="je_testing",
         log_label="GL",
         error_key="je_testing_error",
+        response_model=JETestingResponse,
         run_engine=lambda rows, cols, mapping, fn: run_je_testing(
             rows=rows,
             column_names=cols,
@@ -147,16 +152,18 @@ async def sample_journal_entries(
     stratify_by: str = Form(default='["account","amount_range"]'),
     sample_rate: float = Form(default=0.10, ge=0.01, le=1.0),
     fixed_per_stratum: Optional[int] = Form(default=None),
+    sampling_seed: Optional[str] = Form(default=None, pattern=r"^[0-9a-fA-F]{32}$"),
     column_mapping: Optional[str] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, Any]:
     """Run stratified random sampling on a General Ledger extract.
 
-    Sprint 878 (review AZ-06): part of the journal-entry tool, so it carries
-    the same tool gate, and a run uses one upload of the allowance (CEO
-    decision) - checked here, consumed on success. Database work runs in a
-    worker thread with its own session (Sprint 890, 15E).
+    ``sampling_seed`` repeats an earlier selection: the same file, criteria, size and seed select the same rows.
+
+    Part of the journal-entry tool, so it carries the same tool gate, and a run uses one upload of the
+    allowance - checked here, consumed on success. Database work runs in a worker thread with its own
+    session.
     """
 
     def _gate() -> None:
@@ -181,33 +188,34 @@ async def sample_journal_entries(
 
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, current_user, session_scope)
             filename = file.filename or ""
 
             def _sample() -> Any:
-                column_names, rows = parse_uploaded_file(file_bytes, filename)
+                column_names, rows = parse_uploaded_file(file_bytes, filename, tool="journal_entry_testing")
 
                 col_detection = detect_gl_columns(column_names)
                 if column_mapping_dict:
                     for key, val in column_mapping_dict.items():
                         setattr(col_detection, key, val)
 
+                notes = apply_reading_rules(rows, col_detection)
                 entries = parse_gl_entries(rows, col_detection)
 
-                return run_stratified_sampling(
+                sampled = run_stratified_sampling(
                     entries=entries,
                     stratify_by=stratify_list,
                     sample_rate=sample_rate,
                     fixed_per_stratum=fixed_per_stratum,
+                    seed=sampling_seed,
                 )
+                sampled.parameters["reading_notes"] = [*notes, *col_detection.reading_notes]
+                return sampled
 
             sampling_result = await asyncio.to_thread(_sample)
 
-            def _consume() -> None:
-                with session_scope() as db:
-                    consume_upload(db, current_user.id, "journal_entry_testing")
-
-            await asyncio.to_thread(_consume)
+            # Counted when the response is sent (shared/metered_delivery.py).
+            consume_upload_on_delivery(session_scope, current_user.id, "journal_entry_testing")
             return sampling_result.to_dict()  # type: ignore[no-any-return]
 
         except (ValueError, KeyError, TypeError) as e:
@@ -227,7 +235,7 @@ async def preview_sampling(
 ) -> dict[str, Any]:
     """Preview stratum counts without running sampling.
 
-    Sprint 878 (review AZ-06): tool-gated like the run; uses no upload (CEO decision).
+    Tool-gated like the run; uses no upload.
     """
 
     def _gate() -> None:
@@ -243,17 +251,18 @@ async def preview_sampling(
 
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, current_user, session_scope)
             filename = file.filename or ""
 
             def _preview() -> dict[str, Any]:
-                column_names, rows = parse_uploaded_file(file_bytes, filename)
+                column_names, rows = parse_uploaded_file(file_bytes, filename, tool="journal_entry_testing")
 
                 col_detection = detect_gl_columns(column_names)
                 if column_mapping_dict:
                     for key, val in column_mapping_dict.items():
                         setattr(col_detection, key, val)
 
+                apply_reading_rules(rows, col_detection)
                 entries = parse_gl_entries(rows, col_detection)
 
                 preview = preview_sampling_strata(entries, stratify_list)

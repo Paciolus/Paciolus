@@ -249,10 +249,8 @@ class FAAgeConcentrationGenerator(FAGeneratorBase):
 class FADuplicateAssetsGenerator(FAGeneratorBase):
     """FA-08: Inject duplicate assets.
 
-    Sprint 702: engine dedups on (cost, description, acquisition_date)
-    — the classic "same asset booked twice" pattern. The prior
-    generator mutated the description ("Duplicate of ..."), which
-    broke the tuple match, so the test never fired.
+    Engine dedups on (cost, description, acquisition_date) — the classic "same asset booked twice" pattern.
+    Changing the description would break the tuple match, so the test would never fire.
 
     Corrected shape: append a row with identical cost + description +
     acquisition_date but a distinct asset_id. This matches the engine's
@@ -263,7 +261,7 @@ class FADuplicateAssetsGenerator(FAGeneratorBase):
     name = "fa_duplicate_assets"
     target_test_key = "duplicate_assets"
 
-    # Sprint 700: contract evidence.
+    # Contract evidence.
     from shared.engine_contract import GeneratorEvidence as _GE
 
     PRODUCES_EVIDENCE = _GE(

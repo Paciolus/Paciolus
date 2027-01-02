@@ -1,54 +1,33 @@
-"""`SESSION_STATE.md` must state each current fact once — Sprint 786b.
+"""`SESSION_STATE.md` must state each current fact once.
 
 `AGENTS.md` names this file as the first thing a new session reads, so a
-contradiction in it is read as context before anything else is. It has now
-acquired one twice in consecutive PRs, both times the same way: a string
-replacement matched the **prefix** of a sentence, so the superseded text
-survived attached to its replacement.
-
-| PR | What the line ended up saying |
-|----|-------------------------------|
-| #194 | 9,094 tests and +105 across four suites, **then** 11m23s and +42 across two |
-| #196 | DB latency 27.72 ms, **then** "DB ~9 ms" as though also current |
-
-Both were caught in review rather than by me, which is the recurrence rate
-that justifies a guard over a resolution to be careful.
+contradiction in it is read as context before anything else is. The usual cause
+is a string replacement that matches the **prefix** of a sentence, so the
+superseded text survives attached to its replacement.
 
 WHY THERE ARE TWO RULES
-Measured against the two real defect lines before being written, and neither
-rule catches both:
+Two kinds of contradiction occur, and neither rule catches both:
 
-    rule                 #194    #196    false positives on the fixed file
-    duplicate figures    miss    catch   0
-    duplicate fragment   catch   miss    0
+    rule                 repeated clause    second live figure
+    duplicate figures    miss               catch
+    duplicate fragment   catch              miss
 
-#194 repeated a whole clause verbatim but its *numbers* were legitimately
-comparative ("up from 8,989"), so the figures rule reads it as fine. #196
-repeated no wording but left two live latency readings. **Two instances of
-one defect class with disjoint mechanical signatures** — so the union is the
-guard, and a single rule would have given false confidence against the next
-one.
+A clause can be repeated verbatim while its *numbers* are legitimately
+comparative ("up from 8,989"), so the figures rule reads it as fine. A second
+live latency reading repeats no wording. The union is the guard.
 
-Both rules are clean on the corrected file, which is why this exists at all.
-The comparable guard considered in the same sprint — "every version in prose
-must match its pin" — was measured at 54 disagreements and every inspected
-one a false positive, so it was not built. The measurement decides.
+A comparable guard — "every version in prose must match its pin" — produces only
+false positives, so it is not built.
 
-TWO CORRECTIONS, BOTH FROM TRYING TO BREAK IT
-The figures rule was first written per line, and its regression proof **failed
-to fail**: reintroducing the #196 defect produced a green run, because the
-corrected summary had since moved the two latency figures onto separate lines.
-A per-line rule cannot see a cross-line contradiction, and the defect was
-never a property of a line. It is now scoped to the whole file, with the
-historical marker required to sit immediately before its figure so that one
-"up from" cannot launder every stale number in the paragraph.
+SCOPE
+The figures rule covers the whole file, because a per-line rule cannot see a
+contradiction across lines. The historical marker must sit immediately before
+its figure, so that one "up from" cannot launder every stale number in the
+paragraph.
 
-Rescoping then made the rule fire on `11m25s` vs `11m26s` — and that was the
-rule being wrong, not the file. The suite was deliberately measured twice, so
-two runtimes are two honest observations. `runtime` is therefore no longer
-checked. The self-check below started failing at the same moment, because with
-runtimes included the two rules were no longer disjoint; it told me to correct
-the claim rather than let it stand, which is exactly what it is for.
+`runtime` is not checked: the suite can be measured twice, and two runtimes are
+two honest observations. Including it would also make the two rules overlap,
+which the self-check below refuses.
 """
 
 from __future__ import annotations
@@ -60,8 +39,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SESSION_STATE = REPO_ROOT / "SESSION_STATE.md"
 
 # A figure presented as superseded is fine — "up from 8,989", "down from 12 ms".
-# This is the same principle as Sprint 786b's rule for maintenance claims: a
-# historical value must be marked as historical.
+# A historical value must be marked as historical.
 # A figure immediately preceded by one of these is explicitly historical —
 # "up from 9.35 ms" is a comparison, not a competing claim. Matched against
 # the text just BEFORE each figure rather than anywhere on the line, because
@@ -76,11 +54,9 @@ _MARKER_WINDOW = 40
 # Metrics that describe the CURRENT state and therefore have exactly one
 # true value at a time.
 #
-# `runtime` was in this list and has been removed, because the rule was an
-# overreach and the guard said so on its first real run: the file
-# legitimately reports two suite runtimes — one for `-p no:randomly`, one
-# for the nightly's own invocation — because the suite was deliberately
-# measured twice. A runtime is a property of a run, not a fact about the
+# `runtime` is not in this list: the file can legitimately report two suite
+# runtimes — one for `-p no:randomly`, one for the nightly's own
+# invocation. A runtime is a property of a run, not a fact about the
 # project. Latency and test count are facts about the project, and two
 # live values of either is a contradiction.
 _PATTERNS = {
@@ -98,7 +74,7 @@ def _lines() -> list[tuple[int, str]]:
 
 
 def test_the_session_state_file_is_where_we_think_it_is():
-    """A scan of a missing file proves nothing (Sprint 792)."""
+    """A scan of a missing file proves nothing."""
     assert SESSION_STATE.is_file(), f"missing {SESSION_STATE}"
     lines = _lines()
     assert len(lines) > 20, f"only {len(lines)} non-blank lines — this check covers nothing"
@@ -119,15 +95,12 @@ def _unmarked_values(text: str, pattern: re.Pattern[str]) -> set[str]:
 
 
 def test_the_file_states_one_live_value_per_metric():
-    """Caught PR #196: 27.72 ms and ~9 ms presented as both current.
+    """27.72 ms and ~9 ms must not both be presented as current.
 
-    **Scoped to the whole file, not to a line.** The first draft of this check
-    was line-scoped and its regression proof *failed to fail*: restructuring
-    the production summary had moved the two latency figures onto separate
-    lines, so a per-line rule could not see the contradiction at all. Both
-    historical defects happened to be single-line, which is incidental — the
+    **Scoped to the whole file, not to a line.** The two figures can sit on
+    separate lines, where a per-line rule could not see the contradiction. The
     defect is "two live values for one metric in the current-state summary",
-    and that was never a property of a line.
+    which is not a property of a line.
 
     A second value is fine when marked historical ("up from 9.35 ms"), and the
     marker must sit immediately before the figure so that one comparison
@@ -150,7 +123,7 @@ def test_the_file_states_one_live_value_per_metric():
 
 
 def test_no_line_repeats_a_clause_verbatim():
-    """Caught PR #194: a prefix-matching replacement left the old tail attached.
+    """A prefix-matching replacement leaves the old tail attached.
 
     Six consecutive words appearing twice in one line is not a style a human
     writes on purpose; it is the signature of text concatenated with the

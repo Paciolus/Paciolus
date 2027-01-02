@@ -1,5 +1,5 @@
 """
-AR Aging Engine Tests — Sprint 491 (Council Remediation)
+AR Aging Engine Tests
 
 Stub tests verifying core public API contract for run_ar_aging().
 Exercises: TB-only pipeline, result structure, composite score,
@@ -46,8 +46,8 @@ class TestARAgingPipeline:
         rows, columns = _make_tb_rows()
         result = run_ar_aging(rows, columns)
         assert isinstance(result.test_results, list)
-        # Sprint 702: 12 tests total (added AR-01b SL negative invoice).
-        # Without sub-ledger, AR-01b is one of the skipped slots.
+        # 12 tests total (AR-01b SL negative invoice included). Without sub-ledger, AR-01b is one of the
+        # skipped slots.
         assert len(result.test_results) == 12
         for tr in result.test_results:
             assert isinstance(tr, ARTestResult)
@@ -65,9 +65,7 @@ class TestARAgingPipeline:
     def test_skipped_tests_without_subledger(self):
         """Without sub-ledger, most tests should be skipped (sub-ledger + DSO).
 
-        Sprint 702: bumped 8 → 9 with AR-01b (SL negative invoice) added.
-        Breakdown: 7 original SL tests + 1 new SL test (AR-01b) + DSO trend
-        (no prior_period_dso) = 9 skipped.
+        7 SL tests + AR-01b (SL negative invoice) + DSO trend (no prior_period_dso) = 9 skipped.
         """
         rows, columns = _make_tb_rows()
         result = run_ar_aging(rows, columns)

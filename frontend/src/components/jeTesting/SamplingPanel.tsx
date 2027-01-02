@@ -21,8 +21,10 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
   const [step, setStep] = useState<SamplingStep>('configure')
   const [criteria, setCriteria] = useState<SamplingCriterion[]>(['account', 'amount_range'])
   const [sampleRate, setSampleRate] = useState(0.10)
-  const [fixedPerStratum, setFixedPerStratum] = useState<number | null>(null)
+  const [fixedPerStratum, setFixedPerStratum] = useState<number | null>(5)
   const [useFixed, setUseFixed] = useState(false)
+  const [seed, setSeed] = useState('')
+  const seedInvalid = seed.trim() !== '' && !/^[0-9a-f]{32}$/i.test(seed.trim())
   const [preview, setPreview] = useState<SamplingPreview | null>(null)
   const [result, setResult] = useState<SamplingResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -68,6 +70,7 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
       if (useFixed && fixedPerStratum !== null) {
         formData.append('fixed_per_stratum', String(fixedPerStratum))
       }
+      if (seed.trim()) formData.append('sampling_seed', seed.trim())
 
       const res = await apiPost<SamplingResult>('/audit/journal-entries/sample', token, formData)
       if (!res.ok) {
@@ -80,7 +83,7 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
     } finally {
       setLoading(false)
     }
-  }, [file, token, criteria, sampleRate, useFixed, fixedPerStratum])
+  }, [file, token, criteria, sampleRate, useFixed, fixedPerStratum, seed])
 
   const handleReset = useCallback(() => {
     setStep('configure')
@@ -106,7 +109,7 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
             </div>
             <div>
               <h3 className="font-serif text-sm text-content-primary">Stratified Sampling</h3>
-              <p className="font-sans text-xs text-content-tertiary">Per PCAOB AS 2315 / ISA 530 methodology</p>
+              <p className="font-sans text-xs text-content-tertiary">Selects entries for your follow-up; you set the rate or the number</p>
             </div>
           </div>
           {/* Step indicator */}
@@ -215,13 +218,36 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
                 </div>
               </div>
 
+              {/* Seed of an earlier run */}
+              <div>
+                <label htmlFor="sampling-seed" className="font-serif text-xs text-content-primary mb-2 block">
+                  Seed (optional)
+                </label>
+                <input
+                  id="sampling-seed"
+                  type="text"
+                  value={seed}
+                  onChange={e => setSeed(e.target.value)}
+                  spellCheck={false}
+                  autoComplete="off"
+                  aria-invalid={seedInvalid}
+                  aria-describedby="sampling-seed-note"
+                  className="w-full bg-surface-input border border-theme rounded-xs px-3 py-1.5 font-mono text-xs text-content-primary"
+                />
+                <p id="sampling-seed-note" className={`font-sans text-xs mt-1 ${seedInvalid ? 'text-clay-700' : 'text-content-tertiary'}`}>
+                  {seedInvalid
+                    ? 'A seed is 32 characters, 0 to 9 and a to f.'
+                    : 'Leave empty for a new random selection. Enter an earlier seed, with the same file and settings, to repeat its selection.'}
+                </p>
+              </div>
+
               {error && (
                 <p className="font-sans text-xs text-clay-700">{error}</p>
               )}
 
               <button
                 onClick={handlePreview}
-                disabled={loading || criteria.length === 0}
+                disabled={loading || criteria.length === 0 || seedInvalid}
                 className="w-full px-4 py-2.5 bg-sage-700 text-oatmeal-50 rounded-xs font-sans text-sm hover:bg-obsidian-800 transition-colors disabled:opacity-50"
               >
                 {loading ? 'Loading preview...' : 'Preview Strata'}
@@ -296,7 +322,7 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
                 disabled={loading}
                 className="w-full px-4 py-2.5 bg-sage-700 text-oatmeal-50 rounded-xs font-sans text-sm hover:bg-obsidian-800 transition-colors disabled:opacity-50"
               >
-                {loading ? 'Running CSPRNG sampling...' : 'Execute Sampling'}
+                {loading ? 'Running sampling...' : 'Execute Sampling'}
               </button>
             </motion.div>
           )}
@@ -327,10 +353,14 @@ export function SamplingPanel({ file, token }: SamplingPanelProps) {
               </div>
 
               {/* Seed for reproducibility */}
-              <div className="bg-surface-card-secondary rounded-xs px-3 py-2 flex items-center justify-between">
+              <div className="bg-surface-card-secondary rounded-xs px-3 py-2 flex flex-wrap items-center justify-between gap-x-3">
                 <span className="font-sans text-xs text-content-tertiary">Sampling Seed</span>
-                <span className="font-mono text-xs text-content-secondary">{result.sampling_seed.slice(0, 16)}...</span>
+                <span className="font-mono text-xs text-content-secondary break-all select-all">{result.sampling_seed}</span>
               </div>
+
+              {result.parameters.reading_notes?.map(note => (
+                <p key={note} className="font-sans text-xs text-content-secondary">{note}</p>
+              ))}
 
               {/* Strata results */}
               <div className="max-h-60 overflow-y-auto rounded-xs border border-theme">

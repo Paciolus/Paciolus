@@ -1,8 +1,6 @@
 """
 Tests for CSRF middleware and token management.
-Sprint 200: CSRF & CORS Hardening
-Sprint 261: Updated for stateless HMAC CSRF (no in-memory dict)
-Packet 6: Secret separation (CSRF_SECRET_KEY ≠ JWT_SECRET_KEY)
+Stateless HMAC CSRF (no in-memory dict). Secret separation (CSRF_SECRET_KEY ≠ JWT_SECRET_KEY)
 
 Tests cover:
 - CSRF token generation and validation (stateless HMAC)
@@ -38,7 +36,7 @@ from security_middleware import (
 )
 
 # =============================================================================
-# CSRF Token Generation & Validation (Sprint 261: Stateless HMAC)
+# CSRF Token Generation & Validation (stateless HMAC)
 # =============================================================================
 
 
@@ -194,18 +192,18 @@ class TestCsrfExemptPaths:
         assert "/auth/logout" not in CSRF_EXEMPT_PATHS
 
     def test_auth_verify_email_exempt(self):
-        """Sprint 200: verify-email called from email link without session."""
+        """Verify-email called from email link without session."""
         assert "/auth/verify-email" in CSRF_EXEMPT_PATHS
 
     def test_auth_csrf_exempt(self):
         assert "/auth/csrf" in CSRF_EXEMPT_PATHS
 
     def test_contact_submit_exempt(self):
-        """Sprint 200: public form with honeypot + rate limit."""
+        """Public form with honeypot + rate limit."""
         assert "/contact/submit" in CSRF_EXEMPT_PATHS
 
     def test_waitlist_exempt(self):
-        """Sprint 200: public form."""
+        """Public form."""
         assert "/waitlist" in CSRF_EXEMPT_PATHS
 
     def test_docs_exempt(self):
@@ -371,7 +369,7 @@ class TestCsrfMiddleware:
 
     @pytest.mark.asyncio
     async def test_all_new_exempt_paths_pass(self):
-        """Sprint 200 exempt paths (excluding /auth/logout and /auth/refresh) pass without CSRF token."""
+        """Exempt paths (excluding /auth/logout and /auth/refresh) pass without CSRF token."""
         middleware = CSRFMiddleware(app=MagicMock())
         new_exemptions = [
             "/auth/verify-email",
@@ -576,6 +574,7 @@ class TestCsrfExemptionPolicy:
             "/auth/login",
             "/auth/register",
             "/auth/verify-email",
+            "/auth/cancel-email-change",  # the signed link is the credential; no session is used
             "/auth/forgot-password",
             "/auth/reset-password",
             "/auth/csrf",
@@ -624,7 +623,7 @@ class TestCsrfExemptionPolicy:
 
 
 # =============================================================================
-# Origin/Referer Enforcement (Security Sprint)
+# Origin/Referer Enforcement
 # =============================================================================
 
 
@@ -688,7 +687,7 @@ class TestCsrfOriginRefererEnforcement:
 
 
 # =============================================================================
-# User Binding via Middleware (Security Sprint)
+# User Binding via Middleware
 # =============================================================================
 
 
@@ -758,14 +757,14 @@ class TestCsrfUserBindingMiddleware:
 
 
 # =============================================================================
-# Sprint 653: /auth/logout CSRF enforcement (no DB binding).
+# /auth/logout CSRF enforcement (no DB binding).
 #
-# AUDIT-02's per-request DB lookup of the refresh-cookie owner was removed
-# because it opened `SessionLocal()` outside the `get_db()` lifecycle and
-# bypassed connection-pool accounting. /auth/logout now sits alongside
+# The middleware does not look up the refresh-cookie owner per request:
+# that would open `SessionLocal()` outside the `get_db()` lifecycle and
+# bypass connection-pool accounting. /auth/logout sits alongside
 # /auth/refresh in CSRF_CUSTOM_HEADER_PATHS, so the same custom-header
 # fallback applies. Origin/referer enforcement + CSRF signature + cookie
-# presence are the remaining defenses; losing the user-binding on logout
+# presence are the defenses; having no user-binding on logout
 # is acceptable because a CSRF attack on logout only logs the victim out.
 # =============================================================================
 
@@ -773,7 +772,7 @@ class TestCsrfUserBindingMiddleware:
 class TestLogoutCsrfEnforcement:
     """Verify /auth/logout CSRF enforcement via CSRF_CUSTOM_HEADER_PATHS.
 
-    Sprint 653: /auth/logout accepts either:
+    /auth/logout accepts either:
     1. A valid X-CSRF-Token header (normal path), OR
     2. An X-Requested-With: XMLHttpRequest header (bootstrap path)
     Without either, the request is rejected with 403.
@@ -860,7 +859,7 @@ class TestLogoutCsrfEnforcement:
         assert "/auth/logout" in CSRF_CUSTOM_HEADER_PATHS
 
     def test_session_factory_helper_removed(self):
-        """Sprint 653: the per-request SessionLocal() helper must be gone."""
+        """The per-request SessionLocal() helper must be gone."""
         from security_middleware import CSRFMiddleware as _CSRFM
 
         assert not hasattr(_CSRFM, "_extract_user_id_from_refresh_cookie")

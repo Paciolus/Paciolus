@@ -1,11 +1,10 @@
 /**
- * Sprint 872 (AZ-13): impersonation state lives in memory only.
+ * Impersonation state lives in memory only.
  *
- * The admin customer page used to write the impersonation access token, the
- * customer's email and the expiry to sessionStorage, where any script on the
- * origin could read them. Now: starting and ending impersonation writes
- * nothing to browser storage, ending still revokes server-side, and logging
- * out clears the state. A reload simply loses it (the admin starts again).
+ * The impersonation access token, the customer's email and the expiry are never written to
+ * sessionStorage, where any script on the origin could read them. Starting and ending impersonation
+ * writes nothing to browser storage, ending still revokes server-side, and logging out clears the
+ * state. A reload simply loses it (the admin starts again).
  */
 import { act } from 'react'
 import { readFileSync } from 'fs'

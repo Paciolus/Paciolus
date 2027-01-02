@@ -1,5 +1,5 @@
 """
-Tests for Lease Account Diagnostic Engine — Sprint 357
+Tests for Lease Account Diagnostic Engine
 
 IFRS 16 / ASC 842 lease account detection and consistency checking.
 
@@ -343,9 +343,7 @@ class TestComputeLeaseDiagnostic:
         prior = {
             "Right-of-Use Asset": {"debit": 100000, "credit": 0},
         }
-        report = compute_lease_diagnostic(
-            balances, {}, materiality_threshold=10000, prior_account_balances=prior
-        )
+        report = compute_lease_diagnostic(balances, {}, materiality_threshold=10000, prior_account_balances=prior)
         # ROU increased — should flag amortization trend
         issue_tests = [i.test_name for i in report.issues]
         assert "Amortization Trend" in issue_tests
@@ -355,7 +353,7 @@ class TestComputeLeaseDiagnostic:
             "Right-of-Use Asset": {"debit": 200000, "credit": 0},
         }
         report = compute_lease_diagnostic(balances, {}, materiality_threshold=50000)
-        assert "issue(s) flagged" in report.narrative
+        assert " flagged for review" in report.narrative
 
     def test_narrative_without_issues(self):
         balances = {

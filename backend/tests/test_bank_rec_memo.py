@@ -1,5 +1,5 @@
 """
-Tests for Bank Reconciliation Memo Generator (Sprint 128 / Sprint 503 rewrite)
+Tests for Bank Reconciliation Memo Generator
 
 Tests:
 - PDF generation and validation
@@ -611,8 +611,7 @@ class TestBankRecMemoGuardrails:
     def test_isa_references_present(self):
         source = inspect.getsource(generate_bank_rec_memo)
         assert "ISA 500" in source
-        assert "ISA 505" in source
-        assert "PCAOB AS 2310" in source
+        assert "ISA 505" in source and "AS 2310" in source  # confirmation, a separate procedure
 
     def test_no_forbidden_audit_assertions(self):
         source = inspect.getsource(generate_bank_rec_memo)
@@ -753,7 +752,7 @@ class TestBankRecDiagnosticScore:
         result = compute_bank_rec_diagnostic_score(rec_tests, summary)
         assert result["score"] == 33.0  # 15 (diff) + 8 (>20 outstanding) + 6 (stale dep) + 4 (stale chk)
         assert result["risk_tier"] == "elevated"
-        # Sprint 886 (OUT-10): the tests the run actually ran (was a hard-coded 8 for 5 tests).
+        # The tests the run actually ran, never a fixed count.
         assert result["tests_run"] == len(rec_tests) == 5
 
     def test_low_diagnostic_score(self):
@@ -852,7 +851,7 @@ class TestRecFlaggedItemSeverity:
             _test_stale_deposits,
         )
 
-        # Sprint 829: a deposit in transit is in the books, not yet on the statement.
+        # A deposit in transit is in the books, not yet on the statement.
         ledger_txn = LedgerTransaction(date="2025-11-01", description="Old deposit", amount=1000.0)
         match = ReconciliationMatch(ledger_txn=ledger_txn, match_type=MatchType.LEDGER_ONLY)
         result = _test_stale_deposits([match], reference_date=date(2025, 12, 31))
@@ -870,7 +869,7 @@ class TestRecFlaggedItemSeverity:
             _test_stale_deposits,
         )
 
-        # Sprint 829: a deposit in transit is in the books, not yet on the statement.
+        # A deposit in transit is in the books, not yet on the statement.
         ledger_txn = LedgerTransaction(date="2025-12-15", description="Recent deposit", amount=500.0)
         match = ReconciliationMatch(ledger_txn=ledger_txn, match_type=MatchType.LEDGER_ONLY)
         result = _test_stale_deposits([match], reference_date=date(2025, 12, 31))

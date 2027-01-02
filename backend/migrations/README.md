@@ -57,7 +57,7 @@ not read that folder (`recursive_version_locations` is off), and neither does
 They stay runnable through `alembic_legacy.ini`, for one job only: bringing a database restored from a
 backup taken before 2026-11-25 up to `d881b3c5e7f9` (runbook `docs/runbooks/backup-restore.md`, step 4).
 
-`tests/test_migration_baseline_sprint_901.py` builds an empty PostgreSQL from the chain in
+`tests/test_migration_baseline_matches_orm.py` builds an empty PostgreSQL from the chain in
 the `backend-tests-postgres` job and checks enum labels, tables and columns against the
 models. `Enum(PyEnum)` with no `values_callable` binds member **names** (`ACCOUNT`, not
 `account`): spell new enum labels that way.

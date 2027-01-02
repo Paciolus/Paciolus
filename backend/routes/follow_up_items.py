@@ -1,6 +1,6 @@
 """
 Paciolus API — Follow-Up Items Routes
-Phase X: Engagement Layer (narrative-only, Zero-Storage compliant)
+Engagement Layer (narrative-only, Zero-Storage compliant)
 """
 
 from typing import Any, Optional
@@ -261,7 +261,7 @@ def delete_follow_up_item(
 
 
 # ---------------------------------------------------------------------------
-# Assignment endpoints (Sprint 113)
+# Assignment endpoints
 # ---------------------------------------------------------------------------
 
 
@@ -330,7 +330,7 @@ def get_unassigned_items(
 
 
 # ---------------------------------------------------------------------------
-# Comment endpoints (Sprint 112)
+# Comment endpoints
 # ---------------------------------------------------------------------------
 
 

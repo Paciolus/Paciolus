@@ -9,8 +9,7 @@ Run this whenever you intentionally change backend schemas:
 The snapshot is committed to the repo and checked by CI via
 check_openapi_drift.py.
 
-Sprint 518 (DEC F-020): Schema drift detection between backend
-OpenAPI spec and frontend TypeScript types.
+Schema drift detection between backend OpenAPI spec and frontend TypeScript types.
 """
 
 from __future__ import annotations

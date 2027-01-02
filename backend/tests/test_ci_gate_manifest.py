@@ -26,7 +26,7 @@ header is a real job. That catches the drift that actually happens — a job
 added or renamed and nobody deciding whether it blocks a merge.
 
 It deliberately does **not** call the GitHub API. A check that needs a token
-has three outcomes, not two (Sprint 794), and a gate that silently degrades to
+has three outcomes, not two, and a gate that silently degrades to
 "could not look" on an unauthenticated runner is worse than no gate. The live
 contexts are recorded in the header with the date they were read, which is a
 dated claim a human can re-verify, rather than a check that lies when the
@@ -104,8 +104,8 @@ def test_the_manifest_parses_something():
     jobs = _job_keys(lines)
     sections = _manifest_sections(lines)
     assert len(jobs) >= 15, f"only parsed {len(jobs)} job keys from ci.yml: {sorted(jobs)}"
-    assert len(sections["required"]) >= 10, f"parsed {sections['required']} as required"
-    assert len(sections["advisory"]) >= 7, f"parsed {sections['advisory']} as advisory"
+    assert len(sections["required"]) >= 15, f"parsed {sections['required']} as required"
+    assert len(sections["advisory"]) >= 3, f"parsed {sections['advisory']} as advisory"
 
 
 def test_every_job_is_classified():
@@ -143,23 +143,13 @@ def test_no_job_is_in_both_sections():
 
 @pytest.mark.parametrize(
     "job",
-    ["accounting-policy", "doc-consistency", "report-standards", "openapi-drift-check"],
+    ["accounting-policy", "doc-consistency", "report-standards", "openapi-drift-check", "docker-image-boot"],
 )
-def test_known_should_be_required_gates_are_still_flagged(job):
-    """The four gates that produce a red X and merge anyway.
-
-    This asserts the header keeps *saying so* until branch protection is
-    changed. When one is made required, move it to the REQUIRED list and
-    delete it from this parametrize — the test failing is the reminder.
-    """
-    lines = _read_ci()
-    sections = _manifest_sections(lines)
-    text = "\n".join(lines)
-    assert job in sections["advisory"], (
-        f"{job} is no longer listed as advisory. If it was added to branch protection, "
-        f"move it to REQUIRED and drop it from this test."
-    )
-    assert re.search(rf"{re.escape(job)}\s+— SHOULD BE REQUIRED", text), (
-        f"{job} is advisory but the manifest no longer says it should be required — "
-        f"either it was deliberately downgraded (say why) or the note was lost."
+def test_the_product_rule_gates_block_a_merge(job):
+    """These gates protect the accounting rules, the public API, the published claims and the
+    production image. As advisory jobs they could fail and the pull request still merge."""
+    sections = _manifest_sections(_read_ci())
+    assert job in sections["required"], (
+        f"{job} is not in the REQUIRED list. If it was removed from branch protection on purpose, "
+        f"say why in the ADVISORY list and drop it from this test."
     )

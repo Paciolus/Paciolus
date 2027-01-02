@@ -1,6 +1,6 @@
-"""Sprint 717 — Catalog consistency tests.
+"""Catalog consistency tests.
 
-Enforces the single-source-of-truth contract introduced in Sprint 717:
+Enforces the single-source-of-truth contract:
 
 1. `backend/tools_registry.py` `MARKETING_AUDIT_TOOL_COUNT` matches
    `frontend/src/content/tool-ledger.ts` `CANONICAL_TOOL_COUNT` and
@@ -120,8 +120,7 @@ def test_no_duplicate_standard_codes():
 def test_payroll_memo_descriptions_complete():
     """PR-T1 through PR-T13 must each have a description in PAYROLL_TEST_DESCRIPTIONS.
 
-    Backfilled in Sprint 717 — PR-T12 and PR-T13 were missing per the
-    Accounting Methodology Audit (2026-04-24).
+    PR-T12 and PR-T13 must be listed.
     """
     from payroll_testing_memo_generator import PAYROLL_TEST_DESCRIPTIONS
 
@@ -139,7 +138,7 @@ def test_payroll_memo_descriptions_complete():
 
 
 def test_marketing_count_is_exactly_eighteen():
-    """Sprint 717 + Sprint 689 destination: 18 audit tools."""
+    """18 audit tools."""
     assert tools_registry.MARKETING_AUDIT_TOOL_COUNT == 18, (
         f"MARKETING_AUDIT_TOOL_COUNT={tools_registry.MARKETING_AUDIT_TOOL_COUNT}; "
         "Sprint 717 (and Sprint 689 destination) expects 18. If this changes, update "
@@ -160,15 +159,12 @@ def test_tool_display_name_nonempty(tool: tools_registry.Tool):
 
 
 # ---------------------------------------------------------------------------
-# Sprint 784b — features/status.json is the fourth edge of the catalog contract
+# features/status.json is the fourth edge of the catalog contract
 # ---------------------------------------------------------------------------
 #
-# `AGENTS.md` makes `features/status.json` step 3 of every session's startup —
-# "full feature inventory, what is built and what is not". It covered the
-# pre-Sprint-689 catalog, so for six months a third of the tools were invisible
-# in the file a new session is told to read first, and nothing guarded it. The
-# registry↔ledger edge was tested, the registry↔standards edge was tested; this
-# one was not.
+# `AGENTS.md` makes `features/status.json` step 3 of every session's startup — "full feature inventory, what
+# is built and what is not". If it missed a tool, that tool would be invisible in the file a new session is
+# told to read first. This guards the edge between the registry and that file.
 
 # status.json uses prose ids; the registry uses slugs. Only the genuinely
 # different ones are listed, and test_status_json_alias_map_is_minimal keeps
@@ -210,9 +206,7 @@ def test_every_marketing_tool_has_a_status_json_entry():
 def test_status_json_alias_map_is_minimal():
     """Every alias must still be needed.
 
-    An alias whose slug-derived id would already match is dead weight that hides
-    the next rename — the same failure as the GUIDE_TOOL_HEADINGS entry that
-    silently stopped matching a chapter title in Sprint 784c.
+    An alias whose slug-derived id would already match is dead weight that hides the next rename.
     """
     redundant = [slug for slug, alias in _STATUS_ID_ALIASES.items() if slug.replace("_", "-") == alias]
     assert not redundant, f"these aliases are redundant and should be removed: {redundant}"

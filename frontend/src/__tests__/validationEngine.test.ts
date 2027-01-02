@@ -1,5 +1,5 @@
 /**
- * Sprint 752: pure validation engine tests.
+ * Pure validation engine tests.
  *
  * Demonstrates the engine's testability without React — no `renderHook`,
  * no `act`, no mocks. The same logic that powers `useFormValidation` is

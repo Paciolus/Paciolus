@@ -1,13 +1,12 @@
 /**
- * Sprint 860 (CEO decision 2026-12-05): the Sources panel shows each statutory
- * figure with its value, the IRS document (a link, new tab) and the quoted
- * sentence, plus the sign-off line, for the selected tax year.
+ * The Sources panel shows each statutory figure with its value, the IRS document (a link, new tab)
+ * and the quoted sentence, plus the sign-off line, for the selected tax year.
  */
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { TaxFigureSources } from '@/components/shared/TaxFigureSources'
 import type { TaxFigureSourcesResponse } from '@/types/taxFigureSources'
 import { apiGet } from '@/utils/apiClient'
-import { fireEvent, render, screen, waitFor } from '@/test-utils'
+import { render, screen, waitFor } from '@/test-utils'
 
 jest.mock('@/contexts/AuthSessionContext', () => ({
   useAuthSession: jest.fn(),
@@ -29,9 +28,9 @@ function sources(year: number, overrides: Partial<TaxFigureSourcesResponse> = {}
     built_in_years: [2025, 2026],
     sources_read_on: year === 2025 ? '2026-12-05' : '2026-11-24',
     signed_off: true,
-    signed_off_by: 'Collin McGee',
+    signed_off_by: 'Paciolus',
     signed_off_on: '2026-12-05',
-    sign_off_line: `Tax year ${year} figures signed off by Collin McGee on 2026-12-05.`,
+    sign_off_line: `Tax year ${year} figures signed off by Paciolus on 2026-12-05.`,
     figures: [
       {
         key: 'ss_wage_base',
@@ -73,7 +72,7 @@ describe('TaxFigureSources', () => {
     expect(link).toHaveTextContent(/opens in a new tab/i)
 
     expect(screen.getByText('The base limit is $184,500.')).toBeInTheDocument()
-    expect(screen.getByText('Tax year 2026 figures signed off by Collin McGee on 2026-12-05.')).toBeInTheDocument()
+    expect(screen.getByText('Tax year 2026 figures signed off by Paciolus on 2026-12-05.')).toBeInTheDocument()
   })
 
   it('is a collapsible section with a keyboard-reachable summary', async () => {
@@ -84,7 +83,7 @@ describe('TaxFigureSources', () => {
     await screen.findByRole('table')
   })
 
-  it('follows the tax year of the latest run', async () => {
+  it('follows the tax year chosen on the page', async () => {
     const { rerender } = render(<TaxFigureSources tool="w2_reconciliation" taxYear={2026} />)
     await screen.findByText('$184,500')
     rerender(<TaxFigureSources tool="w2_reconciliation" taxYear={2025} />)
@@ -92,12 +91,10 @@ describe('TaxFigureSources', () => {
     expect(mockApiGet).toHaveBeenLastCalledWith('/audit/w2-reconciliation/sources?tax_year=2025', 't')
   })
 
-  it('switches year from its labelled selector', async () => {
-    render(<TaxFigureSources tool="w2_reconciliation" />)
+  it('has no year selector of its own: the page has one', async () => {
+    render(<TaxFigureSources tool="w2_reconciliation" taxYear={2026} />)
     await screen.findByText('$184,500')
-    fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } })
-    expect(await screen.findByText('$176,100')).toBeInTheDocument()
-    expect(screen.queryByText('$184,500')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
   it('says when an early 1099 year uses the first table', async () => {
@@ -108,7 +105,6 @@ describe('TaxFigureSources', () => {
     })
     render(<TaxFigureSources tool="form_1099" taxYear={2019} />)
     expect(await screen.findByText(/uses the/)).toHaveTextContent('Tax year 2019 uses the 2025 figures.')
-    expect(screen.getByRole('option', { name: '2025 and earlier' })).toBeInTheDocument()
   })
 
   it('shows the refusal instead of another year’s figures', async () => {

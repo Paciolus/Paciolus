@@ -1,3 +1,6 @@
+import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Payroll Testing — reviewed against `backend/services/audit/payroll_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -5,11 +8,11 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
   toolKey: 'payroll_testing',
   steps: {
     load: 'Drop in your payroll register. Start from the template if your columns are unclear.',
-    generate: 'All 13 tests run over every payroll entry. Some need optional columns.',
+    generate: `Up to ${testCountFor('payroll_testing')} tests run over every payroll entry. A test that needs an optional column you did not supply is shown as not run.`,
     interpret: 'Read the risk tier, then the flagged employees. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload a payroll register. Paciolus runs 13 tests over every entry and flags patterns often associated with error or misuse: one employee ID under two names, pay after a termination date, employees who share a bank account or tax ID, net pay that does not follow from gross pay, and signs of a ghost employee.',
+    `You upload a payroll register. Paciolus runs up to ${testCountFor('payroll_testing')} tests over every entry and flags patterns often associated with error or misuse: one employee ID under two names, pay after a termination date, employees who share a bank account or tax ID, net pay that does not follow from gross pay, and signs of a ghost employee.`,
     'You get a composite score with a risk tier, the flagged employees with the test that flagged each one, and a testing memo you can file.',
   ],
   whyItMatters: {
@@ -35,6 +38,7 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
       'Benford\'s Law on gross pay needs at least 500 amounts spanning two orders of magnitude. That minimum is a Paciolus convention.',
       'Unusual pay is measured only in departments with at least 5 pay entries, also a Paciolus convention.',
       'Some thresholds can be changed in this tool\'s saved settings. The results say which settings were applied.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {
@@ -51,7 +55,7 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
     'PR-T11 Duplicate Tax IDs': 'One tax ID shared by two or more employee names.',
     'PR-T12 Duplicate Employee Names': 'One employee name that appears under two or more employee IDs.',
     'PR-T13 Gross-to-Net Reconciliation': 'Entries where gross pay less deductions does not equal net pay.',
-    'Composite score': 'One 0–100 score that summarises all the tests, measured against the number of payroll entries. Any high-severity entry lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests, measured against the number of payroll entries. Tests that did not run are left out of the score. Any high-severity entry lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -62,13 +66,13 @@ export const PAYROLL_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Every flag is weighted by severity (high 3, medium 2, low 1). Payroll divides that total by the number of payroll entries, where the other testing tools average each test\'s flag rate. Entries flagged by three or more tests push the score up, and it is capped at 100. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
-        bands: [
-          { range: '0–10', label: 'Low', meaning: 'Few or minor flags. Usual follow-up on what was flagged.', tone: 'low' },
-          { range: '11–25', label: 'Moderate', meaning: 'Some patterns worth a closer look.', tone: 'neutral' },
-          { range: '26–50', label: 'Elevated', meaning: 'Several tests flag the same employees.', tone: 'raised' },
-          { range: '51–100', label: 'High', meaning: 'Widespread or severe flags. Plan the follow-up first.', tone: 'high' },
-        ],
+        body: 'Tests that did not run are left out of the score. For payroll this changes nothing: a test that did not run raises no flags. Every flag is weighted by severity (high 3, medium 2, low 1). Payroll divides that total by the number of payroll entries, where the other testing tools average each test\'s flag rate. Entries flagged by three or more tests push the score up, and it is capped at 100. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
+        bands: riskTierBands({
+          low: 'Few or minor flags. Usual follow-up on what was flagged.',
+          moderate: 'Some patterns worth a closer look.',
+          elevated: 'Several tests flag the same employees.',
+          high: 'Widespread or severe flags. Plan the follow-up first.',
+        }),
         footnote: 'The weights, minimums and tier boundaries are Paciolus conventions. The score summarises the tests; it is not your assessment of the risk of material misstatement.',
       },
       {

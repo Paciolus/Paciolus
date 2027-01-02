@@ -20,8 +20,7 @@ interface MaterialityControlProps {
 /**
  * MaterialityControl - Reusable materiality threshold input component.
  *
- * Sprint 25: Extracted from page.tsx to eliminate duplicate code
- * Sprint 525: Dynamic range based on TB population (2% max)
+ * Dynamic range based on TB population (2% max)
  *
  * Features:
  * - Numerical input with dollar prefix

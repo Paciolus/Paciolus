@@ -1,11 +1,10 @@
 """
-Shared Report Styles — Sprint 2: Report Standardization
+Shared Report Styles
 
-Typography, spacing, and margin tokens shared across all PDF generators.
-Centralizes constants that were previously hardcoded across pdf_generator.py,
-memo_base.py, and individual memo generators.
+Typography, spacing, and margin tokens shared across all PDF generators (pdf_generator.py, memo_base.py and
+the individual memo generators).
 
-Heading Hierarchy (Sprint 5):
+Heading Hierarchy:
 - H1 (ClassicalTitle / MemoTitle): Report title — 24-28pt, title case
 - H2 (SectionHeader / MemoSection): Section title — 11-12pt, title case
   Memo sections use Roman numeral prefix: "I. Scope", "II. Methodology"

@@ -15,7 +15,7 @@ interface CreateEngagementModalProps {
   onSubmit: (data: EngagementCreateInput) => Promise<boolean>;
   clients: Client[];
   isLoading: boolean;
-  /** Sprint 580: Pre-select client when creating workspace from portfolio */
+  /** Pre-select client when creating workspace from portfolio */
   defaultClientId?: number;
 }
 
@@ -38,7 +38,7 @@ export function CreateEngagementModal({
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
-  // Sprint 922: the modal stays mounted while closed, so the useState
+  // The modal stays mounted while closed, so the useState
   // initialiser above only ever sees the first defaultClientId (undefined on
   // the Portfolio page). Re-seed the client each time the dialog opens, so
   // "New Workspace" on a client card preselects that card's client and an

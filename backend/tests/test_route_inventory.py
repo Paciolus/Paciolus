@@ -1,4 +1,4 @@
-"""Sprint 786b — the route inventory helper must see every route the app serves.
+"""The route inventory helper must see every route the app serves.
 
 ~60 test files enumerate routes through ``tests.helpers.route_inventory``.
 If the helper ever went blind (as plain ``app.routes`` did on FastAPI 0.137,
@@ -14,7 +14,7 @@ _HTTP_METHODS = {"get", "put", "post", "delete", "patch", "options", "head", "tr
 
 
 def test_inventory_is_not_vacuous():
-    # 253 path operations as of Sprint 786b; the floor leaves room for removals.
+    # A floor below the current number of path operations, which leaves room for removals.
     assert len(api_routes(app)) >= 240
 
 

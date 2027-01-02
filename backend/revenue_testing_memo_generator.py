@@ -1,13 +1,11 @@
 """
-Revenue Testing Memo PDF Generator (Sprint 105, simplified Sprint 157,
-enriched Sprint 501)
+Revenue Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: ISA 240 / ISA 500 / PCAOB AS 2401 — presumed fraud risk in revenue recognition.
 
-Sprint 501: Added high-severity detail tables (IMPROVEMENT-01), Benford/SSP notes
-(IMPROVEMENT-02), revenue quality indicators (IMPROVEMENT-03), contra-revenue
-ratio (IMPROVEMENT-04), dollar amounts in findings (BUG-03).
+Includes high-severity detail tables, Benford/SSP notes, revenue quality indicators, contra-revenue ratio
+and dollar amounts in findings.
 """
 
 from collections import Counter
@@ -20,23 +18,27 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import LedgerRule, create_leader_dots
 from shared.drill_down import (
     build_drill_down_table,
+    cell_text,
     format_currency,
     safe_str_value,
 )
+from shared.flag_listing import preparer_population_label
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import high_detail_tests, high_heading_counts, truncation_note
 from shared.memo_base import benford_indicator_note, build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import applicability_note, standard_citation, standard_from_registry, standard_label
 from shared.parsing_helpers import safe_decimal
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
 REVENUE_TEST_DESCRIPTIONS = {
     "large_manual_entries": (
-        "Flags manual revenue entries of $50,000 or more (a fixed Paciolus default threshold, not "
+        "Flags manual revenue entries of {large_entry_threshold} or more (a fixed threshold, not "
         "performance materiality). Revenue is a presumed fraud risk under ISA 240."
     ),
     "year_end_concentration": (
-        "Flags revenue concentrated in the last days of the period, a common revenue recognition anomaly indicator."
+        "Flags revenue concentrated in the last {year_end_days} of the period, a common revenue recognition anomaly indicator."
     ),
     "round_revenue_amounts": (
         "Flags revenue entries with round dollar amounts that may indicate estimated "
@@ -53,25 +55,25 @@ REVENUE_TEST_DESCRIPTIONS = {
     ),
     "trend_variance": (
         "Compares the period\u2019s net revenue total with the prior-period total supplied "
-        "by the auditor and flags a change above the configured percentage (Paciolus default 30%). "
+        "by the auditor and flags a change above {trend_variance_pct}. "
         "Skipped when no prior-period total is provided."
     ),
     "concentration_risk": ("Flags single accounts representing a disproportionate share of total revenue."),
     "cutoff_risk": (
-        "Flags revenue entries recorded within a configurable window of the "
+        "Flags revenue entries recorded within {cutoff_days} of the "
         "period-end date, where timing of recognition is most susceptible to "
-        "error or manipulation (ISA 240 cut-off fraud risk indicator)."
+        "error or manipulation (ISA 240 presumes a fraud risk in revenue recognition)."
     ),
     "benford_law": ("Applies Benford\u2019s Law first-digit analysis to revenue transaction amounts."),
     "duplicate_entries": (
         "Flags revenue entries with identical amount, date, and account \u2014 potential duplicate postings."
     ),
     "contra_revenue_anomalies": (
-        "Flags elevated returns/allowances relative to gross revenue, a fraud risk indicator."
+        "Flags contra-revenue that is high relative to gross revenue, a fraud risk indicator."
     ),
-    # Sprint 838: RT-09b and RT-17 (Sprint 683) shipped without memo descriptions.
+    # RT-09b and RT-17
     "prior_period_timing": (
-        "Flags revenue entries recorded within a configurable window (Paciolus default 3 days) "
+        "Flags revenue entries recorded within {cutoff_days} "
         "of the period-start date, where revenue belonging to the prior period may have been "
         "booked late. Distinct from the period-end cut-off test; skipped when the period "
         "boundaries cannot be determined."
@@ -84,7 +86,7 @@ REVENUE_TEST_DESCRIPTIONS = {
         "evaluate whether a contract exists or is valid. Skipped when no contract-aware "
         "columns are detected."
     ),
-    # Contract-aware tests (ASC 606 / IFRS 15 — Sprint 352)
+    # Contract-aware tests (ASC 606 / IFRS 15)
     "recognition_before_satisfaction": (
         "Flags entries where available contract data suggests a performance "
         "obligation under ASC 606 may not have been satisfied prior to the "
@@ -120,17 +122,20 @@ _REVENUE_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the revenue GL extract "
         "with reference to professional auditing standards "
-        "(ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements \u2014 "
+        f"({standard_citation('ISA 240')} \u2014 "
         "presumed fraud risk in revenue recognition, "
-        "ISA 500: Audit Evidence, PCAOB AS 2401: Consideration of Fraud). "
+        f"{standard_citation('ISA 500')}, {standard_citation('AS 2401')}). "
         "Where contract data columns were detected, additional contract-aware tests "
-        "were applied per ASC 606 / IFRS 15 revenue recognition standards. "
+        f"were applied with reference to {standard_citation('ASC 606')} / {standard_label('IFRS 15')}. "
         "Results represent revenue anomaly indicators, not fraud detection conclusions:"
     ),
-    isa_reference="ISA 240 (Revised; presumed fraud risk in revenue recognition) and ISA 500",
-    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
+    isa_reference=(
+        f"{standard_label('ISA 240')} (presumed fraud risk in revenue recognition) "
+        f"and {standard_label('ISA 500')} ({standard_from_registry('ISA 500').title})"
+    ),
+    standards_note=applicability_note("ISA 240"),
     tool_domain="revenue_testing",
-    tool="revenue_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="revenue_testing",  # Procedure library key
 )
 
 _MAX_DETAIL_ROWS = 20
@@ -154,14 +159,15 @@ _DETAIL_PROCEDURES = {
         "ASC 606-10-25."
     ),
     "sign_anomalies": (
-        "Confirm whether each debit represents a legitimate contra-revenue "
-        "entry (return, allowance) or a misposting requiring correction."
+        "Confirm whether each debit represents a legitimate contra-revenue entry or a misposting requiring correction."
     ),
+    # RT-08 groups by ledger account, not by customer, so the
+    # procedure starts by finding out what the account holds.
     "concentration_risk": (
-        "Obtain the master contract with this customer. Assess whether "
-        "concentration represents a going concern or business continuity risk "
-        "requiring disclosure under ASC 275-10. Evaluate collectibility of "
-        "related receivables."
+        "Obtain the customer-level detail behind each concentrated revenue account. "
+        "Where one customer or contract carries most of it, assess whether that "
+        "concentration calls for disclosure under ASC 275-10 and evaluate "
+        "collectibility of the related receivables."
     ),
 }
 
@@ -169,7 +175,7 @@ _DETAIL_TABLE_TITLES = {
     "cutoff_risk": "Cut-Off Risk \u2014 Entry Detail",
     "recognition_before_satisfaction": "Recognition Timing \u2014 Entry Detail",
     "sign_anomalies": "Sign Anomalies \u2014 Entry Detail",
-    "concentration_risk": "Concentration Risk \u2014 Customer Detail",
+    "concentration_risk": "Concentration Risk \u2014 Account Detail",
 }
 
 
@@ -189,10 +195,9 @@ def _sum_flagged_amounts(flagged_entries: list[dict]) -> Decimal:
 def _sum_flagged_amounts_once(test_results: list[dict]) -> Decimal:
     """Sum absolute amounts of the entries flagged by these tests, each source row once.
 
-    Sprint 884 (OUT-23): a transaction flagged by two HIGH tests was added
-    twice. Entries are keyed by ``row_number``; an entry without one (0 is the
-    aggregate-finding sentinel) cannot be matched to a row, so it counts as
-    its own item.
+    A transaction flagged by two HIGH tests is added once. Entries are keyed by ``row_number``; an entry
+    without one (0 is the aggregate-finding sentinel) cannot be matched to a row, so it counts as its own
+    item.
     """
     total = Decimal("0")
     seen_rows: set[int] = set()
@@ -208,6 +213,62 @@ def _sum_flagged_amounts_once(test_results: list[dict]) -> Decimal:
     return total
 
 
+def _sum_high_severity_entries_once(test_results: list[dict]) -> Decimal:
+    """HIGH-severity entries of the listed flags, every test, each source row once, no aggregates."""
+    entries = [
+        {"flagged_entries": [fe for fe in tr.get("flagged_entries", []) if _is_high_entry(fe)]} for tr in test_results
+    ]
+    return _sum_flagged_amounts_once(entries)
+
+
+def _is_high_entry(fe: dict[str, Any]) -> bool:
+    return fe.get("severity") == "high" and not (fe.get("details") or {}).get("is_aggregate")
+
+
+def high_severity_amount_of(result: dict[str, Any]) -> Decimal:
+    """The High-Risk Entries amount: entries whose own severity is HIGH.
+
+    The engine computes it (``high_severity_amount``), counting HIGH round amounts the list cap left out. An
+    export without the field (from an older client) is summed the same way from the flags it lists, which
+    differs only when more than the cap of round amounts are HIGH.
+    """
+    figure = result.get("high_severity_amount")
+    if figure is not None:
+        return abs(safe_decimal(figure))
+    return _sum_high_severity_entries_once(result.get("test_results", []))
+
+
+def period_end_concentration_label(basis: Optional[dict[str, Any]]) -> str:
+    """RT-02 heading from the period end and window the analysis applied.
+
+    The heading said "December" whatever the period end; a June year end was
+    told to look at December. Without the basis (an older export) it says
+    period end, which is true of every run.
+    """
+    if not isinstance(basis, dict):
+        return "Period-End Revenue Concentration"
+    days = basis.get("window_days")
+    end = basis.get("period_end")
+    if isinstance(days, int) and isinstance(end, str) and end:
+        unit = "day" if days == 1 else "days"
+        return f"Period-End Revenue Concentration (last {days} {unit} to {end})"
+    return "Period-End Revenue Concentration"
+
+
+_GROUPING_LABELS = {"account": "Account Concentration (largest revenue account)"}
+
+
+def concentration_grouping_label(basis: Optional[dict[str, Any]]) -> str:
+    """RT-08 heading from the grouping the analysis used.
+
+    RT-08 groups by ledger account. "Single-Customer Concentration" told a
+    business with many customers in one revenue account that it depended on
+    one customer. Without a basis the engine's only grouping, account, applies.
+    """
+    grouping = basis.get("grouping") if isinstance(basis, dict) else None
+    return _GROUPING_LABELS.get(grouping or "account", _GROUPING_LABELS["account"])
+
+
 # ─────────────────────────────────────────────────────────────────────
 # SCOPE ENRICHMENTS (IMPROVEMENT-03)
 # ─────────────────────────────────────────────────────────────────────
@@ -221,12 +282,10 @@ def _build_revenue_quality_indicators(
 ) -> None:
     """IMPROVEMENT-03: Revenue Quality Indicators in Scope section.
 
-    Sprint 884 (CEO 2026-11-30): figures come from the engine's totals, never
-    from a test's details. The old fallback took whichever test detail carried a
-    revenue figure first, and High-Risk Entries could print as 144% of total.
-    Flagged amounts are absolute, so their share is of ``amount_tested`` (the
-    absolute amount of every entry) and cannot exceed 100%. Without the engine
-    totals (an export from an older client) the section is omitted.
+    Figures come from the engine's totals, never from a test's details. Taking whichever test detail carries
+    a revenue figure first could print High-Risk Entries above 100% of total. Flagged amounts are absolute,
+    so their share is of ``amount_tested`` (the absolute amount of every entry) and cannot exceed 100%.
+    Without the engine totals (an export from an older client) the section is omitted.
     """
     total_revenue = float(result.get("total_revenue") or 0)
     amount_tested = float(result.get("amount_tested") or 0)
@@ -236,14 +295,16 @@ def _build_revenue_quality_indicators(
     # Compute HIGH-risk aggregate
     test_results = result.get("test_results", [])
     cutoff_amount = Decimal("0")
-    december_amount = Decimal("0")
-    december_pct = 0.0
+    period_end_amount = Decimal("0")
+    period_end_pct = 0.0
+    period_end_label = period_end_concentration_label(None)
     concentration_pct = 0.0
     concentration_amount = 0.0
+    concentration_label = concentration_grouping_label(None)
 
-    high_risk_amount = _sum_flagged_amounts_once(
-        [tr for tr in test_results if tr.get("severity", "") == "high" and tr.get("entries_flagged", 0) > 0]
-    )
+    # Entries by their own severity, from the engine's
+    # figure (it counts HIGH round amounts beyond the list cap).
+    high_risk_amount = high_severity_amount_of(result)
 
     for tr in test_results:
         test_key = tr.get("test_key", "")
@@ -253,13 +314,15 @@ def _build_revenue_quality_indicators(
 
         if test_key == "year_end_concentration" and tr.get("entries_flagged", 0) > 0:
             flagged = tr.get("flagged_entries", [])
-            december_amount = _sum_flagged_amounts(flagged)
+            period_end_amount = _sum_flagged_amounts(flagged)
+            period_end_label = period_end_concentration_label(tr.get("analysis_basis"))
             if flagged:
                 details = flagged[0].get("details", {})
-                december_pct = details.get("concentration_pct", 0)
+                period_end_pct = details.get("concentration_pct", 0)
 
         if test_key == "concentration_risk" and tr.get("entries_flagged", 0) > 0:
             flagged = tr.get("flagged_entries", [])
+            concentration_label = concentration_grouping_label(tr.get("analysis_basis"))
             if flagged:
                 details = flagged[0].get("details", {})
                 concentration_pct = details.get("concentration_pct", 0)
@@ -279,13 +342,13 @@ def _build_revenue_quality_indicators(
                 f"{format_currency(high_risk_amount)} ({pct:.1%} of amount tested)",
             )
         )
-    if december_amount > 0:
+    if period_end_amount > 0:
         lines.append(
             create_leader_dots(
-                "December Revenue Concentration",
-                f"{format_currency(december_amount)} ({december_pct:.1%} of total)"
-                if december_pct
-                else format_currency(december_amount),
+                period_end_label,
+                f"{format_currency(period_end_amount)} ({period_end_pct:.1%} of total)"
+                if period_end_pct
+                else format_currency(period_end_amount),
             )
         )
     if cutoff_amount > 0:
@@ -299,7 +362,7 @@ def _build_revenue_quality_indicators(
     if concentration_pct > 0:
         lines.append(
             create_leader_dots(
-                "Single-Customer Concentration",
+                concentration_label,
                 f"{concentration_pct:.0%} (~{format_currency(concentration_amount)})",
             )
         )
@@ -310,7 +373,7 @@ def _build_revenue_quality_indicators(
 
 
 # ─────────────────────────────────────────────────────────────────────
-# POST-RESULTS: BENFORD/SSP NOTES & CONTRA-REVENUE RATIO (IMP-02, 04)
+# POST-RESULTS: BENFORD/SSP NOTES & CONTRA-REVENUE RATIO
 # ─────────────────────────────────────────────────────────────────────
 
 
@@ -327,8 +390,7 @@ def _build_post_results_notes(
     for tr in test_results:
         test_key = tr.get("test_key", "")
 
-        # IMPROVEMENT-02: Benford pass note
-        # Sprint 904 (A4): a factual indicator line, only for a test that ran.
+        # Benford pass note: a factual indicator line, only for a test that ran.
         if test_key == "benford_law" and tr.get("entries_flagged", 0) == 0:
             note = benford_indicator_note(tr)
             if note:
@@ -336,7 +398,7 @@ def _build_post_results_notes(
                 story.append(Spacer(1, 4))
 
         # IMPROVEMENT-02: SSP Allocation pass note
-        if test_key == "allocation_inconsistency" and tr.get("entries_flagged", 0) == 0:
+        if test_key == "allocation_inconsistency" and not tr.get("skipped") and tr.get("entries_flagged", 0) == 0:
             story.append(
                 Paragraph(
                     "<i>SSP Allocation testing flagged no exceptions in transaction price "
@@ -372,7 +434,7 @@ def _build_post_results_notes(
                 if ratio < 0.02:
                     interp = "Within normal range \u2014 document as baseline for trend analysis."
                 elif ratio <= 0.05:
-                    interp = "Warrants inquiry into the nature of returns and allowances."
+                    interp = "Warrants inquiry into the nature of the contra-revenue entries."
                 else:
                     interp = (
                         "Elevated \u2014 assess for channel stuffing reversal or aggressive prior-period recognition."
@@ -429,14 +491,14 @@ def _build_cutoff_table(
                 except (ValueError, TypeError):
                     days_from = None
 
-        customer = safe_str_value(entry.get("description"), "")[:20]
+        customer = cell_text(entry.get("description"))
         # Display absolute amount — sign convention not meaningful in cut-off detail context
         display_amount = abs(entry.get("amount", 0)) if isinstance(entry.get("amount"), (int, float)) else 0
         table_data.append(
             [
                 Paragraph(user_text(safe_str_value(entry.get("reference"))), styles["MemoTableCell"]),
                 Paragraph(user_text(safe_str_value(entry.get("date"))), styles["MemoTableCell"]),
-                Paragraph(user_text(safe_str_value(entry.get("account_name"), "")[:20]), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(entry.get("account_name"))), styles["MemoTableCell"]),
                 Paragraph(format_currency(display_amount), styles["MemoTableCell"]),
                 Paragraph(user_text(customer), styles["MemoTableCell"]),
                 Paragraph(str(days_from) if days_from is not None else "\u2014", styles["MemoTableCell"]),
@@ -455,14 +517,6 @@ def _build_cutoff_table(
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
 
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
-
 
 def _build_recognition_table(
     story: list,
@@ -479,9 +533,9 @@ def _build_recognition_table(
             [
                 Paragraph(user_text(safe_str_value(entry.get("reference"))), styles["MemoTableCell"]),
                 Paragraph(user_text(safe_str_value(entry.get("date"))), styles["MemoTableCell"]),
-                Paragraph(user_text(safe_str_value(entry.get("account_name"), "")[:20]), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(entry.get("account_name"))), styles["MemoTableCell"]),
                 Paragraph(format_currency(entry.get("amount", 0)), styles["MemoTableCell"]),
-                Paragraph(user_text(concern[:60] if concern else "\u2014"), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(concern) or "\u2014"), styles["MemoTableCell"]),
             ]
         )
 
@@ -493,14 +547,6 @@ def _build_recognition_table(
     )
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
-
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
 
 
 def _build_sign_anomalies_table(
@@ -517,17 +563,17 @@ def _build_sign_anomalies_table(
             [
                 Paragraph(user_text(safe_str_value(entry.get("reference"))), styles["MemoTableCell"]),
                 Paragraph(user_text(safe_str_value(entry.get("date"))), styles["MemoTableCell"]),
-                Paragraph(user_text(safe_str_value(entry.get("account_name"), "")[:18]), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(entry.get("account_name"))), styles["MemoTableCell"]),
                 Paragraph(format_currency(entry.get("amount", 0)), styles["MemoTableCell"]),
                 Paragraph("Credit", styles["MemoTableCell"]),
-                Paragraph(user_text(safe_str_value(entry.get("description"), "")[:25]), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(entry.get("description"))), styles["MemoTableCell"]),
             ]
         )
 
     style_cmds = ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]
     table = Table(
         table_data,
-        colWidths=[0.8 * inch, 0.7 * inch, 1.1 * inch, 1.0 * inch, 0.9 * inch, 1.7 * inch],
+        colWidths=[0.8 * inch, 0.85 * inch, 1.1 * inch, 1.0 * inch, 0.9 * inch, 1.55 * inch],
         repeatRows=1,
     )
     table.setStyle(TableStyle(style_cmds))
@@ -539,8 +585,8 @@ def _build_concentration_table(
     styles: dict,
     flagged_entries: list[dict],
 ) -> None:
-    """Render Concentration Risk customer detail table."""
-    # Group by account to show one row per concentrated customer/account
+    """Render Concentration Risk account detail table (RT-08 groups by account)."""
+    # Group by account to show one row per concentrated account
     seen_accounts: dict[str, dict] = {}
     for fe in flagged_entries:
         entry = fe.get("entry", {})
@@ -553,7 +599,7 @@ def _build_concentration_table(
                 "accounts": entry.get("account_name", ""),
             }
 
-    table_data = [["Customer / Account", "Total Revenue", "% of Total Revenue", "Revenue Accounts"]]
+    table_data = [["Revenue Account", "Total Revenue", "% of Total Revenue", "Revenue Accounts"]]
 
     for acct, info in list(seen_accounts.items())[:_MAX_DETAIL_ROWS]:
         table_data.append(
@@ -561,7 +607,7 @@ def _build_concentration_table(
                 Paragraph(user_text(acct), styles["MemoTableCell"]),
                 Paragraph(format_currency(info["total"]), styles["MemoTableCell"]),
                 Paragraph(f"{info['pct']:.0%}" if info["pct"] else "\u2014", styles["MemoTableCell"]),
-                Paragraph(user_text(info["accounts"][:20] if info["accounts"] else "\u2014"), styles["MemoTableCell"]),
+                Paragraph(user_text(cell_text(info["accounts"]) or "\u2014"), styles["MemoTableCell"]),
             ]
         )
 
@@ -599,11 +645,8 @@ def _build_high_severity_detail(
     """
     test_results = result.get("test_results", [])
 
-    high_tests = [
-        tr
-        for tr in test_results
-        if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0 and tr.get("flagged_entries")
-    ]
+    # Tests with HIGH entries, each entry by its own severity.
+    high_tests = high_detail_tests(test_results)
 
     has_detail = False
 
@@ -613,20 +656,19 @@ def _build_high_severity_detail(
         story.append(LedgerRule(doc_width))
         has_detail = True
 
-        for tr in high_tests:
+        for tr, flagged in high_tests:
             test_key = tr.get("test_key", "")
-            flagged = tr.get("flagged_entries", [])
-            count = tr.get("entries_flagged", 0)
+            count = high_heading_counts(tr, flagged)
 
             title = _DETAIL_TABLE_TITLES.get(
                 test_key,
                 f"{tr.get('test_name', '')} \u2014 Entry Detail",
             )
-            story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)} items)</b>", styles["MemoBody"]))
+            story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)})</b>", styles["MemoBody"]))
             story.append(Spacer(1, 4))
 
             if not flagged:
-                # BUG-007: entries_flagged > 0 but flagged_entries not populated
+                # entries_flagged > 0 but flagged_entries not populated
                 story.append(
                     Paragraph(
                         f"<i>No entry-level detail available for: {user_text(title)}</i>",
@@ -639,7 +681,7 @@ def _build_high_severity_detail(
             if builder:
                 builder(story, styles, flagged)
             else:
-                # BUG-007 fix: generic detail table for tests without a dedicated builder
+                # Generic detail table for tests without a dedicated builder
                 gen_data = [
                     [
                         Paragraph("Reference", styles["MemoTableHeader"]),
@@ -666,6 +708,10 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
+            # A cut table says how many of the test's HIGH entries it shows.
+            note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("concentration_risk",) else None
+            if note:
+                story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
             procedure = _DETAIL_PROCEDURES.get(test_key, "")
             if procedure:
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
@@ -694,7 +740,8 @@ def _build_high_severity_detail(
 
         story.append(
             Paragraph(
-                f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} flagged entries "
+                f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} "
+                f"{preparer_population_label(test_results)} "
                 f"({total_flagged_with_preparer / total_flagged_count:.0%}) include preparer identification:",
                 styles["MemoBody"],
             )
@@ -775,6 +822,6 @@ def generate_revenue_testing_memo(
         build_scope=_revenue_scope,
         build_post_results=_build_post_results_notes,
         build_extra_sections=_build_high_severity_detail,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

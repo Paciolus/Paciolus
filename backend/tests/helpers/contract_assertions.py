@@ -1,12 +1,7 @@
 """
-Sprint 810 (finding T-3) — assertions that test a contract instead of a presence.
+Assertions that test a contract instead of a presence.
 
-The DEC review's F-005 corrected four test classes whose only assertion was
-``assert callable(some_function)``. The full-spectrum review of 2026-10-22 found
-**27 occurrences still standing across 10 files**, including
-``test_billing_routes.py``, ``test_pricing_integration.py``,
-``test_rate_limit_tiered.py`` and ``test_retention_cleanup.py`` — billing and
-rate limiting.
+``assert callable(some_function)`` proves nothing the import did not already prove.
 
 Why ``assert callable(f)`` is close to worthless as a test: by the time the
 assertion runs, the ``from module import f`` above it has already proved the
@@ -61,18 +56,3 @@ def assert_signature(
         )
     else:
         assert actual == params, f"{name} signature changed: expected {params}, got {actual}"
-
-
-def assert_returns_dict_with(fn: Callable[..., Any], *keys: str, **kwargs: Any) -> dict[str, Any]:
-    """
-    Call `fn(**kwargs)` and assert the result is a dict carrying `keys`.
-
-    For the registry and factory cases where invoking is cheap and proves
-    something: a function that raises, or returns None, fails here and would
-    have passed a `callable` check.
-    """
-    result = fn(**kwargs)
-    assert isinstance(result, dict), f"{getattr(fn, '__name__', fn)} returned {type(result).__name__}, not a dict"
-    for key in keys:
-        assert key in result, f"{getattr(fn, '__name__', fn)} result is missing {key!r}"
-    return result

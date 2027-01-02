@@ -1,5 +1,5 @@
 /**
- * Sprint 962 — E2 "Annual Report" ledger primitives.
+ * E2 "Annual Report" ledger primitives.
  * Structure only: roles, heading levels, the classes the look depends on.
  */
 import { render, screen, within } from '@testing-library/react'

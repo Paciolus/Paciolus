@@ -1,5 +1,5 @@
 /**
- * Sprint 298: ExpenseCategorySection component tests
+ * ExpenseCategorySection component tests
  *
  * Tests the expense category analytical procedures display section.
  * Covers: expand/collapse, summary stats, category bars, table rendering,

@@ -1,12 +1,12 @@
 """
-Phase LXII: Unit tests for shared/entitlement_checks.py.
+Unit tests for shared/entitlement_checks.py.
 
 Tests all entitlement dependency functions:
 - _raise_or_log           — soft vs hard enforcement mode
-- check_upload_limit      — monthly usage-ledger count (Sprint 878) + subscription path
+- check_upload_limit      — monthly usage-ledger count + subscription path
 - check_client_limit      — DB-backed active Client count
 - enforce_tool_access     — tier-based tool access gate (shared.testing_route)
-- check_format_access     — factory: tier-based format access gate
+- enforce_format_access   — tier-based format access gate, from the uploaded file's name
 - check_workspace_access  — tier gate (Solo+ only)
 - check_export_access     — tier gate (Solo+ only)
 - check_export_sharing_access — tier gate (Professional+ only)
@@ -14,7 +14,6 @@ Tests all entitlement dependency functions:
 - check_activity_log_access — tier gate (Professional+ only)
 - check_bulk_upload_access — tier gate (Enterprise only)
 - check_custom_branding_access — tier gate (Enterprise only)
-- check_seat_limit        — subscription-backed seat validation
 - check_seat_limit_for_org — org-level seat enforcement
 - _resolve_org_subscription — org subscription resolution with fallback
 - increment_upload_count  — subscription upload counter increment
@@ -43,9 +42,8 @@ from models import UserTier
 def _make_activity_log(user_id, db_session, timestamp=None):
     """Consume one unit of a Free/lapsed user's allowance.
 
-    Sprint 878: the meter is the server-side ledger ``upload_usage_events``, not
-    ActivityLog (which the browser writes and "Clear history" archives). The
-    helper keeps its name so the tests below read as before.
+    The meter is the server-side ledger ``upload_usage_events``, not
+    ActivityLog (which the browser writes and "Clear history" archives).
     """
     from upload_usage_model import UploadUsageEvent
 
@@ -92,14 +90,14 @@ class TestCheckDiagnosticLimit:
         return user
 
     def test_professional_499_used_is_allowed(self, make_user, db_session):
-        """Sprint 888 (13D): Professional's limit is 500; the 500th upload is still allowed."""
+        """Professional's limit is 500; the 500th upload is still allowed."""
         from shared.entitlement_checks import check_diagnostic_limit
 
         user = self._professional_subscriber(make_user, db_session, 499, "pro_499@example.com")
         assert check_diagnostic_limit(user=user, db=db_session) is user
 
     def test_professional_500_used_is_refused_with_403(self, make_user, db_session):
-        """Sprint 888 (13D): at 500 used, Professional is refused."""
+        """At 500 used, Professional is refused."""
         from shared.entitlement_checks import check_diagnostic_limit
 
         user = self._professional_subscriber(make_user, db_session, 500, "pro_500@example.com")
@@ -275,8 +273,7 @@ class TestCheckClientLimit:
 
 
 # ---------------------------------------------------------------------------
-# enforce_tool_access (Sprint 817: the one tool-access implementation; the
-# unused check_tool_access dependency factory that duplicated it was removed)
+# enforce_tool_access: the one tool-access implementation
 # ---------------------------------------------------------------------------
 
 
@@ -330,90 +327,46 @@ class TestEnforceToolAccess:
 
 
 # ---------------------------------------------------------------------------
-# check_format_access (factory)
+# enforce_format_access
 # ---------------------------------------------------------------------------
 
 
-class TestCheckFormatAccess:
-    def test_professional_tier_can_access_any_format(self, make_user):
-        """PROFESSIONAL tier has empty formats_allowed → all formats permitted."""
-        from shared.entitlement_checks import check_format_access
+class TestEnforceFormatAccess:
+    @pytest.mark.parametrize(
+        ("tier", "filename"),
+        [
+            (UserTier.PROFESSIONAL, "tb.ods"),  # empty formats_allowed: every format
+            (UserTier.FREE, "tb.csv"),
+            (UserTier.FREE, "tb.xlsx"),
+            (UserTier.SOLO, "tb.pdf"),
+            (UserTier.SOLO, "tb.iif"),
+            (UserTier.SOLO, "tb.ods"),
+        ],
+    )
+    def test_allowed_format_passes(self, make_user, db_session, tier, filename):
+        from shared.entitlement_checks import enforce_format_access
 
-        user = make_user(tier=UserTier.PROFESSIONAL)
-        dep = check_format_access("ods")
-        result = dep(user=user)
-        assert result is user
+        with patch("shared.entitlement_checks._get_enforcement_mode", return_value="hard"):
+            enforce_format_access(make_user(tier=tier), db_session, filename)
 
-    def test_free_tier_can_access_csv(self, make_user):
-        """FREE tier can access csv (in _BASIC_FORMATS)."""
-        from shared.entitlement_checks import check_format_access
-
-        user = make_user(tier=UserTier.FREE)
-        dep = check_format_access("csv")
-        result = dep(user=user)
-        assert result is user
-
-    def test_free_tier_can_access_xlsx(self, make_user):
-        """FREE tier can access xlsx (in _BASIC_FORMATS)."""
-        from shared.entitlement_checks import check_format_access
-
-        user = make_user(tier=UserTier.FREE)
-        dep = check_format_access("xlsx")
-        result = dep(user=user)
-        assert result is user
-
-    def test_free_tier_blocked_from_ods(self, make_user):
+    def test_free_tier_blocked_from_ods(self, make_user, db_session):
         """FREE tier cannot access ods — raises 403."""
-        from shared.entitlement_checks import check_format_access
+        from shared.entitlement_checks import enforce_format_access
 
-        user = make_user(tier=UserTier.FREE)
-        dep = check_format_access("ods")
-
-        with pytest.raises(HTTPException) as exc_info:
-            dep(user=user)
+        with patch("shared.entitlement_checks._get_enforcement_mode", return_value="hard"):
+            with pytest.raises(HTTPException) as exc_info:
+                enforce_format_access(make_user(tier=UserTier.FREE), db_session, "tb.ods")
 
         assert exc_info.value.status_code == 403
         assert exc_info.value.detail["code"] == "TIER_LIMIT_EXCEEDED"
         assert exc_info.value.detail["resource"] == "format_access"
 
-    def test_solo_tier_can_access_pdf(self, make_user):
-        """SOLO tier can access pdf (in _SOLO_FORMATS)."""
-        from shared.entitlement_checks import check_format_access
-
-        user = make_user(tier=UserTier.SOLO)
-        dep = check_format_access("pdf")
-        result = dep(user=user)
-        assert result is user
-
-    def test_solo_tier_can_access_iif(self, make_user):
-        """SOLO tier can access iif (in _SOLO_FORMATS)."""
-        from shared.entitlement_checks import check_format_access
-
-        user = make_user(tier=UserTier.SOLO)
-        dep = check_format_access("iif")
-        result = dep(user=user)
-        assert result is user
-
-    def test_solo_tier_can_access_ods(self, make_user):
-        """SOLO tier has all formats (empty formats_allowed) — ods passes."""
-        from shared.entitlement_checks import check_format_access
-
-        user = make_user(tier=UserTier.SOLO)
-        dep = check_format_access("ods")
-        result = dep(user=user)
-        assert result is user
-
-    def test_soft_mode_blocked_format_does_not_raise(self, make_user):
+    def test_soft_mode_blocked_format_does_not_raise(self, make_user, db_session):
         """Soft enforcement: blocked format access is logged but not raised."""
-        from shared.entitlement_checks import check_format_access
-
-        user = make_user(tier=UserTier.FREE)
-        dep = check_format_access("ods")
+        from shared.entitlement_checks import enforce_format_access
 
         with patch("shared.entitlement_checks._get_enforcement_mode", return_value="soft"):
-            result = dep(user=user)
-
-        assert result is user
+            enforce_format_access(make_user(tier=UserTier.FREE), db_session, "tb.ods")
 
 
 # ---------------------------------------------------------------------------
@@ -460,100 +413,6 @@ class TestCheckWorkspaceAccess:
         with patch("shared.entitlement_checks._get_enforcement_mode", return_value="soft"):
             result = check_workspace_access(user=user)
 
-        assert result is user
-
-
-# ---------------------------------------------------------------------------
-# check_seat_limit
-# ---------------------------------------------------------------------------
-
-
-class TestCheckSeatLimit:
-    def test_solo_tier_skipped(self, make_user, db_session):
-        """SOLO tier has seats_included=1 — seat check is skipped entirely."""
-        from shared.entitlement_checks import check_seat_limit
-
-        user = make_user(tier=UserTier.SOLO, email="seat_solo@example.com")
-        result = check_seat_limit(user=user, db=db_session)
-        assert result is user
-
-    def test_free_tier_skipped(self, make_user, db_session):
-        """FREE tier has seats_included=1 — seat check is skipped."""
-        from shared.entitlement_checks import check_seat_limit
-
-        user = make_user(tier=UserTier.FREE, email="seat_free@example.com")
-        result = check_seat_limit(user=user, db=db_session)
-        assert result is user
-
-    def test_professional_no_subscription_skipped(self, make_user, db_session):
-        """TEAM with no Subscription row — check skipped (no sub = nothing to validate)."""
-        from shared.entitlement_checks import check_seat_limit
-
-        user = make_user(tier=UserTier.PROFESSIONAL, email="seat_professional_nosub@example.com")
-        result = check_seat_limit(user=user, db=db_session)
-        assert result is user
-
-    def test_professional_valid_subscription_passes(self, make_user, db_session):
-        """TEAM with valid subscription (additional_seats=0) — passes."""
-        from shared.entitlement_checks import check_seat_limit
-        from subscription_model import BillingInterval, Subscription, SubscriptionStatus
-
-        user = make_user(tier=UserTier.PROFESSIONAL, email="seat_professional_valid@example.com")
-        sub = Subscription(
-            user_id=user.id,
-            tier="professional",
-            status=SubscriptionStatus.ACTIVE,
-            billing_interval=BillingInterval.MONTHLY,
-            seat_count=4,
-            additional_seats=0,
-        )
-        db_session.add(sub)
-        db_session.flush()
-
-        result = check_seat_limit(user=user, db=db_session)
-        assert result is user
-
-    def test_professional_negative_additional_seats_soft_mode_does_not_raise(self, make_user, db_session):
-        """Professional with negative additional_seats in soft mode — logs warning, no raise."""
-        from shared.entitlement_checks import check_seat_limit
-        from subscription_model import BillingInterval, Subscription, SubscriptionStatus
-
-        user = make_user(tier=UserTier.PROFESSIONAL, email="seat_prof_neg_soft@example.com")
-        sub = Subscription(
-            user_id=user.id,
-            tier="professional",
-            status=SubscriptionStatus.ACTIVE,
-            billing_interval=BillingInterval.MONTHLY,
-            seat_count=4,
-            additional_seats=-1,
-        )
-        db_session.add(sub)
-        db_session.flush()
-
-        with patch("shared.entitlement_checks._get_seat_enforcement_mode", return_value="soft"):
-            result = check_seat_limit(user=user, db=db_session)
-
-        assert result is user
-
-    def test_professional_no_org_skips_seat_check(self, make_user, db_session):
-        """Professional without organization_id — seat check is skipped."""
-        from shared.entitlement_checks import check_seat_limit
-        from subscription_model import BillingInterval, Subscription, SubscriptionStatus
-
-        user = make_user(tier=UserTier.PROFESSIONAL, email="seat_prof_noorg@example.com")
-        sub = Subscription(
-            user_id=user.id,
-            tier="professional",
-            status=SubscriptionStatus.ACTIVE,
-            billing_interval=BillingInterval.MONTHLY,
-            seat_count=4,
-            additional_seats=0,
-        )
-        db_session.add(sub)
-        db_session.flush()
-
-        # User has no organization_id, so seat check is skipped
-        result = check_seat_limit(user=user, db=db_session)
         assert result is user
 
 
@@ -657,7 +516,7 @@ class TestCheckUploadLimitSubscriptionPath:
 
         assert exc_info.value.status_code == 403
         assert exc_info.value.detail["resource"] == "uploads"
-        # Sprint 903 (A8): Solo has no self-serve upgrade — say when it resets, not "upgrade".
+        # Solo has no self-serve upgrade — say when it resets, not "upgrade".
         message = exc_info.value.detail["message"]
         assert "Upgrade" not in message
         assert "resets on" in message and "sales@paciolus.com" in message
@@ -702,7 +561,7 @@ class TestIncrementUploadCount:
         assert sub.uploads_used_current_period == 6
 
     def test_without_subscription_writes_one_ledger_row(self, make_user, db_session):
-        """No subscription: one row in the usage ledger (Sprint 878; was a no-op metered from ActivityLog)."""
+        """No subscription: one row in the usage ledger."""
         from shared.entitlement_checks import increment_upload_count
         from upload_usage_model import UploadUsageEvent
 
@@ -1444,7 +1303,7 @@ class TestCheckSeatLimitForOrg:
             check_seat_limit_for_org(db_session, org.id)
 
     # ------------------------------------------------------------------
-    # Sprint 691: invite-lifecycle edge cases
+    # Invite-lifecycle edge cases
     # ------------------------------------------------------------------
 
     def _build_pro_org_at_cap(self, make_user, db_session, email_prefix: str, total_seats: int = 3):
@@ -1488,7 +1347,7 @@ class TestCheckSeatLimitForOrg:
         return org, datetime.now(UTC), timedelta
 
     def test_stale_pending_invite_not_counted(self, make_user, db_session):
-        """Sprint 691: PENDING invites past their expires_at no longer consume a seat."""
+        """PENDING invites past their expires_at do not consume a seat."""
         from organization_model import InviteStatus, OrganizationInvite, OrgRole
         from shared.entitlement_checks import check_seat_limit_for_org
 
@@ -1512,7 +1371,7 @@ class TestCheckSeatLimitForOrg:
             check_seat_limit_for_org(db_session, org.id)
 
     def test_fresh_pending_invite_still_counted(self, make_user, db_session):
-        """Sprint 691 regression guard: PENDING invites still in their expiry window DO count."""
+        """PENDING invites still in their expiry window DO count."""
         from organization_model import InviteStatus, OrganizationInvite, OrgRole
         from shared.entitlement_checks import check_seat_limit_for_org
 
@@ -1602,12 +1461,49 @@ class TestCheckSeatLimitForOrg:
         with patch("shared.entitlement_checks._get_seat_enforcement_mode", return_value="hard"):
             check_seat_limit_for_org(db_session, org.id)
 
+    def test_no_subscription_leaves_the_free_allowance(self, make_user, db_session):
+        """An org with no subscription gets the Free seat cap: the owner fits, a second person does not."""
+        from organization_model import Organization, OrganizationMember, OrgRole
+        from shared.entitlement_checks import _FREE_TIER_SEAT_CAP, check_seat_limit_for_org
+
+        owner = make_user(tier=UserTier.PROFESSIONAL, email="seat_nosub_owner@example.com")
+        org = Organization(name="No Sub Org", slug="seat-no-sub", owner_user_id=owner.id)
+        db_session.add(org)
+        db_session.flush()
+
+        with patch("shared.entitlement_checks._get_seat_enforcement_mode", return_value="hard"):
+            check_seat_limit_for_org(db_session, org.id)  # nobody in it yet
+            for i in range(_FREE_TIER_SEAT_CAP):
+                member = make_user(email=f"seat_nosub_m{i}@example.com")
+                db_session.add(OrganizationMember(organization_id=org.id, user_id=member.id, role=OrgRole.MEMBER))
+            db_session.flush()
+            with pytest.raises(HTTPException) as exc_info:
+                check_seat_limit_for_org(db_session, org.id)
+        assert exc_info.value.status_code == 403
+        assert exc_info.value.detail["resource"] == "seats"
+
+    def test_negative_additional_seats_shrink_the_allocation(self, make_user, db_session):
+        """seat_count 3 with additional_seats -1 leaves 2 seats: full in hard mode, logged in soft mode."""
+        from shared.entitlement_checks import check_seat_limit_for_org
+        from subscription_model import Subscription
+
+        org, _, _ = self._build_pro_org_at_cap(make_user, db_session, "negative_seats")  # 2 members of 3
+        with patch("shared.entitlement_checks._get_seat_enforcement_mode", return_value="hard"):
+            check_seat_limit_for_org(db_session, org.id)
+
+        db_session.query(Subscription).filter(Subscription.id == org.subscription_id).one().additional_seats = -1
+        db_session.flush()
+        with patch("shared.entitlement_checks._get_seat_enforcement_mode", return_value="hard"):
+            with pytest.raises(HTTPException):
+                check_seat_limit_for_org(db_session, org.id)
+        with patch("shared.entitlement_checks._get_seat_enforcement_mode", return_value="soft"):
+            check_seat_limit_for_org(db_session, org.id)
+
 
 def _current_window() -> dict:
     """Subscription kwargs placing a seeded counter in the current monthly window.
 
-    Sprint 790 (PR #227 review): a count is only read while
-    ``uploads_window_start`` is the current window; a NULL window reads as 0.
+    A count is only read while ``uploads_window_start`` is the current window; a NULL window reads as 0.
     """
     from datetime import UTC, datetime, timedelta
 
@@ -1620,7 +1516,7 @@ def _current_window() -> dict:
 
 
 class TestUploadWindowReset:
-    """Sprint 903 (A8): the reset date stated on the Solo upload-cap message."""
+    """The reset date stated on the Solo upload-cap message."""
 
     def test_free_user_resets_on_first_of_next_month(self, make_user, db_session):
         from shared.entitlement_checks import upload_window_reset

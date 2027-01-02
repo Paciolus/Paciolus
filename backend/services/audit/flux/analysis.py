@@ -1,6 +1,5 @@
 """
-Paciolus Flux Engine
-Sprint 25: Automated Flux & Variance Intelligence
+Paciolus Flux Engine: Automated Flux & Variance Intelligence
 
 Compares two trial balances (current period vs prior period) to identify
 significant changes and assigns risk flags.
@@ -18,7 +17,11 @@ from typing import Any
 NEAR_ZERO = Decimal("0.005")  # Below any meaningful financial balance; guards division-by-near-zero
 from enum import Enum
 
+from classification_rules import AccountCategory, is_contra_account
+from column_detector import account_display_name
 from security_utils import log_secure_operation
+
+_CREDIT_NORMAL_TYPES = (AccountCategory.LIABILITY, AccountCategory.EQUITY, AccountCategory.REVENUE)
 
 
 class FluxRisk(str, Enum):
@@ -55,9 +58,37 @@ class FluxItem:
     risk_level: FluxRisk = FluxRisk.NONE
     variance_indicators: list[str] = field(default_factory=list)
 
-    # Sprint 294: Reclassification detection
+    # Reclassification detection
     has_reclassification: bool = False
     prior_type: str = ""
+
+    # The name column's text when the account key is a number.
+    name: str = ""
+
+    @property
+    def label(self) -> str:
+        """The account as a reader knows it: "4000 — Product Revenue", or the key when it has no other name."""
+        return account_display_name(self.account_name, self.name)
+
+    @property
+    def is_credit_normal(self) -> bool:
+        """The multi-period comparison's rule: liability, equity and revenue, with contra accounts the opposite."""
+        try:
+            category = AccountCategory(self.account_type.lower())
+        except ValueError:
+            return False
+        return (category in _CREDIT_NORMAL_TYPES) != is_contra_account(self.name or self.account_name, category)
+
+    @property
+    def display_change_amount(self) -> float:
+        """The change on the economic basis: growth in a credit balance is positive for a credit-normal account."""
+        return -self.delta_amount if self.is_credit_normal and self.delta_amount else self.delta_amount
+
+    @property
+    def display_change_percent(self) -> float | None:
+        if abs(self.prior_balance) <= NEAR_ZERO:
+            return None
+        return -self.delta_percent if self.is_credit_normal and self.delta_percent else self.delta_percent
 
     @property
     def display_delta_percent(self) -> str:
@@ -85,8 +116,11 @@ class FluxResult:
     # Metadata
     materiality_threshold: float
 
-    # Sprint 294: Reclassification detection
+    # Reclassification detection
     reclassification_count: int = 0
+
+    # How each file was read, and the amounts in it that could not be
+    reading_notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for API response."""
@@ -94,12 +128,15 @@ class FluxResult:
             "items": [
                 {
                     "account": item.account_name,
+                    "account_label": item.label,
                     "type": item.account_type,
                     "current": item.current_balance,
                     "prior": item.prior_balance,
                     "delta_amount": item.delta_amount,
                     "delta_percent": item.delta_percent if abs(item.prior_balance) > NEAR_ZERO else None,
                     "display_percent": item.display_delta_percent,
+                    "display_change_amount": item.display_change_amount,
+                    "display_change_percent": item.display_change_percent,
                     "is_new": item.is_new_account,
                     "is_removed": item.is_removed_account,
                     "sign_flip": item.has_sign_flip,
@@ -110,6 +147,7 @@ class FluxResult:
                 }
                 for item in self.items
             ],
+            "reading_notes": self.reading_notes,
             "summary": {
                 "total_items": self.total_items,
                 "high_risk_count": self.high_risk_count,
@@ -137,7 +175,7 @@ class FluxEngine:
         Compare current and prior period balances.
 
         Args:
-            current_balances: Dict of account_name -> {"net": float, "type": str, ...}
+            current_balances: Dict of account -> {"net": float, "type": str, "name": str, ...}
             prior_balances: Dict of account_name -> {"net": float, "type": str, ...}
 
         Returns:
@@ -174,7 +212,7 @@ class FluxEngine:
             if prior_data and "net" not in prior_data:
                 prior_bal = Decimal(str(prior_data.get("debit", 0))) - Decimal(str(prior_data.get("credit", 0)))
 
-            # Sprint 294: Capture prior type for reclassification detection
+            # Capture prior type for reclassification detection
             prior_type_str = prior_data.get("type", "Unknown") if prior_data else "Unknown"
 
             # If account removed, use prior type for display
@@ -198,7 +236,7 @@ class FluxEngine:
                 if (curr_bal > 0 and prior_bal < 0) or (curr_bal < 0 and prior_bal > 0):
                     sign_flip = True
 
-            # Sprint 294: Reclassification detection
+            # Reclassification detection
             has_reclass = False
             if (
                 curr_data is not None
@@ -216,8 +254,8 @@ class FluxEngine:
 
             abs_delta = abs(delta_amt)
 
-            # Threshold Check
-            if abs_delta >= self.materiality_threshold:
+            # Threshold Check. An account that did not change is never a variance, whatever the threshold.
+            if abs_delta > NEAR_ZERO and abs_delta >= self.materiality_threshold:
                 # Material change
                 if is_new or is_removed:
                     risk = FluxRisk.HIGH
@@ -234,7 +272,7 @@ class FluxEngine:
             else:
                 risk = FluxRisk.LOW
 
-            # Sprint 294: Add reclassification indicator and escalate
+            # Add reclassification indicator and escalate
             if has_reclass:
                 indicators.append(f"Account Type Reclassification: {prior_type_str} → {curr_type}")
                 # Escalate to at least MEDIUM
@@ -270,6 +308,7 @@ class FluxEngine:
                 variance_indicators=indicators,
                 has_reclassification=has_reclass,
                 prior_type=prior_type_str if has_reclass else "",
+                name=(curr_data or {}).get("name") or (prior_data or {}).get("name") or "",
             )
             flux_items.append(item)
 

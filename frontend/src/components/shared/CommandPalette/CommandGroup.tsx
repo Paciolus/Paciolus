@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * CommandGroup — Sprint 397: Phase LV
+ * CommandGroup
  *
  * Groups scored commands by category with a label header.
  */

@@ -1,14 +1,12 @@
 """
-Payroll & Employee Testing Engine - Sprint 85-86
+Payroll & Employee Testing Engine
 
 Provides automated payroll register testing for employee payment data.
 Parses payroll files (CSV/Excel), detects columns, runs structural tests,
 statistical analysis, and fraud indicator detection (ghost employees).
 
-Sprint 85: Payroll column detection, data model, data quality,
-  Tier 1 structural tests (PR-T1 to PR-T5)
-Sprint 86: Tier 2 statistical tests (PR-T6 to PR-T8),
-  Tier 3 fraud indicators (PR-T9 to PR-T11), API endpoint
+Payroll column detection, data model, data quality, Tier 1 structural tests (PR-T1 to PR-T5) Tier 2
+  statistical tests (PR-T6 to PR-T8), Tier 3 fraud indicators (PR-T9 to PR-T11), API endpoint
 
 ZERO-STORAGE COMPLIANCE:
 - All payroll files processed in-memory only
@@ -16,7 +14,7 @@ ZERO-STORAGE COMPLIANCE:
 - No raw payroll data is stored
 
 Audit Standards References:
-- ISA 240: Auditor's Responsibilities Relating to Fraud
+- ISA 240: The Auditor's Responsibilities Relating to Fraud
 - ISA 500: Audit Evidence
 - PCAOB AS 2401: Consideration of Fraud (fraud-risk framing only; the
   ghost-employee indicators tested here are Paciolus conventions, not a
@@ -31,19 +29,24 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Optional
 
+import standards_registry
 from engine_framework import AuditEngineBase
 from shared.benford import BENFORD_EXPECTED, analyze_benford, get_first_digit  # noqa: E402
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
-from shared.fuzzy_match import similarity_at_least
+from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
+from shared.fuzzy_match import pairs_that_flag
+from shared.keyword_match import any_word_in
+from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
+from shared.plurals import counted
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER, keep_most_severe, match_round_amount
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
 # =============================================================================
-# ENUMS (imported from shared — Sprint 90)
+# ENUMS (imported from shared)
 # =============================================================================
 from shared.testing_enums import (  # noqa: E402
     SEVERITY_WEIGHTS,
@@ -99,6 +102,25 @@ class PayrollTestingConfig:
 
     # PR-T11: Duplicate Tax IDs
     enable_tax_id_duplicates: bool = True
+
+
+# Cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+GROSS_TO_NET_TOLERANCE = Decimal("0.01")
+GROSS_TO_NET_HIGH_DIFFERENCE = Decimal("100")
+PAY_AFTER_TERM_HIGH_DAYS = 30
+PAY_AFTER_TERM_MEDIUM_DAYS = 7
+CHECK_GAP_HIGH = 10
+CHECK_GAP_MEDIUM = 5
+CADENCE_MAX_INTERVAL_DAYS = 60
+FREQUENCY_MIN_PAY_DATES = 3
+OWN_CADENCE_REGULAR_SHARE = (2, 3)  # numerator, denominator: compared in whole numbers
+FREQUENCY_MEDIUM_SHARE = 0.3
+BENFORD_MIN_AMOUNT = 1.0
+SINGLE_ENTRY_UNUSUAL_SHARE = 0.5
+GHOST_HIGH_INDICATORS = 2
+ADDRESS_MIN_LENGTH = 5
 
 
 # =============================================================================
@@ -474,7 +496,7 @@ class PayrollEntry:
             "employee_name": self.employee_name,
             "department": self.department,
             "pay_date": self.pay_date.isoformat() if self.pay_date else None,
-            # Sprint 884 (TQ-12, OUT-19): Decimals, not float(); the API sends them as exact numbers.
+            # Decimals, not float(); the API sends them as exact numbers.
             "gross_pay": quantize_monetary(self.gross_pay),
             "net_pay": quantize_monetary(self.net_pay),
             "deductions": quantize_monetary(self.deductions),
@@ -493,7 +515,7 @@ class PayrollEntry:
 
 @dataclass
 class HRMasterRecord:
-    """Single HR-master record — Sprint 642.
+    """Single HR-master record.
 
     Parsed from an optional second file/sheet uploaded alongside the payroll
     register. Keyed by `employee_id` (preferred) or `employee_name` fallback.
@@ -566,7 +588,7 @@ HR_MASTER_ROLE_PATTERNS = [
 ]
 
 
-# Executive-like titles (case-insensitive substring match).
+# Executive-like titles, matched as words: "cto" is not in "contractor", nor "coo" in "coordinator".
 HR_EXECUTIVE_MARKERS = (
     "ceo",
     "cfo",
@@ -595,8 +617,7 @@ def _parse_hr_status(value: str) -> str:
 
 
 def parse_hr_master_rows(rows: list[dict]) -> dict[str, HRMasterRecord]:
-    """Build a lookup of HR-master records keyed by normalised employee id
-    (or name fallback). Sprint 642.
+    """Build a lookup of HR-master records keyed by normalised employee id (or name fallback).
 
     Column detection uses the same patterns as the payroll columns — callers
     may pass a CSV/Excel export in any common layout.
@@ -641,7 +662,7 @@ def parse_hr_master_rows(rows: list[dict]) -> dict[str, HRMasterRecord]:
         term_date = parse_date(safe_str(row.get(term_col, ""))) if term_col else None
         address = safe_str(row.get(addr_col, "")) if addr_col else ""
         role = safe_str(row.get(role_col, "")) if role_col else ""
-        is_exec = any(marker in role.lower() for marker in HR_EXECUTIVE_MARKERS) if role else False
+        is_exec = any_word_in(role, HR_EXECUTIVE_MARKERS)
 
         lookup[key] = HRMasterRecord(
             employee_id=emp_id,
@@ -695,6 +716,26 @@ class PayrollTestResult:
     description: str = ""
     flagged_entries: list[FlaggedEmployee] = field(default_factory=list)
 
+    # A test that did not run (disabled, a column it needs is
+    # absent, or the population is below its minimum) says so, so no count
+    # reports it as run and clear. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+    # A round-amount list cut at its cap says so, and keeps
+    # one record per flag for the composite counts. ``uncapped_flags`` is never
+    # serialized: the cap bounds the response.
+    listing: Optional[dict[str, Any]] = None
+    uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
+    # PR-T10 lists each shared bank account once (``SHARED_ACCOUNT_RULE``); each bank-account flag names its
+    # group in ``details.account_group``. Present only when PR-T10 found a shared account.
+    shared_account_groups: Optional[list[dict[str, Any]]] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
+
     def to_dict(self) -> dict:
         return {
             "test_name": self.test_name,
@@ -706,6 +747,10 @@ class PayrollTestResult:
             "severity": self.severity,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
+            **({"listing": self.listing} if self.listing is not None else {}),
+            **({"shared_account_groups": self.shared_account_groups} if self.shared_account_groups is not None else {}),
         }
 
 
@@ -739,7 +784,7 @@ class PayrollCompositeScore:
     flag_rate: float = 0.0
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[dict] = field(default_factory=list)
-    score_basis: list[str] = field(default_factory=list)  # Sprint 831: floors applied
+    score_basis: list[str] = field(default_factory=list)  # Floors applied
 
     def to_dict(self) -> dict:
         return {
@@ -767,6 +812,7 @@ class PayrollTestingResult:
     payroll_register_total: float = 0.0
     department_summary: list[dict] = field(default_factory=list)
     headcount_rollforward: Optional[dict] = None
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         result = {
@@ -781,6 +827,8 @@ class PayrollTestingResult:
             result["department_summary"] = self.department_summary
         if self.headcount_rollforward:
             result["headcount_rollforward"] = self.headcount_rollforward
+        if self.methodology is not None:
+            result["methodology"] = self.methodology.to_dict()
         return result
 
 
@@ -848,7 +896,7 @@ def assess_payroll_data_quality(
 ) -> PayrollDataQuality:
     """Assess data quality of parsed payroll entries.
 
-    Delegates to shared data quality engine (Sprint 152).
+    Delegates to shared data quality engine.
     Payroll uses 0-1 scale (shared returns 0-100, we divide by 100).
     """
     if not entries:
@@ -894,10 +942,10 @@ def assess_payroll_data_quality(
     if zero_pay > 0:
         # Only add if not already reported (threshold check may have added a different message)
         if not any("zero gross pay" in i for i in issues):
-            issues.append(f"{zero_pay} entries with zero gross pay")
+            issues.append(f"{counted(zero_pay, 'entry')} with zero gross pay")
 
     return PayrollDataQuality(
-        # Sprint 886 (OUT-14): 0–100 like every other tool (was / 100, so complete data showed as 1%).
+        # 0–100 like every other tool.
         completeness_score=result.completeness_score,
         field_fill_rates=result.field_fill_rates,
         detected_issues=issues,
@@ -968,11 +1016,9 @@ def _test_duplicate_employee_names(
 ) -> PayrollTestResult:
     """PR-T12: Duplicate Employee Names (ghost-employee scheme indicator).
 
-    Sprint 701: flags distinct ``employee_id`` records that share the same
-    employee name (exact match after case/whitespace normalisation). The
-    fuzzy-match sibling test is PR-T12b (reserved; not yet implemented —
-    exact-match is the higher-confidence signal and the canonical ACFE
-    ghost-employee indicator).
+    Flags distinct ``employee_id`` records that share the same
+    employee name. This test uses exact normalized employee names. Fuzzy
+    matching is outside its current scope.
 
     Why this matters: paired with PR-T1 (one ID, multiple names) this
     completes the four-quadrant employee-identity check:
@@ -982,11 +1028,10 @@ def _test_duplicate_employee_names(
       * PR-T11: same tax_id across IDs → identity reuse / duplicate SSN
 
     The test is tight — only the first three identified above are
-    traditional "duplicate employee" fraud indicators; without PR-T12
-    the payroll engine had a gap an auditor would have spotted. The ACFE
+    traditional "duplicate employee" fraud indicators. The ACFE
     Report to the Nations discusses ghost-employee schemes as a recurring
     payroll-fraud pattern; detecting shared names across IDs is a common
-    first screen. (Sprint 837: an unverified percentage was removed.)
+    first screen.
     """
     flagged: list[FlaggedEmployee] = []
 
@@ -1019,7 +1064,7 @@ def _test_duplicate_employee_names(
                         issue=(
                             f"Employee name '{display_name}' appears under "
                             f"{len(ids)} distinct employee IDs — potential "
-                            "ghost-employee scheme (ACFE Report to the Nations 2026)."
+                            f"ghost-employee scheme (ACFE, {standards_registry.get('ACFE 2026').title})."
                         ),
                         confidence=0.90,
                         details={
@@ -1041,7 +1086,7 @@ def _test_duplicate_employee_names(
         severity=Severity.HIGH.value,
         description=(
             "Flag distinct employee IDs that share the same employee name "
-            "(canonical ghost-employee scheme indicator — ACFE 2026)."
+            f"(ghost-employee schemes: ACFE, {standards_registry.get('ACFE 2026').title})."
         ),
         flagged_entries=flagged,
     )
@@ -1053,18 +1098,14 @@ def _test_gross_to_net_reconciliation(
 ) -> PayrollTestResult:
     """PR-T13: Gross-to-Net Reconciliation.
 
-    Sprint 682: flags payroll rows where gross_pay − deductions ≠ net_pay.
+    Flags payroll rows where gross_pay − deductions ≠ net_pay.
     An arithmetic integrity check (Paciolus convention) — if the three
     columns don't reconcile, at least one is wrong (data-entry error,
-    misallocated withholding, or fabricated net pay). Sprint 837 removed a
-    citation to the AICPA Employee Benefit Plan guide, which addresses
-    benefit-plan audits, not an employer's payroll register.
+    misallocated withholding, or fabricated net pay).
 
     Skips rows where any of the three values is zero (can't reconcile
     what isn't reported) and uses a $0.01 tolerance for float rounding.
     """
-    TOLERANCE = Decimal("0.01")
-
     flagged: list[FlaggedEmployee] = []
     reconcilable = 0
 
@@ -1076,9 +1117,9 @@ def _test_gross_to_net_reconciliation(
         reconcilable += 1
         expected_net = entry.gross_pay - entry.deductions
         diff = abs(expected_net - entry.net_pay)
-        if diff > TOLERANCE:
+        if diff > GROSS_TO_NET_TOLERANCE:
             # Magnitude-based severity: >$100 discrepancy is high, else medium.
-            severity = Severity.HIGH if diff > Decimal("100") else Severity.MEDIUM
+            severity = Severity.HIGH if diff > GROSS_TO_NET_HIGH_DIFFERENCE else Severity.MEDIUM
             flagged.append(
                 FlaggedEmployee(
                     entry=entry,
@@ -1116,6 +1157,13 @@ def _test_gross_to_net_reconciliation(
             "An arithmetic integrity check (Paciolus convention)."
         ),
         flagged_entries=flagged,
+        # With no row carrying all three amounts nothing was reconciled.
+        skipped=reconcilable == 0,
+        skip_reason=(
+            "No row has gross pay, deductions and net pay all reported, so nothing could be reconciled."
+            if reconcilable == 0
+            else None
+        ),
     )
 
 
@@ -1199,15 +1247,33 @@ def _test_round_salary_amounts(
             )
         )
 
-    # Sprint 831: count every round amount, keep the most severe then the
-    # largest (shared helper since Sprint 819 item 3). The sort is stable, so
-    # equal flags stay in file order, which is what the old pre-sort by
-    # amount also produced.
+    # Count every round amount, keep the most severe then the largest. The sort is stable, so equal flags
+    # stay in file order.
+    all_flags = flagged
     flagged, total_flagged = keep_most_severe(
-        flagged,
+        all_flags,
         severity_of=lambda f: Severity(f.severity),
         amount_of=lambda f: abs(f.entry.gross_pay),
         cap=config.round_amount_max_flags,
+    )
+    # A cut list says how many it shows of how many, and
+    # keeps a record of every flag for the composite counts.
+    uncapped = (
+        flag_records(
+            all_flags,
+            row_of=lambda f: f.entry._row_index,
+            severity_of=lambda f: f.severity,
+            amount_of=lambda f: abs(f.entry.gross_pay),
+        )
+        if total_flagged > len(flagged)
+        else None
+    )
+    listing = build_listing(
+        shown=len(flagged),
+        flagged=total_flagged,
+        cap=config.round_amount_max_flags,
+        selection=ROUND_AMOUNT_SELECTION,
+        by_severity=severity_counts(uncapped) if uncapped is not None else None,
     )
 
     total = len(entries)
@@ -1221,6 +1287,8 @@ def _test_round_salary_amounts(
         severity=Severity.MEDIUM.value,
         description="Flag round-dollar pay amounts ($100K, $50K, $25K, $10K multiples)",
         flagged_entries=flagged,
+        listing=listing,
+        uncapped_flags=uncapped,
     )
 
 
@@ -1237,6 +1305,7 @@ def _test_pay_after_termination(
             test_key="PR-T4",
             test_tier=TestTier.STRUCTURAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1247,9 +1316,9 @@ def _test_pay_after_termination(
         if entry.pay_date > entry.term_date:
             days_after = (entry.pay_date - entry.term_date).days
 
-            if days_after > 30:
+            if days_after > PAY_AFTER_TERM_HIGH_DAYS:
                 severity = Severity.HIGH
-            elif days_after > 7:
+            elif days_after > PAY_AFTER_TERM_MEDIUM_DAYS:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -1294,6 +1363,7 @@ def _test_check_number_gaps(
             test_key="PR-T5",
             test_tier=TestTier.STRUCTURAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1314,6 +1384,7 @@ def _test_check_number_gaps(
             test_key="PR-T5",
             test_tier=TestTier.STRUCTURAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Insufficient check numbers for gap analysis",
         )
 
@@ -1325,9 +1396,9 @@ def _test_check_number_gaps(
         gap = curr_num - prev_num
 
         if gap >= config.check_number_gap_min_size:
-            if gap > 10:
+            if gap > CHECK_GAP_HIGH:
                 severity = Severity.HIGH
-            elif gap > 5:
+            elif gap > CHECK_GAP_MEDIUM:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -1442,6 +1513,7 @@ def _test_pay_frequency_anomalies(
             test_key="PR-T7",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1461,7 +1533,7 @@ def _test_pay_frequency_anomalies(
             d_prev = dated[i - 1].pay_date
             if d_cur and d_prev:
                 delta = (d_cur - d_prev).days
-                if 1 <= delta <= 60:
+                if 1 <= delta <= CADENCE_MAX_INTERVAL_DAYS:
                     all_intervals.append(delta)
 
     if not all_intervals:
@@ -1470,6 +1542,7 @@ def _test_pay_frequency_anomalies(
             test_key="PR-T7",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Insufficient date data for frequency analysis",
         )
 
@@ -1483,12 +1556,12 @@ def _test_pay_frequency_anomalies(
 
     for key, group in emp_groups.items():
         dated = sorted([e for e in group if e.pay_date], key=lambda e: e.pay_date or date.min)
-        if len(dated) < 3:
+        if len(dated) < FREQUENCY_MIN_PAY_DATES:
             continue
 
-        # Sprint 829: an employee with a regular cadence of their own (monthly
-        # staff in a biweekly population) is measured against it — every one
-        # of their intervals was flagged against the population's 14 days.
+        # An employee with a regular cadence of their own (monthly staff in a biweekly population) is
+        # measured against it; against the population's 14 days every one of their intervals would be
+        # flagged.
         own = [
             (dated[k].pay_date - dated[k - 1].pay_date).days  # type: ignore[operator]
             for k in range(1, len(dated))
@@ -1497,7 +1570,8 @@ def _test_pay_frequency_anomalies(
         regular = sum(1 for d in own if own_median * (1 - dev) <= d <= own_median * (1 + dev))
         # Only a *longer* own cadence: being paid more often than everyone else,
         # however regularly, is the extra-pay-run pattern this test exists for.
-        own_is_regular = regular * 3 >= len(own) * 2
+        share_of, share_in = OWN_CADENCE_REGULAR_SHARE
+        own_is_regular = regular * share_in >= len(own) * share_of
         expected_cadence = (
             round(own_median) if own_is_regular and own_median > population_cadence * (1 + dev) else population_cadence
         )
@@ -1517,7 +1591,7 @@ def _test_pay_frequency_anomalies(
                 flagged_rows.add(entry._row_index)
 
                 if delta < min_interval:
-                    severity = Severity.MEDIUM if delta < expected_cadence * 0.3 else Severity.LOW
+                    severity = Severity.MEDIUM if delta < expected_cadence * FREQUENCY_MEDIUM_SHARE else Severity.LOW
                     issue = f"Pay interval {delta}d is shorter than expected {expected_cadence}d cadence"
                 else:
                     severity = Severity.LOW
@@ -1554,7 +1628,7 @@ def _test_pay_frequency_anomalies(
     )
 
 
-# Re-export for backward compatibility with test files (Sprint 153)
+# Re-export for backward compatibility with test files
 _get_first_digit = get_first_digit
 
 
@@ -1572,6 +1646,7 @@ def _test_benford_gross_pay(
             test_key="PR-T8",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1580,7 +1655,7 @@ def _test_benford_gross_pay(
     amount_entries: list[PayrollEntry] = []
     for e in entries:
         amt = float(abs(e.gross_pay))
-        if amt >= 1.0:
+        if amt >= BENFORD_MIN_AMOUNT:
             amounts.append(amt)
             amount_entries.append(e)
 
@@ -1591,7 +1666,7 @@ def _test_benford_gross_pay(
         amounts,
         total_count=total,
         min_entries=config.benford_min_entries,
-        min_amount=1.0,
+        min_amount=BENFORD_MIN_AMOUNT,
         min_magnitude_range=config.benford_min_magnitude_range,
     )
 
@@ -1601,6 +1676,7 @@ def _test_benford_gross_pay(
             test_key="PR-T8",
             test_tier=TestTier.STATISTICAL.value,
             total_entries=total,
+            skipped=True,
             description=benford.precheck_message or "Benford prechecks failed",
         )
 
@@ -1721,7 +1797,7 @@ def _hr_master_ghost_indicators(
     has_address: bool,
     executive_addresses: set[str],
 ) -> list[str]:
-    """PR-T9 indicators 4-6, against the HR master (Sprint 642)."""
+    """PR-T9 indicators 4-6, against the HR master."""
     if hr_rec is None:
         return ["Absent from HR master (no matching employee record)"]
     indicators: list[str] = []
@@ -1749,7 +1825,7 @@ def _test_ghost_employee_indicators(
     2. Pay entries only in first/last month of period (boundary-only employees)
     3. Single pay entry (one-time payroll fraud pattern)
 
-    Indicators (cross-file against HR master, Sprint 642 — only when
+    Indicators (cross-file against HR master — only when
     ``hr_master`` lookup is supplied):
     4. Payroll employee absent from HR master (ghost)
     5. Pay entries after termination date recorded in HR master
@@ -1763,6 +1839,7 @@ def _test_ghost_employee_indicators(
             test_key="PR-T9",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1785,6 +1862,7 @@ def _test_ghost_employee_indicators(
             test_key="PR-T9",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="No date data for ghost employee analysis",
         )
 
@@ -1795,12 +1873,12 @@ def _test_ghost_employee_indicators(
 
     flagged_rows: set[int] = set()
 
-    # Sprint 829: in a single-period register every employee has exactly one
-    # entry, so "single pay entry" flagged the whole payroll. It is an outlier
+    # In a single-period register every employee has exactly one
+    # entry, so "single pay entry" would flag the whole payroll. It is an outlier
     # signal only when the register spans several pay dates and most employees
     # were paid more than once.
     single_entry_share = sum(1 for g in emp_groups.values() if len(g) == 1) / max(len(emp_groups), 1)
-    single_entry_is_unusual = len(set(all_dates)) > 1 and single_entry_share < 0.5
+    single_entry_is_unusual = len(set(all_dates)) > 1 and single_entry_share < SINGLE_ENTRY_UNUSUAL_SHARE
 
     for emp_key, group in emp_groups.items():
         indicators = _in_file_ghost_indicators(
@@ -1819,7 +1897,7 @@ def _test_ghost_employee_indicators(
             continue
 
         # Severity: multiple indicators → HIGH, single → MEDIUM
-        if len(indicators) >= 2:
+        if len(indicators) >= GHOST_HIGH_INDICATORS:
             severity = Severity.HIGH
         else:
             severity = Severity.MEDIUM
@@ -1860,6 +1938,13 @@ def _test_ghost_employee_indicators(
     )
 
 
+# How PR-T10 forms a shared-account group.
+SHARED_ACCOUNT_RULE = (
+    "Rows whose bank account matches exactly, after trimming and lower-casing, "
+    "where more than one employee name uses the account."
+)
+
+
 def _test_duplicate_bank_accounts(
     entries: list[PayrollEntry],
     config: PayrollTestingConfig,
@@ -1874,10 +1959,12 @@ def _test_duplicate_bank_accounts(
             test_key="PR-T10",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
     flagged_rows: set[int] = set()
+    account_groups: list[dict[str, Any]] = []
 
     # Part A: Duplicate bank accounts (exact match)
     if detection.has_bank_accounts:
@@ -1896,9 +1983,15 @@ def _test_duplicate_bank_accounts(
                     emp_names.add(name)
 
             if len(emp_names) > 1:
+                # The account and its names are listed once, in the group; each flag points at it.
+                group_id = f"B{len(account_groups) + 1}"
+                # The last four, as a bank account is usually shown; a shorter number stays hidden.
+                masked = "****" + (acct[-4:] if len(acct) > 4 else "")
+                group_flags = 0
                 for entry in group:
                     if entry._row_index not in flagged_rows:
                         flagged_rows.add(entry._row_index)
+                        group_flags += 1
                         flagged.append(
                             FlaggedEmployee(
                                 entry=entry,
@@ -1910,11 +2003,26 @@ def _test_duplicate_bank_accounts(
                                 confidence=0.90,
                                 details={
                                     "match_type": "bank_account",
-                                    "shared_employees": sorted(emp_names),
-                                    "account_masked": acct[:4] + "****",
+                                    "account_masked": masked,
+                                    "account_group": group_id,
+                                    "employee_count": len(emp_names),
                                 },
                             )
                         )
+                # A group whose rows were all flagged already (repeated row numbers,
+                # which parsed uploads never have) has no flag to point at it.
+                if group_flags:
+                    account_groups.append(
+                        {
+                            "group_id": group_id,
+                            "match_type": "bank_account",
+                            "account_masked": masked,
+                            "employees": sorted(emp_names),
+                            "employee_count": len(emp_names),
+                            "flagged_rows": group_flags,
+                            "rule": SHARED_ACCOUNT_RULE,
+                        }
+                    )
 
     # Part B: Duplicate addresses (fuzzy match)
     if detection.has_addresses:
@@ -1924,42 +2032,44 @@ def _test_duplicate_bank_accounts(
         for entry in entries:
             name = entry.employee_name.strip().lower()
             addr = entry.address.strip().lower()
-            if name and addr and len(addr) > 5:
+            if name and addr and len(addr) > ADDRESS_MIN_LENGTH:
                 # Use first occurrence
                 if name not in emp_addresses:
                     emp_addresses[name] = addr
                 emp_entries.setdefault(name, []).append(entry)
 
         unique_emps = sorted(emp_addresses.keys())
-        for i in range(len(unique_emps)):
-            for j in range(i + 1, len(unique_emps)):
-                name_a = unique_emps[i]
-                name_b = unique_emps[j]
-                addr_a = emp_addresses[name_a]
-                addr_b = emp_addresses[name_b]
-
-                ratio = similarity_at_least(addr_a, addr_b, config.address_similarity_threshold)
-                if ratio is not None:
-                    for entry in emp_entries[name_a] + emp_entries[name_b]:
-                        if entry._row_index not in flagged_rows:
-                            flagged_rows.add(entry._row_index)
-                            flagged.append(
-                                FlaggedEmployee(
-                                    entry=entry,
-                                    test_name="Duplicate Bank Accounts / Addresses",
-                                    test_key="PR-T10",
-                                    test_tier=TestTier.ADVANCED.value,
-                                    severity=Severity.MEDIUM.value,
-                                    issue=f"Address similarity {ratio:.0%} between '{name_a}' and '{name_b}'",
-                                    confidence=round(ratio, 2),
-                                    details={
-                                        "match_type": "address",
-                                        "name_a": name_a,
-                                        "name_b": name_b,
-                                        "similarity": round(ratio, 2),
-                                    },
-                                )
-                            )
+        # Pairs (i, j) of employees in sorted name order whose addresses
+        # (directional: employee i's against employee j's) clear the
+        # threshold, in (i, j) order. ``pairs_that_flag``
+        # leaves out only pairs that cannot flag an entry (no hit, or both
+        # employees already flagged by an earlier hit), and compares each
+        # distinct address pair once, so the flags, their issue text and their
+        # order are those of the all-pairs walk.
+        addresses = [emp_addresses[name] for name in unique_emps]
+        for i, j, ratio in pairs_that_flag(addresses, config.address_similarity_threshold):
+            name_a = unique_emps[i]
+            name_b = unique_emps[j]
+            for entry in emp_entries[name_a] + emp_entries[name_b]:
+                if entry._row_index not in flagged_rows:
+                    flagged_rows.add(entry._row_index)
+                    flagged.append(
+                        FlaggedEmployee(
+                            entry=entry,
+                            test_name="Duplicate Bank Accounts / Addresses",
+                            test_key="PR-T10",
+                            test_tier=TestTier.ADVANCED.value,
+                            severity=Severity.MEDIUM.value,
+                            issue=f"Address similarity {ratio:.0%} between '{name_a}' and '{name_b}'",
+                            confidence=round(ratio, 2),
+                            details={
+                                "match_type": "address",
+                                "name_a": name_a,
+                                "name_b": name_b,
+                                "similarity": round(ratio, 2),
+                            },
+                        )
+                    )
 
     total = len(entries)
     return PayrollTestResult(
@@ -1972,6 +2082,7 @@ def _test_duplicate_bank_accounts(
         severity=Severity.HIGH.value,
         description="Flag employees sharing bank accounts or addresses",
         flagged_entries=flagged,
+        shared_account_groups=account_groups or None,
     )
 
 
@@ -1989,6 +2100,7 @@ def _test_duplicate_tax_ids(
             test_key="PR-T11",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="Disabled by configuration",
         )
 
@@ -1998,6 +2110,7 @@ def _test_duplicate_tax_ids(
             test_key="PR-T11",
             test_tier=TestTier.ADVANCED.value,
             total_entries=len(entries),
+            skipped=True,
             description="No tax ID column detected",
         )
 
@@ -2066,15 +2179,15 @@ def run_payroll_test_battery(
 ) -> list[PayrollTestResult]:
     """Run all payroll tests in sequence.
 
-    ``hr_master``: optional HR-master lookup (Sprint 642) — enables
+    ``hr_master``: optional HR-master lookup — enables
     cross-file ghost indicators in PR-T9 when supplied.
     """
     results: list[PayrollTestResult] = []
 
     # Tier 1 — Structural
     results.append(_test_duplicate_employee_ids(entries, config))
-    results.append(_test_duplicate_employee_names(entries, config))  # Sprint 701: PR-T12
-    results.append(_test_gross_to_net_reconciliation(entries, config))  # Sprint 682: PR-T13
+    results.append(_test_duplicate_employee_names(entries, config))  # PR-T12
+    results.append(_test_gross_to_net_reconciliation(entries, config))  # PR-T13
     results.append(_test_missing_critical_fields(entries, config))
     results.append(_test_round_salary_amounts(entries, config))
 
@@ -2111,7 +2224,7 @@ def calculate_payroll_composite_score(
 ) -> PayrollCompositeScore:
     """Calculate composite diagnostic score from test results.
 
-    Delegates core scoring to shared test aggregator (Sprint 152).
+    Delegates core scoring to shared test aggregator.
     Payroll-specific: total_entries normalization, _row_index accessor,
     string severities, and dict-based top_findings.
     """
@@ -2135,7 +2248,7 @@ def calculate_payroll_composite_score(
     all_flagged.sort(key=lambda f: SEVERITY_WEIGHTS.get(Severity(f.severity), 0), reverse=True)
     top_findings = [
         {
-            # Sprint 887 (OUT-17): explicit identifiers — the memo never guesses the test from text.
+            # Explicit identifiers — the memo never guesses the test from text.
             "tool": "payroll_testing",
             "test_key": f.test_key,
             "employee_id": f.entry.employee_id,
@@ -2162,12 +2275,14 @@ def calculate_payroll_composite_score(
 
 
 # =============================================================================
-# ENGINE CLASS (Sprint 519 Phase 3)
+# ENGINE CLASS
 # =============================================================================
 
 
 class PayrollTestingEngine(AuditEngineBase):
     """Payroll testing engine — extends AuditEngineBase."""
+
+    methodology_tool = "payroll_testing"
 
     def __init__(
         self,
@@ -2357,7 +2472,7 @@ def run_payroll_testing(
         hr_master_rows: Optional list of dicts from an HR-master extract.
             When supplied, PR-T9 runs additional cross-file ghost-employee
             indicators (absent from HR, post-termination pay,
-            executive-address match). Sprint 642.
+            executive-address match).
 
     Returns:
         PayrollTestingResult with composite score, test results, data quality
@@ -2369,7 +2484,7 @@ def run_payroll_testing(
 
 
 # =============================================================================
-# Sprint 700/703: Anomaly-framework contract registration
+# Anomaly-framework contract registration
 # =============================================================================
 from shared.engine_contract import DetectionPreconditions, EngineInputContract
 

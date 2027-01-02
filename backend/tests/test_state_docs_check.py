@@ -1,4 +1,4 @@
-"""Sprint 857 — tests for scripts/check_state_docs.py (state-doc drift check).
+"""Tests for scripts/check_state_docs.py (state-doc drift check).
 
 The script is wired into CI's Lint Baseline Gate job; these tests pin its parsing and
 failure modes, and run it once against the real repo docs.

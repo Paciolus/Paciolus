@@ -1,4 +1,4 @@
-"""Sprint 671 Issue 14 — format dispatch + currency stripping for non-CSV/Excel."""
+"""Format dispatch + currency stripping for non-CSV/Excel."""
 
 from __future__ import annotations
 
@@ -74,8 +74,8 @@ class TestProcessTbChunkedFormatDispatch:
 
     def test_currency_stripped_in_dispatched_path(self):
         """Currency-formatted values from non-CSV/Excel must be strippable."""
-        # Build a TSV with comma-formatted numbers — these would normally
-        # break pd.to_numeric without the Sprint 671 stripping step.
+        # Build a TSV with comma-formatted numbers — these would break pd.to_numeric without the stripping
+        # step.
         tsv = b"Account\tDebit\tCredit\nCash\t284,500.00\t\nAR\t45,200.00\t\n"
         chunks = list(process_tb_chunked(tsv, "test.tsv"))
         df, _ = chunks[0]

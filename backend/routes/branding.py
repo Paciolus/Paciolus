@@ -1,5 +1,5 @@
 """
-Branding Routes — Phase LXIX: Pricing v3 (Phase 8).
+Branding Routes.
 
 Custom PDF branding for Enterprise tier.
 Logo upload (S3), header/footer text.
@@ -29,7 +29,7 @@ router = APIRouter(prefix="/branding", tags=["branding"])
 
 MAX_LOGO_SIZE = 500 * 1024  # 500KB
 ALLOWED_CONTENT_TYPES = {"image/png", "image/jpeg", "image/jpg"}
-# Sprint 852 (security review L9): a 500 KB PNG can declare a huge canvas, which
+# A 500 KB PNG can declare a huge canvas, which
 # every PDF render would then decode. Dimensions are read from the header only.
 MAX_LOGO_SIDE_PX = 4000
 MAX_LOGO_PIXELS = 25_000_000
@@ -79,12 +79,10 @@ class UpdateBrandingRequest(BaseModel):
 def _get_branding(db: Session, user: User, *, write: bool = False) -> tuple[FirmBranding, int]:
     """Get or create branding for user's org. Returns (branding, org_id).
 
-    Any member may read the branding. ``write=True`` also requires the owner
-    or an admin role (Sprint 848, security review M8): the branding appears on
-    every memo PDF the firm exports, so a plain member must not be able to
-    change it.
+    Any member may read the branding. ``write=True`` also requires the owner or an admin role: the branding
+    appears on every memo PDF the firm exports, so a plain member must not be able to change it.
     """
-    # AUDIT-08: correct arg order — signature is (user: User, db: Session)
+    # Correct arg order — signature is (user: User, db: Session)
     check_custom_branding_access(user, db)
 
     member = db.query(OrganizationMember).filter(OrganizationMember.user_id == user.id).first()
@@ -141,7 +139,7 @@ def update_branding(
 
 
 def authorize_logo_write(user_id: int, session_scope: SessionScope) -> None:
-    """Tier and role check for changing the logo, in its own session (Sprint 890, 15E step 2)."""
+    """Tier and role check for changing the logo, in its own session."""
     with session_scope() as db:
         user = db.get(User, user_id)
         if user is None:
@@ -156,7 +154,7 @@ def authorize_logo_write(user_id: int, session_scope: SessionScope) -> None:
 
 
 def store_logo(user_id: int, content_type: str, contents: bytes, session_scope: SessionScope) -> dict[str, Any]:
-    """Validate, store and record a firm logo — one synchronous unit (Sprint 890, 15E step 2).
+    """Validate, store and record a firm logo — one synchronous unit.
 
     Runs in the thread pool: the image checks (PIL decodes the header), the S3 ``put_object`` and
     the commit are all blocking. It opens and closes its own session. The failure behaviour is the
@@ -191,10 +189,8 @@ def store_logo(user_id: int, content_type: str, contents: bytes, session_scope: 
         except ImportError:
             upload_succeeded = False
 
-        # Sprint 677: Only persist logo metadata when the object is actually in S3.
-        # Previously the DB row was committed regardless of upload success, leaving
-        # dangling logo_s3_key rows in dev / S3-unconfigured environments that Sprint
-        # 679's PDF branding pipeline would then try to fetch and fail on.
+        # Only persist logo metadata when the object is actually in S3. A dangling logo_s3_key row (dev /
+        # S3-unconfigured environments) would make the PDF branding pipeline try to fetch the logo and fail.
         if not upload_succeeded:
             raise HTTPException(
                 status_code=503,
@@ -220,7 +216,7 @@ async def upload_logo(
 ) -> dict[str, Any]:
     """Upload a logo image. Enterprise only. Max 500KB, PNG/JPG.
 
-    Sprint 890 (15E step 2): only the cheap checks and the read happen on the event loop;
+    Only the cheap checks and the read happen on the event loop;
     ``store_logo`` validates, uploads and saves in the thread pool.
     """
     # Authorization first, as before (a member who may not write gets 403 whatever the file).

@@ -62,13 +62,25 @@ For seat add-ons (V2 pricing only), create **graduated** prices:
 
 1. In Stripe Dashboard > Developers > Webhooks, add endpoint:
    - URL: `https://<your-domain>/billing/webhook`
-   - Events to listen for:
+   - Events to listen for, all 11 (the keys of `WEBHOOK_HANDLERS` in `backend/billing/webhook_handler.py`;
+     `test_billing_runbook_webhook_events.py` fails if this list and the code disagree). Without the two dispute
+     events, a customer who disputes a charge keeps access:
      - `checkout.session.completed`
+     - `customer.subscription.created`
      - `customer.subscription.updated`
      - `customer.subscription.deleted`
      - `customer.subscription.trial_will_end`
-     - `invoice.payment_failed`
+     - `invoice.created`
      - `invoice.paid`
+     - `invoice.payment_succeeded`
+     - `invoice.payment_failed`
+     - `charge.dispute.created`
+     - `charge.dispute.closed`
+   - Payload format: **Snapshot** (the handler does not read thin events).
+   - API version: **`2026-12-16.endive`**, the value of `STRIPE_API_VERSION` in `backend/billing/stripe_client.py`.
+     The version is fixed when the endpoint is created. The Dashboard offers only the latest version: if that is a
+     newer `endive` release, take it (Stripe makes no breaking changes within a major release). If it is no longer
+     `endive`, stop and read the Stripe API changelog first.
 2. Copy the signing secret (`whsec_...`) to `STRIPE_WEBHOOK_SECRET`.
 
 ### Step 5: Customer Portal

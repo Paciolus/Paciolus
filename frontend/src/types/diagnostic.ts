@@ -1,6 +1,5 @@
 /**
  * Diagnostic Types
- * Phase 2 Refactor: Extracted from DiagnosticContext.tsx
  *
  * Types for flux analysis and reconciliation results.
  */
@@ -35,6 +34,11 @@ export interface FluxItem {
   delta_amount: number;
   delta_percent: number | null;
   display_percent: string;
+  /** The account with its name: "4000 — Product Revenue". */
+  account_label?: string;
+  /** The change on the economic basis: growth in a credit balance is positive for a credit-normal account. */
+  display_change_amount?: number | null;
+  display_change_percent?: number | null;
   is_new: boolean;
   is_removed: boolean;
   sign_flip: boolean;
@@ -84,6 +88,8 @@ export interface DiagnosticResult {
   flux: {
     items: FluxItem[];
     summary: FluxSummary;
+    /** How each file was read, and the amounts in it that could not be. */
+    reading_notes?: string[];
   };
   recon: {
     scores: ReconScore[];
@@ -105,8 +111,6 @@ export interface DiagnosticContextType {
 }
 
 // ─── Trial Balance Audit Result ──────────────────────────────────────────────
-// Sprint 225: Relocated from useTrialBalanceAudit.ts (was also duplicated as
-// AuditResultForExport in DownloadReportButton.tsx).
 
 import type { ColumnDetectionInfo } from '@/components/mapping'
 import type { AccrualCompletenessReport } from './accrualCompleteness'
@@ -114,6 +118,7 @@ import type { ExpenseCategoryReport } from './expenseCategoryAnalytics'
 import type { LeadSheetGrouping } from './leadSheet'
 import type { AbnormalBalanceExtended, RiskSummary, ConsolidatedAuditResult, Analytics } from './mapping'
 import type { PopulationProfile } from './populationProfile'
+import type { MethodologyRecord } from './testingShared'
 
 export interface AuditResult {
   status: string
@@ -142,6 +147,8 @@ export interface AuditResult {
   selected_sheets?: string[]
   sheet_results?: ConsolidatedAuditResult['sheet_results']
   analytics?: Analytics
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
   lead_sheet_grouping?: LeadSheetGrouping
   classification_quality?: {
     issues: Array<{
@@ -154,15 +161,18 @@ export interface AuditResult {
       category: string
       suggested_action: string
     }>
-    quality_score: number
+    /** Null when the check did not run (`skipped`). */
+    quality_score: number | null
     issue_counts: Record<string, number>
-    total_issues: number
+    total_issues: number | null
+    skipped?: boolean
+    skip_reason?: string | null
   }
   population_profile?: PopulationProfile
   expense_category_analytics?: ExpenseCategoryReport
   accrual_completeness?: AccrualCompletenessReport
 
-  // Sprint 573: Previously undeclared fields from pipeline
+  // Further fields from the pipeline
   data_quality?: Record<string, unknown>
   all_accounts?: Array<{
     account: string
@@ -172,9 +182,9 @@ export interface AuditResult {
     type_supplied?: boolean
   }>
   account_balances?: Record<string, { debit: number; credit: number }>
-  /** Sprint 890: currency codes per account, when the file has a currency column. */
+  /** Currency codes per account, when the file has a currency column. */
   account_currencies?: Record<string, string[]>
-  /** Sprint 890: convenience conversion at one closing rate per currency (not ASC 830 / IAS 21). */
+  /** Convenience conversion at one closing rate per currency (not ASC 830 / IAS 21). */
   currency_conversion?: TBCurrencyConversion | null
   classified_accounts?: Record<string, string>
   account_subtypes?: Record<string, string>
@@ -187,7 +197,7 @@ export interface AuditResult {
 
 /**
  * Extended AuditResult as returned by the upload API response.
- * Sprint 527 F-004: Named type replacing inline cast in useTrialBalanceUpload.
+ * Used by useTrialBalanceUpload.
  *
  * The API response includes `status` at the top level and may include
  * `requires_mapping` within `column_detection`.
@@ -198,7 +208,7 @@ export interface AuditResultResponse extends AuditResult {
 }
 
 /**
- * Sprint 648: discriminated error shape for /audit/trial-balance.
+ * Discriminated error shape for /audit/trial-balance.
  * Backend may return a JSON body with `status: 'error'` and either a
  * `message` or FastAPI-style `detail` string.
  */
@@ -216,7 +226,7 @@ export function isAuditErrorResponse(
   return !!data && data.status !== 'success'
 }
 
-/** Sprint 890 (15D): one account in the convenience conversion. */
+/** One account in the convenience conversion. */
 export interface TBConvertedAccount {
   account: string
   currency: string | null
@@ -228,7 +238,7 @@ export interface TBConvertedAccount {
   issue: string | null
 }
 
-/** Sprint 890 (15D): the TB's convenience conversion — a single closing rate per currency. */
+/** The TB's convenience conversion — a single closing rate per currency. */
 export interface TBCurrencyConversion {
   method: string
   label: string

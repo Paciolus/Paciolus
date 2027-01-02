@@ -1,5 +1,5 @@
 """
-Classification Validator — Sprint 95
+Classification Validator
 
 Structural chart-of-accounts checks integrated into TB Diagnostics (Tool 1).
 SCOPE BOUNDARY: Structural checks ONLY — no accounting judgment, no "should be classified as X".
@@ -11,7 +11,7 @@ SCOPE BOUNDARY: Structural checks ONLY — no accounting judgment, no "should be
   CV-4: Account Number Gaps (significant sequential gaps)
   CV-5: Inconsistent Naming (pattern violations within lead sheet group)
   CV-6: Sign Anomalies (credit assets, debit liabilities)
-  CV-7: Number/Name Mismatch (Sprint 928 — the account number's standard range and the name disagree)
+  CV-7: Number/Name Mismatch (the account number's standard range and the name disagree)
 """
 
 import re
@@ -27,6 +27,13 @@ DEFAULT_GAP_THRESHOLD = 100
 SIMILARITY_THRESHOLD = 0.6
 PREFIX_DOMINANCE_RATIO = 0.4
 MIN_NAMING_GROUP_SIZE = 4
+ZERO_BELOW = 0.01
+# A gap counts only from this many times the chart's own median step.
+GAP_MEDIAN_STEP_MULTIPLE = 3
+# Points each issue takes from the quality score of 100, by severity.
+PENALTY_HIGH = 5.0
+PENALTY_MEDIUM = 3.0
+PENALTY_LOW = 1.0
 
 
 class ClassificationIssueType(str, Enum):
@@ -138,7 +145,7 @@ CONTRA_ACCOUNT_PATTERNS: tuple[str, ...] = (
     "returns and allowances",
     "purchase returns",
     "purchase discounts",
-    # Sprint 932: contra accounts the classifier now recognises (evaluation P1-2).
+    # Contra accounts the classifier recognises.
     "purchase allowance",
     "allowance for credit loss",
     "accumulated depletion",
@@ -222,7 +229,7 @@ def check_orphan_accounts(
         debit = balances.get("debit", 0.0)
         credit = balances.get("credit", 0.0)
         # Zero balance AND zero activity
-        if abs(debit) < 0.01 and abs(credit) < 0.01:
+        if abs(debit) < ZERO_BELOW and abs(credit) < ZERO_BELOW:
             issues.append(
                 ClassificationIssue(
                     account_number=extract_account_number(name) or "",
@@ -281,9 +288,9 @@ def check_number_gaps(
             cat = classifications.get(name, "unknown")
             category_numbers.setdefault(cat, []).append((num, name))
 
-    # Session finding 2026-12-11: an ordinary chart numbered in 100-steps (1000, 1100, 1200 ...)
-    # got a "gap" for every account. A gap now counts only when it is well beyond the chart's own
-    # step: at least three times the median step between neighbouring accounts in a category.
+    # An ordinary chart numbered in 100-steps (1000, 1100, 1200 ...) has no gaps. A gap counts only when it
+    # is well beyond the chart's own step: at least three times the median step between neighbouring
+    # accounts in a category.
     steps = sorted(
         b[0] - a[0]
         for cat, entries in category_numbers.items()
@@ -293,7 +300,7 @@ def check_number_gaps(
     )
     effective_threshold = gap_threshold
     if len(steps) >= 3:
-        effective_threshold = max(gap_threshold, 3 * steps[len(steps) // 2])
+        effective_threshold = max(gap_threshold, GAP_MEDIAN_STEP_MULTIPLE * steps[len(steps) // 2])
 
     issues = []
     for cat, entries in category_numbers.items():
@@ -389,7 +396,7 @@ def check_sign_anomalies(
         credit = balances.get("credit", 0.0)
         net_balance = debit - credit
 
-        if abs(net_balance) < 0.01:
+        if abs(net_balance) < ZERO_BELOW:
             continue
 
         category = classifications.get(name, "unknown")
@@ -435,7 +442,7 @@ def check_sign_anomalies(
 # =============================================================================
 
 
-# Sprint 928: when more than this share of numbered, classified accounts disagree
+# When more than this share of numbered, classified accounts disagree
 # with the standard ranges, the chart follows another numbering scheme and per-account
 # flags would be noise.
 NUMBER_RANGE_MISMATCH_SUPPRESS_RATIO = 0.25
@@ -453,9 +460,9 @@ def check_number_name_mismatch(
     accounts: dict[str, dict[str, float]],
     classifications: dict[str, str],
 ) -> list[ClassificationIssue]:
-    """CV-7 (Sprint 928): the account number's standard range and the name disagree.
+    """CV-7: the account number's standard range and the name disagree.
 
-    CEO decision 2026-12-11: the classifier follows the name, never the number,
+    The classifier follows the name, never the number,
     and a disagreement is surfaced because the account may be misused or
     mislabelled. Structural only: it reports the disagreement, not which is right.
     Ranges are the classifier's (1xxx assets ... 5xxx-8xxx expenses); a chart where
@@ -502,7 +509,7 @@ def check_number_name_mismatch(
 def check_suspicious_sequence_gaps(
     accounts: dict[str, dict[str, float]],
 ) -> list[ClassificationIssue]:
-    """CV-4b (Sprint 632): Forensic sequence-gap detector.
+    """CV-4b: Forensic sequence-gap detector.
 
     Surfaces gaps that are likely to indicate *suppressed* accounts —
     where the range has been renumbered or removed without trace — as
@@ -575,7 +582,7 @@ def run_classification_validation(
     # CV-4: Account Number Gaps (raw threshold)
     all_issues.extend(check_number_gaps(accounts, classifications, gap_threshold))
 
-    # CV-4b (Sprint 632): Forensic suppressed-account gap detector
+    # CV-4b: Forensic suppressed-account gap detector
     all_issues.extend(check_suspicious_sequence_gaps(accounts))
 
     # CV-5: Inconsistent Naming
@@ -584,7 +591,7 @@ def run_classification_validation(
     # CV-6: Sign Anomalies
     all_issues.extend(check_sign_anomalies(accounts, classifications))
 
-    # CV-7 (Sprint 928): Number/Name Mismatch
+    # CV-7: Number/Name Mismatch
     all_issues.extend(check_number_name_mismatch(accounts, classifications))
 
     # Calculate quality score (100 = perfect, reduced by issues)
@@ -592,11 +599,11 @@ def run_classification_validation(
     penalty = 0.0
     for issue in all_issues:
         if issue.severity == "high":
-            penalty += 5.0
+            penalty += PENALTY_HIGH
         elif issue.severity == "medium":
-            penalty += 3.0
+            penalty += PENALTY_MEDIUM
         else:
-            penalty += 1.0
+            penalty += PENALTY_LOW
 
     quality_score = max(0.0, 100.0 - penalty)
 

@@ -1,5 +1,5 @@
 """
-Sprint 763 — RPT-10 Bank Reconciliation materiality remediation tests.
+Bank Reconciliation materiality thresholds.
 
 Covers:
 - BankRecConfig coerces float / int / str inputs to Decimal in __post_init__.

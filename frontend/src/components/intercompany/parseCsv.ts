@@ -1,5 +1,5 @@
 /**
- * Long-format CSV parser for the Intercompany Elimination flow — Sprint 689c.
+ * Long-format CSV parser for the Intercompany Elimination flow.
  *
  * Expected columns (case-insensitive, header required):
  *   entity_id, entity_name, account, debit, credit, counterparty_entity

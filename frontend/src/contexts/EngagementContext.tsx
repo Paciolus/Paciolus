@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   ReactNode,
   ReactElement,
 } from 'react';
@@ -16,13 +17,12 @@ import { useEngagement } from '@/hooks/useEngagement';
 import type { Engagement, ToolRun, MaterialityCascade } from '@/types/engagement';
 
 /**
- * EngagementContext — Sprint 98
+ * EngagementContext
  *
  * Manages the "active engagement" state for the engagements page.
  * Reads ?engagement=X from URL on mount, syncs to URL on change.
  *
  * Scoped to the engagements page only (not in global providers.tsx).
- * Tool page integration deferred to Sprint 100+.
  */
 
 interface EngagementContextType {
@@ -53,6 +53,9 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
   const [isLoading, setIsLoading] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  // The engagement most recently asked for. An answer about any other one arrives too late to show.
+  const wantedIdRef = useRef<number | null>(null);
+
   const triggerLinkToast = useCallback((toolName: string) => {
     if (!activeEngagement) return;
     setToastMessage(`${toolName} results linked to workspace`);
@@ -61,6 +64,7 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
   const dismissToast = useCallback(() => setToastMessage(null), []);
 
   const selectEngagement = useCallback(async (id: number) => {
+    wantedIdRef.current = id;
     setIsLoading(true);
 
     const [engagement, runs, mat] = await Promise.all([
@@ -68,6 +72,7 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
       getToolRuns(id),
       getMateriality(id),
     ]);
+    if (wantedIdRef.current !== id) return;
 
     if (engagement) {
       setActiveEngagement(engagement);
@@ -78,12 +83,17 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
       const params = new URLSearchParams(searchParams.toString());
       params.set('engagement', id.toString());
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    } else {
+      // The one shown before stays selected.
+      wantedIdRef.current = activeEngagement?.id ?? null;
     }
 
     setIsLoading(false);
-  }, [getEngagement, getToolRuns, getMateriality, searchParams, router, pathname]);
+  }, [activeEngagement, getEngagement, getToolRuns, getMateriality, searchParams, router, pathname]);
 
   const clearEngagement = useCallback(() => {
+    wantedIdRef.current = null;
+    setIsLoading(false);
     setActiveEngagement(null);
     setToolRuns([]);
     setMateriality(null);
@@ -99,7 +109,7 @@ export function EngagementProvider({ children }: { children: ReactNode }): React
     if (!activeEngagement) return;
 
     const runs = await getToolRuns(activeEngagement.id);
-    setToolRuns(runs);
+    if (wantedIdRef.current === activeEngagement.id) setToolRuns(runs);
   }, [activeEngagement, getToolRuns]);
 
   // Read ?engagement=X from URL on mount.
@@ -170,19 +180,19 @@ export function useEngagementContext(): EngagementContextType {
   return context;
 }
 
-/** Flattened engagement context for tool pages — Sprint 226 */
+/** Flattened engagement context for tool pages */
 export type OptionalEngagementContext = EngagementContextType & {
   engagementId: number | null;
 };
 
 /**
- * Safe engagement context accessor — Sprint 103
+ * Safe engagement context accessor
  *
  * Returns null when no EngagementProvider is present (instead of throwing).
  * Critical for useAuditUpload backward compatibility — tools work standalone
  * when no engagement context wraps them.
  *
- * Sprint 226: Exposes `engagementId` directly to eliminate triple-chain
+ * Exposes `engagementId` directly to eliminate triple-chain
  * `engagement?.activeEngagement?.id` across consumer files.
  */
 export function useOptionalEngagementContext(): OptionalEngagementContext | null {

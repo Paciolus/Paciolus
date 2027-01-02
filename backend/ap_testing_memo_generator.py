@@ -1,5 +1,5 @@
 """
-AP Testing Memo PDF Generator (Sprint 76, refactored Sprint 90, simplified Sprint 157)
+AP Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: ISA 240 / ISA 500 / PCAOB AS 2401.
@@ -13,13 +13,17 @@ from reportlab.platypus import Spacer
 from pdf import LedgerRule, create_leader_dots
 from shared.drill_down import (
     build_drill_down_table,
+    cell_text,
     format_currency,
     safe_str_value,
 )
 from shared.follow_up_procedures import get_follow_up_procedure
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import csv_note, high_detail_tests, high_heading_counts, high_total
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import applicability_note, standard_from_registry, standard_label
 from shared.parsing_helpers import safe_decimal
+from shared.plurals import counted
 from shared.safe_paragraph import Paragraph, user_text
 
 AP_TEST_DESCRIPTIONS = {
@@ -28,23 +32,23 @@ AP_TEST_DESCRIPTIONS = {
     "check_number_gaps": "Flags gaps in sequential check numbering that may indicate voided or missing payments.",
     "round_dollar_amounts": "Flags payments at round dollar amounts that may indicate estimates or manipulation.",
     "payment_before_invoice": "Flags payments made before the invoice date, indicating prepayment errors or fraud.",
-    "fuzzy_duplicate_payments": "Flags payments to the same vendor with matching amounts on different dates within a window.",
+    "fuzzy_duplicate_payments": "Flags payments to the same vendor with matching amounts on different dates within {duplicate_days_window} of each other.",
     "invoice_number_reuse": "Flags invoice numbers that appear across multiple vendors, indicating possible fraud.",
     "unusual_payment_amounts": "Uses z-score analysis to identify statistically unusual amounts per vendor.",
     "weekend_payments": "Flags payments processed on weekends, indicating unauthorized or unusual activity.",
     "high_frequency_vendors": "Flags vendors receiving an unusually high number of payments in a single day.",
     "vendor_name_variations": "Flags similar vendor names that may indicate ghost vendors or deliberate misspellings.",
     "just_below_threshold": (
-        "Flags payments just below approval thresholds and same-vendor same-day splits. "
-        "Default threshold applied — confirm against client AP authorization matrix "
+        "Flags payments within {threshold_proximity_pct} below an approval limit and same-vendor "
+        "same-day splits. Approval limits applied: {approval_thresholds}. Confirm them against the "
+        "client AP authorization matrix "
         "before drawing conclusions."
     ),
     "suspicious_descriptions": "Flags payments with descriptions containing fraud indicator keywords.",
-    # Sprint 838: AP-T14 (Sprint 682) shipped without a memo description.
     "invoice_without_po": (
-        "Flags payments at or above the round-amount threshold (the AP-T04 setting; Paciolus "
-        "default $10,000) that carry no PO Number. Payments without PO linkage are a screen "
-        "for billing-scheme risk, which the ACFE 2026 Report to the Nations discusses as a "
+        "Flags payments of {round_amount_threshold} or more (the AP-T04 round-amount setting) "
+        "that carry no PO Number. Payments without PO linkage are a screen "
+        f"for billing-scheme risk, which the ACFE ({standard_from_registry('ACFE 2026').title}) discusses as a "
         "common occupational fraud scheme; a flag is not evidence of fraud. Skipped when no "
         "PO Number column is detected."
     ),
@@ -61,13 +65,75 @@ _AP_CONFIG = TestingMemoConfig(
     test_descriptions=AP_TEST_DESCRIPTIONS,
     methodology_intro=(
         "The following automated tests were applied to the AP payment register "
-        "with reference to professional auditing standards (ISA 240 (Revised), ISA 500, PCAOB AS 2401):"
+        f"with reference to professional auditing standards ({standard_label('ISA 240')}, {standard_label('ISA 500')}, "
+        f"{standard_label('AS 2401')}):"
     ),
-    isa_reference="ISA 240 (Revised, Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
-    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
+    isa_reference=(
+        f"{standard_label('ISA 240')}, {standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}), "
+        f"and {standard_label('AS 2401')}"
+    ),
+    standards_note=applicability_note("ISA 240"),
     tool_domain="ap_payment_testing",
-    tool="ap_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="ap_testing",  # Procedure library key
 )
+
+
+def _build_threshold_tables(
+    story: list, styles: dict, doc_width: float, tr: dict[str, Any], flagged: list[dict[str, Any]]
+) -> None:
+    """The two findings of AP-T12: one payment just below a limit, and same-day payments that exceed it together."""
+    below: list[list[str]] = []
+    split: list[list[str]] = []
+    for fe in flagged:
+        entry = fe.get("entry", {})
+        details = fe.get("details") or {}
+        limit = details.get("threshold")
+        amount = entry.get("amount", 0)
+        row = [
+            cell_text(entry.get("vendor_name")),
+            safe_str_value(entry.get("payment_date")),
+            format_currency(amount),
+        ]
+        limit_text = "" if limit is None else format_currency(limit)
+        if details.get("split_count"):
+            split.append(
+                [*row, str(details["split_count"]), format_currency(details.get("split_total", 0)), limit_text]
+            )
+        else:
+            gap = "" if limit is None else format_currency(safe_decimal(limit) - abs(safe_decimal(amount)))
+            below.append([*row, limit_text, gap])
+
+    counts = high_heading_counts(tr, flagged)
+    note = csv_note(tr)
+    unlisted = high_total(tr, flagged) - len(flagged)
+    if below:
+        build_drill_down_table(
+            story,
+            styles,
+            doc_width,
+            title=f"Just-Below-Threshold ({counts}): {counted(len(below), 'single payment')} below a limit",
+            headers=["Vendor", "Payment Date", "Amount Paid", "Threshold", "Below By"],
+            rows=below,
+            total_flagged=len(below) + (0 if split else unlisted),
+            total_label="HIGH entries",
+            csv_note=note,
+            col_widths=[1.8 * inch, 0.9 * inch, 1.1 * inch, 1.1 * inch, 1.1 * inch],
+            right_align_cols=[2, 3, 4],
+        )
+    if split:
+        build_drill_down_table(
+            story,
+            styles,
+            doc_width,
+            title=f"Just-Below-Threshold ({counts}): {counted(len(split), 'same-day payment')} that together exceed a limit",
+            headers=["Vendor", "Payment Date", "Amount Paid", "Payments That Day", "Day Total", "Limit Exceeded"],
+            rows=split,
+            total_flagged=len(split) + unlisted,
+            total_label="HIGH entries",
+            csv_note=note,
+            col_widths=[1.7 * inch, 0.9 * inch, 1.0 * inch, 1.1 * inch, 1.0 * inch, 1.0 * inch],
+            right_align_cols=[2, 3, 4, 5],
+        )
 
 
 def _build_ap_extra_sections(
@@ -84,7 +150,6 @@ def _build_ap_extra_sections(
     DRILL-03: Vendor name variation pairs table.
     """
     test_results = result.get("test_results", [])
-    high_sev_tests = [tr for tr in test_results if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0]
 
     has_detail = False
 
@@ -96,7 +161,8 @@ def _build_ap_extra_sections(
         "just_below_threshold",
         "invoice_number_reuse",
     }
-    detail_tests = [tr for tr in high_sev_tests if tr.get("test_key") in detail_test_keys and tr.get("flagged_entries")]
+    # The detail tests' HIGH entries, each by its own severity.
+    detail_tests = high_detail_tests(test_results, keys=detail_test_keys)
 
     if detail_tests:
         section_label = _roman(section_counter)
@@ -104,23 +170,24 @@ def _build_ap_extra_sections(
         story.append(LedgerRule(doc_width))
         has_detail = True
 
-        for detail_idx, tr in enumerate(detail_tests):
+        for detail_idx, (tr, flagged) in enumerate(detail_tests):
             test_key = tr.get("test_key", "")
-            flagged = tr.get("flagged_entries", [])
-            if not flagged:
-                continue
+            counts = high_heading_counts(tr, flagged)
+            high_n = high_total(tr, flagged)
+            note = csv_note(tr)
 
             if test_key == "exact_duplicate_payments":
                 rows = []
                 for fe in flagged:
                     entry = fe.get("entry", {})
                     details = fe.get("details") or {}
+                    # The test matches on the payment date too, so the copies share one date.
                     rows.append(
                         [
-                            safe_str_value(entry.get("vendor_name"), "")[:25],
+                            cell_text(entry.get("vendor_name")),
                             safe_str_value(entry.get("invoice_number")),
-                            safe_str_value(details.get("payment_1_date", entry.get("payment_date"))),
-                            safe_str_value(details.get("payment_2_date", "")),
+                            safe_str_value(entry.get("payment_date")),
+                            safe_str_value(details.get("duplicate_count")),
                             format_currency(entry.get("amount", 0)),
                             safe_str_value(entry.get("check_number")),
                         ]
@@ -129,10 +196,12 @@ def _build_ap_extra_sections(
                     story,
                     styles,
                     doc_width,
-                    title=f"Exact Duplicate Payments ({len(flagged)} flagged)",
-                    headers=["Vendor", "Invoice #", "Payment 1", "Payment 2", "Amount", "Check #"],
+                    title=f"Exact Duplicate Payments ({counts})",
+                    headers=["Vendor", "Invoice #", "Payment Date", "Times Paid", "Amount", "Check #"],
                     rows=rows,
-                    total_flagged=len(flagged),
+                    total_flagged=high_n,
+                    total_label="HIGH entries",
+                    csv_note=note,
                     col_widths=[1.5 * inch, 0.9 * inch, 0.8 * inch, 0.8 * inch, 0.9 * inch, 0.7 * inch],
                     right_align_cols=[4],
                 )
@@ -143,7 +212,7 @@ def _build_ap_extra_sections(
                     details = fe.get("details") or {}
                     rows.append(
                         [
-                            safe_str_value(entry.get("vendor_name"), "")[:25],
+                            cell_text(entry.get("vendor_name")),
                             safe_str_value(entry.get("invoice_number")),
                             safe_str_value(entry.get("invoice_date")),
                             safe_str_value(entry.get("payment_date")),
@@ -155,10 +224,12 @@ def _build_ap_extra_sections(
                     story,
                     styles,
                     doc_width,
-                    title=f"Payment Before Invoice ({len(flagged)} flagged)",
+                    title=f"Payment Before Invoice ({counts})",
                     headers=["Vendor", "Invoice #", "Invoice Date", "Payment Date", "Days Early", "Amount"],
                     rows=rows,
-                    total_flagged=len(flagged),
+                    total_flagged=high_n,
+                    total_label="HIGH entries",
+                    csv_note=note,
                     col_widths=[1.5 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch, 0.7 * inch, 1.0 * inch],
                     right_align_cols=[4, 5],
                 )
@@ -170,10 +241,10 @@ def _build_ap_extra_sections(
                     rows.append(
                         [
                             safe_str_value(entry.get("invoice_number")),
-                            safe_str_value(details.get("vendor_1_name"), "")[:20],
+                            cell_text(details.get("vendor_1_name")),
                             format_currency(details.get("vendor_1_amount", 0)),
                             safe_str_value(details.get("vendor_1_date", "")),
-                            safe_str_value(details.get("vendor_2_name"), "")[:20],
+                            cell_text(details.get("vendor_2_name")),
                             format_currency(details.get("vendor_2_amount", 0)),
                             safe_str_value(details.get("vendor_2_date", "")),
                         ]
@@ -182,41 +253,17 @@ def _build_ap_extra_sections(
                     story,
                     styles,
                     doc_width,
-                    title=f"Invoice Number Reuse ({len(flagged)} flagged)",
+                    title=f"Invoice Number Reuse ({counts})",
                     headers=["Invoice #", "Vendor A", "Amount A", "Date A", "Vendor B", "Amount B", "Date B"],
                     rows=rows,
-                    total_flagged=len(flagged),
+                    total_flagged=high_n,
+                    total_label="HIGH entries",
+                    csv_note=note,
                     col_widths=[0.7 * inch, 1.2 * inch, 0.8 * inch, 0.7 * inch, 1.2 * inch, 0.8 * inch, 0.7 * inch],
                     right_align_cols=[2, 5],
                 )
             elif test_key == "just_below_threshold":
-                rows = []
-                for fe in flagged:
-                    entry = fe.get("entry", {})
-                    details = fe.get("details") or {}
-                    threshold = details.get("threshold_amount", 10000)
-                    amount = entry.get("amount", 0)
-                    below = details.get("amount_below_threshold", threshold - amount if threshold else 0)
-                    rows.append(
-                        [
-                            safe_str_value(entry.get("vendor_name"), "")[:25],
-                            safe_str_value(entry.get("payment_date")),
-                            format_currency(amount),
-                            format_currency(threshold),
-                            format_currency(below),
-                        ]
-                    )
-                build_drill_down_table(
-                    story,
-                    styles,
-                    doc_width,
-                    title=f"Just-Below-Threshold ({len(flagged)} flagged)",
-                    headers=["Vendor", "Payment Date", "Amount Paid", "Threshold", "Below By"],
-                    rows=rows,
-                    total_flagged=len(flagged),
-                    col_widths=[1.8 * inch, 0.9 * inch, 1.1 * inch, 1.1 * inch, 1.1 * inch],
-                    right_align_cols=[2, 3, 4],
-                )
+                _build_threshold_tables(story, styles, doc_width, tr, flagged)
             else:
                 # Generic high-severity detail table
                 rows = []
@@ -224,7 +271,7 @@ def _build_ap_extra_sections(
                     entry = fe.get("entry", {})
                     rows.append(
                         [
-                            safe_str_value(entry.get("vendor_name"), "")[:25],
+                            cell_text(entry.get("vendor_name")),
                             safe_str_value(entry.get("invoice_number")),
                             safe_str_value(entry.get("invoice_date")),
                             safe_str_value(entry.get("payment_date")),
@@ -236,19 +283,19 @@ def _build_ap_extra_sections(
                     story,
                     styles,
                     doc_width,
-                    title=f"{tr.get('test_name', test_key)} ({len(flagged)} flagged)",
+                    title=f"{tr.get('test_name', test_key)} ({counts})",
                     headers=["Vendor", "Invoice #", "Invoice Date", "Payment Date", "Amount", "Check #"],
                     rows=rows,
-                    total_flagged=len(flagged),
+                    total_flagged=high_n,
+                    total_label="HIGH entries",
+                    csv_note=note,
                     col_widths=[1.5 * inch, 0.9 * inch, 0.8 * inch, 0.8 * inch, 0.9 * inch, 0.7 * inch],
                     right_align_cols=[4],
                 )
 
-            # Suggested procedure below each table (Sprint 887: by tool and test, not position)
+            # Suggested procedure below each table (by tool and test, not position)
             procedure = get_follow_up_procedure("ap_testing", test_key)
             if procedure:
-                from reportlab.platypus import Spacer
-
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
                 story.append(Spacer(1, 6))
 
@@ -274,15 +321,16 @@ def _build_ap_extra_sections(
                 continue
             seen_pairs.add(pair_key)
             similarity = details.get("similarity", 0)
-            total_a = details.get("total_paid_a", 0)
-            total_b = details.get("total_paid_b", 0)
+            total_a = details.get("total_paid_a")
+            total_b = details.get("total_paid_b")
             rows.append(
                 [
-                    safe_str_value(name_a)[:25],
-                    safe_str_value(name_b)[:25],
+                    # In full: the difference between the two names is the finding.
+                    safe_str_value(name_a),
+                    safe_str_value(name_b),
                     f"{similarity:.0%}" if isinstance(similarity, (int, float)) else safe_str_value(similarity),
-                    format_currency(total_a),
-                    format_currency(total_b),
+                    "Not provided" if total_a is None else format_currency(total_a),
+                    "Not provided" if total_b is None else format_currency(total_b),
                 ]
             )
 
@@ -305,7 +353,7 @@ def _build_ap_extra_sections(
                 story,
                 styles,
                 doc_width,
-                title=f"Vendor Name Variations ({total_pairs} pairs{title_suffix})",
+                title=f"Vendor Name Variations ({counted(total_pairs, 'pair')}{title_suffix})",
                 headers=["Vendor A", "Vendor B", "Similarity", "Total Paid A", "Total Paid B"],
                 rows=display_rows,
                 total_flagged=total_pairs,
@@ -314,15 +362,13 @@ def _build_ap_extra_sections(
             )
             procedure = get_follow_up_procedure("ap_testing", "vendor_name_variations")
             if procedure:
-                from reportlab.platypus import Spacer
-
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
                 story.append(Spacer(1, 6))
 
     if has_detail:
         section_counter += 1
 
-    # DRILL-04: Duplicate Payment Summary (Sprint 643)
+    # DRILL-04: Duplicate Payment Summary
     dup_summary = result.get("duplicate_payment_summary") or {}
     has_any_dup_signal = bool(dup_summary) and (
         dup_summary.get("exact_duplicate_count", 0) > 0 or dup_summary.get("fuzzy_duplicate_count", 0) > 0
@@ -369,7 +415,7 @@ def _build_ap_extra_sections(
             story.append(Spacer(1, 6))
             rows = [
                 [
-                    safe_str_value(v.get("vendor"), "")[:30],
+                    cell_text(v.get("vendor")),
                     str(v.get("duplicate_payments", 0)),
                     str(v.get("total_payments", 0)),
                     f"{(v.get('duplicate_rate') or 0) * 100:.1f}%",
@@ -383,7 +429,6 @@ def _build_ap_extra_sections(
                 title=f"Top {len(vendor_rates)} Vendors by Duplicate Payment Rate",
                 headers=["Vendor", "Duplicate", "Total", "Rate"],
                 rows=rows,
-                total_flagged=distinct,
                 col_widths=[2.4 * inch, 1.0 * inch, 1.0 * inch, 1.0 * inch],
                 right_align_cols=[1, 2, 3],
             )
@@ -399,7 +444,6 @@ def _build_ap_extra_sections(
                 title="Duplicate Payments by Month",
                 headers=["Month", "Flagged"],
                 rows=rows,
-                total_flagged=distinct,
                 col_widths=[1.5 * inch, 1.0 * inch],
                 right_align_cols=[1],
             )
@@ -508,6 +552,6 @@ def generate_ap_testing_memo(
         fiscal_year_end=fiscal_year_end,
         build_scope=_scope_builder if dpo_data else None,
         build_extra_sections=_build_ap_extra_sections,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

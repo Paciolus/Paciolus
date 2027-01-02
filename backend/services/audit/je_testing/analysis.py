@@ -1,32 +1,28 @@
 """
-Journal Entry Testing Engine - Sprint 64 / Sprint 65 / Sprint 68 / Sprint 69
+Journal Entry Testing Engine
 
 Provides automated journal entry testing for general ledger data.
 Parses GL files (CSV/Excel), detects columns, runs structural and
 statistical tests, scores data quality, and detects multi-currency entries.
 
-Sprint 64 scope:
+Scope:
 - GL column detection, dual-date, JETestingConfig, data quality, multi-currency
 - Tier 1 structural tests (T1-T5): Unbalanced, Missing, Duplicate, Round, Unusual
 
-Sprint 65 scope:
 - T6: Benford's Law first-digit analysis with pre-check validation
 - T7: Weekend/Holiday posting detection with amount weighting
 - T8: Month-end clustering detection
 - Scoring calibration fixtures for LOW/MODERATE/HIGH profiles
 
-Sprint 68 scope:
 - Tier 2 tests (T9-T13): Single-User Volume, After-Hours, Numbering Gaps,
   Backdated Entries, Suspicious Keywords
 - Configurable thresholds with Conservative/Standard/Permissive presets
 
-Sprint 69 scope:
 - Tier 3 tests (T14-T18): Reciprocal Entries, Just-Below-Threshold,
   Account Frequency Anomaly, Description Length Anomaly, Unusual Account Combos
-- Stratified Sampling Engine with CSPRNG (secrets module)
-- Preview strata + execute sampling with reproducible seeds
+- Stratified sampling from a cryptographically random seed
+- Preview strata + execute sampling; a recorded seed repeats its selection
 
-Sprint 356 scope:
 - T19: Holiday Posting Detection (US federal holidays, 5 U.S.C. 6103; Paciolus convention)
 
 ZERO-STORAGE COMPLIANCE:
@@ -36,18 +32,22 @@ ZERO-STORAGE COMPLIANCE:
 
 PCAOB / ISA References:
 - PCAOB AS 2315: Audit Sampling
-- ISA 330: Auditor's Responses to Assessed Risks
-- ISA 240: Auditor's Responsibilities Relating to Fraud
+- ISA 330: The Auditor's Responses to the Assessed Risks
+- ISA 240: The Auditor's Responsibilities Relating to Fraud
 - ISA 520: Analytical Procedures (Benford's Law as analytical procedure)
 """
 
+import hashlib
 import re
 import secrets
 import statistics
+from bisect import bisect_left, bisect_right
 from calendar import monthrange
+from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, timedelta
 from decimal import Decimal
+from itertools import chain
 from typing import Any, Optional
 
 from engine_framework import AuditEngineBase
@@ -55,14 +55,32 @@ from shared.benford import BenfordAnalysis, analyze_benford, get_first_digit  # 
 from shared.column_detector import ColumnFieldConfig, detect_columns  # noqa: E402
 from shared.data_quality import FieldQualityConfig  # noqa: E402
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.flag_listing import (
+    ROUND_AMOUNT_SELECTION,
+    FlagRecord,
+    build_listing,
+    flag_records,
+    representative_group,
+    severity_counts,
+)
 from shared.holiday_calendar import COMMONLY_WORKED_HOLIDAYS, get_holiday_dates, holiday_base_name  # noqa: E402
-from shared.monetary import decimals_to_floats
-from shared.parsing_helpers import memoized_parse, parse_date, safe_decimal, safe_str, with_parse_memo  # noqa: E402
+from shared.methodology_record import MethodologyRecord, build_methodology_record
+from shared.monetary import decimals_to_floats, quantize_monetary
+from shared.parsing_helpers import (  # noqa: E402
+    memoized_parse,
+    parse_date,
+    safe_decimal,
+    safe_str,
+    strptime_first,
+    with_parse_memo,
+)
+from shared.plurals import counted
+from shared.rule_basis import JE_TEST_PARAMETERS, config_parameters  # noqa: E402
 from shared.test_aggregator import FLOOR_ELEVATED, FLOOR_MODERATE, apply_score_floor
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 
 # =============================================================================
-# ENUMS (imported from shared — Sprint 90)
+# ENUMS (imported from shared)
 # =============================================================================
 from shared.testing_enums import (
     RiskTier,
@@ -82,8 +100,7 @@ from shared.testing_enums import (
 class JETestingConfig:
     """Configurable thresholds for all JE tests.
 
-    Defaults are sensible for most GL datasets. UI for customization
-    is planned for Sprint 68 (Practice Settings integration).
+    Defaults are sensible for most GL datasets.
     """
 
     # T1: Unbalanced Entries
@@ -97,11 +114,9 @@ class JETestingConfig:
     unusual_amount_stddev: float = 3.0  # Std devs from mean to flag
     unusual_amount_min_entries: int = 5  # Min entries per account for stats
 
-    # T6: Benford's Law
-    # Sprint 686: lowered from 500 → 300. 300 is a Paciolus minimum, informed
-    # by Nigrini's (2012) guidance that Benford analysis needs a sufficiently
-    # large population; Nigrini does not set this exact figure (Sprint 837).
-    # The MAD conformity bands themselves are Nigrini's (shared/benford.py).
+    # T6: Benford's Law 300 is a Paciolus minimum, informed by Nigrini's (2012) guidance that Benford
+    # analysis needs a sufficiently large population; Nigrini does not set this exact figure. The MAD
+    # conformity bands themselves are Nigrini's (shared/benford.py).
     benford_min_entries: int = 300  # Paciolus minimum population for Benford analysis
     benford_min_magnitude_range: int = 2  # Min orders of magnitude ($10→$1,000+)
     benford_min_amount: float = 1.0  # Exclude sub-dollar entries
@@ -113,7 +128,7 @@ class JETestingConfig:
     # T8: Month-end clustering
     month_end_days: int = 3  # Last N days of month to check
     month_end_volume_multiplier: float = 2.0  # Flag if > Nx average daily
-    # Sprint 831: compare each month with the client's own other months.
+    # Compare each month with the client's own other months.
     month_end_baseline_min_months: int = 6  # Months needed before the comparison runs
     month_end_outlier_modified_z: float = 3.5  # Iglewicz & Hoaglin (1993) outlier cut-off
     month_end_outlier_min_gap: float = 0.05  # And at least 5 points above the client's median share
@@ -163,20 +178,48 @@ class JETestingConfig:
     # T18: Unusual Account Combinations
     unusual_combo_enabled: bool = True
     unusual_combo_max_frequency: int = 2  # Flag combos seen <= this many times
-    # Sprint 869 (CEO 2026-11-30): 300 journal entries, the population minimum this tool already
-    # uses for Benford. Below it almost every pairing is rare, so the flag rate measured ledger
-    # size, not risk (52 of 58 entries flagged on a small ledger).
+    # 300 journal entries, the population minimum this tool also uses for Benford. Below it almost every
+    # pairing is rare, so the flag rate would measure ledger size, not risk.
     unusual_combo_min_total_entries: int = 300  # Min journal entries (distinct entry_id) for analysis
 
     # T19: Holiday Postings (Paciolus convention; calendar per 5 U.S.C. 6103)
     holiday_posting_enabled: bool = True
     holiday_large_amount_threshold: float = 10000.0  # Amount weighting threshold
-    # Sprint 831: the auditor's calendar for this client.
+    # The auditor's calendar for this client.
     holiday_excluded_names: tuple[str, ...] = ()  # Statutory holidays the client works
     holiday_additional_dates: tuple[date, ...] = ()  # Client-specific closure days
 
     # Stratified Sampling
     sampling_default_rate: float = 0.10  # 10% default sample rate
+
+
+# =============================================================================
+# FIXED RULES
+# =============================================================================
+# The cut-offs no setting changes: severity bands and the small-population guards. They were
+# literals inside the tests; named here so the tests and the methodology record (methodology.py)
+# read the same value. All are Paciolus conventions. Changing one changes the methodology version.
+
+UNBALANCED_HIGH_DIFFERENCE = 1000  # T1: HIGH above
+UNBALANCED_MEDIUM_DIFFERENCE = 10  # T1: MEDIUM above
+LARGE_AMOUNT_MEDIUM_DIVISOR = 5  # T7/T19: MEDIUM from the large-amount threshold divided by this
+MONTH_END_MIN_MONTH_ENTRIES = 10  # T8: months with fewer entries are not analysed
+MONTH_END_SEVERE_RATIO = 4  # T8: one severity higher above this multiple
+SINGLE_USER_HIGH_SHARE = 0.50  # T9: HIGH above
+AFTER_HOURS_MEDIUM_AMOUNT = 1000  # T10: MEDIUM above
+NUMBERING_GAP_HIGH = 100  # T11: HIGH above
+NUMBERING_GAP_MEDIUM = 10  # T11: MEDIUM above
+BACKDATE_HIGH_DAYS = 90  # T12: HIGH above
+BACKDATE_MEDIUM_DAYS = 30  # T12: MEDIUM above
+KEYWORD_HIGH_CONFIDENCE = 0.85  # T13: HIGH needs this match weight ...
+KEYWORD_HIGH_AMOUNT = 10000  # ... and an amount above this
+KEYWORD_MEDIUM_CONFIDENCE = 0.70  # T13: MEDIUM from this match weight ...
+KEYWORD_MEDIUM_AMOUNT = 5000  # ... or an amount above this
+THRESHOLD_HIGH_LIMIT = 50000  # T15: HIGH when the approval threshold is at least this
+FREQUENCY_HIGH_ZSCORE = 4  # T16: HIGH above
+DESC_LENGTH_MIN_MEAN = 5  # T17: accounts whose mean description length is above this
+DESC_LENGTH_SHORT_SHARE = 0.3  # T17: short means below this share of the account mean
+UNUSUAL_COMBO_HIGH_AMOUNT = 10000  # T18: HIGH above (large populations only)
 
 
 # =============================================================================
@@ -376,6 +419,8 @@ class GLColumnDetectionResult:
     overall_confidence: float = 0.0
     all_columns: list[str] = field(default_factory=list)
     detection_notes: list[str] = field(default_factory=list)
+    # How the amounts were read, set by parse_gl_entries. Reported with the data quality, not here.
+    reading_notes: list[str] = field(default_factory=list)
 
     @property
     def requires_mapping(self) -> bool:
@@ -537,7 +582,16 @@ class JournalEntry:
 
     @property
     def abs_amount(self) -> Decimal:
-        return max(self.debit, self.credit)
+        return max(abs(self.debit), abs(self.credit))
+
+    @property
+    def is_debit(self) -> bool:
+        """A debit line. Some ledgers post a reversal as a negative credit, which is a debit."""
+        return self.debit > 0 or self.credit < 0
+
+    @property
+    def is_credit(self) -> bool:
+        return self.credit > 0 or self.debit < 0
 
     def to_dict(self) -> dict:
         return {
@@ -595,6 +649,31 @@ class TestResult:
     severity: Severity
     description: str
     flagged_entries: list[FlaggedEntry] = field(default_factory=list)
+    # The thresholds this test ran with, from the run's config
+    # (shared/rule_basis.py). Labelled strings: [{"label": ..., "value": ...}].
+    parameters: list[dict[str, str]] = field(default_factory=list)
+
+    # A test that did not run (disabled, a column it needs is
+    # absent, or the population is below its minimum) says so, so no count
+    # reports it as run and clear. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+    # A pair test lists each group of rows that pair with
+    # one another once, with the rule that rebuilds every pair from it.
+    pair_groups: Optional[list[dict]] = None
+    # A round-amount list cut at its cap says so, and keeps
+    # one record per flag for the composite counts. ``uncapped_flags`` is never
+    # serialized: the cap bounds the response.
+    listing: Optional[dict[str, Any]] = None
+    uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
+    # Groups of which only the largest few are flagged.
+    representative: Optional[list[dict[str, Any]]] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
 
     def to_dict(self) -> dict:
         return {
@@ -607,6 +686,12 @@ class TestResult:
             "severity": self.severity.value,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
+            **({"pair_groups": decimals_to_floats(self.pair_groups)} if self.pair_groups is not None else {}),
+            **({"listing": self.listing} if self.listing is not None else {}),
+            **({"representative": self.representative} if self.representative else {}),
+            "parameters": list(self.parameters),
         }
 
 
@@ -658,9 +743,9 @@ class CompositeScore:
     flag_rate: float
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[str] = field(default_factory=list)
-    # Sprint 887 (OUT-17): each flag with its tool and test identifiers.
+    # Each flag with its tool and test identifiers.
     top_flags: list[dict] = field(default_factory=list)
-    score_basis: list[str] = field(default_factory=list)  # Sprint 831: floors applied
+    score_basis: list[str] = field(default_factory=list)  # Floors applied
 
     def to_dict(self) -> dict:
         return {
@@ -677,8 +762,8 @@ class CompositeScore:
         }
 
 
-# BenfordResult is now BenfordAnalysis from shared.benford (Sprint 153)
-# Type alias for backward compatibility — identical fields and to_dict() output
+# BenfordResult is an alias of BenfordAnalysis from shared.benford, with identical fields and to_dict()
+# output
 BenfordResult = BenfordAnalysis
 
 
@@ -711,7 +796,7 @@ class SamplingResult:
     total_sampled: int
     strata: list[SamplingStratum] = field(default_factory=list)
     sampled_entries: list[JournalEntry] = field(default_factory=list)
-    sampling_seed: str = ""  # Hex seed for reproducibility
+    sampling_seed: str = ""  # 32 hex digits; the same file, strata and seed give the same selection
     parameters: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
@@ -736,6 +821,7 @@ class JETestingResult:
     column_detection: Optional[GLColumnDetectionResult] = None
     benford_result: Optional[BenfordResult] = None
     sampling_result: Optional[SamplingResult] = None
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -746,15 +832,25 @@ class JETestingResult:
             "column_detection": self.column_detection.to_dict() if self.column_detection else None,
             "benford_result": self.benford_result.to_dict() if self.benford_result else None,
             "sampling_result": self.sampling_result.to_dict() if self.sampling_result else None,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
-# score_to_risk_tier is imported from shared.testing_enums (Sprint 152)
+# score_to_risk_tier is imported from shared.testing_enums
 
 
 # =============================================================================
 # GL PARSER
 # =============================================================================
+
+
+def _credits_are_written_as_negatives(entries: list[JournalEntry]) -> bool:
+    """True when the file has negative credits, no positive credit and no negative debit.
+
+    The minus sign then only repeats what the column says. With a positive credit in the file, a negative
+    one is a reversal; with a negative debit, the file uses signs for reversals.
+    """
+    return any(e.credit < 0 for e in entries) and all(e.credit <= 0 and e.debit >= 0 for e in entries)
 
 
 def parse_gl_entries(
@@ -816,6 +912,15 @@ def parse_gl_entries(
 
         entries.append(entry)
 
+    detection.reading_notes = []
+    if detection.has_separate_debit_credit and _credits_are_written_as_negatives(entries):
+        for entry in entries:
+            entry.credit = abs(entry.credit)
+        detection.reading_notes.append(
+            f"Every amount in “{detection.credit_column}” is zero or negative and no debit is negative, so each "
+            "negative amount there is read as a credit, not as a reversal: -500.00 is a credit of 500.00."
+        )
+
     return entries
 
 
@@ -833,7 +938,7 @@ def assess_data_quality(
     Checks fill rates for all detected columns and flags issues
     like blank descriptions, missing references, etc.
 
-    Delegates to shared data quality engine (Sprint 152).
+    Delegates to shared data quality engine.
     """
     # Build field configs based on detected columns
     configs: list[FieldQualityConfig] = [
@@ -853,7 +958,7 @@ def assess_data_quality(
         ),
         FieldQualityConfig(
             "amount",
-            lambda e: e.debit > 0 or e.credit > 0,
+            lambda e: e.debit != 0 or e.credit != 0,
             weight=0.25,
             issue_threshold=0.90,
             issue_template="{unfilled} entries have zero amount (both debit and credit are 0)",
@@ -897,7 +1002,7 @@ def assess_data_quality(
     return GLDataQuality(
         completeness_score=result.completeness_score,
         field_fill_rates=result.field_fill_rates,
-        detected_issues=result.detected_issues,
+        detected_issues=[*detection.reading_notes, *result.detected_issues],
         total_rows=result.total_rows,
     )
 
@@ -943,7 +1048,7 @@ def detect_multi_currency(entries: list[JournalEntry]) -> Optional[MultiCurrency
 # TIER 1 TESTS — STRUCTURAL
 # =============================================================================
 
-# Rounding patterns for T4 — imported from shared (Sprint 90)
+# Rounding patterns for T4 — imported from shared
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_3TIER as ROUND_AMOUNT_PATTERNS  # noqa: E402
 from shared.round_amounts import keep_most_severe, match_round_amount  # noqa: E402
 
@@ -976,7 +1081,11 @@ def test_unbalanced_entries(
         diff = abs(total_debit - total_credit)
 
         if diff > config.balance_tolerance:
-            severity = Severity.HIGH if diff > 1000 else (Severity.MEDIUM if diff > 10 else Severity.LOW)
+            severity = (
+                Severity.HIGH
+                if diff > UNBALANCED_HIGH_DIFFERENCE
+                else (Severity.MEDIUM if diff > UNBALANCED_MEDIUM_DIFFERENCE else Severity.LOW)
+            )
             for e in group_entries:
                 flagged.append(
                     FlaggedEntry(
@@ -1110,7 +1219,7 @@ def test_round_amounts(
 ) -> TestResult:
     """T4: Flag entries at round dollar amounts ($X,000 or $X0,000).
 
-    Reuses rounding detection pattern from Sprint 42.
+    Reuses the shared rounding detection pattern.
     """
     flagged: list[FlaggedEntry] = []
 
@@ -1136,13 +1245,32 @@ def test_round_amounts(
             )
         )
 
-    # Sprint 829/831: count every round amount, keep the most severe then the
-    # largest (shared helper since Sprint 819 item 3).
+    # Count every round amount, keep the most severe then the largest.
+    all_flags = flagged
     flagged, total_flagged = keep_most_severe(
-        flagged,
+        all_flags,
         severity_of=lambda f: f.severity,
         amount_of=lambda f: f.entry.abs_amount,
         cap=config.round_amount_max_flags,
+    )
+    # A cut list says how many it shows of how many, and
+    # keeps a record of every flag for the composite counts.
+    uncapped = (
+        flag_records(
+            all_flags,
+            row_of=lambda f: f.entry.row_number,
+            severity_of=lambda f: f.severity.value,
+            amount_of=lambda f: f.entry.abs_amount,
+        )
+        if total_flagged > len(flagged)
+        else None
+    )
+    listing = build_listing(
+        shown=len(flagged),
+        flagged=total_flagged,
+        cap=config.round_amount_max_flags,
+        selection=ROUND_AMOUNT_SELECTION,
+        by_severity=severity_counts(uncapped) if uncapped is not None else None,
     )
 
     flag_rate = total_flagged / max(len(entries), 1)
@@ -1156,6 +1284,8 @@ def test_round_amounts(
         severity=Severity.LOW,
         description="Flags entries at round dollar amounts that may indicate estimates or manipulation.",
         flagged_entries=flagged,
+        listing=listing,
+        uncapped_flags=uncapped,
     )
 
 
@@ -1193,7 +1323,7 @@ def test_unusual_amounts(
         if statistics.stdev(amounts) == 0:
             continue
 
-        # Sprint 829: each entry is measured against the rest of its account.
+        # Each entry is measured against the rest of its account.
         for e, (z_score, mean, stdev) in zip(account_entries[acct], leave_one_out_zscores(amounts)):
             amt = e.abs_amount
             threshold = mean + config.unusual_amount_stddev * stdev
@@ -1235,10 +1365,10 @@ def test_unusual_amounts(
 
 
 # =============================================================================
-# TIER 1 TESTS — STATISTICAL (Sprint 65)
+# TIER 1 TESTS — STATISTICAL
 # =============================================================================
 
-# Re-export for backward compatibility with test files (Sprint 153)
+# Re-export for backward compatibility with test files
 _get_first_digit = get_first_digit
 
 # Benford constants re-exported from shared.benford for any direct importers
@@ -1288,6 +1418,7 @@ def test_benford_law(
             total_entries=total_count,
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=benford.precheck_message or "Benford prechecks failed.",
             flagged_entries=[],
         ), benford
@@ -1370,6 +1501,7 @@ def test_weekend_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Weekend posting test disabled.",
         )
 
@@ -1386,7 +1518,7 @@ def test_weekend_postings(
             # Weight by amount
             if amt >= config.weekend_large_amount_threshold:
                 severity = Severity.HIGH
-            elif amt >= config.weekend_large_amount_threshold / 5:
+            elif amt >= config.weekend_large_amount_threshold / LARGE_AMOUNT_MEDIUM_DIVISOR:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -1431,15 +1563,13 @@ def _month_end_outlier_months(
 ) -> dict[tuple[int, int], float]:
     """Months whose month-end share stands out from the client's own other months.
 
-    Sprint 831 (CEO decision 4): a fixed threshold flagged 7 of 12 months of a
-    normal close, because every close is concentrated at month-end. This asks
-    whether one month is unusual *for this client*. Each month is compared with
-    the median of the other months (leave-one-out) using the modified z-score
-    of Iglewicz & Hoaglin (1993), 0.6745 x (share - median) / MAD, with their
-    customary 3.5 cut-off, plus a minimum gap of 5 percentage points so a client
-    with near-identical months is not flagged over a fraction of a point. The
-    statistic is published; applying it here, and the 5-point gap, are Paciolus
-    conventions. Returns {month: median share of the other months}.
+    A fixed threshold would flag 7 of 12 months of a normal close, because every close is concentrated at
+    month-end. This asks whether one month is unusual *for this client*. Each month is compared with the
+    median of the other months (leave-one-out) using the modified z-score of Iglewicz & Hoaglin (1993),
+    0.6745 x (share - median) / MAD, with their customary 3.5 cut-off, plus a minimum gap of 5 percentage
+    points so a client with near-identical months is not flagged over a fraction of a point. The statistic
+    is published; applying it here, and the 5-point gap, are Paciolus conventions. Returns {month: median
+    share of the other months}.
     """
     outliers: dict[tuple[int, int], float] = {}
     if len(month_shares) < config.month_end_baseline_min_months:
@@ -1462,7 +1592,7 @@ def test_month_end_clustering(
 ) -> TestResult:
     """T8: Flag unusual concentration of entries in last N days of month.
 
-    Two views, both reported under T8 (Sprint 831, CEO decision 4):
+    Two views, both reported under T8:
 
     - **Fixed threshold** (unchanged detection): last-N-day daily volume above
       Nx the month's average daily volume. A normal close trips this most
@@ -1492,7 +1622,7 @@ def test_month_end_clustering(
     month_stats: dict[tuple[int, int], tuple[list[tuple[date, JournalEntry]], float, float, float, float]] = {}
     for (year, month), dated_entries in monthly_entries.items():
         total_in_month = len(dated_entries)
-        if total_in_month < 10:
+        if total_in_month < MONTH_END_MIN_MONTH_ENTRIES:
             continue  # Too few entries for meaningful analysis
 
         days_in_month = monthrange(year, month)[1]
@@ -1517,10 +1647,10 @@ def test_month_end_clustering(
         month_label = f"{year}-{month:02d}"
         month_end_count = len(month_end_entries)
         if is_outlier:
-            severity = Severity.HIGH if ratio > 4 else Severity.MEDIUM
+            severity = Severity.HIGH if ratio > MONTH_END_SEVERE_RATIO else Severity.MEDIUM
             reason = f"unusual for this client: {share:.0%} of the month's entries vs a typical {outliers[(year, month)]:.0%}"
         else:
-            severity = Severity.MEDIUM if ratio > 4 else Severity.LOW
+            severity = Severity.MEDIUM if ratio > MONTH_END_SEVERE_RATIO else Severity.LOW
             reason = f"{ratio:.1f}x avg daily volume"
         for d, e in month_end_entries:
             flagged.append(
@@ -1546,7 +1676,7 @@ def test_month_end_clustering(
 
     if len(month_stats) < config.month_end_baseline_min_months:
         baseline_note = (
-            f" Client-baseline comparison not run: {len(month_stats)} month(s) with enough entries "
+            f" Client-baseline comparison not run: {counted(len(month_stats), 'month')} with enough entries "
             f"(needs {config.month_end_baseline_min_months})."
         )
     else:
@@ -1606,18 +1736,6 @@ SUSPICIOUS_KEYWORDS: list[tuple[str, float, bool]] = [
 ]
 
 
-def _extract_hour(date_str: Optional[str]) -> Optional[int]:
-    """Extract hour from a datetime string. Returns None if no time component."""
-    if not date_str:
-        return None
-    return memoized_parse("hour", date_str, _extract_hour_uncached)
-
-
-def _extract_hour_uncached(date_str: str) -> Optional[int]:
-    t = _extract_time(date_str)
-    return t[0] if t else None
-
-
 def _extract_time(date_str: Optional[str]) -> Optional[tuple[int, int, int]]:
     """(hour, minute, second) of a datetime string, or None if date-only."""
     if not date_str:
@@ -1625,26 +1743,25 @@ def _extract_time(date_str: Optional[str]) -> Optional[tuple[int, int, int]]:
     return memoized_parse("time", date_str, _extract_time_uncached)
 
 
+_TIME_FORMATS = (
+    "%Y-%m-%d %H:%M:%S",
+    "%Y-%m-%d %H:%M:%S.%f",
+    "%Y-%m-%dT%H:%M:%S.%f",
+    "%Y-%m-%dT%H:%M:%SZ",
+    "%m/%d/%Y %I:%M %p",
+    "%m/%d/%Y %I:%M:%S %p",
+    "%m/%d/%Y %H:%M:%S",
+    "%Y-%m-%dT%H:%M:%S",
+    "%d/%m/%Y %H:%M:%S",
+    "%Y-%m-%d %H:%M",
+    "%m/%d/%Y %H:%M",
+)
+
+
 def _extract_time_uncached(date_str: str) -> Optional[tuple[int, int, int]]:
-    for fmt in (
-        "%Y-%m-%d %H:%M:%S",
-        "%Y-%m-%d %H:%M:%S.%f",
-        "%Y-%m-%dT%H:%M:%S.%f",
-        "%Y-%m-%dT%H:%M:%SZ",
-        "%m/%d/%Y %I:%M %p",
-        "%m/%d/%Y %I:%M:%S %p",
-        "%m/%d/%Y %H:%M:%S",
-        "%Y-%m-%dT%H:%M:%S",
-        "%d/%m/%Y %H:%M:%S",
-        "%Y-%m-%d %H:%M",
-        "%m/%d/%Y %H:%M",
-    ):
-        try:
-            dt = datetime.strptime(date_str.strip(), fmt)
-            return (dt.hour, dt.minute, dt.second)
-        except (ValueError, AttributeError):
-            continue
-    return None
+    # strptime_first skips formats the string cannot match.
+    dt = strptime_first(date_str, _TIME_FORMATS)
+    return (dt.hour, dt.minute, dt.second) if dt is not None else None
 
 
 def _extract_number(entry_id: Optional[str]) -> Optional[int]:
@@ -1666,11 +1783,9 @@ _SERIES_ID = re.compile(r"^(.*?)(\d+)\s*$")
 def _extract_series(entry_id: Optional[str]) -> Optional[tuple[str, int]]:
     """Split an entry ID into (series prefix, trailing sequence number).
 
-    Sprint 829: ``_extract_number`` read the *leading* digit run, so in
-    year-prefixed IDs ("JE-2025-0001") every entry numbered 2025 and gaps were
-    never seen — while the first entry of 2026 looked like a 1-entry gap. The
-    sequence is the trailing digits; everything before them names the series,
-    and each series is numbered on its own.
+    The sequence is the trailing digits; everything before them names the series, and each series is
+    numbered on its own. Reading the *leading* digits would number every entry of a year-prefixed ID
+    ("JE-2025-0001") 2025 and hide its gaps.
     """
     if not entry_id:
         return None
@@ -1690,7 +1805,7 @@ def test_single_user_high_volume(
     Opt-in: requires posted_by column data. A concentration of postings in one
     user may point to segregation-of-duties questions; the share threshold
     (config.single_user_volume_pct) is a Paciolus convention, not a figure set
-    by any auditing standard (Sprint 837).
+    by any auditing standard.
     """
     entries_with_user = [e for e in entries if e.posted_by]
     if not entries_with_user:
@@ -1702,6 +1817,7 @@ def test_single_user_high_volume(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires posted_by column (not available).",
             flagged_entries=[],
         )
@@ -1722,13 +1838,22 @@ def test_single_user_high_volume(
             high_volume_users.append((user, count, pct))
 
     # For each high-volume user, flag their top entries by amount
+    representative: list[dict[str, Any]] = []
     for user, count, pct in high_volume_users:
         user_entries = sorted(
             [e for e in entries_with_user if (e.posted_by or "").strip().lower() == user],
             key=lambda e: e.abs_amount,
             reverse=True,
         )
-        severity = Severity.HIGH if pct > 0.50 else Severity.MEDIUM
+        severity = Severity.HIGH if pct > SINGLE_USER_HIGH_SHARE else Severity.MEDIUM
+        group = representative_group(
+            shown=min(len(user_entries), config.single_user_max_flags),
+            of=len(user_entries),
+            unit="entries",
+            group=f"posted by user '{user}'",
+        )
+        if group is not None:
+            representative.append(group)
         for e in user_entries[: config.single_user_max_flags]:
             flagged.append(
                 FlaggedEntry(
@@ -1752,8 +1877,9 @@ def test_single_user_high_volume(
         total_entries=len(entries),
         flag_rate=flag_rate,
         severity=Severity.MEDIUM,
-        description=f"Flags users posting >{config.single_user_volume_pct:.0%} of all entries.",
+        description=f"Flags users posting >{config.single_user_volume_pct * 100:g}% of all entries.",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1777,6 +1903,7 @@ def test_after_hours_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1784,12 +1911,10 @@ def test_after_hours_postings(
     flagged: list[FlaggedEntry] = []
     entries_with_time = 0
 
-    # Sprint 829: an Excel date cell reads back as "2025-06-01 00:00:00". When
-    # every timestamp in the file is exactly midnight there is no time data —
-    # flagging them all as 00:00 postings flagged 100% of an .xlsx GL. A real
-    # midnight posting among genuine timestamps is still tested.
-    # Decided per column, so a date-only posting column does not hide genuine
-    # timestamps in entry_date (PR #218 review).
+    # An Excel date cell reads back as "2025-06-01 00:00:00". When every timestamp in the file is exactly
+    # midnight there is no time data, so none is flagged as a 00:00 posting. A real midnight posting among
+    # genuine timestamps is still tested. Decided per column, so a date-only posting column does not hide
+    # genuine timestamps in entry_date.
     def _column_has_time(attr: str) -> bool:
         return any((t := _extract_time(getattr(e, attr))) is not None and t != (0, 0, 0) for e in entries)
 
@@ -1813,7 +1938,7 @@ def test_after_hours_postings(
         amt = e.abs_amount
         if amt > config.after_hours_large_threshold:
             severity = Severity.HIGH
-        elif amt > 1000:
+        elif amt > AFTER_HOURS_MEDIUM_AMOUNT:
             severity = Severity.MEDIUM
         else:
             severity = Severity.LOW
@@ -1840,6 +1965,7 @@ def test_after_hours_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires timestamp data (date fields have no time component).",
             flagged_entries=[],
         )
@@ -1879,6 +2005,7 @@ def test_numbering_gaps(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1898,6 +2025,7 @@ def test_numbering_gaps(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires entry_id column with numeric sequence (not available or insufficient data).",
             flagged_entries=[],
         )
@@ -1914,9 +2042,9 @@ def test_numbering_gaps(
         gap = curr_num - prev_num
 
         if gap >= config.numbering_gap_min_size:
-            if gap > 100:
+            if gap > NUMBERING_GAP_HIGH:
                 severity = Severity.HIGH
-            elif gap > 10:
+            elif gap > NUMBERING_GAP_MEDIUM:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -1966,6 +2094,7 @@ def test_backdated_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1986,9 +2115,9 @@ def test_backdated_entries(
         days_diff = abs((posting - entry).days)
 
         if days_diff >= config.backdate_days_threshold:
-            if days_diff > 90:
+            if days_diff > BACKDATE_HIGH_DAYS:
                 severity = Severity.HIGH
-            elif days_diff > 30:
+            elif days_diff > BACKDATE_MEDIUM_DAYS:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -2015,6 +2144,7 @@ def test_backdated_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Requires dual dates (posting_date and entry_date, not available).",
             flagged_entries=[],
         )
@@ -2052,6 +2182,7 @@ def test_suspicious_keywords(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2083,9 +2214,9 @@ def test_suspicious_keywords(
         if best_confidence >= config.suspicious_keyword_threshold:
             amt = e.abs_amount
             # Severity based on confidence + amount
-            if best_confidence >= 0.85 and amt > 10000:
+            if best_confidence >= KEYWORD_HIGH_CONFIDENCE and amt > KEYWORD_HIGH_AMOUNT:
                 severity = Severity.HIGH
-            elif best_confidence >= 0.70 or amt > 5000:
+            elif best_confidence >= KEYWORD_MEDIUM_CONFIDENCE or amt > KEYWORD_MEDIUM_AMOUNT:
                 severity = Severity.MEDIUM
             else:
                 severity = Severity.LOW
@@ -2112,6 +2243,7 @@ def test_suspicious_keywords(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="No entries have description data.",
             flagged_entries=[],
         )
@@ -2145,7 +2277,7 @@ def _holiday_description(config: JETestingConfig) -> str:
 
 
 # =============================================================================
-# T19 — HOLIDAY POSTINGS (Sprint 356; Paciolus convention)
+# T19 — HOLIDAY POSTINGS (Paciolus convention)
 # =============================================================================
 
 
@@ -2163,10 +2295,9 @@ def test_holiday_postings(
     holiday calendar (5 U.S.C. 6103). Weights severity by amount (same
     pattern as T7).
 
-    Sprint 831 (CEO decision 3): Columbus Day and Veterans Day postings are
-    flagged LOW whatever the amount, because most businesses are open on them.
-    The auditor's calendar for the client applies on top: excluded holidays
-    are not flagged, added closure days are flagged like a holiday.
+    Columbus Day and Veterans Day postings are flagged LOW whatever the amount, because most businesses are
+    open on them. The auditor's calendar for the client applies on top: excluded holidays are not flagged,
+    added closure days are flagged like a holiday.
     """
     if not config.holiday_posting_enabled:
         return TestResult(
@@ -2177,6 +2308,7 @@ def test_holiday_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Holiday posting test disabled.",
         )
 
@@ -2196,6 +2328,7 @@ def test_holiday_postings(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="No parseable dates found — holiday test skipped.",
         )
 
@@ -2220,7 +2353,7 @@ def test_holiday_postings(
             severity = Severity.LOW
         elif amt >= config.holiday_large_amount_threshold:
             severity = Severity.HIGH
-        elif amt >= config.holiday_large_amount_threshold / 5:
+        elif amt >= config.holiday_large_amount_threshold / LARGE_AMOUNT_MEDIUM_DIVISOR:
             severity = Severity.MEDIUM
         else:
             severity = Severity.LOW
@@ -2270,10 +2403,10 @@ def _categorize_reversal(
     second_date: date,
     cross_account: bool,
 ) -> tuple[str, Severity, float, str]:
-    """Sprint 686: classify a reciprocal pair by timing relative to the
+    """Classify a reciprocal pair by timing relative to the
     period boundary and return (category, severity, confidence, note).
 
-    Three tiers per the Sprint 686 directive:
+    Three tiers:
       * ``same_period``: both dates in the same calendar month — no period
         boundary crossed. Round-tripping indicator, high suspicion.
       * ``accrual_reversal``: second entry lands on day 1 of the month
@@ -2328,7 +2461,7 @@ def test_reciprocal_entries(
     a credit of the same amount within a configurable time window.
     Enhanced: detects cross-account patterns.
 
-    Sprint 686 — categorizes pairs by period boundary position so that
+    Categorizes pairs by period boundary position so that
     standard accrual reversals (day 1 of the following month) are not
     treated with the same weight as same-period round-tripping. Output
     carries a ``reversal_category`` field for downstream risk scoring.
@@ -2342,83 +2475,110 @@ def test_reciprocal_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
 
-    # Index entries by absolute amount (rounded to 2 decimals) for matching
+    # Index entries by absolute amount, rounded half-up to the cent (built-in round() is half-to-even, so
+    # 1250.005 would miss the 1250.01 bucket).
     amount_buckets: dict[Decimal, list[JournalEntry]] = {}
     for e in entries:
-        amt = round(e.abs_amount, 2)
+        amt = quantize_monetary(e.abs_amount)
         if float(amt) < config.reciprocal_min_amount:
             continue
         amount_buckets.setdefault(amt, []).append(e)
 
+    # One flagged entry per row, with its partners through a pair group listed once on the result, so memory
+    # and response size grow with rows, not pairs (340 same-day entries make 230,520 pair flags).
     flagged: list[FlaggedEntry] = []
-    seen_pairs: set[tuple[int, int]] = set()
+    pair_groups: list[dict] = []
+    window = config.reciprocal_days_window
 
     for amt, bucket in amount_buckets.items():
         if len(bucket) < 2:
             continue
+        group_id = f"R{len(pair_groups) + 1}"
+        rows = _reciprocal_rows(bucket, window)
+        if not rows:
+            continue
+        group_pairs = 0
+        members: list[dict] = []
+        for entry, e_date, side, classes, days_min in rows:
+            partners = sum(n for n in classes.values())
+            group_pairs += partners
+            breakdown = [
+                {
+                    "reversal_category": category,
+                    "cross_account": cross,
+                    "severity": severity.value,
+                    "confidence": confidence,
+                    "pairs": n,
+                }
+                for (category, cross, severity, confidence), n in sorted(
+                    classes.items(), key=lambda kv: (-_SEVERITY_RANK[kv[0][2]], -kv[0][3], kv[0][0], kv[0][1])
+                )
+            ]
+            top = breakdown[0]
+            by_severity = {s.value: 0 for s in (Severity.HIGH, Severity.MEDIUM, Severity.LOW)}
+            for b in breakdown:
+                by_severity[b["severity"]] += b["pairs"]
+            cross_partners = sum(b["pairs"] for b in breakdown if b["cross_account"])
+            classes_text = ", ".join(
+                f"{b['pairs']} {b['reversal_category'].replace('_', '-')}{' cross-account' if b['cross_account'] else ''}"
+                for b in breakdown
+            )
+            flagged.append(
+                FlaggedEntry(
+                    entry=entry,
+                    test_name="Reciprocal Entries",
+                    test_key="reciprocal_entries",
+                    test_tier=TestTier.ADVANCED,
+                    severity=Severity(top["severity"]),
+                    issue=(
+                        f"Matching pairs: ${amt:,.2f} with {partners} partner"
+                        f"{'' if partners == 1 else 's'} within {window} days in group {group_id} ({classes_text})"
+                    ),
+                    confidence=top["confidence"],
+                    details={
+                        "matched_amount": amt,
+                        "pair_group": group_id,
+                        "partner_count": partners,
+                        "days_apart": days_min,
+                        "cross_account": cross_partners > 0,
+                        "cross_account_partners": cross_partners,
+                        "reversal_category": top["reversal_category"],
+                        "pairs_by_category": breakdown,
+                        # The composite score, its severity counts and the memo's preparer table count two
+                        # flags per pair (one on each row); they read this figure.
+                        "pair_flags_by_severity": by_severity,
+                    },
+                )
+            )
+            members.append(
+                {
+                    "row_number": entry.row_number,
+                    "side": side,
+                    "date": e_date.isoformat(),
+                    "entry_id": entry.entry_id or None,
+                    "account": entry.account,
+                }
+            )
+        # Each pair is counted once from each of its two rows.
+        pair_groups.append(
+            {
+                "group_id": group_id,
+                "amount": amt,
+                "window_days": window,
+                "dates": sorted({m["date"] for m in members}),
+                "rule": RECIPROCAL_PAIR_RULE.format(window=window),
+                "members": members,
+                "pair_count": group_pairs // 2,
+            }
+        )
 
-        debits = [e for e in bucket if e.debit > 0]
-        credits = [e for e in bucket if e.credit > 0]
-
-        for d_entry in debits:
-            d_date = parse_date(d_entry.posting_date or d_entry.entry_date)
-            if not d_date:
-                continue
-
-            for c_entry in credits:
-                if d_entry.row_number == c_entry.row_number:
-                    continue
-                # Sprint 829: the two sides of one balanced entry are not a
-                # round trip. Pairing an entry's own debit with its own credit
-                # flagged 61% of a clean GL HIGH; reciprocity is between entries.
-                if d_entry.entry_id and d_entry.entry_id == c_entry.entry_id:
-                    continue
-                pair_key = (min(d_entry.row_number, c_entry.row_number), max(d_entry.row_number, c_entry.row_number))
-                if pair_key in seen_pairs:
-                    continue
-
-                c_date = parse_date(c_entry.posting_date or c_entry.entry_date)
-                if not c_date:
-                    continue
-
-                days_apart = abs((d_date - c_date).days)
-                if days_apart <= config.reciprocal_days_window:
-                    seen_pairs.add(pair_key)
-                    cross_account = d_entry.account != c_entry.account
-                    category, severity, confidence, note = _categorize_reversal(d_date, c_date, cross_account)
-
-                    for entry in (d_entry, c_entry):
-                        flagged.append(
-                            FlaggedEntry(
-                                entry=entry,
-                                test_name="Reciprocal Entries",
-                                test_key="reciprocal_entries",
-                                test_tier=TestTier.ADVANCED,
-                                severity=severity,
-                                issue=(
-                                    f"Matching {'cross-account ' if cross_account else ''}"
-                                    f"pair: ${amt:,.2f} within {days_apart} days ({note})"
-                                ),
-                                confidence=confidence,
-                                details={
-                                    "matched_amount": amt,
-                                    "days_apart": days_apart,
-                                    "cross_account": cross_account,
-                                    "debit_account": d_entry.account,
-                                    "credit_account": c_entry.account,
-                                    "reversal_category": category,
-                                },
-                            )
-                        )
-
-    # Sprint 816: a row matched to several partners carries one flag per pair,
-    # so count rows, not flags — 3 debits x 3 credits reported 18 of 6 (300%).
-    # The per-pair flags stay in ``flagged_entries``; each names its partner.
-    rows_flagged = len({f.entry.row_number for f in flagged})
+    # Count rows, not pairs (each flagged row appears once).
+    rows_flagged = len(flagged)
     flag_rate = rows_flagged / max(len(entries), 1)
     return TestResult(
         test_name="Reciprocal Entries",
@@ -2430,14 +2590,163 @@ def test_reciprocal_entries(
         severity=Severity.HIGH,
         description=(
             f"Flags matching debit/credit pairs within {config.reciprocal_days_window} days "
-            "(round-tripping indicator). Sprint 686: categorized as same_period / "
-            "accrual_reversal / cross_month."
+            "(round-tripping indicator). Each pair is categorized by timing: same period, "
+            "accrual reversal or cross-month."
         ),
         flagged_entries=flagged,
+        pair_groups=pair_groups,
     )
 
 
-# Sprint 831: a split is HIGH only when it has at most this many pieces, each at
+_SEVERITY_RANK = {Severity.HIGH: 3, Severity.MEDIUM: 2, Severity.LOW: 1}
+
+# The rule that rebuilds every pair of a reciprocal group from its member list.
+RECIPROCAL_PAIR_RULE = (
+    "A debit member and a credit member pair when they are different rows, are not the two sides "
+    "of one entry (same entry ID), and their dates are at most {window} days apart. A member on "
+    "both sides pairs either way, once."
+)
+
+
+def _reciprocal_rows(
+    bucket: list[JournalEntry], window: int
+) -> list[tuple[JournalEntry, date, str, Counter[tuple[str, bool, Severity, float]], int]]:
+    """Rows of one amount bucket that have reciprocal partners, without listing pairs.
+
+    For each row: (entry, date, side, partner counts by (category, cross_account, severity, confidence),
+    fewest days to a partner). A pair is a debit line and a credit line of the bucket that are different
+    rows, not two sides of one entry ID, both dated, at most ``window`` days apart. Partners are counted per
+    date from per-date tallies by account and entry ID, so cost grows with rows x dates in the window, never
+    with pairs. Rows are assumed to have distinct row numbers (the parser numbers them); a bucket where they
+    don't falls back to comparing every debit with every credit.
+    """
+    dated: list[tuple[JournalEntry, date]] = []
+    for e in bucket:
+        d = parse_date(e.posting_date or e.entry_date)
+        if d:
+            dated.append((e, d))
+    if window < 0 or len(dated) < 2:
+        return []
+    if len({e.row_number for e, _ in dated}) != len(dated):
+        return _reciprocal_rows_by_comparison(dated, window)
+
+    # Tallies per side set: "debit" lines, "credit" lines, and lines on both.
+    def tally(selected: list[tuple[JournalEntry, date]]) -> dict[date, tuple[int, Counter, Counter, Counter]]:
+        out: dict[date, tuple[int, Counter, Counter, Counter]] = {}
+        for e, d in selected:
+            total, by_acct, by_eid, by_eid_acct = out.get(d) or (0, Counter(), Counter(), Counter())
+            by_acct[e.account] += 1
+            if e.entry_id:
+                by_eid[e.entry_id] += 1
+                by_eid_acct[(e.entry_id, e.account)] += 1
+            out[d] = (total + 1, by_acct, by_eid, by_eid_acct)
+        return out
+
+    debit_t = tally([(e, d) for e, d in dated if e.is_debit])
+    credit_t = tally([(e, d) for e, d in dated if e.is_credit])
+    both_t = tally([(e, d) for e, d in dated if e.is_debit and e.is_credit])
+    all_dates = sorted(set(debit_t) | set(credit_t))
+
+    def partners_on(
+        t: dict[date, tuple[int, Counter, Counter, Counter]], e: JournalEntry, d: date, other: date, member: bool
+    ) -> tuple[int, int]:
+        """(partners, same-account partners) of ``e`` among one tally's lines on ``other``."""
+        cell = t.get(other)
+        if cell is None:
+            return 0, 0
+        total, by_acct, by_eid, by_eid_acct = cell
+        n = total
+        same = by_acct.get(e.account, 0)
+        if e.entry_id:
+            n -= by_eid.get(e.entry_id, 0)
+            same -= by_eid_acct.get((e.entry_id, e.account), 0)
+        elif member and other == d:
+            # The line itself (no entry ID removed it above).
+            n -= 1
+            same -= 1
+        return n, same
+
+    result = []
+    for e, d in dated:
+        is_d = e.is_debit
+        is_c = e.is_credit
+        if not (is_d or is_c):
+            continue
+        classes: Counter[tuple[str, bool, Severity, float]] = Counter()
+        days_min: Optional[int] = None
+        lo = bisect_left(all_dates, d - timedelta(days=window))
+        hi = bisect_right(all_dates, d + timedelta(days=window))
+        for other in all_dates[lo:hi]:
+            n = same = 0
+            if is_d:
+                a, b = partners_on(credit_t, e, d, other, is_c)
+                n, same = n + a, same + b
+            if is_c:
+                a, b = partners_on(debit_t, e, d, other, is_d)
+                n, same = n + a, same + b
+            if is_d and is_c:
+                # A two-sided partner is counted from both tallies; it is one pair.
+                a, b = partners_on(both_t, e, d, other, True)
+                n, same = n - a, same - b
+            if n <= 0:
+                continue
+            days = abs((other - d).days)
+            days_min = days if days_min is None else min(days_min, days)
+            cross = n - same
+            for is_cross, count in ((True, cross), (False, same)):
+                if count:
+                    category, severity, confidence, _note = _categorize_reversal(d, other, is_cross)
+                    classes[(category, is_cross, severity, confidence)] += count
+        if classes and days_min is not None:
+            side = "both" if (is_d and is_c) else ("debit" if is_d else "credit")
+            result.append((e, d, side, classes, days_min))
+    return result
+
+
+def _reciprocal_rows_by_comparison(
+    dated: list[tuple[JournalEntry, date]], window: int
+) -> list[tuple[JournalEntry, date, str, Counter[tuple[str, bool, Severity, float]], int]]:
+    """The old debit x credit loop, kept for a bucket with repeated row numbers.
+
+    Pairs are keyed by row-number pair ; each row
+    number is reported once (its first line). Not reached for parsed uploads.
+    """
+    seen: set[tuple[int, int]] = set()
+    by_row: dict[int, tuple[JournalEntry, date, set[str], Counter, int]] = {}
+    for d_entry, d_date in dated:
+        if not d_entry.is_debit:
+            continue
+        for c_entry, c_date in dated:
+            if not c_entry.is_credit or d_entry.row_number == c_entry.row_number:
+                continue
+            if d_entry.entry_id and d_entry.entry_id == c_entry.entry_id:
+                continue
+            key = (min(d_entry.row_number, c_entry.row_number), max(d_entry.row_number, c_entry.row_number))
+            if key in seen:
+                continue
+            days = abs((d_date - c_date).days)
+            if days > window:
+                continue
+            seen.add(key)
+            cross = d_entry.account != c_entry.account
+            category, severity, confidence, _note = _categorize_reversal(d_date, c_date, cross)
+            for entry, e_date, side in ((d_entry, d_date, "debit"), (c_entry, c_date, "credit")):
+                rec = by_row.get(entry.row_number)
+                if rec is None:
+                    rec = (entry, e_date, set(), Counter(), days)
+                    by_row[entry.row_number] = rec
+                rec[2].add(side)
+                rec[3][(category, cross, severity, confidence)] += 1
+                if days < rec[4]:
+                    by_row[entry.row_number] = (rec[0], rec[1], rec[2], rec[3], days)
+    out = []
+    for entry, e_date, _sides, classes, days_min in by_row.values():
+        side = "both" if (entry.is_debit and entry.is_credit) else ("debit" if entry.is_debit else "credit")
+        out.append((entry, e_date, side, classes, days_min))
+    return out
+
+
+# A split is HIGH only when it has at most this many pieces, each at
 # least this share of the threshold (Paciolus convention).
 _SPLIT_MAX_PIECES = 5
 _SPLIT_MIN_PIECE_SHARE = Decimal("0.10")
@@ -2462,6 +2771,7 @@ def test_just_below_threshold(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2478,7 +2788,7 @@ def test_just_below_threshold(
             t = Decimal(str(threshold))
             lower_bound = t * (1 - Decimal(str(margin)))
             if lower_bound <= amt < t:
-                severity = Severity.HIGH if threshold >= 50000 else Severity.MEDIUM
+                severity = Severity.HIGH if threshold >= THRESHOLD_HIGH_LIMIT else Severity.MEDIUM
                 flagged.append(
                     FlaggedEntry(
                         entry=e,
@@ -2497,14 +2807,13 @@ def test_just_below_threshold(
                 )
                 break  # Only flag once per entry (closest threshold)
 
-    # Enhanced: detect split transactions
-    # Sprint 829: grouped by side. Summing a day's debits and credits to one
-    # account together called a $6K debit and its $6K reversal a $12K split.
+    # Enhanced: detect split transactions, grouped by side. Summing a day's debits and credits to one
+    # account together would call a $6K debit and its $6K reversal a $12K split.
     account_daily: dict[tuple[str, str, str], list[JournalEntry]] = {}
     for e in entries:
         d = e.posting_date or e.entry_date or ""
         if d and e.account and e.abs_amount > 0:
-            side = "debit" if e.debit > 0 else "credit"
+            side = "debit" if e.is_debit else "credit"
             key = (e.account.lower(), d, side)
             account_daily.setdefault(key, []).append(e)
 
@@ -2515,7 +2824,7 @@ def test_just_below_threshold(
         for threshold in config.approval_thresholds:
             if total > threshold and all(e.abs_amount < threshold for e in day_entries):
                 # Split detected: individual entries below threshold, total above.
-                # Sprint 831: severity follows the structuring pattern — a few
+                # Severity follows the structuring pattern — a few
                 # pieces, each a meaningful part of the limit. A busy account's
                 # routine volume (fourteen $100-$1,500 cash entries in a day)
                 # meets the same arithmetic and stays flagged, at MEDIUM. The
@@ -2544,8 +2853,8 @@ def test_just_below_threshold(
                     )
                 break
 
-    # Sprint 829: a row both just below a threshold and part of a split carries
-    # two flags; count rows, not flags (flag_rate reached 2.0 on a split day).
+    # A row both just below a threshold and part of a split carries two flags; count rows, not flags, or
+    # flag_rate could exceed 1.
     rows_flagged = len({f.entry.row_number for f in flagged})
     flag_rate = rows_flagged / max(len(entries), 1)
     return TestResult(
@@ -2579,6 +2888,7 @@ def test_account_frequency_anomaly(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2617,7 +2927,7 @@ def test_account_frequency_anomaly(
             count = len(month_entries)
             if count > threshold:
                 z_score = (count - mean_freq) / stdev_freq
-                severity = Severity.HIGH if z_score > 4 else Severity.MEDIUM
+                severity = Severity.HIGH if z_score > FREQUENCY_HIGH_ZSCORE else Severity.MEDIUM
                 # Flag the largest entry in the anomalous month as representative
                 representative = max(month_entries, key=lambda e: e.abs_amount)
                 flagged.append(
@@ -2648,7 +2958,7 @@ def test_account_frequency_anomaly(
         total_entries=len(entries),
         flag_rate=flag_rate,
         severity=Severity.MEDIUM,
-        description=f"Flags accounts with monthly posting frequency >{config.frequency_anomaly_stddev:.1f} std devs above normal.",
+        description=f"Flags accounts with monthly posting frequency >{config.frequency_anomaly_stddev:g} std devs above normal.",
         flagged_entries=flagged,
     )
 
@@ -2671,6 +2981,7 @@ def test_description_length_anomaly(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2696,6 +3007,7 @@ def test_description_length_anomaly(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="No entries have description data.",
             flagged_entries=[],
         )
@@ -2716,7 +3028,7 @@ def test_description_length_anomaly(
         stdev_len = statistics.stdev(non_zero_lengths) if len(non_zero_lengths) > 1 else 0
 
         # Flag blank descriptions when account typically has them
-        if mean_len > 5:
+        if mean_len > DESC_LENGTH_MIN_MEAN:
             for desc_len, e in desc_entries:
                 if desc_len == 0:
                     flagged.append(
@@ -2733,7 +3045,7 @@ def test_description_length_anomaly(
                     )
                 elif stdev_len > 0:
                     z_score = (mean_len - desc_len) / stdev_len
-                    if z_score > config.desc_length_stddev and desc_len < mean_len * 0.3:
+                    if z_score > config.desc_length_stddev and desc_len < mean_len * DESC_LENGTH_SHORT_SHARE:
                         flagged.append(
                             FlaggedEntry(
                                 entry=e,
@@ -2766,7 +3078,7 @@ def test_description_length_anomaly(
     )
 
 
-_UNUSUAL_COMBO_HIGH_MIN_ENTRIES = 100  # Sprint 831: journal entries needed before a rare pairing can be HIGH
+_UNUSUAL_COMBO_HIGH_MIN_ENTRIES = 100  # Journal entries needed before a rare pairing can be HIGH
 
 
 def test_unusual_account_combinations(
@@ -2787,6 +3099,7 @@ def test_unusual_account_combinations(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -2806,42 +3119,54 @@ def test_unusual_account_combinations(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=(
-                f"Not run: population too small. Needs at least {config.unusual_combo_min_total_entries} "
+                f"Population too small: needs at least {config.unusual_combo_min_total_entries} "
                 f"journal entries with an entry ID; found {len(id_groups)}. In a smaller ledger almost every "
                 "account pairing is rare, so flags would reflect size, not risk."
             ),
             flagged_entries=[],
         )
 
-    # Count account pair frequencies
+    # Count account pair frequencies. Each pair records the journal
+    # IDs it appears in, not every line of those journals — a compound journal
+    # of g lines held ~g³/4 line references (250 MiB at 500 lines). Lines are
+    # resolved from id_groups only for the rare pairs.
     pair_counts: dict[tuple[str, str], int] = {}
-    pair_entries: dict[tuple[str, str], list[JournalEntry]] = {}
+    pair_groups: dict[tuple[str, str], list[str]] = {}
 
     for entry_id, group in id_groups.items():
-        debit_accounts = sorted(set(e.account.lower() for e in group if e.debit > 0 and e.account))
-        credit_accounts = sorted(set(e.account.lower() for e in group if e.credit > 0 and e.account))
+        debit_accounts = sorted(set(e.account.lower() for e in group if e.is_debit and e.account))
+        credit_accounts = sorted(set(e.account.lower() for e in group if e.is_credit and e.account))
 
         for da in debit_accounts:
             for ca in credit_accounts:
                 pair = (da, ca)
                 pair_counts[pair] = pair_counts.get(pair, 0) + 1
-                pair_entries.setdefault(pair, []).extend(group)
+                pair_groups.setdefault(pair, []).append(entry_id)
 
     flagged: list[FlaggedEntry] = []
     flagged_rows: set[int] = set()
     large_population = len(id_groups) >= _UNUSUAL_COMBO_HIGH_MIN_ENTRIES
 
+    # A journal whose lines have all been visited has every row in flagged_rows,
+    # so a later rare pair from it adds nothing; skip it rather than rescan.
+    visited_groups: set[str] = set()
+
     for pair, count in pair_counts.items():
         if count <= config.unusual_combo_max_frequency:
-            for e in pair_entries[pair]:
+            gids = [gid for gid in pair_groups[pair] if gid not in visited_groups]
+            visited_groups.update(gids)
+            for e in chain.from_iterable(id_groups[gid] for gid in gids):
                 if e.row_number in flagged_rows:
                     continue
                 flagged_rows.add(e.row_number)
-                # Sprint 831: rarity only means something in a population large
+                # Rarity only means something in a population large
                 # enough for pairings to repeat; below that every pairing is
                 # "rare", so large ones stay MEDIUM (Paciolus convention).
-                severity = Severity.HIGH if e.abs_amount > 10000 and large_population else Severity.MEDIUM
+                severity = (
+                    Severity.HIGH if e.abs_amount > UNUSUAL_COMBO_HIGH_AMOUNT and large_population else Severity.MEDIUM
+                )
                 flagged.append(
                     FlaggedEntry(
                         entry=e,
@@ -2924,25 +3249,34 @@ def preview_sampling_strata(
     ]
 
 
+def _selection_rank(seed: str, row_number: int) -> bytes:
+    """A line's place in the draw: the SHA-256 digest of "seed:row number"."""
+    return hashlib.sha256(f"{seed}:{row_number}".encode()).digest()
+
+
 def run_stratified_sampling(
     entries: list[JournalEntry],
     stratify_by: list[str],
     sample_rate: float = 0.10,
     fixed_per_stratum: Optional[int] = None,
+    seed: Optional[str] = None,
 ) -> SamplingResult:
-    """Run stratified random sampling using CSPRNG.
+    """Run stratified random sampling from a recorded seed.
+
+    Each line is ranked by the SHA-256 digest of the seed and its row number, and each stratum's sample is
+    its lowest-ranked lines. The seed is cryptographically random, so the draw is random; given the seed, it
+    can be repeated here or re-performed with any tool that computes SHA-256.
 
     Args:
         entries: Full population of journal entries
         stratify_by: Stratification criteria
         sample_rate: Percentage to sample (0.0-1.0), used if fixed_per_stratum is None
         fixed_per_stratum: Fixed count per stratum (overrides sample_rate)
+        seed: The seed of an earlier run, to repeat its selection; a new one is drawn when None
 
     Returns SamplingResult with strata and sampled entries.
     """
-    # Generate cryptographic seed for reproducibility
-    seed_bytes = secrets.token_bytes(16)
-    sampling_seed = seed_bytes.hex()
+    sampling_seed = seed.lower() if seed else secrets.token_hex(16)
 
     # Build strata
     strata_groups: dict[str, list[JournalEntry]] = {}
@@ -2972,9 +3306,7 @@ def run_stratified_sampling(
             sample_size = max(1, round(pop_size * sample_rate))
             sample_size = min(sample_size, pop_size)
 
-        # CSPRNG selection using secrets.SystemRandom
-        rng = secrets.SystemRandom()
-        sampled = rng.sample(population, sample_size)
+        sampled = sorted(population, key=lambda e: _selection_rank(sampling_seed, e.row_number))[:sample_size]
         sampled_rows = [e.row_number for e in sampled]
 
         strata_results.append(
@@ -3042,7 +3374,7 @@ def run_test_battery(
     results.append(test_backdated_entries(entries, config))
     results.append(test_suspicious_keywords(entries, config))
 
-    # T19 — Holiday Postings (Sprint 356; Paciolus convention)
+    # T19 — Holiday Postings (Paciolus convention)
     results.append(test_holiday_postings(entries, config))
 
     # Tier 3 — Advanced / Fraud Indicators (T14-T18)
@@ -3052,17 +3384,19 @@ def run_test_battery(
     results.append(test_description_length_anomaly(entries, config))
     results.append(test_unusual_account_combinations(entries, config))
 
+    # Each result carries the thresholds it ran with.
+    for tr in results:
+        tr.parameters = config_parameters(JE_TEST_PARAMETERS, tr.test_key, config)
+
     return results, benford_data
 
 
 def _je_test_weight_severity(tr: TestResult) -> str:
     """Severity used to weight a test in the composite average.
 
-    Sprint 831: a test that flags no entries is weighted as LOW. Benford's Law
-    reports HIGH test severity on a nonconforming distribution even when no
-    entry is flagged; weighting it HIGH enlarged the denominator only, so a
-    Benford failure *lowered* the score. The failure is scored by its own
-    floor below instead.
+    A test that flags no entries is weighted as LOW. Benford's Law reports HIGH test severity on a
+    nonconforming distribution even when no entry is flagged; weighting it HIGH would enlarge only the
+    denominator and *lower* the score. The failure is scored by its own floor below instead.
     """
     return tr.severity.value if tr.flagged_entries else Severity.LOW.value
 
@@ -3073,18 +3407,17 @@ def calculate_composite_score(
 ) -> CompositeScore:
     """Calculate the composite diagnostic score from test results.
 
-    Delegates to shared test aggregator (Sprint 152), which applies the
-    HIGH-severity floors (Sprint 831). JE adds two structural floors.
+    Delegates to shared test aggregator, which applies the
+    HIGH-severity floors. JE adds two structural floors.
     The score is a Paciolus convention — see ``shared/test_aggregator.py``.
     """
     result = _shared_calc_cs(test_results, total_entries, test_severity_accessor=_je_test_weight_severity)
     score = result.score
     basis = list(result.score_basis)
 
-    # Sprint 829: a ledger whose entries do not balance is a structural failure,
-    # but the flag-rate average diluted one unbalanced entry across 19 tests and
-    # rated a GL with a $250K out-of-balance entry LOW. Unbalanced entries floor
-    # the score: any at all → Moderate, any over $1,000 (HIGH) → Elevated.
+    # A ledger whose entries do not balance is a structural failure, but the flag-rate average would dilute
+    # one unbalanced entry across 19 tests and rate a GL with a $250K out-of-balance entry LOW. Unbalanced
+    # entries floor the score: any at all → Moderate, any over $1,000 (HIGH) → Elevated.
     unbalanced = next((tr for tr in test_results if tr.test_key == "unbalanced_entries"), None)
     if unbalanced is not None and unbalanced.flagged_entries:
         if any(fe.severity == Severity.HIGH for fe in unbalanced.flagged_entries):
@@ -3099,7 +3432,7 @@ def calculate_composite_score(
                 score, FLOOR_MODERATE, "Raised to Moderate: at least one entry is out of balance.", basis
             )
 
-    # Sprint 831: a nonconforming first-digit distribution (Nigrini 2012 MAD
+    # A nonconforming first-digit distribution (Nigrini 2012 MAD
     # bands) is a population-level indicator that may flag no single entry.
     benford = next((tr for tr in test_results if tr.test_key == "benford_law"), None)
     if benford is not None and benford.severity == Severity.HIGH:
@@ -3125,7 +3458,7 @@ def calculate_composite_score(
 
 
 # =============================================================================
-# ENGINE CLASS (Sprint 519 Phase 3)
+# ENGINE CLASS
 # =============================================================================
 
 
@@ -3160,8 +3493,7 @@ class JETestingEngine(AuditEngineBase):
             detection.has_separate_debit_credit = False
         elif "debit_column" in column_mapping or "credit_column" in column_mapping:
             detection.has_separate_debit_credit = True
-        # Sprint 816: auto-detection sets this when it finds both dates; a hand
-        # mapping of both left it False in the reported column detection.
+        # Auto-detection sets this when it finds both dates; a hand mapping of both must set it here.
         if detection.entry_date_column and detection.posting_date_column:
             detection.has_dual_dates = True
 
@@ -3180,6 +3512,11 @@ class JETestingEngine(AuditEngineBase):
     def extract_test_results(self, test_output: Any) -> list:
         # run_test_battery returns (test_results, benford_data)
         return list(test_output[0])
+
+    def methodology(self, test_results: list) -> MethodologyRecord:
+        from shared.methodology_je_testing import JE_METHODOLOGY  # reads this module's constants
+
+        return build_methodology_record(JE_METHODOLOGY, self.config, test_results)
 
     def compute_score(self, test_results: list, entry_count: int) -> Any:
         return calculate_composite_score(test_results, entry_count)

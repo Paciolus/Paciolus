@@ -1,5 +1,5 @@
 /**
- * Payroll Testing Components (Sprint 87)
+ * Payroll Testing Components
  */
 
 export { PayrollScoreCard } from './PayrollScoreCard'

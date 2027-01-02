@@ -1,5 +1,5 @@
 """
-Cash Flow Projector Engine (Sprint 633).
+Cash Flow Projector Engine.
 
 Forward-looking 30/60/90-day cash position forecast driven by AR aging,
 AP aging, opening cash balance, and recurring cash flows. Three
@@ -23,13 +23,15 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any, Literal
 
+from shared.methodology_record import MethodologyRecord, build_methodology_record, ran
+
 CENT = Decimal("0.01")
 ZERO = Decimal("0")
 
-FORECAST_DAYS = 90  # Fixed horizon — sprint spec: 30 / 60 / 90 day windows
+FORECAST_DAYS = 90  # Fixed horizon: 30 / 60 / 90 day windows
 HORIZON_BUCKETS: tuple[int, ...] = (30, 60, 90)
 
-# Sprint 855 (C2): AP a scenario leaves unpaid on schedule is deferred, not
+# AP a scenario leaves unpaid on schedule is deferred, not
 # forgiven. The unpaid share is paid evenly over this many days immediately
 # after the bucket's scheduled payment window.
 AP_DEFERRAL_DAYS = 30
@@ -37,6 +39,13 @@ AP_DEFERRAL_RULE = (
     "AP not paid on schedule in this scenario is deferred, not forgiven: the unpaid share of each "
     f"aging bucket is paid evenly over the {AP_DEFERRAL_DAYS} days after that bucket's scheduled payment window."
 )
+
+# Days over which each AR bucket's expected collections arrive, from day 0.
+_AR_COLLECTION_DAYS: dict[str, int] = {"current": 30, "1-30": 20, "31-60": 15, "61-90": 10, "over-90": 45}
+
+# Days, or calendar months, between the occurrences of a recurring flow.
+_STEP_DAYS = {"weekly": 7, "biweekly": 14}
+_STEP_MONTHS = {"monthly": 1, "quarterly": 3}
 
 # Scheduled payment window per AP bucket: (first day, number of days).
 _AP_WINDOWS: dict[str, tuple[int, int]] = {
@@ -171,6 +180,21 @@ class CashFlowConfig:
     min_safe_cash: Decimal | None = None
 
 
+@dataclass(frozen=True)
+class CashFlowSettings:
+    """What one run applied, for its methodology record. ``None``: not supplied."""
+
+    start_date: date | None = None
+    min_safe_cash: Decimal | None = None
+
+
+def _methodology(config: CashFlowConfig) -> MethodologyRecord:
+    from shared.methodology_specs import SPECS  # the specs read the engine's constants
+
+    applied = CashFlowSettings(start_date=config.start_date, min_safe_cash=config.min_safe_cash)
+    return build_methodology_record(SPECS["cash_flow_projector"], applied, ran(*(s.value for s in SCENARIOS)))
+
+
 @dataclass
 class DailyPoint:
     day_index: int  # 0..89
@@ -264,9 +288,11 @@ class CashFlowForecast:
     inputs: dict[str, Any]
     scenarios: dict[str, ScenarioResult]
     horizon_days: tuple[int, ...] = HORIZON_BUCKETS
+    methodology: MethodologyRecord | None = None  # What this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "inputs": self.inputs,
             "scenarios": {k: v.to_dict() for k, v in self.scenarios.items()},
             "horizon_days": list(self.horizon_days),
@@ -280,6 +306,16 @@ class CashFlowForecast:
 
 def _quantise(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _ar_rows(ar: AgingBuckets, assumptions: ScenarioAssumptions) -> list[tuple[str, Decimal, Decimal]]:
+    return [
+        ("current", ar.current, assumptions.ar_current_collection),
+        ("1-30", ar.days_1_30, assumptions.ar_1_30_collection),
+        ("31-60", ar.days_31_60, assumptions.ar_31_60_collection),
+        ("61-90", ar.days_61_90, assumptions.ar_61_90_collection),
+        ("over-90", ar.days_over_90, assumptions.ar_over_90_collection),
+    ]
 
 
 def _ar_inflow_schedule(ar: AgingBuckets, assumptions: ScenarioAssumptions) -> dict[int, Decimal]:
@@ -304,11 +340,8 @@ def _ar_inflow_schedule(ar: AgingBuckets, assumptions: ScenarioAssumptions) -> d
         for d in range(min(days, FORECAST_DAYS)):
             schedule[d] += per_day
 
-    _spread(ar.current, assumptions.ar_current_collection, 30)
-    _spread(ar.days_1_30, assumptions.ar_1_30_collection, 20)
-    _spread(ar.days_31_60, assumptions.ar_31_60_collection, 15)
-    _spread(ar.days_61_90, assumptions.ar_61_90_collection, 10)
-    _spread(ar.days_over_90, assumptions.ar_over_90_collection, 45)
+    for name, total, rate in _ar_rows(ar, assumptions):
+        _spread(total, rate, _AR_COLLECTION_DAYS[name])
 
     return schedule
 
@@ -334,9 +367,9 @@ def _ap_outflow_schedule(ap: AgingBuckets, assumptions: ScenarioAssumptions) -> 
       * ``61–90`` AP pays linearly across days 0–7 (more urgent).
       * ``over 90`` AP pays linearly across days 0–5.
 
-    The scenario's payment rate sets the share paid in that window. Sprint 855
-    (C2): the rest is paid over the ``AP_DEFERRAL_DAYS`` that follow, rather
-    than never — dropping it overstated ending cash by every deferred dollar.
+    The scenario's payment rate sets the share paid in that window. The rest is paid over the
+    ``AP_DEFERRAL_DAYS`` that follow, rather than never — dropping it would overstate ending cash by every
+    deferred dollar.
     """
     schedule: dict[int, Decimal] = {d: ZERO for d in range(FORECAST_DAYS)}
 
@@ -374,17 +407,12 @@ def _recurring_schedule(flows: list[RecurringFlow], start: date) -> dict[int, De
     """Flatten recurring flows into per-day amounts over the 90-day horizon."""
     schedule: dict[int, Decimal] = {d: ZERO for d in range(FORECAST_DAYS)}
 
-    step_days = {"weekly": 7, "biweekly": 14}
-    # Sprint 827 (C1): calendar months, not 30-day steps. Rent due Jan 31 fell
-    # on Mar 2 and a whole payment dropped out of the horizon; a Feb 1 start in
-    # 2028 landed on Mar 2 instead of Mar 1. Each occurrence is computed from
-    # the first date, so a month-end anchor does not drift (Jan 31 -> Feb 28 ->
-    # Mar 31).
-    step_months = {"monthly": 1, "quarterly": 3}
-
+    # Calendar months, not 30-day steps. With 30-day steps rent due Jan 31 would fall on Mar 2 and a whole
+    # payment would drop out of the horizon. Each occurrence is computed from the first date, so a month-end
+    # anchor does not drift (Jan 31 -> Feb 28 -> Mar 31).
     for flow in flows:
-        if flow.frequency in step_months:
-            months = step_months[flow.frequency]
+        if flow.frequency in _STEP_MONTHS:
+            months = _STEP_MONTHS[flow.frequency]
             n = 0
             while True:
                 occurrence = _add_months(flow.first_date, n * months)
@@ -396,7 +424,7 @@ def _recurring_schedule(flows: list[RecurringFlow], start: date) -> dict[int, De
                 n += 1
             continue
 
-        step = step_days[flow.frequency]
+        step = _STEP_DAYS[flow.frequency]
         # First hit day relative to the forecast start.
         day = (flow.first_date - start).days
         while day < 0:
@@ -415,17 +443,18 @@ def _run_scenario(
     assumptions = SCENARIOS[scenario]
     ar_schedule = _ar_inflow_schedule(config.ar_aging, assumptions)
     ap_schedule = _ap_outflow_schedule(config.ap_aging, assumptions)
-    rec_schedule = _recurring_schedule(config.recurring_flows, config.start_date)
+    # Receipts and payments are kept apart: two that fall on one day are an inflow and an outflow, not their net.
+    receipts = _recurring_schedule([f for f in config.recurring_flows if f.amount > ZERO], config.start_date)
+    payments = _recurring_schedule([f for f in config.recurring_flows if f.amount < ZERO], config.start_date)
 
     daily: list[DailyPoint] = []
-    # Sprint 855 (C3): every displayed figure foots. Each component is shown as
+    # Every displayed figure foots. Each component is shown as
     # the change in its rounded running total, so per-day rounding residuals
     # carry forward instead of accumulating, and the net change and balance are
     # built from those displayed cents. The opening balance is rounded once.
     balance = _quantise(config.opening_balance)
-    # Sprint 855 (C6, PR #254 review): the warnings start from the opening
-    # position. Checking closing balances only let day-0 receipts hide an
-    # account that is already overdrawn (or below minimum safe cash) today.
+    # The warnings start from the opening position. Checking closing balances only let day-0 receipts hide
+    # an account that is already overdrawn (or below minimum safe cash) today.
     goes_negative = balance < ZERO
     first_negative_day: int | None = 0 if goes_negative else None
     lowest_balance = balance
@@ -436,8 +465,8 @@ def _run_scenario(
     cumulative_out = ZERO
     horizon: dict[int, HorizonSummary] = {}
 
-    exact_totals = {"ar": ZERO, "ap": ZERO, "rec": ZERO}
-    shown_totals = {"ar": ZERO, "ap": ZERO, "rec": ZERO}
+    exact_totals = {"ar": ZERO, "ap": ZERO, "receipts": ZERO, "payments": ZERO}
+    shown_totals = dict(exact_totals)
 
     def _displayed(key: str, amount: Decimal) -> Decimal:
         exact_totals[key] += amount
@@ -448,15 +477,15 @@ def _run_scenario(
     for d in range(FORECAST_DAYS):
         ar_in = _displayed("ar", ar_schedule.get(d, ZERO))
         ap_out = _displayed("ap", ap_schedule.get(d, ZERO))
-        rec_net = _displayed("rec", rec_schedule.get(d, ZERO))
+        rec_in = _displayed("receipts", receipts.get(d, ZERO))
+        rec_out = -_displayed("payments", payments.get(d, ZERO))
+        rec_net = rec_in - rec_out
 
         net_change = ar_in - ap_out + rec_net
         balance += net_change
 
-        # Sprint 827 (C4): day 0's ending balance seeds the minimum. Seeding from
-        # the opening balance reported "lowest $100,000 on day 0" when day 0
-        # actually ended at $100,950 — a balance that never occurred in the
-        # projection.
+        # Day 0's ending balance seeds the minimum. Seeding from the opening balance could report as the
+        # lowest a balance that never occurs in the projection.
         if d == 0 or balance < lowest_balance:
             lowest_balance = balance
             lowest_balance_day = d
@@ -468,12 +497,8 @@ def _run_scenario(
         if config.min_safe_cash is not None and balance < config.min_safe_cash:
             breach_min_safe_cash = True
 
-        cumulative_in += ar_in
-        if rec_net > ZERO:
-            cumulative_in += rec_net
-        cumulative_out += ap_out
-        if rec_net < ZERO:
-            cumulative_out += -rec_net
+        cumulative_in += ar_in + rec_in
+        cumulative_out += ap_out + rec_out
 
         point = DailyPoint(
             day_index=d,
@@ -519,14 +544,7 @@ def _collection_priorities(ar: AgingBuckets) -> list[CollectionPriority]:
     buckets typically have the widest expected / outstanding gap — that
     delta is where chasing pays off most.
     """
-    base = SCENARIOS[ScenarioName.BASE]
-    rows = [
-        ("current", ar.current, base.ar_current_collection),
-        ("1-30", ar.days_1_30, base.ar_1_30_collection),
-        ("31-60", ar.days_31_60, base.ar_31_60_collection),
-        ("61-90", ar.days_61_90, base.ar_61_90_collection),
-        ("over-90", ar.days_over_90, base.ar_over_90_collection),
-    ]
+    rows = _ar_rows(ar, SCENARIOS[ScenarioName.BASE])
     results = [
         CollectionPriority(
             bucket=name,
@@ -563,7 +581,7 @@ def _ap_deferral_candidates(ap: AgingBuckets, scenario: ScenarioName) -> list[di
                     "outstanding": str(_quantise(total)),
                     "defer_amount": str(_quantise(deferred)),
                     "defer_rate": str(Decimal("1.0") - rate),
-                    # Sprint 855 (C2): the days on which the projection pays the deferred share.
+                    # The days on which the projection pays the deferred share.
                     "paid_between_days": [
                         min(deferred_start, FORECAST_DAYS - 1),
                         min(deferred_start + AP_DEFERRAL_DAYS, FORECAST_DAYS) - 1,
@@ -581,16 +599,14 @@ def _ap_deferral_candidates(ap: AgingBuckets, scenario: ScenarioName) -> list[di
 
 def project_cash_flow(config: CashFlowConfig) -> CashFlowForecast:
     """Run the 30 / 60 / 90-day forecast across all three scenarios."""
-    # Sprint 855 (C6): an overdrawn opening balance is accepted — that is when a
+    # An overdrawn opening balance is accepted — that is when a
     # cash forecast matters most. The projection starts below zero and
     # ``goes_negative`` reports it.
     #
-    # Sprint 855 (C5): aging buckets must not be negative. A negative bucket was
-    # netted into ``ar_total``/``ap_total`` but skipped by the projection, so the
-    # stated total and the projected cash disagreed. A bucket that nets to a
-    # credit (unapplied cash, a vendor credit) carries no payment date this
-    # engine could schedule, so the caller offsets it against the bucket it
-    # belongs to instead.
+    # Aging buckets must not be negative. A negative bucket would be netted into ``ar_total``/``ap_total``
+    # but skipped by the projection, so the stated total and the projected cash would disagree. A bucket
+    # that nets to a credit (unapplied cash, a vendor credit) carries no payment date this engine could
+    # schedule, so the caller offsets it against the bucket it belongs to instead.
     for side, aging in (("AR", config.ar_aging), ("AP", config.ap_aging)):
         for bucket, amount in (
             ("current", aging.current),
@@ -618,4 +634,4 @@ def project_cash_flow(config: CashFlowConfig) -> CashFlowForecast:
         "min_safe_cash": str(_quantise(config.min_safe_cash)) if config.min_safe_cash is not None else None,
     }
 
-    return CashFlowForecast(inputs=inputs, scenarios=scenarios)
+    return CashFlowForecast(inputs=inputs, scenarios=scenarios, methodology=_methodology(config))

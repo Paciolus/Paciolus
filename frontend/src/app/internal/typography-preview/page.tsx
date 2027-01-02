@@ -1,10 +1,10 @@
 'use client'
 
 /**
- * Typography Preview — Sprint 703 decision aid
+ * Typography Preview — a decision aid
  *
  * Renders the same three compositions in four candidate body serifs so
- * the CEO can pick visually rather than blind. Three compositions:
+ * the owner can pick visually rather than blind. Three compositions:
  *
  *   1. Pull-quote (italic, the About-page "defensible answer" line)
  *   2. Stats block with oldstyle figures + small-caps labels
@@ -32,18 +32,15 @@ import Link from 'next/link'
 import { Reveal } from '@/components/ui/Reveal'
 
 /**
- * Sprint 807 (findings C-1 / C-2): the three candidate serifs, self-hosted.
+ * The three candidate serifs, self-hosted.
  *
- * This page used to load them with `<link rel="stylesheet">` from
- * `fonts.googleapis.com`, plus two `preconnect` hints. That made Google LLC a
- * processor of every visitor's IP address and User-Agent on this route — and
- * `/internal/typography-preview` has no auth gate, by its own design note
- * below, so "internal" describes the intent and not the access.
+ * Fonts are not loaded with `<link rel="stylesheet">` from `fonts.googleapis.com`. That would make
+ * Google LLC a processor of every visitor's IP address and User-Agent on this route — and
+ * `/internal/typography-preview` has no auth gate, by its own design note below, so "internal"
+ * describes the intent and not the access.
  *
- * Both the review and the first pass of Sprint 807 missed it, because both
- * looked at `globals.css` and the CSP, and this is neither.
- * `scripts/lint_subprocessors.py` now scans TSX for third-party `<link href>`
- * too, so the next one fails the build instead of shipping.
+ * `scripts/lint_subprocessors.py` scans TSX for third-party `<link href>` as well as `globals.css`
+ * and the CSP, so one added here fails the build instead of shipping.
  *
  * `next/font` downloads these at build time and serves them from our own
  * origin, which keeps the page doing its job — comparing candidate typefaces
@@ -140,7 +137,7 @@ const PULL_QUOTE_ATTR = 'Paciolus — About page, 2026'
 const REPORT_HEADING = 'Trial Balance Diagnostic'
 const REPORT_SUBHEAD = 'Material Misstatement Risk: Elevated'
 const REPORT_BODY =
-  'Three accounts in the revenue ledger exhibit an unusually narrow variance band relative to the industry benchmark (1.2σ vs. 3.4σ), consistent with period-end smoothing rather than normal operating fluctuation. Recommend substantive procedures under ISA 240 paragraphs A24–A27; reference the Revenue Testing report (RT-09 cut-off, RT-17 contract validity) for sample selection.'
+  'Three accounts in the revenue ledger exhibit an unusually narrow variance band relative to the industry benchmark (1.2σ vs. 3.4σ), consistent with period-end smoothing rather than normal operating fluctuation. Recommend substantive procedures that respond to the fraud risk in revenue recognition (ISA 240); reference the Revenue Testing report (RT-09 cut-off, RT-17 contract validity) for sample selection.'
 
 const STATS = [
   { value: '1,452', label: 'Automated Tests' },
@@ -163,10 +160,8 @@ export default function TypographyPreviewPage() {
   return (
     <>
       {/*
-        Sprint 807: the three remote <link> tags that used to be here — a
-        stylesheet plus two preconnect hints to Google — are gone. The
-        candidates are self-hosted; the class names below expose their CSS
-        variables to the `cssFamily` values in CANDIDATES.
+        The candidates are self-hosted: the class names below expose their CSS variables to the
+        `cssFamily` values in CANDIDATES.
       */}
       <main
         id="main-content"
@@ -176,8 +171,6 @@ export default function TypographyPreviewPage() {
           <Reveal>
             <header className="mb-8">
               <div className="flex items-center gap-2 text-xs font-sans uppercase tracking-wider text-content-tertiary mb-2">
-                <span>Sprint 703</span>
-                <span className="text-content-tertiary">·</span>
                 <span>Internal decision aid</span>
               </div>
               <h1 className="text-3xl md:text-4xl font-serif font-bold text-content-primary mb-2">
@@ -342,9 +335,9 @@ export default function TypographyPreviewPage() {
               <h2 className="font-serif text-lg font-bold text-content-primary mb-2">Your pick</h2>
               <p className="text-sm font-sans text-content-secondary">
                 Drop your decision in <Link href="/internal/admin" className="text-sage-700 underline">the CEO action
-                log</Link>, or reply on PR #89 with the candidate key. Sprint 703 will integrate the chosen serif
+                log</Link>, or reply on PR #89 with the candidate key. The chosen serif is then integrated
                 via <code className="font-mono text-xs bg-surface-card-secondary px-1 rounded">next/font</code> in
-                the root layout; every downstream design sprint (704–708) composes against it.
+                the root layout; all later design work composes against it.
               </p>
             </section>
           </Reveal>

@@ -1,12 +1,11 @@
 """
-Multi-Period Trial Balance Comparison Engine - Sprint 61 / Sprint 63
+Multi-Period Trial Balance Comparison Engine
 
 Compares two or three trial balance datasets at the account level to identify
 movements, new/closed accounts, sign changes, and significant variances.
 Groups results by lead sheet for organized workpaper presentation.
 
-Sprint 63 addition: Three-way comparison (Prior + Current + Budget/Forecast)
-with budget variance analysis.
+Also a three-way comparison (Prior + Current + Budget/Forecast) with budget variance analysis.
 
 ZERO-STORAGE COMPLIANCE:
 - All trial balances processed in-memory only
@@ -20,7 +19,7 @@ GAAP/IFRS Notes:
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from enum import Enum
 from typing import Any, ClassVar, Optional
@@ -29,6 +28,7 @@ from classification_rules import AccountCategory, is_contra_account
 from lead_sheet_mapping import (
     LEAD_SHEET_CATEGORY,
     LEAD_SHEET_NAMES,
+    LeadSheet,
     assign_lead_sheet_following_classifier,
 )
 from ratio_engine import (
@@ -38,12 +38,14 @@ from ratio_engine import (
     summarize_unclassified,
 )
 from shared.filenames import number_cell, safe_csv_writer, sanitize_csv_value
+from shared.methodology_record import MethodologyRecord, build_methodology_record, ran
+from shared.methodology_render import write_methodology_csv
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 
 
 def _money(value: float | Decimal | None) -> Optional[float]:
-    """Sprint 767: serialize a monetary value at the response boundary.
+    """Serialize a monetary value at the response boundary.
 
     Quantizes to 2dp ROUND_HALF_UP via ``quantize_monetary`` and returns
     a Python float so JSON wire format is unchanged.  ``None`` is
@@ -55,17 +57,20 @@ def _money(value: float | Decimal | None) -> Optional[float]:
     return float(quantize_monetary(value))
 
 
+def _exact(value: float | Decimal) -> Decimal:
+    """An amount or cut-off as the decimal it is written as, not its binary neighbour."""
+    return value if isinstance(value, Decimal) else Decimal(str(value))
+
+
 # =============================================================================
 # CONSTANTS
 # =============================================================================
 
 NEAR_ZERO = 0.005  # Below any meaningful financial balance; guards division-by-near-zero
 
-# Sprint 765 (RPT-02/RPT-14 variance basis declaration): the denominator
-# used to compute change_percent (and budget variance_percent) is
-# ``abs(prior)``.  Emitted on every comparison response so memos / PDFs /
-# downstream consumers can disclose the formula. See
-# ``docs/04-compliance/variance-formula-policy.md``.
+# Variance basis declaration: the denominator used to compute change_percent (and budget variance_percent)
+# is ``abs(prior)``.  Emitted on every comparison response so memos / PDFs / downstream consumers can
+# disclose the formula. See ``docs/04-compliance/variance-formula-policy.md``.
 VARIANCE_BASIS = "absolute_prior"
 VARIANCE_FORMULA = "(current - prior) / abs(prior) * 100"
 
@@ -79,22 +84,24 @@ VARIANCE_FORMULA = "(current - prior) / abs(prior) * 100"
 SIGNIFICANT_VARIANCE_PERCENT = 10.0  # Flag variances > 10%
 SIGNIFICANT_VARIANCE_AMOUNT = 10000.0  # Flag variances > $10,000
 
-# Sprint 917 (MP-15, CEO 2026-12-05): de minimis floor. A movement is significant
-# only if its absolute change reaches the clearly-trivial amount — the
-# engagement's clearly-trivial threshold when the run is linked to one, otherwise
-# this fraction of the materiality supplied (the ISA 320 / AU-C 320 default:
-# clearly trivial = 5% of overall materiality). New and closed accounts under the
-# floor are minor. With no materiality there is no floor.
+# De minimis floor. A movement is significant only if its absolute change reaches the clearly-trivial amount
+# — the engagement's clearly-trivial threshold when the run is linked to one, otherwise this fraction of the
+# materiality supplied (a Paciolus default: ISA 450 describes clearly trivial without a percentage). New
+# and closed accounts under the floor are minor. With no materiality there is no floor.
 DE_MINIMIS_FRACTION_OF_MATERIALITY = 0.05
 DE_MINIMIS_BASIS_ENGAGEMENT = "engagement_clearly_trivial"
 DE_MINIMIS_BASIS_MATERIALITY = "five_percent_of_materiality"
 DE_MINIMIS_BASIS_NONE = "none"
 
-# Sprint 917 (MP-8): a period whose debits and credits differ by this much or more
+# A period whose debits and credits differ by this much or more
 # is out of balance (the trial balance upload's tolerance).
 PERIOD_BALANCE_TOLERANCE = 0.01
 
-# Sprint 917 (MP-1): marketing spend for the ratio trends. Matched by name, and only
+# Cut-offs, named so the comparison and the methodology record read the same value.
+UNCHANGED_BELOW = 0.01  # a smaller change is "unchanged"; a balance under it counts as zero
+ON_BUDGET_BELOW = 0.01  # a smaller variance is "on budget"
+
+# Marketing spend for the ratio trends. Matched by name, and only
 # on accounts the trial balance typed as an expense or left unclassified — an
 # accrual ("Accrued Advertising", a liability) is not spend.
 MARKETING_KEYWORDS = ("advertising", "marketing", "promotion", "trade show", "sponsorship")
@@ -106,7 +113,7 @@ def resolve_de_minimis(
     de_minimis: Optional[float] = None,
     de_minimis_basis: Optional[str] = None,
 ) -> tuple[float, str]:
-    """Sprint 917 (MP-15): the floor below which no movement is significant, and its basis.
+    """The floor below which no movement is significant, and its basis.
 
     An explicit positive ``de_minimis`` (the engagement's clearly-trivial threshold,
     resolved by the route) wins; otherwise 5% of ``materiality_threshold``; with no
@@ -115,7 +122,8 @@ def resolve_de_minimis(
     if de_minimis is not None and de_minimis > 0:
         return float(de_minimis), de_minimis_basis or DE_MINIMIS_BASIS_ENGAGEMENT
     if materiality_threshold > 0:
-        return float(materiality_threshold) * DE_MINIMIS_FRACTION_OF_MATERIALITY, DE_MINIMIS_BASIS_MATERIALITY
+        floor = _exact(materiality_threshold) * _exact(DE_MINIMIS_FRACTION_OF_MATERIALITY)
+        return float(floor), DE_MINIMIS_BASIS_MATERIALITY
     return 0.0, DE_MINIMIS_BASIS_NONE
 
 
@@ -123,9 +131,8 @@ def resolve_de_minimis(
 class SignificanceThresholds:
     """Configurable significance thresholds for multi-period comparison.
 
-    RPT-02 remediation (2026-04-20): previously hard-coded in module-level
-    constants.  Keeping the constants intact preserves every existing call
-    site while adding an explicit, validated override path for new callers.
+    The module-level constants are the defaults for call sites that pass nothing; this is the explicit,
+    validated override path.
     """
 
     variance_percent: float = SIGNIFICANT_VARIANCE_PERCENT
@@ -143,6 +150,44 @@ class SignificanceThresholds:
             "significant_variance_percent": self.variance_percent,
             "significant_variance_amount": self.variance_amount,
         }
+
+
+DE_MINIMIS_BASIS_TEXT = {
+    DE_MINIMIS_BASIS_ENGAGEMENT: "the engagement's clearly trivial amount",
+    DE_MINIMIS_BASIS_MATERIALITY: "share of the materiality threshold",
+}
+
+
+@dataclass(frozen=True)
+class ComparisonSettings:
+    """Everything a user or engagement set for one comparison, as it was applied."""
+
+    variance_percent: float = SIGNIFICANT_VARIANCE_PERCENT
+    variance_amount: float = SIGNIFICANT_VARIANCE_AMOUNT
+    materiality_threshold: Optional[float] = None  # None: not supplied
+    de_minimis: Optional[float] = None  # None: no floor
+    de_minimis_basis: str = DE_MINIMIS_BASIS_NONE
+
+
+def _comparison_settings(
+    thresholds: Optional[SignificanceThresholds],
+    materiality_threshold: float,
+    de_minimis: Optional[float],
+    de_minimis_basis: Optional[str],
+) -> ComparisonSettings:
+    t = thresholds or SignificanceThresholds()
+    floor, basis = resolve_de_minimis(materiality_threshold, de_minimis, de_minimis_basis)
+    return ComparisonSettings(
+        t.variance_percent, t.variance_amount, materiality_threshold or None, floor or None, basis
+    )
+
+
+def _methodology(settings: ComparisonSettings, *comparisons: str) -> MethodologyRecord:
+    """The record of one comparison, from the settings it applied."""
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+    basis = DE_MINIMIS_BASIS_TEXT.get(settings.de_minimis_basis, settings.de_minimis_basis)
+    return build_methodology_record(SPECS["multi_period"], replace(settings, de_minimis_basis=basis), ran(*comparisons))
 
 
 # Account matching
@@ -180,7 +225,7 @@ class MovementType(str, Enum):
     UNCHANGED = "unchanged"
 
 
-# Sprint 917 (MP-3): three-way only — a budget line with no actuals in either period.
+# Three-way only — a budget line with no actuals in either period.
 # Not a MovementType member, so two-way counts and responses are unchanged.
 BUDGET_ONLY_MOVEMENT_TYPE = "budget_only"
 
@@ -193,13 +238,13 @@ class SignificanceTier(str, Enum):
     MINOR = "minor"  # Below both thresholds
 
 
-# Sprint 945: the response lists at most this many reclassified account names; the
+# The response lists at most this many reclassified account names; the
 # count is always the full number.
 RECLASSIFIED_ACCOUNTS_LIST_CAP = 200
 
 
 def reclassified_fields(names: list[str]) -> dict[str, Any]:
-    """Sprint 945: the reclassified-account names (capped) and their full count."""
+    """The reclassified-account names (capped) and their full count."""
     return {
         "reclassified_accounts": names[:RECLASSIFIED_ACCOUNTS_LIST_CAP],
         "reclassified_account_count": len(names),
@@ -233,7 +278,7 @@ class AccountMovement:
     lead_sheet_name: str
     lead_sheet_category: str
     is_dormant: bool = False
-    # Sprint 945: the classifier's type in each period (None where the account is absent)
+    # The classifier's type in each period (None where the account is absent)
     # and whether the two differ. A reclassified account is placed by the current
     # period's type, its prior balance in the same lead sheet (comparatives on the
     # current basis, IAS 1.41 / ASC 205), never split across two sheets.
@@ -241,7 +286,7 @@ class AccountMovement:
     current_type: Optional[str] = None
     classification_changed: bool = False
 
-    # Sprint 535 P3-2: Credit-normal categories where an increase in
+    # Credit-normal categories where an increase in
     # the account (more credit) produces a negative raw change_percent.
     # Display values flip the sign so "liability went up" shows positive.
     _CREDIT_NORMAL_CATEGORIES: ClassVar[frozenset[str]] = frozenset(
@@ -255,26 +300,25 @@ class AccountMovement:
 
     @property
     def _is_credit_normal(self) -> bool:
-        """Check if the account follows credit-normal conventions.
+        """Whether the account's own balance is normally a credit.
 
-        Sprint 538 F-005: contra-equity accounts (treasury stock, accumulated
-        deficit) carry debit-normal balances despite being classified under
-        Equity. Exclude them from the credit-normal sign flip.
+        A contra account is the opposite of its section: accumulated depreciation is credit-normal among
+        the assets, and sales returns are debit-normal within revenue. Its change is therefore read on its
+        own balance, so returns that go from 10 to 20 increased. "Other" holds income and expense, so the
+        account's type decides there.
         """
-        if self.lead_sheet_category not in self._CREDIT_NORMAL_CATEGORIES:
-            return False
-        # Contra-equity accounts are debit-normal — do not flip
-        if self.lead_sheet_category == "Equity":
-            try:
-                acct_type = AccountCategory(self.account_type.lower())
-            except ValueError:
-                acct_type = AccountCategory.UNKNOWN
-            if is_contra_account(self.account_name, acct_type):
-                return False
-        return True
+        try:
+            acct_type = AccountCategory(self.account_type.lower())
+        except ValueError:
+            acct_type = AccountCategory.UNKNOWN
+        if self.lead_sheet_category == LEAD_SHEET_CATEGORY[LeadSheet.O]:
+            credit_section = acct_type == AccountCategory.REVENUE
+        else:
+            credit_section = self.lead_sheet_category in self._CREDIT_NORMAL_CATEGORIES
+        return credit_section != is_contra_account(self.account_name, acct_type)
 
     def to_dict(self) -> dict[str, Any]:
-        # Sprint 535 P3-2: display_* fields flip sign for credit-normal accounts
+        # display_* fields flip sign for credit-normal accounts
         if self._is_credit_normal:
             display_change = -self.change_amount
             display_pct = -self.change_percent if self.change_percent is not None else None
@@ -284,7 +328,7 @@ class AccountMovement:
         return {
             "account_name": self.account_name,
             "account_type": self.account_type,
-            # Sprint 767: monetary outputs quantized 2dp HALF_UP at the
+            # Monetary outputs quantized 2dp HALF_UP at the
             # response boundary.  Percent fields stay float (non-monetary).
             "prior_balance": _money(self.prior_balance),
             "current_balance": _money(self.current_balance),
@@ -324,7 +368,7 @@ class LeadSheetMovementSummary:
         return self.lead_sheet_category in AccountMovement._CREDIT_NORMAL_CATEGORIES
 
     def to_dict(self) -> dict[str, Any]:
-        # Sprint 535 P3-2: display_* fields flip sign for credit-normal lead sheets
+        # display_* fields flip sign for credit-normal lead sheets
         if self._is_credit_normal:
             display_change = -self.net_change
             display_pct = -self.change_percent if self.change_percent is not None else None
@@ -335,7 +379,7 @@ class LeadSheetMovementSummary:
             "lead_sheet": self.lead_sheet,
             "lead_sheet_name": self.lead_sheet_name,
             "lead_sheet_category": self.lead_sheet_category,
-            # Sprint 767: monetary aggregates quantized 2dp HALF_UP.
+            # Monetary aggregates quantized 2dp HALF_UP.
             "prior_total": _money(self.prior_total),
             "current_total": _money(self.current_total),
             "net_change": _money(self.net_change),
@@ -363,28 +407,29 @@ class MovementSummary:
     new_accounts: list[str] = field(default_factory=list)
     closed_accounts: list[str] = field(default_factory=list)
     dormant_accounts: list[str] = field(default_factory=list)
-    # Sprint 945: accounts the classifier typed differently in the two periods.
+    # Accounts the classifier typed differently in the two periods.
     reclassified_accounts: list[str] = field(default_factory=list)
     prior_total_debits: float = 0.0
     prior_total_credits: float = 0.0
     current_total_debits: float = 0.0
     current_total_credits: float = 0.0
 
-    # Framework comparability metadata (Sprint 378)
+    # Framework comparability metadata
     framework_note: Optional[str] = None
 
     # Duplicate account coalescing warnings (FIX-2A)
     duplicate_account_warnings: list[dict] = field(default_factory=list)
 
-    # Active significance thresholds (RPT-02, 2026-04-20).  Populated by
+    # Active significance thresholds.  Populated by
     # compare_trial_balances so downstream consumers — memos, PDFs, audit
     # workpapers — can disclose the thresholds that shaped the classification.
     active_thresholds: Optional[dict] = None
 
-    # Sprint 917 (MP-8): each period's debits, credits and whether they balance.
+    # Each period's debits, credits and whether they balance.
     period_balances: list[dict] = field(default_factory=list)
-    # Sprint 917 (MP-1): each period's ratio inputs over every account (the memo's Ratio Trends).
+    # Each period's ratio inputs over every account (the memo's Ratio Trends).
     ratio_trends: Optional[dict] = None
+    methodology: Optional[MethodologyRecord] = None  # What this comparison applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -400,7 +445,7 @@ class MovementSummary:
             "closed_accounts": self.closed_accounts,
             "dormant_accounts": self.dormant_accounts,
             **reclassified_fields(self.reclassified_accounts),
-            # Sprint 767: TB total quantization at the boundary.
+            # TB total quantization at the boundary.
             "prior_total_debits": _money(self.prior_total_debits),
             "prior_total_credits": _money(self.prior_total_credits),
             "current_total_debits": _money(self.current_total_debits),
@@ -410,19 +455,20 @@ class MovementSummary:
             "active_thresholds": self.active_thresholds,
             "period_balances": self.period_balances,
             "ratio_trends": self.ratio_trends,
-            # Sprint 765: declarative variance basis on the response.
+            # Declarative variance basis on the response.
             "variance_basis": VARIANCE_BASIS,
             "variance_formula": VARIANCE_FORMULA,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
 # =============================================================================
-# PERIOD BALANCE CHECK AND RATIO INPUTS (Sprint 917)
+# PERIOD BALANCE CHECK AND RATIO INPUTS
 # =============================================================================
 
 
 def period_balance(role: str, label: str, accounts: list[dict]) -> dict[str, Any]:
-    """Sprint 917 (MP-8): one period's debit and credit totals and whether they balance."""
+    """One period's debit and credit totals and whether they balance."""
     debits = sum((safe_decimal(a.get("debit", 0)) for a in accounts), Decimal("0"))
     credits = sum((safe_decimal(a.get("credit", 0)) for a in accounts), Decimal("0"))
     difference = debits - credits
@@ -441,7 +487,7 @@ def _ratio_float(value: Decimal) -> float:
 
 
 def compute_period_ratio_inputs(accounts: list[dict]) -> dict[str, Any]:
-    """Sprint 917 (MP-1): one period's ratio inputs, from every account in it.
+    """One period's ratio inputs, from every account in it.
 
     Uses the trial balance tool's own engine — ``extract_category_totals`` over
     each account's type and signed balance, then ``RatioEngine`` — so contra
@@ -491,11 +537,11 @@ def compute_period_ratio_inputs(accounts: list[dict]) -> dict[str, Any]:
 
 
 def build_ratio_trends(prior_accounts: list[dict], current_accounts: list[dict]) -> dict[str, Any]:
-    """Sprint 917 (MP-1): ratio inputs for both periods, with the basis stated."""
+    """Ratio inputs for both periods, with the basis stated."""
     return {
         "basis": (
             "Every account in each period, classified by the trial balance; net sales are revenue "
-            "less returns and discounts, excluding interest income and gains; gross margin is the "
+            "less contra-revenue, leaving out income that does not come from sales; gross margin is the "
             "trial balance tool's own calculation."
         ),
         "prior": compute_period_ratio_inputs(prior_accounts),
@@ -534,6 +580,31 @@ def normalize_account_name(name: str) -> str:
             normalized = normalized.replace(clean_abbrev, expansion)
 
     return normalized
+
+
+def _combined_account_warnings(names_by_norm: dict[str, list[str]], period: str) -> list[dict]:
+    """One warning per matched name that more than one line of a period was combined under."""
+    warnings: list[dict] = []
+    for norm, names in names_by_norm.items():
+        unique_names = sorted(set(names))
+        if len(names) > 1:
+            if len(unique_names) > 1:
+                description = (
+                    f"Accounts {', '.join(repr(n) for n in unique_names)} share the "
+                    f"normalized name '{norm}' and were combined for comparison purposes"
+                )
+            else:
+                description = f"Account {unique_names[0]!r} is on {len(names)} lines, which were added together"
+            warnings.append(
+                {
+                    "normalized_name": norm,
+                    "original_accounts": unique_names,
+                    "period": period,
+                    "line_count": len(names),
+                    "description": description,
+                }
+            )
+    return warnings
 
 
 def match_accounts(
@@ -583,34 +654,8 @@ def match_accounts(
             current_by_norm[norm] = {**acct}
 
     # Detect duplicate account coalescing across both periods
-    for norm, names in prior_names_by_norm.items():
-        unique_names = sorted(set(names))
-        if len(unique_names) > 1:
-            duplicate_account_warnings.append(
-                {
-                    "normalized_name": norm,
-                    "original_accounts": unique_names,
-                    "period": "prior",
-                    "description": (
-                        f"Accounts {', '.join(repr(n) for n in unique_names)} share the "
-                        f"normalized name '{norm}' and were combined for comparison purposes"
-                    ),
-                }
-            )
-    for norm, names in current_names_by_norm.items():
-        unique_names = sorted(set(names))
-        if len(unique_names) > 1:
-            duplicate_account_warnings.append(
-                {
-                    "normalized_name": norm,
-                    "original_accounts": unique_names,
-                    "period": "current",
-                    "description": (
-                        f"Accounts {', '.join(repr(n) for n in unique_names)} share the "
-                        f"normalized name '{norm}' and were combined for comparison purposes"
-                    ),
-                }
-            )
+    duplicate_account_warnings.extend(_combined_account_warnings(prior_names_by_norm, "prior"))
+    duplicate_account_warnings.extend(_combined_account_warnings(current_names_by_norm, "current"))
 
     matched: list[tuple[Optional[dict], Optional[dict], str]] = []
     matched_current_norms: set[str] = set()
@@ -649,8 +694,8 @@ def _get_net_balance(account: dict) -> Decimal:
 
 
 def calculate_movement(
-    prior_balance: float,
-    current_balance: float,
+    prior_balance: float | Decimal,
+    current_balance: float | Decimal,
     is_new: bool = False,
     is_closed: bool = False,
 ) -> tuple[MovementType, float, Optional[float]]:
@@ -660,9 +705,10 @@ def calculate_movement(
     Returns:
         (movement_type, change_amount, change_percent)
     """
-    current_balance = float(safe_decimal(current_balance))
-    prior_balance = float(safe_decimal(prior_balance))
-    change_amount = current_balance - prior_balance
+    # The change is taken between the exact amounts, then handed on as the float nearest to it.
+    current, prior = safe_decimal(current_balance), safe_decimal(prior_balance)
+    change_amount = float(current - prior)
+    current_balance, prior_balance = float(current), float(prior)
 
     # Calculate percent change
     if abs(prior_balance) > NEAR_ZERO:
@@ -683,7 +729,7 @@ def calculate_movement(
             return MovementType.SIGN_CHANGE, change_amount, change_percent
 
     # Standard movement classification
-    if abs(change_amount) < 0.01:  # Effectively unchanged (floating point)
+    if abs(change_amount) < UNCHANGED_BELOW:  # Effectively unchanged (floating point)
         return MovementType.UNCHANGED, 0.0, 0.0
 
     if change_amount > 0:
@@ -705,36 +751,37 @@ def classify_significance(
 
     Material: exceeds materiality threshold (if set)
     Significant: > configured variance % or > configured variance $ but below
-        materiality.  Defaults preserve historical behaviour (10% / $10,000).
-    Minor: below both thresholds, or (Sprint 917, MP-15) an absolute change
+        materiality.  Defaults: 10% / $10,000.
+    Minor: below both thresholds, or an absolute change
         under the de minimis floor — whatever its percentage or movement type.
     """
     t = thresholds or SignificanceThresholds()
-    abs_change = abs(change_amount)
+    abs_change = abs(_exact(change_amount))
+    materiality, variance_amount = _exact(materiality_threshold), _exact(t.variance_amount)
 
-    if de_minimis > 0 and abs_change < de_minimis:
+    if de_minimis > 0 and abs_change < _exact(de_minimis):
         return SignificanceTier.MINOR
 
     # New and closed accounts are always at least significant
     if movement_type in (MovementType.NEW_ACCOUNT, MovementType.CLOSED_ACCOUNT):
-        if materiality_threshold > 0 and abs_change >= materiality_threshold:
+        if materiality > 0 and abs_change >= materiality:
             return SignificanceTier.MATERIAL
-        if abs_change >= t.variance_amount:
+        if abs_change >= variance_amount:
             return SignificanceTier.SIGNIFICANT
         return SignificanceTier.SIGNIFICANT  # Always significant regardless of amount
 
     # Sign changes are always at least significant
     if movement_type == MovementType.SIGN_CHANGE:
-        if materiality_threshold > 0 and abs_change >= materiality_threshold:
+        if materiality > 0 and abs_change >= materiality:
             return SignificanceTier.MATERIAL
         return SignificanceTier.SIGNIFICANT
 
     # Material threshold check
-    if materiality_threshold > 0 and abs_change >= materiality_threshold:
+    if materiality > 0 and abs_change >= materiality:
         return SignificanceTier.MATERIAL
 
     # Standard significance thresholds
-    if abs_change >= t.variance_amount:
+    if abs_change >= variance_amount:
         return SignificanceTier.SIGNIFICANT
     if change_percent is not None and abs(change_percent) >= t.variance_percent:
         return SignificanceTier.SIGNIFICANT
@@ -755,7 +802,7 @@ def _get_lead_sheet_info(
     """
     Get lead sheet assignment for an account.
 
-    Sprint 945: placed exactly as the financial statements place it
+    Placed exactly as the financial statements place it
     (``assign_lead_sheet_following_classifier``) — the classifier's type decides the
     section, an unclassified account goes to Z, and the current / non-current side
     follows the file's subtype where it supplied one.
@@ -848,7 +895,7 @@ def compare_trial_balances(
         thresholds: Optional override for significance thresholds.  When None,
             preserves historical defaults (10% / $10,000).  Emitted in
             ``MovementSummary.active_thresholds`` for auditability.
-        de_minimis: Sprint 917 (MP-15) — the clearly-trivial floor (the
+        de_minimis: The clearly-trivial floor (the
             engagement's, resolved by the route). When None, 5% of
             ``materiality_threshold`` (no floor without materiality).
         de_minimis_basis: where an explicit ``de_minimis`` came from.
@@ -857,7 +904,8 @@ def compare_trial_balances(
         MovementSummary with all movements classified and grouped by lead sheet.
     """
     active_thresholds = thresholds or SignificanceThresholds()
-    floor, floor_basis = resolve_de_minimis(materiality_threshold, de_minimis, de_minimis_basis)
+    settings = _comparison_settings(active_thresholds, materiality_threshold, de_minimis, de_minimis_basis)
+    floor = settings.de_minimis or 0.0
     matched, duplicate_account_warnings = match_accounts(prior_accounts, current_accounts)
 
     all_movements: list[AccountMovement] = []
@@ -870,14 +918,15 @@ def compare_trial_balances(
 
     for prior_acct, current_acct, display_name in matched:
         is_new = prior_acct is None
-        # Sprint 534: Only classify as CLOSED if the account is truly absent
+        # Only classify as CLOSED if the account is truly absent
         # from the current period file, not if its parsed balance is zero.
         is_closed = current_acct is None
 
-        prior_balance = float(_get_net_balance(prior_acct)) if prior_acct else 0.0
-        current_balance = float(_get_net_balance(current_acct)) if current_acct else 0.0
+        prior_exact = _get_net_balance(prior_acct) if prior_acct else Decimal("0")
+        current_exact = _get_net_balance(current_acct) if current_acct else Decimal("0")
+        prior_balance, current_balance = float(prior_exact), float(current_exact)
 
-        # Sprint 945: each period's own type. The account is placed by the current
+        # Each period's own type. The account is placed by the current
         # period's type (the prior period's when it is closed) and flagged when the
         # classifier typed it differently in the two periods.
         prior_type = _normalize_type(prior_acct.get("type")) if prior_acct else None
@@ -888,9 +937,7 @@ def compare_trial_balances(
         classification_changed = prior_type is not None and current_type is not None and prior_type != current_type
 
         # Classify movement
-        movement_type, change_amount, change_percent = calculate_movement(
-            prior_balance, current_balance, is_new, is_closed
-        )
+        movement_type, change_amount, change_percent = calculate_movement(prior_exact, current_exact, is_new, is_closed)
 
         # Classify significance
         significance = classify_significance(
@@ -907,7 +954,9 @@ def compare_trial_balances(
 
         # Detect dormant accounts (unchanged with zero balance)
         is_dormant = (
-            movement_type == MovementType.UNCHANGED and abs(current_balance) < 0.01 and abs(prior_balance) < 0.01
+            movement_type == MovementType.UNCHANGED
+            and abs(current_balance) < UNCHANGED_BELOW
+            and abs(prior_balance) < UNCHANGED_BELOW
         )
 
         movement = AccountMovement(
@@ -927,10 +976,9 @@ def compare_trial_balances(
             current_type=current_type,
             classification_changed=classification_changed,
         )
-        # Sprint 893: increase / decrease follow the display basis. The net balance is
-        # debit-positive, so revenue falling from 100 to 40 credit is +60 raw and was
-        # labelled "increase" beside a display change of -60%. For credit-normal
-        # accounts (the same rule the display_* fields use) the label flips.
+        # Increase / decrease follow the display basis. The net balance is debit-positive, so revenue
+        # falling from 100 to 40 credit is +60 raw and would be labelled "increase" beside a display change
+        # of -60%. For credit-normal accounts (the same rule the display_* fields use) the label flips.
         if movement._is_credit_normal and movement_type in (MovementType.INCREASE, MovementType.DECREASE):
             movement_type = MovementType.DECREASE if movement_type == MovementType.INCREASE else MovementType.INCREASE
             movement.movement_type = movement_type
@@ -967,6 +1015,14 @@ def compare_trial_balances(
     # Sort by absolute change amount descending
     significant.sort(key=lambda m: abs(m.change_amount), reverse=True)
 
+    # The materiality threshold applied is disclosed with the others.
+    # So is the de minimis floor and its basis.
+    applied = {
+        **active_thresholds.to_dict(),
+        "materiality_threshold": settings.materiality_threshold or 0.0,
+        "de_minimis_amount": _money(floor),
+        "de_minimis_basis": settings.de_minimis_basis,
+    }
     return MovementSummary(
         prior_label=prior_label,
         current_label=current_label,
@@ -985,14 +1041,8 @@ def compare_trial_balances(
         current_total_debits=float(current_total_debits),
         current_total_credits=float(current_total_credits),
         duplicate_account_warnings=duplicate_account_warnings,
-        # Sprint 887: the materiality threshold applied is disclosed with the others.
-        # Sprint 917 (MP-15): so is the de minimis floor and its basis.
-        active_thresholds={
-            **active_thresholds.to_dict(),
-            "materiality_threshold": materiality_threshold,
-            "de_minimis_amount": _money(floor),
-            "de_minimis_basis": floor_basis,
-        },
+        active_thresholds=applied,
+        methodology=_methodology(settings, "prior"),
         period_balances=[
             period_balance("prior", prior_label, prior_accounts),
             period_balance("current", current_label, current_accounts),
@@ -1002,7 +1052,7 @@ def compare_trial_balances(
 
 
 # =============================================================================
-# THREE-WAY COMPARISON (Sprint 63)
+# THREE-WAY COMPARISON
 # =============================================================================
 
 
@@ -1010,7 +1060,7 @@ def compare_trial_balances(
 class BudgetVariance:
     """Budget variance data for a single account.
 
-    Sprint 640: ``variance_direction`` classifies the variance as
+    ``variance_direction`` classifies the variance as
     favorable / unfavorable / on_budget / neutral by combining the raw
     amount with the account's income-statement role. Balance-sheet
     accounts use ``neutral`` because favorability for assets,
@@ -1027,7 +1077,7 @@ class BudgetVariance:
 
     def to_dict(self) -> dict[str, Any]:
         d = {
-            # Sprint 767: budget variance dollar fields quantized at the
+            # Budget variance dollar fields quantized at the
             # boundary; variance_percent is non-monetary and stays raw.
             "budget_balance": _money(self.budget_balance),
             "variance_amount": _money(self.variance_amount),
@@ -1040,23 +1090,18 @@ class BudgetVariance:
         return d
 
 
-# Sprint 640: Categories where the favorable / unfavorable distinction
+# Categories where the favorable / unfavorable distinction
 # is meaningful on the income statement. Balance-sheet categories default
 # to "neutral" because favorability depends on engagement context.
 _INCOME_STATEMENT_CATEGORIES: frozenset[str] = frozenset(
-    {
-        "Revenue",
-        "Cost of Goods Sold",
-        "Operating Expenses",
-        "Other Income and Expense",
-    }
+    LEAD_SHEET_CATEGORY[sheet] for sheet in (LeadSheet.L, LeadSheet.M, LeadSheet.N, LeadSheet.O)
 )
 
 
 def _classify_variance_direction(
     variance_amount: float,
     lead_sheet_category: str,
-    on_budget_tolerance: float = 0.01,
+    on_budget_tolerance: float = ON_BUDGET_BELOW,
 ) -> str:
     """Return favorable / unfavorable / on_budget / neutral.
 
@@ -1086,7 +1131,7 @@ def _commentary_prompt(
     variance_direction: str,
     lead_sheet_category: str,
 ) -> str:
-    """Sprint 640: Placeholder prompt for the practitioner on CRITICAL variances.
+    """Placeholder prompt for the practitioner on CRITICAL variances.
 
     The platform does not generate commentary — that is auditor judgment
     based on supporting documentation. The prompt structures what the
@@ -1118,17 +1163,17 @@ class ThreeWayLeadSheetSummary:
     budget_variance_percent: Optional[float]
     account_count: int
     movements: list[dict] = field(default_factory=list)
-    # Sprint 917 (MP-9): favorable / unfavorable / on_budget / neutral, as for accounts.
+    # Favorable / unfavorable / on_budget / neutral, as for accounts.
     budget_variance_direction: str = "neutral"
 
     def to_dict(self) -> dict[str, Any]:
-        # Sprint 917 (MP-4): the same display basis the two-way lead sheet carries.
+        # The same display basis the two-way lead sheet carries.
         credit_normal = self.lead_sheet_category in AccountMovement._CREDIT_NORMAL_CATEGORIES
         d: dict = {
             "lead_sheet": self.lead_sheet,
             "lead_sheet_name": self.lead_sheet_name,
             "lead_sheet_category": self.lead_sheet_category,
-            # Sprint 767: monetary aggregates quantized; percent stays raw.
+            # Monetary aggregates quantized; percent stays raw.
             "prior_total": _money(self.prior_total),
             "current_total": _money(self.current_total),
             "net_change": _money(self.net_change),
@@ -1169,7 +1214,7 @@ class ThreeWayMovementSummary:
     new_accounts: list[str] = field(default_factory=list)
     closed_accounts: list[str] = field(default_factory=list)
     dormant_accounts: list[str] = field(default_factory=list)
-    # Sprint 945: as on the two-way summary (prior vs current types).
+    # As on the two-way summary (prior vs current types).
     reclassified_accounts: list[str] = field(default_factory=list)
     prior_total_debits: float = 0.0
     prior_total_credits: float = 0.0
@@ -1179,7 +1224,7 @@ class ThreeWayMovementSummary:
     budget_total_credits: float = 0.0
     # Budget-specific aggregates
     budget_variances_by_significance: dict[str, int] = field(default_factory=dict)
-    # Sprint 917 (MP-9): income-statement accounts only, on the economic basis —
+    # Income-statement accounts only, on the economic basis —
     # revenue above budget is "over", an expense below budget is "under".
     # Balance-sheet accounts are not tallied (``accounts_budget_neutral``).
     accounts_over_budget: int = 0
@@ -1188,20 +1233,21 @@ class ThreeWayMovementSummary:
     accounts_favorable: int = 0
     accounts_unfavorable: int = 0
     accounts_budget_neutral: int = 0
-    # Sprint 917 (MP-3): budget lines with no actuals in either period.
+    # Budget lines with no actuals in either period.
     budget_only_accounts: list[str] = field(default_factory=list)
-    # Sprint 917 (MP-8 / MP-1): as on the two-way summary (budget included in the balance check).
+    # As on the two-way summary (budget included in the balance check).
     period_balances: list[dict] = field(default_factory=list)
     ratio_trends: Optional[dict] = None
 
-    # Framework comparability metadata (Sprint 378)
+    # Framework comparability metadata
     framework_note: Optional[str] = None
 
     # Duplicate account coalescing warnings (FIX-2A)
     duplicate_account_warnings: list[dict] = field(default_factory=list)
 
-    # Active significance thresholds (RPT-02, 2026-04-20).
+    # Active significance thresholds.
     active_thresholds: Optional[dict] = None
+    methodology: Optional[MethodologyRecord] = None  # What this comparison applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -1218,7 +1264,7 @@ class ThreeWayMovementSummary:
             "closed_accounts": self.closed_accounts,
             "dormant_accounts": self.dormant_accounts,
             **reclassified_fields(self.reclassified_accounts),
-            # Sprint 767: TB-total aggregates quantized at the boundary.
+            # TB-total aggregates quantized at the boundary.
             "prior_total_debits": _money(self.prior_total_debits),
             "prior_total_credits": _money(self.prior_total_credits),
             "current_total_debits": _money(self.current_total_debits),
@@ -1238,25 +1284,27 @@ class ThreeWayMovementSummary:
             "framework_note": self.framework_note,
             "duplicate_account_warnings": self.duplicate_account_warnings,
             "active_thresholds": self.active_thresholds,
-            # Sprint 765: declarative variance basis (applies to both
-            # prior↔current and current↔budget comparisons).
+            # Declarative variance basis (applies to both prior↔current and current↔budget comparisons).
             "variance_basis": VARIANCE_BASIS,
             "variance_formula": VARIANCE_FORMULA,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
-def _economic_budget_position(variance_amount: float, lead_sheet_category: str, tolerance: float = 0.01) -> str:
-    """Sprint 917 (MP-9): "over" / "under" / "on" budget on the economic basis.
+def _economic_budget_position(
+    variance_amount: float, lead_sheet_category: str, credit_normal: bool, tolerance: float = ON_BUDGET_BELOW
+) -> str:
+    """ "over" / "under" / "on" budget on the economic basis.
 
-    Debit-positive ``variance_amount`` is current − budget. Revenue is credit-normal,
-    so revenue above budget is a negative raw variance. Balance-sheet categories
+    Debit-positive ``variance_amount`` is current − budget. For a credit-normal account
+    such as revenue, an amount above budget is a negative raw variance. Balance-sheet categories
     return "neutral" and are not tallied.
     """
     if lead_sheet_category not in _INCOME_STATEMENT_CATEGORIES:
         return "neutral"
     if abs(variance_amount) < tolerance:
         return "on"
-    economic = -variance_amount if lead_sheet_category in AccountMovement._CREDIT_NORMAL_CATEGORIES else variance_amount
+    economic = -variance_amount if credit_normal else variance_amount
     return "over" if economic > 0 else "under"
 
 
@@ -1269,8 +1317,8 @@ def _budget_variance(
     thresholds: SignificanceThresholds,
     de_minimis: float,
 ) -> BudgetVariance:
-    """One account's variance against budget (Sprint 640 direction + commentary prompt)."""
-    variance_amount = current_balance - budget_balance
+    """One account's variance against budget, with its direction and commentary prompt."""
+    variance_amount = float(_exact(current_balance) - _exact(budget_balance))
     variance_percent = (variance_amount / abs(budget_balance)) * 100 if budget_balance != 0 else None
     variance_sig = classify_significance(
         variance_amount,
@@ -1281,8 +1329,7 @@ def _budget_variance(
     )
     variance_direction = _classify_variance_direction(variance_amount, lead_sheet_category)
     commentary_prompt: Optional[str] = None
-    # Sprint 640: the sprint brief referenced a "CRITICAL" tier; this codebase's
-    # top tier is ``MATERIAL`` and is the correct threshold for auditor commentary.
+    # ``MATERIAL`` is the top tier and the threshold for auditor commentary.
     if variance_sig == SignificanceTier.MATERIAL:
         commentary_prompt = _commentary_prompt(account_name, variance_amount, variance_direction, lead_sheet_category)
     return BudgetVariance(
@@ -1313,7 +1360,7 @@ def compare_three_periods(
     Performs the standard two-way (prior vs current) comparison first, then
     enriches each account movement with budget variance data.
 
-    Sprint 917 (MP-3): a budget line that matches no account in either period is
+    A budget line that matches no account in either period is
     added as a ``budget_only`` movement (prior 0, current 0, variance −budget), is
     counted in its lead sheet's budget total and listed in ``budget_only_accounts``.
 
@@ -1334,7 +1381,8 @@ def compare_three_periods(
     # threaded through so budget-variance classification uses the same
     # policy as the prior/current comparison.
     active_thresholds = thresholds or SignificanceThresholds()
-    floor, _ = resolve_de_minimis(materiality_threshold, de_minimis, de_minimis_basis)
+    settings = _comparison_settings(active_thresholds, materiality_threshold, de_minimis, de_minimis_basis)
+    floor = settings.de_minimis or 0.0
     two_way = compare_trial_balances(
         prior_accounts,
         current_accounts,
@@ -1346,14 +1394,17 @@ def compare_three_periods(
         de_minimis_basis=de_minimis_basis,
     )
 
-    # Step 2: Build budget lookup and pre-compute balances (single pass)
+    # Step 2: Build budget lookup and pre-compute balances (single pass). Lines that share a name are added
+    # together, as they are for the prior and current periods.
     budget_by_norm: dict[str, dict] = {}
     budget_balance_by_norm: dict[str, Decimal] = {}
+    budget_names_by_norm: dict[str, list[str]] = {}
     for acct in budget_accounts:
         name = acct.get("account", "")
         norm = normalize_account_name(name)
-        budget_by_norm[norm] = acct
-        budget_balance_by_norm[norm] = _get_net_balance(acct)
+        budget_by_norm.setdefault(norm, acct)
+        budget_balance_by_norm[norm] = budget_balance_by_norm.get(norm, Decimal("0")) + _get_net_balance(acct)
+        budget_names_by_norm.setdefault(norm, []).append(name)
 
     # Step 3: Enrich all movements with budget variance and build lookups
     enriched_movements: list[dict] = []
@@ -1363,9 +1414,12 @@ def compare_three_periods(
     position_counts = {"over": 0, "under": 0, "on": 0, "neutral": 0}
     direction_counts = {"favorable": 0, "unfavorable": 0}
 
-    def _tally(bv: BudgetVariance, lead_sheet_category: str) -> None:
+    def _tally(bv: BudgetVariance, movement: AccountMovement) -> None:
         budget_sig_counts[bv.variance_significance.value] += 1
-        position_counts[_economic_budget_position(bv.variance_amount, lead_sheet_category)] += 1
+        position = _economic_budget_position(
+            bv.variance_amount, movement.lead_sheet_category, movement._is_credit_normal
+        )
+        position_counts[position] += 1
         if bv.variance_direction in direction_counts:
             direction_counts[bv.variance_direction] += 1
 
@@ -1385,14 +1439,14 @@ def compare_three_periods(
                 floor,
             )
             m_dict["budget_variance"] = bv.to_dict()
-            _tally(bv, movement.lead_sheet_category)
+            _tally(bv, movement)
         else:
             m_dict["budget_variance"] = None
 
         enriched_movements.append(m_dict)
         enriched_by_name[movement.account_name] = m_dict
 
-    # Step 3b (Sprint 917, MP-3): budget lines that match no account in either period.
+    # Step 3b: budget lines that match no account in either period.
     matched_norms = set(norm_cache.values())
     budget_only: list[AccountMovement] = []
     budget_only_dicts: dict[str, dict] = {}
@@ -1400,7 +1454,7 @@ def compare_three_periods(
         if norm in matched_norms:
             continue
         name = acct.get("account", "")
-        # Sprint 945: a budget-only line is placed by the budget's own type and subtype.
+        # A budget-only line is placed by the budget's own type and subtype.
         account_type = _normalize_type(acct.get("type"))
         ls_letter, ls_name, ls_category = _get_lead_sheet_info(name, account_type, acct.get("subtype") or None)
         movement = AccountMovement(
@@ -1428,7 +1482,7 @@ def compare_three_periods(
             floor,
         )
         m_dict["budget_variance"] = bv.to_dict()
-        _tally(bv, ls_category)
+        _tally(bv, movement)
         norm_cache[name] = norm
         budget_only.append(movement)
         budget_only_dicts[name] = m_dict
@@ -1525,19 +1579,21 @@ def compare_three_periods(
         budget_only_accounts=[m.account_name for m in budget_only],
         period_balances=[*two_way.period_balances, period_balance("budget", budget_label, budget_accounts)],
         ratio_trends=two_way.ratio_trends,
-        duplicate_account_warnings=two_way.duplicate_account_warnings,
-        # Sprint 887: the materiality threshold applied is disclosed with the others.
+        duplicate_account_warnings=two_way.duplicate_account_warnings
+        + _combined_account_warnings(budget_names_by_norm, "budget"),
+        # The materiality threshold applied is disclosed with the others.
         active_thresholds=two_way.active_thresholds,
+        methodology=_methodology(settings, "prior", "budget"),
     )
 
 
 # =============================================================================
-# CSV EXPORT (Sprint 63)
+# CSV EXPORT
 # =============================================================================
 
 
 def _economic_lead_sheet_change(ls_d: dict[str, Any]) -> tuple[Optional[float], Optional[float]]:
-    """Sprint 917 (MP-4): a lead sheet's net change and % on the economic basis."""
+    """A lead sheet's net change and % on the economic basis."""
     if "display_net_change" in ls_d:
         return ls_d["display_net_change"], ls_d.get("display_change_percent")
     return ls_d["net_change"], ls_d["change_percent"]
@@ -1547,6 +1603,7 @@ def export_movements_csv(
     summary: MovementSummary,
     include_budget: bool = False,
     budget_data: Optional[dict] = None,
+    methodology: Optional[dict[str, Any]] = None,
 ) -> str:
     """
     Generate CSV content for movement comparison data.
@@ -1555,6 +1612,7 @@ def export_movements_csv(
         summary: A MovementSummary from compare_trial_balances().
         include_budget: Whether to include budget columns.
         budget_data: Optional dict mapping account_name → budget_balance.
+        methodology: The record to print after the summary.
 
     Returns:
         CSV string content (encode with utf-8-sig for Excel compatibility).
@@ -1564,7 +1622,7 @@ def export_movements_csv(
     output = StringIO()
     writer = safe_csv_writer(output)
 
-    # Header row. Sprint 917 (MP-4): balances stay debit-positive (credits negative)
+    # Header row. Balances stay debit-positive (credits negative)
     # and say so; the change columns are on the economic basis — for a credit-normal
     # account (liability, equity, revenue) growth in the balance is a positive change —
     # so the number agrees with the Movement Type beside it.
@@ -1581,7 +1639,7 @@ def export_movements_csv(
     ]
     if include_budget and budget_data is not None:
         headers.extend(["Budget Balance (Dr +, Cr -)", "Budget Variance", "Budget Variance %", "Budget Direction"])
-    # Sprint 945: each period's classifier type, and the reclassification flag.
+    # Each period's classifier type, and the reclassification flag.
     headers.extend(["Prior Type", "Current Type", "Reclassified Between Periods"])
     writer.writerow(headers)
 
@@ -1629,7 +1687,7 @@ def export_movements_csv(
     writer.writerow([])
 
     # Lead sheet summary rows
-    writer.writerow(["LEAD SHEET SUMMARY"])  # Sprint 840: no leading "=" (a formula trigger)
+    writer.writerow(["LEAD SHEET SUMMARY"])  # No leading "=" (a formula trigger)
     ls_headers = [
         "Lead Sheet",
         "Category",
@@ -1648,7 +1706,7 @@ def export_movements_csv(
     summaries = summary.lead_sheet_summaries
     for ls in summaries:
         ls_d: dict[str, Any] = ls.to_dict() if hasattr(ls, "to_dict") else ls  # type: ignore[assignment]
-        # Sprint 917 (MP-4): the lead sheet's change on the economic basis, as for accounts.
+        # The lead sheet's change on the economic basis, as for accounts.
         ls_change, ls_pct = _economic_lead_sheet_change(ls_d)
         row = [
             sanitize_csv_value(f"{ls_d['lead_sheet']}: {ls_d['lead_sheet_name']}"),
@@ -1683,8 +1741,25 @@ def export_movements_csv(
     mbt = summary.movements_by_type if hasattr(summary, "movements_by_type") else {}
     for mt_key, mt_val in mbt.items() if isinstance(mbt, dict) else []:
         writer.writerow([f"  {mt_key}", number_cell(mt_val)])
-    # Sprint 945: accounts placed on the current period's type, prior balance alongside.
+    # Accounts placed on the current period's type, prior balance alongside.
     reclassified = getattr(summary, "reclassified_accounts", None) or []
     writer.writerow(["Reclassified Between Periods", number_cell(len(reclassified))])
+    combined = getattr(summary, "duplicate_account_warnings", None) or []
+    writer.writerow(["Combined Accounts", number_cell(len(combined))])
+    if combined:
+        labels = {"prior": summary.prior_label, "current": summary.current_label}
+        labels["budget"] = getattr(summary, "budget_label", "Budget")
+        writer.writerow([])
+        writer.writerow(["COMBINED ACCOUNTS"])
+        writer.writerow(["File", "Lines Added Together", "Names in the File"])
+        for warning in combined:
+            writer.writerow(
+                [
+                    sanitize_csv_value(labels.get(warning["period"], warning["period"])),
+                    number_cell(warning["line_count"]),
+                    sanitize_csv_value("; ".join(warning["original_accounts"])),
+                ]
+            )
+    write_methodology_csv(writer, methodology)
 
     return output.getvalue()

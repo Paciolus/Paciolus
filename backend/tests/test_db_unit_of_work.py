@@ -1,5 +1,5 @@
 """
-Tests for shared.db_unit_of_work (Sprint 745).
+Tests for shared.db_unit_of_work.
 """
 
 from __future__ import annotations

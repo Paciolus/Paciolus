@@ -1,5 +1,5 @@
 /**
- * Sprint 833: bank-rec split matches are rendered, and the bounded
+ * Bank-rec split matches are rendered, and the bounded
  * split-match search is disclosed (a Paciolus convention).
  */
 import { render, screen } from '@testing-library/react'

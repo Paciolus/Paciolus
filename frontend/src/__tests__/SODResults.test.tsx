@@ -1,5 +1,5 @@
 /**
- * SODResults — Sprint 827 (D2): permissions no rule recognises are surfaced,
+ * SODResults: permissions no rule recognises are surfaced,
  * so a clean result built from unmatched spellings does not read as clean.
  */
 import { render, screen } from '@testing-library/react'
@@ -28,7 +28,7 @@ describe('SODResults unmatched permissions', () => {
   })
 })
 
-describe('SODResults tier basis (Sprint 833)', () => {
+describe('SODResults tier basis', () => {
   it('shows why a single-HIGH-conflict user is tiered high', () => {
     render(
       <SODResults

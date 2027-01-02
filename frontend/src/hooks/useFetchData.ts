@@ -1,6 +1,5 @@
 /**
  * Paciolus useFetchData Hook
- * Sprint 41: Performance Quick Wins - Shared Utilities
  *
  * Generic hook for fetching data from the API with authentication.
  * Extracts common pattern from useTrends, useIndustryRatios, useRollingWindow.

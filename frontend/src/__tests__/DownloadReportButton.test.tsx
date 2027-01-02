@@ -1,5 +1,5 @@
 /**
- * Sprint 277: DownloadReportButton component tests
+ * DownloadReportButton component tests
  *
  * Tests the export button used for PDF diagnostic summary downloads.
  * Covers: rendering, disabled state, download flow, error handling, loading state, storage hint.
@@ -43,6 +43,12 @@ jest.mock('framer-motion', () => {
 
 const mockApiDownload = jest.fn()
 const mockDownloadBlob = jest.fn()
+
+// The button sits beside the Share link control, which reads the plan
+// (Free here, so the control renders nothing).
+jest.mock('@/contexts/AuthSessionContext', () => ({
+  useAuthSession: () => ({ user: { tier: 'free' }, token: 'tok', isAuthenticated: true, isLoading: false }),
+}))
 
 jest.mock('@/utils/apiClient', () => ({
   apiDownload: (...args: unknown[]) => mockApiDownload(...args),

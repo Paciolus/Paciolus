@@ -1,5 +1,5 @@
 /**
- * Sprint 548: WorkspaceContext tests.
+ * WorkspaceContext tests.
  */
 import { renderHook, act } from '@testing-library/react'
 import { WorkspaceProvider, useWorkspaceContext } from '@/contexts/WorkspaceContext'

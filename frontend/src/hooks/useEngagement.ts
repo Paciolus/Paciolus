@@ -1,6 +1,5 @@
 /**
  * Paciolus useEngagement Hook
- * Sprint 98: Engagement Workspace
  *
  * CRUD hook for engagement management, following useClients pattern.
  *
@@ -18,32 +17,32 @@ import type {
   Engagement,
   EngagementCreateInput,
   EngagementUpdateInput,
-  EngagementListResponse,
   ToolRun,
   ToolRunTrend,
   MaterialityCascade,
   ConvergenceResponse,
 } from '@/types/engagement';
 import { deliverDownload } from '@/utils/deliverDownload';
+import { fetchAllPages } from '@/utils/fetchAllPages';
 import { apiGet, apiPost, apiPut, apiDelete, apiDownload, isAuthError } from '@/utils';
 
 interface UseEngagementOptions {
   /** Auto-fetch engagements on mount (default: true) */
   autoFetch?: boolean;
-  /** Page size for pagination (default: 50) */
-  pageSize?: number;
 }
 
 export interface UseEngagementReturn {
+  /** Every engagement that matches, not one page of them */
   engagements: Engagement[];
   totalCount: number;
-  page: number;
   isLoading: boolean;
   error: string | null;
-  fetchEngagements: (clientId?: number, status?: string, page?: number) => Promise<void>;
+  fetchEngagements: (clientId?: number, status?: string) => Promise<void>;
   createEngagement: (data: EngagementCreateInput) => Promise<Engagement | null>;
   updateEngagement: (id: number, data: EngagementUpdateInput) => Promise<Engagement | null>;
   archiveEngagement: (id: number) => Promise<boolean>;
+  /** Make a completed engagement active again. The server records who did it and when. */
+  reopenEngagement: (id: number) => Promise<Engagement | null>;
   getEngagement: (id: number) => Promise<Engagement | null>;
   getMateriality: (id: number) => Promise<MaterialityCascade | null>;
   getToolRuns: (id: number) => Promise<ToolRun[]>;
@@ -54,20 +53,18 @@ export interface UseEngagementReturn {
 }
 
 export function useEngagement(options: UseEngagementOptions = {}): UseEngagementReturn {
-  const { autoFetch = true, pageSize = 50 } = options;
+  const { autoFetch = true } = options;
   const { token, isAuthenticated } = useAuthSession();
   const toast = useToast();
 
   const [engagements, setEngagements] = useState<Engagement[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchEngagements = useCallback(async (
     clientId?: number,
     status?: string,
-    newPage: number = 1,
   ) => {
     if (!isAuthenticated || !token) {
       setEngagements([]);
@@ -78,21 +75,10 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
     setIsLoading(true);
     setError(null);
 
-    const params = new URLSearchParams({
-      page: newPage.toString(),
-      page_size: pageSize.toString(),
-    });
-
-    if (clientId) {
-      params.append('client_id', clientId.toString());
-    }
-    if (status) {
-      params.append('status', status);
-    }
-
-    const { data, error: apiError, ok, status: httpStatus } = await apiGet<EngagementListResponse>(
-      `/engagements?${params}`,
+    const { data, error: apiError, ok, status: httpStatus } = await fetchAllPages<Engagement>(
+      '/engagements',
       token,
+      { client_id: clientId?.toString(), status },
       { skipCache: true },
     );
 
@@ -109,12 +95,11 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
 
     if (data) {
       setEngagements(data.items);
-      setTotalCount(data.total_count);
-      setPage(data.page);
+      setTotalCount(data.totalCount);
     }
 
     setIsLoading(false);
-  }, [isAuthenticated, token, pageSize]);
+  }, [isAuthenticated, token]);
 
   const createEngagement = useCallback(async (
     data: EngagementCreateInput,
@@ -199,6 +184,16 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
     setIsLoading(false);
 
     return true;
+  }, [isAuthenticated, token]);
+
+  const reopenEngagement = useCallback(async (id: number): Promise<Engagement | null> => {
+    if (!isAuthenticated || !token) return null;
+
+    const { data: reopened, ok } = await apiPost<Engagement>(`/engagements/${id}/reopen`, token, {});
+    if (!ok || !reopened) return null;
+
+    setEngagements(prev => prev.map(e => e.id === id ? reopened : e));
+    return reopened;
   }, [isAuthenticated, token]);
 
   const getEngagement = useCallback(async (id: number): Promise<Engagement | null> => {
@@ -294,13 +289,13 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
       { method: 'POST' },
     );
 
-    // Sprint 893: a failed download says so.
+    // A failed download says so.
     deliverDownload(result, `convergence_index_${id}.csv`, 'convergence CSV', toast);
   }, [isAuthenticated, token, toast]);
 
   const refresh = useCallback(async () => {
-    await fetchEngagements(undefined, undefined, page);
-  }, [fetchEngagements, page]);
+    await fetchEngagements();
+  }, [fetchEngagements]);
 
   // Auto-fetch on mount and auth changes
   useEffect(() => {
@@ -316,13 +311,13 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
   return {
     engagements,
     totalCount,
-    page,
     isLoading,
     error,
     fetchEngagements,
     createEngagement,
     updateEngagement,
     archiveEngagement,
+    reopenEngagement,
     getEngagement,
     getMateriality,
     getToolRuns,

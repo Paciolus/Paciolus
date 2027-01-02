@@ -1,4 +1,4 @@
-"""Database URL normalization (Sprint 786b — SQLAlchemy 2.1).
+"""Database URL normalization (SQLAlchemy 2.1).
 
 SQLAlchemy 2.1 changed the default DBAPI for a driverless ``postgresql://``
 URL from ``psycopg2`` to ``psycopg`` (v3). Paciolus installs

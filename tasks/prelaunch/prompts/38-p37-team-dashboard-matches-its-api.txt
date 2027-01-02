@@ -1,0 +1,110 @@
+Prompt 37 · Team Dashboard that matches its API
+
+TASK: Make the Team Dashboard show the numbers its API sends. Fix every field and parameter where the dashboard's frontend and the /admin routes disagree, pin the two together with a contract test so they can't drift again, and prove with a seeded firm that the page shows real numbers.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. The Team Dashboard (Settings > Team Dashboard, /settings/admin-dashboard, behind FeatureGate feature="admin_dashboard") is for Professional and Enterprise firms. Neither plan is on sale yet. On 23 December 2026 I decided to fix the dashboard before the first Professional sale. On 23 December 2026 (branch prelaunch-queue, HEAD e59c2af7) a read-only pass checked the paths, function names and snippets below against the code. Other prompts are running, so line numbers will move. Find the code by name and snippet. Anything marked "lead" wasn't confirmed.
+
+This prompt depends on two others:
+- Order 32 (unused settings and parked features, hidden) hides team activity history: the Team Activity section with its filters and Export CSV button, the "Active (30d)" and "Top Tool" overview cards, and it labels fetchTeamActivity and exportActivityCsv in the hook as parked. It may also make GET /admin/team-activity and GET /admin/export-activity-csv answer "not available". This prompt fixes everything else on the dashboard. It must leave the hidden parts hidden and the parked code as order 32 left it. If order 32's report isn't STATUS: done, stop and tell me.
+- Order 34 (three safeguard decisions, item 34A) makes all four /admin routes require a verified email (require_verified_user). If it has run, any test you write that overrides auth must override require_verified_user too, and the end-to-end check uses a verified account. Don't add or remove the verification requirement here.
+
+The dashboard's code:
+- Backend: backend/routes/admin_dashboard.py. get_overview (GET /admin/overview), get_team_activity (GET /admin/team-activity), get_usage_by_member (GET /admin/usage-by-member), export_activity_csv (GET /admin/export-activity-csv). Response models in backend/shared/organization_schemas.py: AdminOverviewResponse (around 86), TeamActivityEntryResponse (around 96), UsageByMemberResponse (around 111). Tests: backend/tests/test_admin_dashboard_api.py.
+- Frontend: frontend/src/app/settings/admin-dashboard/page.tsx, frontend/src/hooks/useAdminDashboard.ts, frontend/src/types/adminDashboard.ts. Tests: frontend/src/__tests__/hooks/useAdminDashboard.test.ts. No page test was found.
+- Contract: scripts/openapi-snapshot.json has all four /admin paths and the three schemas. No generated frontend types cover /admin. frontend/src/types/generated/responseRequiredKeys.ts lists only the /audit upload endpoints. The cross-language check that compares hand-written frontend types to the snapshot is backend/tests/test_sprint_890_frontend_wire_types.py (CASES, around 80).
+
+What the pass found, field by field (frontend expects / backend sends):
+- GET /admin/overview. Type AdminOverview: total_members, total_uploads_30d, active_members_30d, top_tool. AdminOverviewResponse: total_members, uploads_this_month, active_members_30d, tool_usage (dict tool name to count), organization_name. The page reads overview?.total_uploads_30d for the "Uploads (30d)" card, so that card always shows "—". total_members matches.
+- GET /admin/usage-by-member. Type MemberUsage: user_id, email, uploads_30d, last_active, top_tool. UsageByMemberResponse: user_id, user_name, uploads. The page renders m.email, m.uploads_30d, m.top_tool and m.last_active, so every row shows an empty member cell, an empty uploads cell and "—" twice.
+- GET /admin/team-activity (parked, order 32). The hook appends ?tool= and ?member= (params.append('tool', tool), params.append('member', member)). The route reads tool_name: str | None and member_id: int | None, so both filters are ignored. The page's member filter is free text, but member_id is an integer. Type TeamActivity: id, member_email, tool_name, timestamp, record_count. TeamActivityEntryResponse: id, organization_id, user_id, action_type, tool_name, created_at, user_name. There's no record_count, so the page's a.record_count.toLocaleString() would throw on any real row. Nothing writes TeamActivityLog rows today, so it never has. Don't fix any of this here. See ITEM 38A for how the contract test treats it.
+- The existing hook test pins the wrong shapes: "fetchOverview sets overview data on success" uses total_uploads_30d and top_tool; "fetchTeamActivity passes filter params" expects '/admin/team-activity?days=7&tool=je_testing&member=user%40test.com'; "fetchUsageByMember returns member usage" uses email, uploads_30d, last_active, top_tool.
+
+What "uploads" means today. Every upload figure on the dashboard comes from ActivityLog (backend/models.py, around 165):
+    uploads_this_month = (
+        db.query(func.count(ActivityLog.id))
+        .filter(
+            ActivityLog.user_id.in_(member_ids),
+            ActivityLog.timestamp >= month_start,
+        )
+get_usage_by_member counts the same table grouped by user_id. An ActivityLog row is written only by POST /activity/log (backend/routes/activity.py, log_activity, around 125), which the browser calls after a trial balance diagnostic (frontend/src/hooks/useTrialBalanceUpload.ts, around 282, apiPost('/activity/log', ...)). So:
+- it counts trial balance diagnostics only, not the other 17 tools;
+- the browser writes it, so a run whose log call fails or is skipped isn't counted;
+- ActivityLog has archived_at (SoftDeleteMixin), and "Clear history" (DELETE /activity/clear, clear_activity_history) archives a user's rows. The /activity routes filter ActivityLog.archived_at.is_(None); the admin queries don't, so cleared rows still count on the dashboard but not on the user's own dashboard;
+- "this month" is the calendar month from the 1st (UTC), but the page labels both figures "30d".
+Sprint 878 moved upload metering off ActivityLog for this reason. The uploads_used_this_period docstring in backend/shared/entitlement_checks.py (around 301) says: "It used to be ``ActivityLog``, which the browser writes and "Clear history" archives." An earlier review flagged an admin figure labelled uploads that counts activity entries (ROT-32). That's this.
+
+Two other sources exist:
+- The metered count. uploads_used_this_period(db, user_id) returns "one successful analysis run is one upload", the number the plan quota compares against. For a firm on a subscription it's Subscription.uploads_used_current_period, one counter for the whole firm in the current allowance window. It isn't split by member. Professional has uploads_per_month 500 and Enterprise 0, meaning unlimited (frontend/src/content/plans.generated.ts).
+- ToolActivity (backend/models.py, around 234). One row per tool run, per user, with tool_name and timestamp. It's written server-side by _log_tool_activity in backend/shared/tool_run_recorder.py for the routes wired to maybe_record_tool_run, and by POST /activity/tool (activity.py, around 496). It has no archive column. Failed runs also write a row (record_failed_run calls maybe_record_tool_run with success=False), and there's no success flag on the row. Lead: confirm which tools write ToolActivity, and whether the trial balance diagnostic writes both ToolActivity and ActivityLog.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Confirm order 32's report says STATUS: done, and say whether order 34 has run. Read both reports' changes to admin_dashboard.py, useAdminDashboard.ts, adminDashboard.ts and the page before you start.
+- For each item, find the code by function name and snippet and confirm the problem with a failing test before changing anything. If the code doesn't match the description, say so and skip that item.
+- Decide per field which side is right. Fix the frontend to match the API unless the API's meaning is wrong. If a figure's definition is unclear, stop and ask. Don't pick a definition yourself. ITEM 38C is one of these.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 38A: a contract test that ties the dashboard to the published API
+Where: backend/tests/test_sprint_890_frontend_wire_types.py (CASES, _interfaces, _walk), frontend/src/types/adminDashboard.ts, frontend/src/hooks/useAdminDashboard.ts, scripts/openapi-snapshot.json.
+What was found: nothing compares the dashboard's types or query parameters to the API. The existing hook test mocks responses shaped like the frontend types, so it passes against a backend that never sends those fields.
+Change: write the test before any fix. Run it, and put the failing output in the report. It goes green as items 38B to 38D land. Commit it with the item that turns it green.
+- Types: add ("adminDashboard.ts", "AdminOverview", "AdminOverviewResponse") and ("adminDashboard.ts", "MemberUsage", "UsageByMemberResponse") to CASES. The walker fails on a field present on one side only, so the frontend types must declare every field the schema sends, including ones the page doesn't show (organization_name, tool_usage, active_members_30d). Check that _IFACE and _PROP parse adminDashboard.ts: two-space indent, closing brace at column 0.
+- Query parameters: add a test, in the same file or next to it, that reads useAdminDashboard.ts, finds each /admin/... URL the hook requests and each params.append('<name>', ...) that builds its query string, and fails if a name isn't among that path's parameters in the snapshot. It also fails if the hook requests an /admin path the snapshot doesn't have.
+- The parked team activity function: fetchTeamActivity's tool/member parameters and the TeamActivity type don't match, and order 32 decided to keep that code as it is. Put the pair in an explicit allowlist in the test, with the reason ("parked, not offered at launch: owner decision 2026-12-23, order 32"). The test must fail if an allowlisted mismatch is fixed, so the entry is removed when the feature comes back. Don't change fetchTeamActivity, TeamActivity or the team-activity route.
+Keep exactly as now: the existing five CASES and the trial balance amount test.
+Tests: the new cases fail on the current files with messages that name total_uploads_30d, top_tool, email, uploads_30d and last_active as declared but not sent, and uploads_this_month, tool_usage, organization_name, user_name and uploads as sent but not declared. Put that output in the report.
+
+ITEM 38B: the member column shows nothing
+Where: frontend/src/types/adminDashboard.ts (MemberUsage.email); page.tsx, the "Usage by Member" table (the header around 132, <th ...>Email</th>, and the cell around 146, {m.email}). Backend get_usage_by_member, around 205: "user_name": users[uid].name or users[uid].email if uid in users else "Unknown".
+What was found: the backend sends user_name, which is the member's name, or their email if they have no name. The frontend reads email, so the cell is always empty. The API's meaning is fine.
+Change: frontend to the API. MemberUsage declares user_name: string instead of email, the cell renders m.user_name, and the header says "Member", since the value is a name or an email. Don't add an email field to the backend.
+Keep exactly as now: user_id as the row key, the backend field and its "Unknown" fallback.
+Tests: a hook test with the real useAdminDashboard and apiGet mocked to return exactly the UsageByMemberResponse shape ({ user_id, user_name, uploads }, no other keys) stores it unchanged. A page test, first for this page (frontend/src/__tests__/AdminDashboardPage.test.tsx or the repository's naming), renders the real hook against that response and shows the member's name under a "Member" header. Mock FeatureGate and the auth context the way other settings page tests do. Update the three existing hook tests that pin the wrong shapes or parameters to the backend shapes. For the parked team-activity parameter test, follow whatever order 32 did. If it left the test alone, leave it and say so. List each changed test.
+
+ITEM 38C: what the dashboard calls "uploads" (stop and ask)
+Where: get_overview (uploads_this_month) and get_usage_by_member (uploads) in admin_dashboard.py; AdminOverview.total_uploads_30d, MemberUsage.uploads_30d, MemberUsage.top_tool, MemberUsage.last_active in adminDashboard.ts; the page's "Uploads (30d)" card (around 108), the "Uploads (30d)", "Top Tool" and "Last Active" member columns (around 133-135 and 147-151); the settings hub card bullets "Team usage metrics" and "Tool adoption" (frontend/src/app/settings/page.tsx, around 210-218).
+What was found: the field names differ, but renaming them isn't enough. Both figures count ActivityLog rows (see BACKGROUND), so they count trial balance diagnostics the browser logged this calendar month, including rows the member cleared. The page calls that "Uploads (30d)". Elsewhere the product uses "upload" for the metered unit, one successful analysis run of any tool. The backend never sends top_tool or last_active per member. A correct label alone (for example "Trial balance diagnostics this month") would be true, but it's a different product decision.
+Before changing: confirm each point above with a backend test that seeds an org and shows today's numbers: a cleared row still counted, a non-TB tool run not counted, a run on the last day of the previous month. Then stop and ask me which definition the dashboard uses, unless the DEFINITION block under DECISIONS ALREADY MADE is filled in.
+My recommendation, for the question:
+- Overview card: the firm's metered count, uploads_used_this_period for the firm (the owner's subscription), labelled "Uploads this period", shown against the plan allowance where there is one ("123 of 500"; Enterprise shows the count alone). It's the number billing enforces, and the firm has exactly one counter.
+- Member table: ToolActivity rows per member in the same window, labelled "Analyses run", with Top tool (most frequent tool_name) and Last active (latest timestamp) computed from the same rows. ToolActivity is server-written, covers every wired tool and can't be cleared. Caveat: it includes failed runs and isn't the metered unit, so the per-member numbers won't sum to the overview number. Say so in a one-line note under the table.
+- The alternative is to keep ActivityLog and relabel honestly. It's cheaper, but it leaves the archived-row inconsistency and the trial-balance-only scope.
+Change (after I answer): add or change backend fields only where the chosen definition needs them. Rename the frontend fields to match the API, change the labels to say exactly what is counted and over which window, and remove any column the API won't send. Regenerate scripts/openapi-snapshot.json with scripts/generate_openapi_snapshot.py if a schema changed, and show me the difference. Run python scripts/check_openapi_drift.py.
+Keep exactly as now: the response's other fields, the entitlement and role checks in _get_admin_org, the rate limits, and anything order 32 or 34 changed.
+Tests: for each figure, a backend test that seeds the case that separates the definitions (a failed run, a cleared row, a non-TB tool, a run on the last day of the previous month) and asserts the chosen count. A hook test against the exact new response shape. A page test asserting each label and value. The 38A contract test goes green.
+
+ITEM 38D: members with no runs are missing from the table
+Where: get_usage_by_member, around 190-209. It groups the activity table by user_id over member_ids and returns one row per user_id that has rows.
+What was found: a member with no runs this period isn't returned, so a two-member firm where one member hasn't run anything shows one row. With no runs at all, the page says "No usage data yet." For a page whose purpose is seeing who uses the product, the API's meaning is wrong here.
+Change: return one row per organization member, with 0 for members with no runs, ordered by count descending and then name. Do this on whatever source 38C settles. If 38C is waiting on my answer, do 38D on the current source. It's independent of the definition, and 38C changes the source afterwards.
+Keep exactly as now: the response shape (UsageByMemberResponse), the member list (OrganizationMember rows for the org) and the "Unknown" fallback.
+Tests: an org with an owner and a member where only the owner has runs returns two rows, the member with 0. An org with no runs returns every member with 0. A page test shows both rows.
+
+ITEM 38E: the dashboard shows real numbers for a seeded firm
+Where: backend/tests/ (new test), frontend/e2e/, scripts/seed_e2e_user.py, .github/workflows/ci.yml (the e2e-smoke job; backend/tests/test_sprint_889_ci_runs_every_e2e_spec.py fails if a spec in frontend/e2e isn't in its playwright command).
+What was found: every existing admin test overrides auth with app.dependency_overrides and only checks that keys exist ("assert "uploads_this_month" in data"). Nothing asserts a number, and no browser test opens the page.
+Change:
+- Backend end to end: seed a Professional firm with an active subscription, a verified owner and one verified member (two members), and a few runs of the chosen source(s) for each, including at least two tools for the owner. Log in through the real auth flow, with real tokens and no dependency overrides (follow TestConvergenceExportRequiresVerifiedEmail in backend/tests/test_sprint1000_safeguards.py). Call GET /admin/overview and GET /admin/usage-by-member and assert exact numbers, names and (if 38C keeps them) top tool and last active. Save the two response bodies as the fixture the frontend page test uses, or assert in the frontend test that its fixture matches the schema, so the frontend test can't drift from a real response.
+- Browser: if a firm can be seeded by an opt-in addition to scripts/seed_e2e_user.py in about 40 lines (local SQLite only, same refusals), add frontend/e2e/team-dashboard.spec.ts. It logs in as the seeded owner, opens /settings/admin-dashboard and checks that the cards and member rows show the seeded numbers and no "—" where a number is expected. Add it to the e2e-smoke playwright command. If it doesn't fit, don't add it, and say why in the report.
+Keep exactly as now: the existing Solo e2e account and both existing specs.
+Tests: the backend end-to-end test fails before 38B to 38D (on 38D's missing row and on the field names the frontend reads) and passes after. The spec, if added, passes locally against a real backend. Give the command and output.
+
+DECISIONS ALREADY MADE
+- The Team Dashboard is fixed before the first Professional sale (owner, 2026-12-23).
+- Where the frontend and the API disagree on a name, fix the frontend to the API unless the API's meaning is wrong.
+- Team activity history stays parked and hidden (order 32). Its types, hook functions and routes aren't fixed here. The contract test allowlists them with the reason.
+- Verified-email enforcement on /admin belongs to order 34.
+- DEFINITION (fill in before running, or 38C stops and asks):
+  Overview figure: metered count (the firm's uploads_used_this_period, labelled "Uploads this period", shown against the plan allowance where there is one), window: allowance period
+  Member figure: ToolActivity rows per member, labelled "Analyses run", with the one-line note that they include failed runs and won't sum to the overview, window: the same allowance period, top tool and last active: keep and compute from the same rows
+  (Owner approved the recommendation, 2026-12-24.)
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked, waiting for my answer), files changed, tests added or changed, and the OpenAPI difference if a schema changed. Then the 38A contract test's failing output from before the fixes. Then a field-by-field table for the two live endpoints: field, frontend before, backend, decision, after. Then anything else broken on the page that you left alone. Check at least these and say for each whether it's still true:
+- The hook shares one isLoading and one error across all fetches, so a failure in one call can be cleared by another call succeeding, and the table's "Loading..." depends on unrelated calls.
+- After order 32, check whether the settings hub card still lists "Activity export" (page.tsx, around 221) and the pricing FAQ still says "an admin dashboard with activity logs" (frontend/src/domain/pricing.ts, around 375). Order 32 named only the feature line and the comparison row. List the wording for order 26 or 32. Don't edit it.
+- Lead: the admin queries compare naive DateTime columns (ActivityLog.timestamp, TeamActivityLog.created_at) with timezone-aware datetime.now(UTC) values. Say whether this behaves the same on SQLite and Postgres.
+- Whether any other screen or doc describes the Team Dashboard's figures (docs/07-user-facing, the tool guides, marketing pages), and what it says.
+Then anything that needs my decision, with your recommendation for each.

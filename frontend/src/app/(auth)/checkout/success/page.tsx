@@ -1,13 +1,12 @@
 'use client'
 
 /**
- * Checkout success page — Sprint 370.
+ * Checkout success page.
  *
- * Shown after Stripe redirects back. The new plan arrives by Stripe webhook,
- * so this page does not assume it: it waits for the session to restore (the
- * in-memory access token is gone after the redirect) and polls
- * `/billing/subscription` until the subscription is trialing or active
- * (council 2026-11-25 D-2). Only then does it say the plan is active.
+ * Shown after Stripe redirects back. The new plan arrives by Stripe webhook, so this page does not
+ * assume it: it waits for the session to restore (the in-memory access token is gone after the
+ * redirect) and polls `/billing/subscription` until the subscription is trialing or active. Only
+ * then does it say the plan is active.
  */
 
 import { useEffect, useRef, useState } from 'react'

@@ -1,5 +1,5 @@
 /**
- * AP Payment Testing Types (Sprint 75)
+ * AP Payment Testing Types
  *
  * TypeScript interfaces matching the backend APTestingResult.to_dict() shape.
  */
@@ -17,6 +17,7 @@ import type {
   BaseFlaggedEntry,
   BaseTestResult,
   BaseCompositeScore,
+  MethodologyRecord,
   RowDataQuality,
   BaseColumnDetection,
 } from './testingShared'
@@ -68,7 +69,7 @@ export interface APColumnDetection extends BaseColumnDetection {
   requires_mapping: boolean
 }
 
-/** Sprint 886 (OUT-12): the duplicate-payment recovery summary the memo prints. */
+/** The duplicate-payment recovery summary the memo prints. */
 export interface DuplicatePaymentSummary {
   exact_duplicate_count: number
   fuzzy_duplicate_count: number
@@ -84,6 +85,8 @@ export interface APTestingResult extends SavedSettingsDisclosure {
   data_quality: APDataQuality
   column_detection: APColumnDetection
   duplicate_payment_summary?: DuplicatePaymentSummary | null
+  /** What this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat — consumers import from here)

@@ -1,10 +1,9 @@
 """
-Shared file-tool execution scaffold (Sprint 519 Phase 1D).
+Shared file-tool execution scaffold.
 
-Extracted from audit.py — provides a reusable scaffold for file-tool
-endpoints that follow the validate → analyze → record pattern.
+A reusable scaffold for file-tool endpoints that follow the validate → analyze → record pattern.
 
-Sprint 890 (15E step 4): the analysis and the run recording are one synchronous unit run through
+The analysis and the run recording are one synchronous unit run through
 the thread pool, with a session of its own; only reading the upload awaits on the event loop.
 """
 
@@ -16,11 +15,12 @@ from typing import Any, Optional
 from fastapi import BackgroundTasks, HTTPException, UploadFile
 
 from database import SessionScope
+from models import User
 from shared.error_messages import sanitize_error
 from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
-    validate_file_size,
+    read_upload,
 )
 
 logger = logging.getLogger(__name__)
@@ -38,21 +38,22 @@ async def execute_file_tool(
     background_tasks: BackgroundTasks,
     session_scope: SessionScope,
     engagement_id: Optional[int],
-    user_id: int,
+    user: User,
     error_context: str,
     composite_score_key: Optional[str] = None,
 ) -> dict[str, Any]:
     """Shared scaffold for file-tool endpoints.
 
-    Handles: validate_file_size -> asyncio.to_thread(analyze + maybe_record_tool_run) ->
+    Handles: read_upload -> asyncio.to_thread(analyze + maybe_record_tool_run) ->
     error mapping.
 
     The caller provides the tool-specific analysis function which receives
     (file_bytes, filename) and returns a dict result.
     """
+    user_id = user.id
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, user, session_scope)
             filename = file.filename or ""
 
             def _analyze_and_record() -> dict[str, Any]:
@@ -76,11 +77,11 @@ async def execute_file_tool(
             return await asyncio.to_thread(_analyze_and_record)
 
         except (ValueError, KeyError, TypeError, ArithmeticError) as e:
-            # Sprint 713: ArithmeticError catches decimal.InvalidOperation
+            # ArithmeticError catches decimal.InvalidOperation
             # (incl. ConversionSyntax) raised by unguarded Decimal() calls
             # on malformed numeric input. Log level is WARNING — these are
             # user-facing 400s, not Sentry-worthy ERROR events.
-            # Sprint 879 (DH-03): the message quotes the upload — type only.
+            # The message quotes the upload — type only.
             logger.warning("%s rejected [%s]", tool_name, type(e).__name__)
             await asyncio.to_thread(_record_failure, session_scope, engagement_id, user_id, tool_name)
             raise HTTPException(

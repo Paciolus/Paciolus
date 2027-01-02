@@ -1,5 +1,5 @@
 """
-Test Suite: Shared Log Sanitizer — Sprint 300
+Test Suite: Shared Log Sanitizer
 
 Tests for:
 - token_fingerprint(): 8-char prefix + SHA-256 hash, never full token
@@ -222,6 +222,7 @@ class TestEmailServiceExceptionSanitization:
                 result = send_email_change_notification(
                     to_email="old@example.com",
                     new_email="new@example.com",
+                    cancel_token="token",
                 )
                 assert result.success is False
                 assert "admin@secret-corp.com" not in result.message

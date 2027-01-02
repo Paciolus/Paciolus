@@ -1,7 +1,6 @@
 /**
- * Sprint 961 — AR aging with a sub-ledger failed from the page: the API refuses a
- * sub-ledger run without `as_of_date` and the page never sent one. The page now asks
- * for the as-of date (required with a sub-ledger) and the optional prior-period figures.
+ * AR aging with a sub-ledger: the API refuses a sub-ledger run without `as_of_date`, so the page
+ * asks for the as-of date (required with a sub-ledger) and the optional prior-period figures.
  */
 import { fireEvent, render, screen } from '@testing-library/react'
 import ARAgingPage from '@/app/tools/ar-aging/page'

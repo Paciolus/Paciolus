@@ -1,5 +1,5 @@
 /**
- * Sprint 652: useAuthSession thin-export smoke test.
+ * useAuthSession thin-export smoke test.
  *
  * Thorough session lifecycle tests live in AuthContext.test.tsx (which
  * exercises the underlying `useAuth` from AuthSessionContext). This file

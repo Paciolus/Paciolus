@@ -1,6 +1,5 @@
 /**
  * KeyMetricsSection Component Tests
- * Sprint 55: Frontend Test Foundation
  *
  * Tests for the KeyMetricsSection component that displays financial ratios dashboard.
  */
@@ -36,7 +35,7 @@ describe('KeyMetricsSection', () => {
       expect(screen.getByText(/Equity:/)).toBeInTheDocument()
     })
 
-    it('formats category totals as currency even when the API sends Decimal strings (Sprint 856)', () => {
+    it('formats category totals as currency even when the API sends Decimal strings', () => {
       // ratio_engine.CategoryTotals.to_dict() serialises Decimals as strings;
       // String.prototype.toLocaleString() left them as "$1420425.07".
       const totals = {
@@ -70,7 +69,7 @@ describe('KeyMetricsSection', () => {
     })
   })
 
-  describe('debt basis disclosure (Sprint 933)', () => {
+  describe('debt basis disclosure', () => {
     it('shows the backend sentence for loans with no term in the name', () => {
       const note =
         '2 loan, note or lease accounts ($150,000.00) carry no current or long-term label and are treated as non-current.'
@@ -84,7 +83,7 @@ describe('KeyMetricsSection', () => {
     })
   })
 
-  describe('equity basis disclosure (Sprint 832)', () => {
+  describe('equity basis disclosure', () => {
     it('discloses unclosed current-period earnings included in equity', () => {
       render(
         <KeyMetricsSection

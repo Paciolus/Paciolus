@@ -1,4 +1,4 @@
-"""The route-rendering checker — Sprint 786b.
+"""The route-rendering checker.
 
 `scripts/check_route_rendering.py` enforces an invariant that `CLAUDE.md` and
 the project memory both state and **nothing checked**: every page route must be
@@ -10,12 +10,10 @@ The invariant held only because `await headers()` in the root layout forces
 dynamic rendering — one line, in one file, removable by anyone who does not
 know why it is there.
 
-The checker parses build output, so it needs the same treatment every parser
-in this sprint has needed: **a test that it parsed everything**, not just that
-it reached a verdict. The fixture below is the real route table from a
-`npm run build` on 2026-10-22, trimmed in the middle but structurally intact —
-including the `┌` tree-root line, which a naive `^[├└]` scan misses and which
-is the homepage.
+The checker parses build output, so it needs **a test that it parsed everything**, not just that it reached
+a verdict. The fixture below is the real route table from a `npm run build`, trimmed in the middle but
+structurally intact — including the `┌` tree-root line, which a naive `^[├└]` scan misses and which is the
+homepage.
 """
 
 from __future__ import annotations
@@ -42,9 +40,7 @@ def _load():
 
 checker = _load()
 
-# Real output, 2026-10-22, from Next.js 16.4.2 with Turbopack — the version
-# header is copied rather than remembered, after a first draft invented
-# "16.2.0" in a fixture whose docstring claimed it was real output.
+# Real output from Next.js 16.4.2 with Turbopack — the version header is copied, not remembered.
 #
 # The `┌` on the homepage is load-bearing: a scan for `^[├└]` finds 65 routes
 # here and misses `/` entirely.
@@ -114,7 +110,7 @@ def test_the_legend_is_not_mistaken_for_a_route():
         ("/tools/trial-balance", False),
         ("/api/telemetry", False),
         ("/_not-found", False),
-        # Dotted page routes are still HTML (PR #197 review).
+        # Dotted page routes are still HTML.
         ("/terms.html", False),
         ("/docs/v1.0", False),
     ],
@@ -123,8 +119,7 @@ def test_asset_detection_is_derived_from_the_path(path, expected):
     """Assets are allowed to be static; pages are not.
 
     Derived from the path rather than a hand-kept allowlist, so adding an
-    asset does not mean editing the checker — Sprint 792's ranking, where an
-    explicit list of paths is the tier that silently stops covering things.
+    asset does not mean editing the checker.
     """
     assert checker.is_asset(path) is expected
 

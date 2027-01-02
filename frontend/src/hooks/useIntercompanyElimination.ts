@@ -1,14 +1,12 @@
 'use client'
 
 /**
- * Intercompany Elimination hook — Sprint 689c.
+ * Intercompany Elimination hook.
  *
- * Wraps POST /audit/intercompany-elimination (JSON → result) and
- * POST /audit/intercompany-elimination/export.csv (JSON → CSV blob).
- * Free tier receives 403 TIER_LIMIT_EXCEEDED after the Sprint 689c
- * backend gate — `UpgradeGate` on the page prevents reaching this code
- * path for Free, but the hook still surfaces the server-side error if
- * the gate is ever bypassed.
+ * Wraps POST /audit/intercompany-elimination (JSON → result) and POST
+ * /audit/intercompany-elimination/export.csv (JSON → CSV blob). Free tier receives 403
+ * TIER_LIMIT_EXCEEDED from the backend gate — `UpgradeGate` on the page prevents reaching this code
+ * path for Free, but the hook still surfaces the server-side error if the gate is ever bypassed.
  */
 
 import type {

@@ -34,6 +34,8 @@ def build_drill_down_table(
     col_widths: Optional[list[float]] = None,
     right_align_cols: Optional[list[int]] = None,
     suppress_empty: bool = False,
+    total_label: str = "flagged entries",
+    csv_note: str = "See CSV export for complete listing.",
 ) -> None:
     """Build a drill-down detail table in the PDF story.
 
@@ -50,6 +52,10 @@ def build_drill_down_table(
         right_align_cols: Column indices (0-based) to right-align (typically monetary)
         suppress_empty: If True (default), render nothing when rows is empty.
             If False, render a labeled placeholder indicating no detail is available.
+        total_label: What ``total_flagged`` counts, in the truncation message
+            ("HIGH entries" under a High Severity heading).
+        csv_note: What the CSV export holds, after the truncation message
+            (not "complete" where a list was cut at its cap).
     """
     if not rows:
         if suppress_empty:
@@ -71,7 +77,7 @@ def build_drill_down_table(
 
     display_rows = rows[:max_rows]
 
-    # Auto-compute column widths proportional to header text length (BUG-003 fix)
+    # Auto-compute column widths proportional to header text length
     if col_widths is None:
         header_lengths = [max(len(str(h)), 4) for h in headers]
         total_length = sum(header_lengths)
@@ -121,15 +127,32 @@ def build_drill_down_table(
 
     # Truncation message
     actual_total = total_flagged if total_flagged is not None else len(rows)
+    # The rows actually shown (a table can hold fewer than max_rows).
+    shown = min(max_rows, len(rows))
     if actual_total > max_rows:
         story.append(
             Paragraph(
-                f"Showing {user_text(max_rows)} of {user_text(actual_total)} flagged entries. See CSV export for complete listing.",
+                f"Showing {user_text(shown)} of {user_text(actual_total)} {user_text(total_label)}. "
+                f"{user_text(csv_note)}",
                 styles["MemoBodySmall"],
             )
         )
 
     story.append(Spacer(1, 6))
+
+
+# The one sign convention for a change between two periods (multi-period and flux memos).
+ECONOMIC_BASIS_NOTE = (
+    "Balances show Dr or Cr. Change and % Change are on the economic basis: for a liability, "
+    "equity or revenue account, growth in the credit balance is a positive change."
+)
+
+
+def format_balance(value: float) -> str:
+    """A debit-positive balance as "$x Dr" / "$x Cr"."""
+    if abs(value) < 0.005:
+        return "$0.00"
+    return f"${abs(value):,.2f} {'Dr' if value > 0 else 'Cr'}"
 
 
 def format_currency(value: Any) -> str:
@@ -156,6 +179,18 @@ def format_currency(value: Any) -> str:
         return f"${d:,.2f}"
     except (TypeError, ValueError, InvalidOperation):
         return str(value) if value is not None else "—"
+
+
+# A table cell wraps; only text long enough to push a row past the page is cut, at a word.
+_CELL_TEXT_LIMIT = 240
+
+
+def cell_text(value: Any, default: str = "") -> str:
+    """Uploaded or issue text for a wrapped table cell, in full up to ``_CELL_TEXT_LIMIT`` characters."""
+    text = safe_str_value(value, default)
+    if len(text) <= _CELL_TEXT_LIMIT:
+        return text
+    return text[:_CELL_TEXT_LIMIT].rsplit(" ", 1)[0] + " …"
 
 
 def safe_str_value(value: Any, default: str = "—") -> str:

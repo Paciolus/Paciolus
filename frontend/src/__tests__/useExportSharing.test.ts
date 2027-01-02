@@ -1,5 +1,5 @@
 /**
- * Sprint 652: useExportSharing hook tests — happy + error paths for
+ * useExportSharing hook tests — happy + error paths for
  * list / create / revoke, plus the token-pass-through invariant.
  *
  * Export sharing is a Professional+ feature that delivers user data via
@@ -24,16 +24,21 @@ jest.mock('@/utils/apiClient', () => ({
   apiDelete: (...args: unknown[]) => mockApiDelete(...args),
 }))
 
+// The list API's real row shape (ExportShareResponse).
 const shareA = {
-  token: 'sh_a',
-  tool: 'tb',
-  format: 'pdf',
+  id: 1,
+  tool_name: 'tb',
+  export_format: 'pdf',
+  shared_by_name: 'Pat Doe',
   created_at: '2026-04-01T00:00:00Z',
-  expires_at: '2026-04-08T00:00:00Z',
+  expires_at: '2026-04-02T00:00:00Z',
+  revoked_at: null,
+  access_count: 0,
   single_use: false,
-  accessed_count: 0,
+  has_passcode: false,
 }
-const shareB = { ...shareA, token: 'sh_b' }
+const shareB = { ...shareA, id: 2 }
+const PDF = new Blob(['%PDF-1.4 a'], { type: 'application/pdf' })
 
 describe('useExportSharing', () => {
   beforeEach(() => {
@@ -74,9 +79,9 @@ describe('useExportSharing', () => {
     expect(result.current.shares).toEqual([])
   })
 
-  it('createShare: prepends new share to state', async () => {
+  it('createShare: prepends the new share (without its raw token) to state', async () => {
     mockApiGet.mockResolvedValue({ ok: true, data: [shareA] })
-    mockApiPost.mockResolvedValue({ ok: true, data: shareB })
+    mockApiPost.mockResolvedValue({ ok: true, data: { ...shareB, share_token: 'raw-b' } })
 
     const { result } = renderHook(() => useExportSharing())
     await act(async () => {
@@ -84,27 +89,30 @@ describe('useExportSharing', () => {
     })
 
     await act(async () => {
-      const created = await result.current.createShare('tb', 'pdf', 'Zm9v')
-      expect(created).toEqual(shareB)
+      const created = await result.current.createShare('tb', 'pdf', PDF, 'export.sig')
+      expect(created).toEqual({ ...shareB, share_token: 'raw-b' })
     })
 
     expect(result.current.shares[0]).toEqual(shareB)
     expect(result.current.shares[1]).toEqual(shareA)
   })
 
-  it('createShare: forwards passcode and single_use opts', async () => {
-    mockApiPost.mockResolvedValue({ ok: true, data: shareA })
+  it('createShare: sends CreateShareRequest field names with passcode and single_use', async () => {
+    mockApiPost.mockResolvedValue({ ok: true, data: { ...shareA, share_token: 'raw-a' } })
     const { result } = renderHook(() => useExportSharing())
 
     await act(async () => {
-      await result.current.createShare('tb', 'pdf', 'Zm9v', { passcode: 'secret', singleUse: true })
+      await result.current.createShare('tb', 'pdf', PDF, 'export.sig', { passcode: 'Str0ng-Passcode', singleUse: true })
     })
 
-    expect(mockApiPost).toHaveBeenCalledWith(
-      '/export-sharing/create',
-      'tok-xyz',
-      expect.objectContaining({ tool: 'tb', format: 'pdf', data: 'Zm9v', passcode: 'secret', single_use: true }),
-    )
+    expect(mockApiPost).toHaveBeenCalledWith('/export-sharing/create', 'tok-xyz', {
+      tool_name: 'tb',
+      export_format: 'pdf',
+      export_data_b64: btoa('%PDF-1.4 a'),
+      export_token: 'export.sig',
+      passcode: 'Str0ng-Passcode',
+      single_use: true,
+    })
   })
 
   it('createShare: surfaces error and returns null on failure', async () => {
@@ -112,7 +120,7 @@ describe('useExportSharing', () => {
     const { result } = renderHook(() => useExportSharing())
 
     await act(async () => {
-      const created = await result.current.createShare('tb', 'pdf', 'Zm9v')
+      const created = await result.current.createShare('tb', 'pdf', PDF, 'export.sig')
       expect(created).toBeNull()
     })
 
@@ -129,12 +137,12 @@ describe('useExportSharing', () => {
     })
 
     await act(async () => {
-      const ok = await result.current.revokeShare('sh_a')
+      const ok = await result.current.revokeShare(1)
       expect(ok).toBe(true)
     })
 
-    expect(result.current.shares.map(s => s.token)).toEqual(['sh_b'])
-    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/sh_a', 'tok-xyz')
+    expect(result.current.shares.map(s => s.id)).toEqual([2])
+    expect(mockApiDelete).toHaveBeenCalledWith('/export-sharing/shares/1', 'tok-xyz')
   })
 
   it('revokeShare: returns false and preserves state on failure', async () => {
@@ -147,11 +155,11 @@ describe('useExportSharing', () => {
     })
 
     await act(async () => {
-      const ok = await result.current.revokeShare('sh_a')
+      const ok = await result.current.revokeShare(1)
       expect(ok).toBe(false)
     })
 
-    expect(result.current.shares.map(s => s.token)).toEqual(['sh_a'])
+    expect(result.current.shares.map(s => s.id)).toEqual([1])
     expect(result.current.error).toBe('Already revoked')
   })
 })

@@ -158,7 +158,7 @@ class SignChangeGenerator(MultiPeriodGeneratorBase):
             metadata={
                 "account": "1100",
                 "account_name": "Accounts Receivable",
-                "prior_balance": 78412.00,  # Sprint 889: was the current-period 83,900.84
+                "prior_balance": 78412.00,  # differs from the current-period 83,900.84
                 "current_balance": -15234.00,
             },
         )
@@ -179,9 +179,8 @@ class LargeIncreaseGenerator(MultiPeriodGeneratorBase):
         prior_period = deepcopy(prior_period)
         current_period = deepcopy(current_period)
 
-        # Increase Rent Expense 75% over the PRIOR period: 34,150 x 1.75 = 59,762.50.
-        # Sprint 889 (14B): it used to scale the current 36,179 (-> 63,313.25), an
-        # 85.4% rise over prior, while recording 75%.
+        # Increase Rent Expense 75% over the PRIOR period: 34,150 x 1.75 = 59,762.50. Scaling the current
+        # period's 36,179 would not be a 75% rise over prior.
         prior_amount = next(a["debit"] for a in prior_period if a["account"] == "6100")  # 34150.00
         for acct in current_period:
             if acct["account"] == "6100":
@@ -228,9 +227,8 @@ class LargeDecreaseGenerator(MultiPeriodGeneratorBase):
         prior_period = deepcopy(prior_period)
         current_period = deepcopy(current_period)
 
-        # Decrease Consulting Revenue 60% below the PRIOR period: 98,175 x 0.40 = 39,270.00.
-        # Sprint 889 (14B): it used to scale the current 106,029 (-> 42,411.60), a 56.8%
-        # fall from prior, while recording 60%.
+        # Decrease Consulting Revenue 60% below the PRIOR period: 98,175 x 0.40 = 39,270.00. Scaling the
+        # current period's 106,029 would not be a 60% fall from prior.
         prior_credit = next(a["credit"] for a in prior_period if a["account"] == "4100")  # 98175.00
         for acct in current_period:
             if acct["account"] == "4100":

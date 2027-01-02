@@ -1,4 +1,4 @@
-"""A small, stateful stand-in for the parts of the Stripe SDK billing uses (Sprint 881).
+"""A small, stateful stand-in for the parts of the Stripe SDK billing uses.
 
 ``MagicMock`` answers every call with success, so it cannot show that a second
 checkout expired the first one, or that a completed session cannot be expired.

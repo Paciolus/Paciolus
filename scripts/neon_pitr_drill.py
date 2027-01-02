@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Neon point-in-time restore drill — Sprint 909 (Sprint 778 remainder).
+"""Neon point-in-time restore drill.
 
 The monthly DR test proves the R2 pg_dump restores and that Neon's PITR window
 is long enough, but it never restored from that window. This drill does:
@@ -227,7 +227,7 @@ def _aware(value: Any) -> datetime:
 def restore_point(manifest: Mapping[str, Any]) -> tuple[datetime, bool]:
     """(instant to restore to, whether it is the recorded snapshot instant).
 
-    Manifests written since Sprint 909 carry ``snapshot_at``: the server clock
+    Manifests carry ``snapshot_at``: the server clock
     read inside the snapshot's transaction right after it was exported. The
     restore goes to the next whole second (the Neon API takes seconds), so a
     commit could only slip in during that sub-second gap. Older manifests only

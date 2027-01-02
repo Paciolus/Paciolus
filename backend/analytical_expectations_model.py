@@ -1,5 +1,5 @@
 """
-Analytical Expectation model — Sprint 728a (ISA 520).
+Analytical Expectation model (ISA 520).
 
 Captures the auditor's *workpaper* for an analytical procedure:
 expected value, precision threshold, corroboration basis, and (once
@@ -35,6 +35,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from shared.soft_delete import SoftDeleteMixin
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from engagement_model import Engagement, ToolRun
@@ -83,14 +84,14 @@ class AnalyticalExpectation(SoftDeleteMixin, Base):
 
     __tablename__ = "analytical_expectations"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Engagement link (CASCADE: removed with engagement)
+    # No index=True: ix_analytical_expectations_eng_status (engagement_id, result_status) serves it.
     engagement_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("engagements.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     engagement: Mapped["Engagement"] = relationship("Engagement", back_populates="analytical_expectations")
 
@@ -119,8 +120,7 @@ class AnalyticalExpectation(SoftDeleteMixin, Base):
     cpa_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Result — populated only when the auditor captures the actual: typed in
-    # (``actual_source="manual"``) or saved from a run's proposal (Sprint 879b,
-    # DH-04 — a run no longer writes it by itself).
+    # (``actual_source="manual"``) or saved from a run's proposal; a run never writes it by itself.
     result_actual_value: Mapped[Decimal | None] = mapped_column(Numeric(19, 2), nullable=True)
     result_variance_amount: Mapped[Decimal | None] = mapped_column(Numeric(19, 2), nullable=True)
     result_status: Mapped[ExpectationResultStatus] = mapped_column(
@@ -130,7 +130,7 @@ class AnalyticalExpectation(SoftDeleteMixin, Base):
         index=True,
     )
 
-    # Where the captured actual came from (Sprint 879b): "manual", or the tool
+    # Where the captured actual came from: "manual", or the tool
     # whose run proposed it, and that run when there was one.
     actual_source: Mapped[str | None] = mapped_column(String(40), nullable=True)
     actual_source_tool_run_id: Mapped[int | None] = mapped_column(
@@ -196,13 +196,13 @@ class AnalyticalExpectation(SoftDeleteMixin, Base):
             "result_status": self.result_status.value if self.result_status else None,
             "actual_source": self.actual_source,
             "actual_source_tool_run_id": self.actual_source_tool_run_id,
-            "actual_captured_at": self.actual_captured_at.isoformat() if self.actual_captured_at else None,
+            "actual_captured_at": utc_iso(self.actual_captured_at),
             "actual_captured_by": self.actual_captured_by,
             "created_by": self.created_by,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
             "updated_by": self.updated_by,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "updated_at": utc_iso(self.updated_at),
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }

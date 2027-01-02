@@ -1,5 +1,5 @@
 /**
- * useSonification — Sprint 407: Phase LVII
+ * useSonification
  *
  * React hook for data sonification. Checks feature flag + reduced motion.
  * Returns no-op functions when disabled.

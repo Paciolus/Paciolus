@@ -3,8 +3,7 @@ import { controlCategories, securityControls } from '@/content/trust'
 /**
  * ControlMatrix — the Trust page's security control inventory.
  *
- * Sprint 952 (Product Stage): every control is visible at once (the old
- * accordion hid them), one card per domain, each control with the reference
+ * Every control is visible at once, one card per domain, each control with the reference
  * it follows in a mono chip ("—" where none applies). Data: `content/trust.ts`.
  * Styles: the `ps-trust-*` classes in `app/(marketing)/trust/trust.css`.
  */

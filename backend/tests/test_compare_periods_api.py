@@ -1,7 +1,7 @@
 """
 Tests for POST /audit/compare-periods API Endpoint.
 
-Sprint 61: Multi-Period Trial Balance Comparison API Integration Tests
+Multi-Period Trial Balance Comparison API Integration Tests
 
 Tests cover:
 - Authentication and authorization (require_verified_user)
@@ -28,7 +28,7 @@ import pytest
 
 sys.path.insert(0, "..")
 
-from auth import require_current_user, require_verified_user
+from auth import require_verified_user
 from main import app
 from models import UserTier
 
@@ -41,7 +41,7 @@ from models import UserTier
 def mock_user():
     """Create a mock verified user for authenticated endpoints.
 
-    Sprint 678: tier attribute must be a real UserTier so the entitlement
+    Tier attribute must be a real UserTier so the entitlement
     gate can resolve ``user.tier.value`` without MagicMock indirection.
     """
     user = MagicMock()
@@ -50,16 +50,6 @@ def mock_user():
     user.is_verified = True
     user.tier = UserTier.PROFESSIONAL
     return user
-
-
-@pytest.fixture
-def override_auth(mock_user):
-    """Override authentication for protected endpoints."""
-    app.dependency_overrides[require_verified_user] = lambda: mock_user
-    # Sprint 678: the multi_period tool-access gate calls require_current_user
-    app.dependency_overrides[require_current_user] = lambda: mock_user
-    yield
-    app.dependency_overrides.clear()
 
 
 def _make_account(name: str, debit: float = 0, credit: float = 0, acct_type: str = "asset") -> dict:

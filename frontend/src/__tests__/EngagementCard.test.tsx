@@ -1,5 +1,5 @@
 /**
- * EngagementCard component tests — Sprint 277
+ * EngagementCard component tests
  *
  * Tests: client name rendering, fallback to Client #ID, status badge,
  * period dates, materiality display, tool run count, click handler.
@@ -52,12 +52,6 @@ jest.mock('@/utils/formatting', () => ({
   formatCurrency: jest.fn((v: number) => '$' + v.toLocaleString()),
 }))
 
-jest.mock('@/types/engagement', () => ({
-  ENGAGEMENT_STATUS_COLORS: {
-    active: { bg: 'bg-sage-50', text: 'text-sage-700', border: 'border-sage-200' },
-    archived: { bg: 'bg-oatmeal-100', text: 'text-obsidian-500', border: 'border-oatmeal-300' },
-  },
-}))
 
 
 const baseEngagement: Engagement = {

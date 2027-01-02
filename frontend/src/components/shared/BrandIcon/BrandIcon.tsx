@@ -1,10 +1,10 @@
 /**
- * BrandIcon — Sprint 384
+ * BrandIcon
  *
  * Shared icon component for the Paciolus design system.
  * Renders stroke-based SVG icons with optional size tokens, tone colors, and motion states.
  *
- * Backward compatible: omitting size/state/tone produces identical output to Sprint 333.
+ * Omitting size/state/tone renders the default icon.
  */
 
 import { motion, MotionConfig } from 'framer-motion'

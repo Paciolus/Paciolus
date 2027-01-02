@@ -10,6 +10,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from shared.soft_delete import SoftDeleteMixin
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from engagement_model import Engagement
@@ -26,7 +27,7 @@ class PeriodType(str, PyEnum):
 class UserTier(str, PyEnum):
     """User subscription tier for feature access and usage limits.
 
-    Pricing v3 restructure (Phase LXIX):
+    Tiers:
     - FREE: View-only, 2 tools, no exports
     - SOLO: Individual practitioner ($100/mo)
     - PROFESSIONAL: Small firm ($500/mo, 7 seats)
@@ -37,6 +38,15 @@ class UserTier(str, PyEnum):
     SOLO = "solo"
     PROFESSIONAL = "professional"
     ENTERPRISE = "enterprise"
+
+
+class TerminationReason(str, PyEnum):
+    """Why an account was terminated. A fixed code, never free text."""
+
+    CUSTOMER_REQUEST = "customer_request"
+    TERMS_VIOLATION = "terms_violation"
+    NONPAYMENT = "nonpayment"
+    OTHER = "other"
 
 
 class Industry(str, PyEnum):
@@ -78,7 +88,7 @@ class User(Base):
 
     __tablename__ = "users"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
 
@@ -89,10 +99,10 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)  # Email verification status
 
-    # Sprint 57: User tier for feature access and usage limits
+    # User tier for feature access and usage limits
     tier: Mapped[UserTier] = mapped_column(Enum(UserTier), default=UserTier.FREE, nullable=False)
 
-    # Phase LXIX: Organization membership (user belongs to at most one org)
+    # Organization membership (user belongs to at most one org)
     # use_alter=True breaks the users↔organizations FK cycle for create_all()/drop_all()
     organization_id: Mapped[int | None] = mapped_column(
         Integer,
@@ -101,11 +111,11 @@ class User(Base):
         index=True,
     )
 
-    # Sprint 57: Email verification fields
+    # Email verification fields
     email_verification_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
-    # Sprint 203: Pending email for re-verification on email change
+    # Pending email for re-verification on email change
     pending_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     # Timestamps
@@ -115,31 +125,41 @@ class User(Base):
     )
     last_login: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
-    # Sprint 199: Password change tracking for token invalidation
+    # Password change tracking for token invalidation
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
-    # Sprint 847: "revoke all sessions" and an email change also kill live
+    # "revoke all sessions" and an email change also kill live
     # access tokens — require_current_user rejects tokens issued before this.
     sessions_revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
-    # Sprint 881 (AZ-16): when Stripe first confirmed a subscription on a trial for
+    # When, and why, the account was terminated (Terms §12.3). The scheduled deletion counts 30 days from
+    # terminated_at. Set only by the admin terminate route; NULL on every open account, including one
+    # cancelled, dunned, disputed or downgraded to Free. termination_reason holds a TerminationReason value.
+    terminated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    termination_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+    # When the account was told, once, that it will be deleted unless its email is verified (day 23 of 30
+    # after sign-up).
+    unverified_reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    # When Stripe first confirmed a subscription on a trial for
     # this account. One introductory trial per account, whatever happens to the
     # subscription afterwards; checkout offers no trial once this is set.
     trial_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
-    # Sprint 261: DB-backed account lockout (replaces in-memory _lockout_tracker)
+    # DB-backed account lockout
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
-    # Sprint 590: Platform-level superadmin (set via CLI only — no UI granting)
+    # Platform-level superadmin (set via CLI only — no UI granting)
     is_superadmin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     # User settings (JSON string) - for future preferences
     # IMPORTANT: This is for UI preferences only, NOT financial data
-    settings: Mapped[str] = mapped_column(String(2000), default="{}")
+    settings: Mapped[str] = mapped_column(Text, default="{}")
 
-    # Reverse relationships (Sprint 280: backref → back_populates)
-    # Sprint 345: foreign_keys needed to disambiguate from SoftDeleteMixin.archived_by FK
+    # Reverse relationships;
+    # foreign_keys needed to disambiguate from SoftDeleteMixin.archived_by FK
     activity_logs: Mapped[list["ActivityLog"]] = relationship(
         "ActivityLog", back_populates="user", foreign_keys="[ActivityLog.user_id]"
     )
@@ -167,7 +187,7 @@ class ActivityLog(SoftDeleteMixin, Base):
 
     __tablename__ = "activity_logs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # User association (nullable for anonymous audits)
     user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True, index=True)
@@ -200,7 +220,7 @@ class ActivityLog(SoftDeleteMixin, Base):
     is_consolidated: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     sheet_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
-    # Sprint 461: Cryptographic audit chain (SOC 2 CC7.4)
+    # Cryptographic audit chain (SOC 2 CC7.4)
     chain_hash: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
 
     def __repr__(self) -> str:
@@ -213,7 +233,7 @@ class ActivityLog(SoftDeleteMixin, Base):
             "user_id": self.user_id,
             "filename_hash": self.filename_hash,
             "filename_display": self.filename_display,
-            "timestamp": self.timestamp.isoformat() if self.timestamp else None,
+            "timestamp": utc_iso(self.timestamp),
             "record_count": self.record_count,
             "total_debits": str(self.total_debits or 0),
             "total_credits": str(self.total_credits or 0),
@@ -225,7 +245,7 @@ class ActivityLog(SoftDeleteMixin, Base):
             "is_consolidated": self.is_consolidated,
             "sheet_count": self.sheet_count,
             "chain_hash": self.chain_hash,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }
@@ -244,8 +264,9 @@ class ToolActivity(Base):
     __tablename__ = "tool_activities"
     __table_args__ = (Index("ix_tool_activities_user_timestamp", "user_id", "timestamp"),)
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # No index=True: ix_tool_activities_user_timestamp (user_id, timestamp) serves it.
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
     tool_name: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     filename_display: Mapped[str | None] = mapped_column(String(255), nullable=True)
     record_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -270,14 +291,14 @@ class Client(Base):
 
     __tablename__ = "clients"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Who created the client. For a personal client (no firm) this is also
     # who may reach it; for a firm client it is history only.
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     user: Mapped["User"] = relationship("User", back_populates="clients")
 
-    # Sprint 853: the firm that owns the client, fixed when the client is
+    # The firm that owns the client, fixed when the client is
     # created (the creator's firm at that moment, or NULL for a personal
     # client). It does not follow the creator in or out of a firm. Access is
     # decided by ``shared.client_access.client_scope``. RESTRICT: a firm
@@ -286,14 +307,14 @@ class Client(Base):
         Integer, ForeignKey("organizations.id", ondelete="RESTRICT"), nullable=True, index=True
     )
 
-    # Sprint 920: "Delete client" archives. An archived client drops out of
+    # "Delete client" archives. An archived client drops out of
     # ``client_scope`` (lists, counts, its engagements and their records) but
     # its rows stay — engagements reference it with RESTRICT and audit records
     # are never physically deleted outside account erasure, which still
     # removes archived clients with everything else.
     archived_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
 
-    # Reverse relationships (Sprint 280: backref → back_populates)
+    # Reverse relationships
     diagnostic_summaries: Mapped[list["DiagnosticSummary"]] = relationship("DiagnosticSummary", back_populates="client")
     engagements: Mapped[list["Engagement"]] = relationship("Engagement", back_populates="client")
 
@@ -307,7 +328,7 @@ class Client(Base):
     # Format: MM-DD string for flexibility
     fiscal_year_end: Mapped[str] = mapped_column(String(5), default="12-31", nullable=False)
 
-    # Sprint 1: Reporting framework metadata
+    # Reporting framework metadata
     reporting_framework: Mapped[ReportingFramework] = mapped_column(
         Enum(ReportingFramework), default=ReportingFramework.AUTO, nullable=False
     )
@@ -323,7 +344,7 @@ class Client(Base):
 
     # Optional: Client-specific settings (JSON string)
     # For future features like default materiality threshold per client
-    settings: Mapped[str] = mapped_column(String(2000), default="{}")
+    settings: Mapped[str] = mapped_column(Text, default="{}")
 
     def __repr__(self) -> str:
         return f"<Client(id={self.id}, name={self.name[:20]}..., user_id={self.user_id})>"
@@ -340,8 +361,8 @@ class Client(Base):
             "entity_type": self.entity_type.value if self.entity_type else "other",
             "jurisdiction_country": self.jurisdiction_country or "US",
             "jurisdiction_state": self.jurisdiction_state,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
             "settings": self.settings,
         }
 
@@ -351,7 +372,7 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
 
     __tablename__ = "diagnostic_summaries"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Link to client for variance comparison
     client_id: Mapped[int] = mapped_column(Integer, ForeignKey("clients.id"), nullable=False, index=True)
@@ -366,10 +387,10 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
         DateTime, default=lambda: datetime.now(UTC), server_default=func.now(), index=True
     )
 
-    # Sprint 33: Period identification for trend analysis
+    # Period identification for trend analysis
     period_date: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)  # End date of the period
     period_type: Mapped[PeriodType | None] = mapped_column(Enum(PeriodType), nullable=True)  # monthly/quarterly/annual
-    # Sprint 51: Human-readable period label (e.g., "FY2025", "Q3 2025")
+    # Human-readable period label (e.g., "FY2025", "Q3 2025")
     period_label: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
     # Filename hash for identification (same as ActivityLog)
@@ -377,7 +398,7 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
     filename_display: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     # === AGGREGATE CATEGORY TOTALS (Zero-Storage compliant) ===
-    # Balance Sheet totals (Sprint 341: Float → Numeric for monetary precision)
+    # Balance Sheet totals (Numeric for monetary precision)
     total_assets: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
     current_assets: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
     inventory: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
@@ -385,30 +406,30 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
     current_liabilities: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
     total_equity: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
 
-    # Income Statement totals (Sprint 341: Float → Numeric for monetary precision)
+    # Income Statement totals (Numeric for monetary precision)
     total_revenue: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
     cost_of_goods_sold: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
     total_expenses: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
-    operating_expenses: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)  # Sprint 33: For operating margin
+    operating_expenses: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)  # For operating margin
 
     # === CALCULATED RATIOS (for trend tracking) ===
     current_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
     quick_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
     debt_to_equity: Mapped[float | None] = mapped_column(Float, nullable=True)
     gross_margin: Mapped[float | None] = mapped_column(Float, nullable=True)
-    # Sprint 33: Extended ratios for trend analysis
+    # Extended ratios for trend analysis
     net_profit_margin: Mapped[float | None] = mapped_column(Float, nullable=True)
     operating_margin: Mapped[float | None] = mapped_column(Float, nullable=True)
     return_on_assets: Mapped[float | None] = mapped_column(Float, nullable=True)
     return_on_equity: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    # Sprint 449: Cash cycle ratios for trend tracking
+    # Cash cycle ratios for trend tracking
     dso: Mapped[float | None] = mapped_column(Float, nullable=True)  # Days Sales Outstanding
     dpo: Mapped[float | None] = mapped_column(Float, nullable=True)  # Days Payable Outstanding
     dio: Mapped[float | None] = mapped_column(Float, nullable=True)  # Days Inventory Outstanding
     ccc: Mapped[float | None] = mapped_column(Float, nullable=True)  # Cash Conversion Cycle
 
-    # === DIAGNOSTIC METADATA === (Sprint 341: monetary Float → Numeric)
+    # === DIAGNOSTIC METADATA === (monetary values are Numeric)
     total_debits: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
     total_credits: Mapped[Decimal] = mapped_column(Numeric(19, 2), default=0.0)
     was_balanced: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -425,11 +446,11 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
             "id": self.id,
             "client_id": self.client_id,
             "user_id": self.user_id,
-            "timestamp": self.timestamp.isoformat() if self.timestamp else None,
-            # Sprint 33: Period identification
+            "timestamp": utc_iso(self.timestamp),
+            # Period identification
             "period_date": self.period_date.isoformat() if self.period_date else None,
             "period_type": self.period_type.value if self.period_type else None,
-            # Sprint 51: Human-readable label
+            # Human-readable label
             "period_label": self.period_label,
             "filename_hash": self.filename_hash,
             "filename_display": self.filename_display,
@@ -449,12 +470,12 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
             "quick_ratio": self.quick_ratio,
             "debt_to_equity": self.debt_to_equity,
             "gross_margin": self.gross_margin,
-            # Ratios (Advanced 4 - Sprint 33)
+            # Ratios (Advanced 4)
             "net_profit_margin": self.net_profit_margin,
             "operating_margin": self.operating_margin,
             "return_on_assets": self.return_on_assets,
             "return_on_equity": self.return_on_equity,
-            # Cash cycle ratios (Sprint 449)
+            # Cash cycle ratios
             "dso": self.dso,
             "dpo": self.dpo,
             "dio": self.dio,
@@ -466,7 +487,7 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
             "anomaly_count": self.anomaly_count,
             "materiality_threshold": str(self.materiality_threshold or 0),
             "row_count": self.row_count,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }
@@ -507,14 +528,14 @@ class DiagnosticSummary(SoftDeleteMixin, Base):
 class EmailVerificationToken(Base):
     """
     Email verification tokens for user email confirmation.
-    Sprint 57: Verified-Account-Only Model
+    Verified-Account-Only Model
 
     Tokens are single-use and expire after 24 hours.
     """
 
     __tablename__ = "email_verification_tokens"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Link to user
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
@@ -553,7 +574,7 @@ class EmailVerificationToken(Base):
 class PasswordResetToken(Base):
     """
     Password reset tokens for account recovery.
-    Sprint 572: Password Reset Flow
+    Password Reset Flow
 
     Tokens are single-use and expire after 1 hour.
     SHA-256 hash stored — raw token sent via email, never persisted.
@@ -561,7 +582,7 @@ class PasswordResetToken(Base):
 
     __tablename__ = "password_reset_tokens"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Link to user
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
@@ -599,7 +620,7 @@ class PasswordResetToken(Base):
 class RefreshToken(Base):
     """
     Refresh tokens for JWT token rotation.
-    Sprint 197: Refresh Token Infrastructure
+    Refresh Token Infrastructure
 
     Stores SHA-256 hash of the raw token (not plaintext).
     Supports token rotation with reuse detection.
@@ -607,7 +628,7 @@ class RefreshToken(Base):
 
     __tablename__ = "refresh_tokens"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Link to user
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
@@ -624,14 +645,13 @@ class RefreshToken(Base):
     # Rotation chain — hash of the replacement token (for reuse detection)
     replaced_by_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
-    # AUDIT-02 FIX 2: Session metadata for inventory & revocation
+    # Session metadata for inventory & revocation
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
 
-    # Sprint 914: carried unchanged through every rotation of one sign-in, so the
-    # chain has an absolute end and keeps the "Remember me" choice. NULL on rows
-    # written before the column existed (the chain then starts at that token).
+    # Carried unchanged through every rotation of one sign-in, so the chain has an absolute end and keeps
+    # the "Remember me" choice. NULL on rows with no recorded start (the chain then starts at that token).
     session_started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     remember_me: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
 
@@ -667,6 +687,6 @@ class WaitlistSignup(Base):
 
     __tablename__ = "waitlist_signups"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), server_default=func.now())

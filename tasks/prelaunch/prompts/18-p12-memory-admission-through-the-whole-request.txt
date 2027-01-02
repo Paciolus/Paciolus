@@ -1,0 +1,53 @@
+TASK: Hold an admission slot for each heavy analysis from before the upload is read until the response is built, admit one heavy operation per worker, and answer anything beyond that with a fast, clear "busy" response.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved, and earlier fix prompts have changed nearby code. The server is documented as 2 GB of memory shared by two workers.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Find the code by function name and snippet and confirm where the slot is acquired and released today before changing anything. If the code doesn't match the description, say so and stop.
+- Make the smallest change that does the job. If you notice a related problem, list it at the end instead of fixing it.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+WHAT WAS FOUND
+Where: backend/shared/upload_pipeline.py, around lines 306-325 and 691-874. backend/shared/parse_concurrency.py, around 48-83 and 146-187. backend/shared/testing_route.py, around 187-229. backend/routes/three_way_match.py, around 213-272. backend/main.py, around 67-92 and 224-247. backend/Dockerfile, around 101-127.
+    @limit_parse_concurrency
+    def parse_uploaded_file_by_format(...):
+    ...
+    column_names, rows = parse_uploaded_file(file_bytes, filename)
+    result = run_engine(rows, column_names, ...)
+    result_dict = result.to_dict()
+The slot is released when parsing returns: before the engine creates flags, before response validation and before JSON encoding. The upload is already in memory as a multipart file, then copied into a bytearray and again into bytes before the protected parse:
+    contents = bytearray()
+    ...
+    contents.extend(chunk)
+    file_bytes = bytes(contents)
+There are two parse slots per worker with a 60-second wait, and waiting requests occupy default-executor threads.
+Measured by the review: one 100,000-row AP request peaked at 1,189 MiB, so two at once would need about 2.3 GiB. Four simultaneous 50,000-row three-way requests were estimated at about 2.7 GiB.
+
+CHANGE
+1. Add an asynchronous admission limit for the heavy upload endpoints. Acquire it before the multipart body is parsed where the framework allows, using the declared Content-Length when present and a conservative allowance when it isn't.
+2. Hold it through parsing, engine execution and response construction. Release it on every path: success, error, client disconnect and cancellation.
+3. Start with one heavy operation per worker. Make the number a setting with a default of one.
+4. A request that can't be admitted gets HTTP 503 with a Retry-After header and a plain message, at once. It doesn't wait 60 seconds.
+5. A refused request consumes no upload allowance and leaves no partial record.
+6. Apply the same limit to the multi-file analyses (three-way match, bank reconciliation, multi-period) and to PDF and CSV export generation.
+7. Remove the bytearray-to-bytes copy with direct bounded reads where possible.
+8. In the browser, handle the busy response: tell the user the server is finishing another large analysis and retry after the stated delay, keeping the selected file.
+
+KEEP EXACTLY AS NOW
+- Sign-in, health checks, settings and other light endpoints never wait on the heavy limit.
+- The in-memory multipart configuration in backend/main.py (around 82-92). Uploads don't spool to disk.
+- The earlier memory-release work, with collection running after the large objects are unreachable.
+- The worker count. Don't add a process pool or a separate processing service.
+
+TESTS
+- A second heavy request on the same worker gets 503 with Retry-After while the first runs, and succeeds afterward.
+- The slot is released after an engine exception, after a client disconnect mid-upload and after a cancelled request.
+- The upload-allowance counters don't change on a refused request.
+- A health check answers quickly while a heavy request runs.
+- The browser retries and completes without the user re-selecting the file.
+Existing tests: test_parse_concurrency.py, test_sprint974_tb_size_cap.py, test_sprint_890_event_loop_probes.py, test_sprint_790_upload_metering.py, test_preflight_cache_binding.py.
+
+FINISH WITH
+A table: endpoint, covered by the limit or not, and why. Then files changed, tests added, the exact text the user sees when the server is busy, and anything that needs my decision. The limit is per worker process, so also tell me how often a request is refused by a busy worker while the other worker is idle, and whether a wait of a few seconds before refusing would serve users better than an immediate 503.

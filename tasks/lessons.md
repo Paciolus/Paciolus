@@ -503,3 +503,176 @@
 - **2026-12-19: anchor a scripted edit on the line, not the first match.** Replacing from the first `**Main SHA:**`
   hit the format-rule sentence above the real line and deleted both; `check_state_docs.py` caught it. Match the full
   line (`^\*\*Main SHA:\*\*`) and run the docs guards before every docs push.
+- **2026-12-22 (Sprint 996): to speed up an all-pairs loop that keeps the first flag per row, keep the old loop as a test
+  oracle.** The first pair `(i, j)` containing row k in loop order is the one with k's lowest-index qualifying partner,
+  so an index only has to find that partner and sort by `(min, max, side)`. Copy the old loop verbatim into the test and
+  compare randomized cases field for field — two of my own hand-written expectations were wrong, the oracle was not.
+- **2026-12-22 (Sprint 997): when a screen promises what the server decides, send the server's answer — don't mirror
+  its rule.** Checkout copy guessed trial eligibility from the subscription record while the server used
+  `users.trial_used_at`; the billing page tied the payment button to "has paid features" while the portal route checks
+  for a Stripe customer. Both drifted. `GET /billing/subscription` now returns `trial_eligible`/`trial_days`/
+  `can_manage_payment` computed beside the rule they mirror, and an absent field means "promise nothing".
+- **2026-12-22 (Sprint 999): before fixing a memo passage, check it prints on the live path.** The bank memo's
+  methodology table (where "pairs above $10,000" lived) renders only when the result carries `test_results`; the screen
+  never sends it, so live memos print a one-line methodology and only `generate_sample_reports.py` reached the table.
+  The follow-up text and Thresholds applied were the live copies. Render the memo through the export route in the test,
+  and pin the other path separately. Also: publish score bands as "above X through Y" from the lookup's own upper
+  bounds — integer ranges ("11–25") leave gaps once a score prints with a decimal.
+- **2026-12-23 (Sprint 1000): overriding `require_current_user` in a test does not cover `require_verified_user`.**
+  `require_verified_user` calls `require_current_user(...)` as a plain function, not through `Depends`, so a test that
+  overrides only `require_current_user` passes on a route that forgot verification and fails (401) once the route is
+  fixed. Prove a verification rule with a real access token for an unverified user (`create_access_token`, no auth
+  overrides), and enforce "every export requires a verified user" with a route walk over the dependency tree.
+- **2026-12-23 (Sprints 1005–1008): measure an index's candidate pool before trusting it, and make every bound the same
+  float expression as the score it bounds.** A character prefix filter (the textbook set-similarity join) left 31,000 of
+  50,000 names in the pool on a small alphabet; a numpy scan of the query's own character columns over the length-eligible
+  slice was about 15× faster and exact. Lossless pruning held because each bound was computed with the same `*`/`+` order
+  as the score (float rounding is monotone) and the best was kept as (score, input position) so ties still went to the
+  earliest row. Two traps: a fixture built from a `set` and then shuffled differs per process (hash randomization), so
+  sort first; and generators built in a loop and handed to `heapq.merge(*...)` all see the last loop values unless a
+  function binds them.
+- **2026-12-23 (Sprint 1009): moving work into a thread does not free the event loop if one native call holds the GIL.**
+  Pydantic's `validate_python` / `dump_json` and freeing a large object graph never yield the GIL, so a 50,000-row JE
+  response still stalled the loop 0.85 s after serialization moved to `asyncio.to_thread` (from 3.0 s). Measure with a
+  10 ms `asyncio.sleep` ticker and time each phase, rather than assuming "in a thread" means "not blocking". Two more:
+  `dump_json` is not byte-identical to `json.dumps` (floats below 1e-4 and exponent padding differ), so fuzz the formats
+  and fall back where they can differ; and check what the stack already does — Starlette's `GZipMiddleware` was already
+  compressing large bodies in a thread, and the app's `default_response_class` keeps FastAPI off its own direct-to-bytes path.
+
+- **2026-12-23 · Trace what a generator reads; don't read its code (order 17 / Sprint 1010).** A dict/list proxy that records
+  every key read, run on real analysis results, found reads a static scan missed (revenue memo's `posted_by`, the three-way
+  memo's `row.get("document", row)` fallback) and showed fields never read (three-way match's full match list). Kept as a
+  test, it fails the moment a generator starts reading a field the browser no longer sends.
+- **Don't chain `git commit` after a test run in one command (Sprint 1017, 2026-12-23).** A `pytest ...; git commit`
+  line committed while one test was red: the memo started reading `details.is_aggregate`, which the compact memo
+  spec did not send (`test_every_field_the_generator_reads_is_sent`). Fixed in a follow-up commit. Read the test
+  result, then commit; and when a memo reads a new key, add it to `shared/export_compact.py` and regenerate
+  `exportSpecs.generated.ts` in the same change.
+- **`generate_sample_reports.py` writes the committed sample PDFs (Sprint 1017).** Calling its `gen_*` functions
+  to capture a result dict (with the memo generator stubbed) overwrote `sample-reports/06_revenue_testing.pdf` with
+  an empty file; restored from git. Capture sample inputs by patching the writer too, or copy the fixture, and run
+  `git status` after any measurement script.
+- **Sample fixtures without per-entry severity disappear from severity-based sections (Sprint 1018).** The
+  hand-built sample results give flags no `severity`, so once the High Severity sections chose entries by their own
+  severity, the AP and JE samples lost theirs (6 → 5 pages). Real engine flags always carry a severity; build sample
+  data from engine output (see the Sprint 886 lesson above).
+- **A typed count sits next to a derived one and falls behind (Sprint 1021, order 23).** The tool pages' headings
+  read `testCountFor`, but the information cards on the same pages typed their totals; JE showed 18 beside a
+  19-test heading, and AR described its four trial-balance-only checks as "structural" when two are statistical.
+  Payroll also leaves column-dependent tests out of its results instead of marking them skipped, so a page saying
+  "skipped checks are identified" was untrue for it. Declare the battery once (`tools_registry.BatteryTest`),
+  render from it, and pin it to the engines with a contract test that runs every optional-input case
+  (`tests/test_battery_registry_contract.py`).
+- **A format the product promises needs a parse test with a real file, not a signature (Sprints 1022–1026).** No
+  `.xls` reader had ever been in `requirements.txt`; every test used `OLE magic + zeros`, which checks the extension
+  and nothing else, so production answered 500 to every real `.xls` (not the "invalid file" message the review
+  guessed: measure what the user sees). Rule: each supported upload format has a committed generator of genuine
+  files and a route test that parses one. Two traps met on the way: the root `.gitignore` zero-storage rule
+  (`*.xls`) silently left the new fixtures out of the commit (check `git show --stat`), and openpyxl stores any
+  `"=..."` string as a formula, so an .xlsx "same data" counterpart must set `cell.data_type = "s"`.
+- **2026-12-24 (Sprints 1038–1040, pre-launch order 36):** two hook test files for export sharing passed for months
+  while every real create answered 422, the list rendered blank cells and revoke hit `/export-sharing/undefined`:
+  the tests mocked the API with the hook's own wrong shapes. Rule: a hand-written frontend request or response type
+  gets a contract test against `scripts/openapi-snapshot.json` (or the wire-type check in
+  `test_sprint_890_frontend_wire_types.py`), never only a mock written from the same type. Related: a dialog built on
+  `ModalShell` focuses its first control 50 ms after opening, so a test must wait for that focus before typing.
+- **2026-12-24 (Sprints 1027 + 1070, pre-launch order 25):** `AccountEntry` (`debit ge=0`, `account min_length=1`)
+  had never been wired into a request model, and the frontend type claimed to match it. Real trial balances send a
+  negative Debit cell, a parenthesised credit (both kept signed by `parse_amount`) and a name of spaces only
+  (stripped to `""`), and the model refused all three. Rule: before enforcing a model that was never applied,
+  capture the bodies the real client builds from real upstream output (here, `/audit/trial-balance` →
+  `extractAccounts`) and validate them; write the model from the data, not from what the data "should" be.
+- **2026-12-24 (Sprint 1073, pre-launch order 20):** a row cap checked after each chunk is not a bounded read. The
+  trial balance's CSV path refused only once a chunk pushed the count over, after earlier chunks had reached the
+  streaming auditor, and its `.xlsx` path read the whole sheet (`pd.read_excel`, no `nrows`) before any check, so an
+  oversized workbook was parsed in full first. The ledger `.xlsx` path trusted the recorded dimension and read the
+  sheet unbounded when it was missing. Rule: read at most limit + 1 rows, refuse on that count, then chunk; and prove
+  it with a test that fails if a row reaches the engine (`StreamingAuditor.process_chunk`, `DataFrame.to_dict`
+  patched to raise) and with an `.xlsx` whose `<dimension>` is stripped.
+- **2026-12-24 (Sprints 1076–1077, pre-launch order 41):** "check one dry run in the logs" was an owner step that could
+  not be done: with nothing due the job logged at DEBUG and production logs start at INFO. Rule: when a step tells
+  someone to look for a log line, check the level it is written at and that it is written when the count is zero.
+  Also: `tests/test_email_secret_resolution.py` reloads `email_service`, so a test that raises one of its exceptions
+  must look the class up on the module when it raises, not import it at the top (it passed alone, failed in the suite).
+- **2026-12-24 (Sprints 1079–1082, pre-launch order 38):** the Team Dashboard had the same fault as export sharing
+  (order 36): its hook test mocked the frontend's own wrong type, so blank cells passed. Two rules added. A figure's
+  field name is not its definition: "uploads" counted browser-written `ActivityLog` rows, so seed the cases that
+  separate the definitions (failed run, cleared row, other tool, previous month) before renaming anything. And a page
+  test's fixture is asserted equal to a real response by a backend test. Also: `frontend/.env.local` points at the
+  production API, so a local browser run needs `NEXT_PUBLIC_API_URL=http://localhost:8000` set at build time.
+- **2026-12-25 (Sprint 1088, pre-launch order 22):** a new response field that varies by run (the methodology record's
+  run time) broke byte-for-byte and equality tests in files that never mention the feature, and new CSV sections broke a
+  test that counted rows by their first cell. Only the full suite found them. Rule: when a response or a CSV gains a field, search the
+  tests for whole-response comparisons and row counts before calling the named suites enough. Also: every module in
+  `services/audit/<tool>/` is treated as an engine that needs a root shim, so tool declarations go in `shared/`.
+- **2026-12-27 (Sprints 1089–1107, pre-launch order 22):** a helper script ran `ruff format` on whole files and reflowed
+  code nobody had touched, twice (35 files on an empty file list, then one engine). Rule: a check script reports
+  (`ruff format --check`); if it must write, refuse an empty list and read `git diff --stat` before staging. Also: the
+  trial balance's related tests (4,383) passed, and the full suite still found a byte-for-byte comparison of two runs
+  (`test_sprint1045_tb_prebuilt_response.py`) that needed the record's clock frozen. A new run time means searching for
+  every test with a frozen clock, not only for whole-response comparisons.
+- **2026-12-27 (Sprints 1108–1111, pre-launch order 43):** a wording change to a memo is pinned in two places: `memo_render_snapshot.json`
+  and `tests/snapshots/sprint819/*.json.gz`. A text search never finds the second, because it is compressed and has its spaces removed.
+  Rule: after changing memo text, run both snapshot tests. Also: the pre-commit hook runs Jest with no worker limit, so a batch
+  held to 2 workers has to cap it from outside the hook.
+- **2026-12-27 (Sprints 1112–1116, pre-launch order 44):** the AP memo read a detail key the engine never writes, and
+  `details.get(key, 10000)` turned that into a wrong limit on every row. Rule: a memo reads an engine value without a
+  plausible default, so a missing key shows as blank, and its test feeds real engine output, not a hand-built payload.
+  Also: record snapshots in one process (`-p no:xdist`); two workers overwrite each other's file. And a changed number
+  format (`10.0%` to `10%`) needs a search for the old text in every test, not only in the changed memo's own tests.
+- **2026-12-27 (Sprints 1117–1119, pre-launch order 27):** samples built from hand-written memo inputs hid defects that a real
+  run shows at once: a "Confidence Level 0%" line, a match completeness of 1%, a pre-flight request that fails when an engagement
+  is linked. Rule: a sample or fixture that stands for the product starts from an uploaded file and uses the page's own request.
+  Also: a "same output every run" check needs two processes and every random source; the sampling tool drew its start from the
+  operating system, and only a second run showed it. And run mypy on a new script before starting the full suite, not during it.
+- **2026-12-27 (Sprints 1120–1124, pre-launch order 45):** the same standard had different titles in the memos, tooltips and guides because each
+  place typed its own. Rule: print a citation from `standards_registry.py` and name an extra standard for a tool only with a reason in
+  `NAMED_BY_TOOL`. Also: a guard that lists files with `git ls-files` does not see a new file until it is tracked, so stage new files before the
+  full run. And never run `ruff format .`: format only the files you changed.
+- **2026-12-28 (Sprints 1126–1132, pre-launch order 46):** many keyword lists matched letters, not words: "contra" in "contract",
+  "ask" in "Basket", "land" in "Cleveland", "cto" in "contractor". Rule: match a name with `shared/keyword_match.py`
+  (`contains_keyword`, or `word_in` where a list adds up weights), and give each list a near-miss test. Also: an export model silently
+  drops a field it does not declare, and a memo default then prints 0%, $0.00 or "no exceptions". Rule: a missing input reads
+  "Not provided", "Not computed" or "did not run", never a number or a clean result. And a commit that adds a detail key to an
+  engine has to run that engine's reference-implementation test too: the related suites chosen by file name missed it.
+- **2026-12-28 (Sprints 1133–1134, pre-launch order 47):** a continuous-use IRS instruction keeps printing the figure of the year it was
+  written for: the 1099 instructions still say $2,000 while the 2027 threshold is $2,100. Rule: read an indexed figure only from a document
+  issued for that year, and make a checker report it missing when that document is absent. Also: the test clock is pinned to 2026-12-15
+  (`_tax_tables_in_grace`), when unsigned tax tables still ran, so a test of the sign-off refusal must move `tax_figures_status._today` itself.
+- **2026-12-28 (Sprints 1135–1136, pre-launch order 48):** a lock that is deleted when the run ends stops two runs at once, not two runs
+  an interval: the second worker fired 15 seconds later and took the free lock. Rule: a job that must run once per interval records its last
+  start in the database and checks it when taking the lock. Also: anything that reads per-process state ("when did this job last run")
+  goes wrong once another worker may do the work, so move the reader to the shared record in the same change.
+- **2026-12-29 (Sprint 1137, pre-launch order 51):** a test that signs with a timestamp taken at import passes alone and fails in the full
+  suite, because Stripe accepts a signature for 300 seconds and the suite runs for 29 minutes. Rule: take "now" inside the test or helper
+  whenever the code under test compares it with the clock.
+- **2026-12-29 (Sprint 1138, pre-launch order 52):** moving Python broke two tests that had pinned details of the interpreter, not of our
+  output: a fingerprint over every syntax-tree field (3.15 added `is_lazy`) and a snapshot holding the byte size of a compressed PDF
+  (another zlib, another size). Rule: a digest or snapshot covers content we produce; check sizes against the body, and skip syntax-tree
+  fields that hold their default. Also: a base-image bump must change the site-packages path with it (`tests/test_python_version_pins.py`).
+- **2026-12-29 (Sprint 1141, after #511):** the Python 3.15 change passed every PR check, then the slow tests on `main` failed: the
+  100k-row journal entry run took 38 s (limit 30). The slow tests run only after a merge, so an interpreter upgrade meets them last.
+  Cause: `strptime` keeps 5 compiled formats and empties its cache when it overflows; a loop over 22 formats rebuilt a pattern on almost
+  every call (713,000 in one run). Rules: run the slow tests on the PR before merging a runtime upgrade (`gh workflow` dispatch or
+  locally with `-m slow`); a loop trying many `strptime` formats goes through `shared.parsing_helpers.strptime_first`.
+- **2026-12-30 (Sprint 1150, pre-launch order 30):** a rehearsal meant for a copy of the repository ran in the real one. `git clone` failed,
+  the `cd` after it failed too, and the script went on in the old folder and made four commits there while a test suite was running. Rules:
+  a script that changes folder starts with `set -e` or `cd DIR || exit 1`, and checks `git rev-parse --show-toplevel` before it commits;
+  nothing edits the tree while a suite runs.
+- **2026-12-30 (Sprint 1151, pre-launch order 30):** deleting code can fail a ratchet. The design-token lint fails when a file has fewer
+  findings than its baseline. Rule: run `python scripts/lint_design_tokens.py` after deleting frontend code, before the full suite.
+- **2026-12-30 (Sprint 1161, pre-launch order 13):** a regression test fed the comparison engine rows keyed `Account` / `Debit`; the engine
+  reads `account` / `debit`, so every balance was zero and only a loose substring check kept the test green. Rule: assert the exact record
+  and count the test is about, and break the code once to see the test fail.
+- **2026-12-30 (Sprint 1143):** two daily jobs had never run on production, and nothing said so. Each interval job waited one whole
+  interval after startup, Render restarts the server on every deploy, and the watchdog skipped a job that had never finished a run and
+  forgave time before the latest start. One query of `scheduler_locks` showed it: a row for every hourly job, none for the daily ones.
+  Rules: a periodic job runs soon after startup and lets its persisted last run decide whether it is due; a monitor counts "never ran"
+  as a finding, not a grace period; check the evidence table, not the code, when asking whether a job runs.
+- **2026-12-31 (Sprint 1179, pre-launch order 31):** rewrapping a comment broke a test: `test_ci_gate_manifest.py` reads the header of
+  `ci.yml`, and a line holding only the word "coverage" became a job name. Rule: a comment that a test reads is data; after touching one,
+  run the tests that read that file (`grep -l` its name in `backend/tests`) before the full suite.
+- **2026-12-31 (Sprint 1185):** the sampling evaluation took its interval from the design, so it was right only in the session that made
+  the design. Evaluated later, it assumed one from tolerable misstatement, and any error at all failed. Unit tests passed; running
+  the page by hand with round numbers showed it. Rules: try each tool the way it is used, including coming back another day; when an
+  input is missing, ask for it; a guessed one decides the result by itself.

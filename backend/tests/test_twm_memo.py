@@ -1,5 +1,5 @@
 """
-Tests for Three-Way Match Memo Generator (Sprint 504)
+Tests for Three-Way Match Memo Generator
 
 Tests:
 - PDF generation and validation
@@ -7,8 +7,8 @@ Tests:
 - Section III Match Results with benchmark
 - Section IV Material Variances with vendor columns and net direction
 - Section V Unmatched Documents detail tables
-- Conclusion text per engine risk assessment (Sprint 886, OUT-11: the engine's
-  LOW / MEDIUM / HIGH in its own words; no composite score — the engine has none)
+- Conclusion text per engine risk assessment (the engine's LOW / MEDIUM / HIGH in its own words; no
+  composite score — the engine has none)
 - Guardrails (terminology, ISA references)
 """
 
@@ -348,7 +348,7 @@ class TestUnmatchedDocuments:
 
 
 class TestConclusion:
-    """Conclusion in the engine's own classification (Sprint 886, OUT-11)."""
+    """Conclusion in the engine's own classification."""
 
     def test_each_engine_level_is_named_in_its_own_word(self):
         for level in ("low", "medium", "high"):

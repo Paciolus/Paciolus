@@ -1,6 +1,6 @@
 """
-Tests for Sampling Routes — Sprint 271
-Phase XXXVI: Tool 12
+Tests for Sampling Routes
+Tool 12
 
 Validates route registration, response models, and memo generator.
 """
@@ -122,7 +122,7 @@ class TestResponseModels:
         assert resp.method == "mus"
         assert resp.confidence_level == 0.95
         assert resp.population_size == 1000
-        assert resp.sampling_interval == Decimal("16666.67")  # Sprint 894: exact amounts
+        assert resp.sampling_interval == Decimal("16666.67")  # Exact amounts
 
     def test_design_response_random_method(self):
         resp = SamplingDesignResponse(
@@ -227,7 +227,7 @@ class TestExportSchemas:
     def test_design_memo_input_defaults(self):
         inp = SamplingDesignMemoInput()
         assert inp.method == "mus"
-        assert inp.confidence_level == 0.95
+        assert inp.confidence_level is None  # left out of a request: printed "Not provided", not 95%
         assert inp.filename == "sampling_design"
 
     def test_design_memo_input_full(self):
@@ -468,3 +468,144 @@ class TestToolNameEnum:
         from engagement_model import ToolName
 
         assert ToolName.STATISTICAL_SAMPLING.value == "statistical_sampling"
+
+
+# =============================================================================
+# Monetary outputs round half-up where they leave the engine
+# =============================================================================
+
+
+class TestHalfUpRoute:
+    """round(2.125, 2) is 2.12 (half-to-even on an exact binary tie); the
+    workpaper rule is half-up, 2.13. Positive and negative ties."""
+
+    def test_design_selected_amounts_round_half_up(self):
+        from routes.sampling import _run_design
+
+        csv = "item_id,description,amount\nA,a,2.125\nB,b,-2.125\nC,c,100\nD,d,200\nE,e,300.375"
+        payload = _run_design(csv.encode(), "p.csv", "random", 0.95, 0.0, 0.0, None, 5, None)
+        amounts = {item["item_id"]: item["recorded_amount"] for item in payload["selected_items"]}
+        assert amounts["A"] == 2.13
+        assert amounts["B"] == -2.13
+        assert payload["population_value"] == 604.63  # 604.625
+
+        body = SamplingDesignResponse(**payload).model_dump(mode="json")
+        sent = {item["item_id"]: item["recorded_amount"] for item in body["selected_items"]}
+        assert (sent["A"], sent["B"]) == (2.13, -2.13)
+
+    def test_design_form_amounts_round_half_up(self):
+        from routes.sampling import _run_design
+
+        csv = "item_id,description,amount\nA,a,100\nB,b,200\nC,c,300\nD,d,400\nE,e,500"
+        payload = _run_design(csv.encode(), "p.csv", "mus", 0.95, 50_000.125, 0.125, None, None, None)
+        assert payload["tolerable_misstatement"] == 50_000.13
+        assert payload["expected_misstatement"] == 0.13
+
+    def test_evaluation_amounts_round_half_up(self):
+        from routes.sampling import _run_evaluation
+
+        csv = "item_id,recorded_amount,audited_amount\nA,10.125,0\nB,-10.125,0\nC,100,97.875\nD,50,50"
+        payload = _run_evaluation(csv.encode(), "s.csv", "random", 0.95, 50_000.125, 0.0, 1_000.125, 4, None, None)
+        errors = {e["item_id"]: e for e in payload["errors"]}
+        assert (errors["A"]["recorded_amount"], errors["A"]["misstatement"]) == (10.13, 10.13)
+        assert (errors["B"]["recorded_amount"], errors["B"]["misstatement"]) == (-10.13, -10.13)
+        assert (errors["C"]["audited_amount"], errors["C"]["misstatement"]) == (97.88, 2.13)
+        assert payload["tolerable_misstatement"] == 50_000.13
+        assert payload["population_value"] == 1_000.13
+        assert payload["total_misstatement"] == 2.13  # 10.125 - 10.125 + 2.125
+
+        body = SamplingEvaluationResponse(**payload).model_dump(mode="json")
+        sent = {e["item_id"]: e["misstatement"] for e in body["errors"]}
+        assert (sent["A"], sent["B"], sent["C"]) == (10.13, -10.13, 2.13)
+
+    def test_evaluation_bounds_use_the_unrounded_population_value(self):
+        """Basic precision is computed from 1000.125, not 1000.13, then rounded once.
+        Random: BP = population x CF / n = 1000.125 x 3.0 / 4 = 750.09375 -> 750.09;
+        from the rounded 1000.13 it would be 750.0975 -> 750.10."""
+        from routes.sampling import _run_evaluation
+
+        csv = "item_id,recorded_amount,audited_amount\nA,10,10\nB,20,20\nC,30,30\nD,40,40"
+        payload = _run_evaluation(csv.encode(), "s.csv", "random", 0.95, 50_000.0, 0.0, 1_000.125, 4, None, None)
+        assert payload["basic_precision"] == 750.09
+
+
+# =============================================================================
+# STRATIFIED SAMPLES: DESIGN -> EVALUATION -> EXPORTS
+# =============================================================================
+
+
+class TestStratifiedRoundTrip:
+    """The design returns what the evaluation needs, and every output shows both strata."""
+
+    @staticmethod
+    def _design():
+        from routes.sampling import _run_design
+
+        rows = [f"H{i},big,100000" for i in range(9)] + [f"S{i},small,100" for i in range(1000)]
+        csv = "\n".join(["item_id,description,amount", *rows])
+        return _run_design(csv.encode(), "p.csv", "random", 0.95, 60_000.0, 0.0, 50_000.0, 100, None)
+
+    def _evaluated(self):
+        from routes.sampling import _run_evaluation
+
+        design = SamplingDesignResponse(**self._design()).model_dump(mode="json")
+        lines = ["item_id,recorded_amount,audited_amount,stratum"]
+        small = 0
+        for item in design["selected_items"]:
+            wrong = item["stratum"] == "remainder" and small < 80
+            small += item["stratum"] == "remainder"
+            audited = 20 if wrong else item["recorded_amount"]
+            lines.append(f"{item['item_id']},{item['recorded_amount']},{audited},{item['stratum']}")
+        payload = _run_evaluation(
+            "\n".join(lines).encode(),
+            "s.csv",
+            "random",
+            0.95,
+            60_000.0,
+            0.0,
+            design["population_value"],
+            design["actual_sample_size"],
+            None,
+            None,
+            design["stratification_threshold"],
+            design["high_value_total"],
+        )
+        return SamplingEvaluationResponse(**payload).model_dump(mode="json")
+
+    def test_design_carries_the_threshold_and_high_value_total(self):
+        design = self._design()
+        assert (design["stratification_threshold"], design["high_value_total"]) == (50_000, 900_000)
+
+    def test_design_figures_reproduce_the_hand_worked_evaluation(self):
+        """6,400 / 10,000 x 100,000 = 64,000; limit 3,000 + 64,000 + 19,200 = 86,200."""
+        body = self._evaluated()
+        assert (body["projected_misstatement"], body["upper_error_limit"]) == (64_000, 86_200)
+        assert [s["stratum"] for s in body["strata"]] == ["high_value", "remainder"]
+        assert {e["stratum"] for e in body["errors"]} == {"remainder"}
+
+    def test_memo_shows_both_strata_and_arithmetic_that_agrees(self):
+        from sampling_memo_generator import generate_sampling_evaluation_memo
+        from shared.export_schemas import SamplingEvaluationMemoInput
+        from tests.helpers.methodology_outputs import pdf_text, squash
+
+        payload = SamplingEvaluationMemoInput(**self._evaluated()).model_dump()
+        text = pdf_text(generate_sampling_evaluation_memo(payload))
+        assert squash("Results by Stratum") in text
+        assert "$900,000.00" in text
+        assert squash("$0.00 + $6,400.00 ÷ $10,000.00 × $100,000.00 = $64,000.00") in text
+        assert squash("$100,000.00 × 3.0000 ÷ 100 = $3,000.00") in text
+
+    def test_unassessed_items_warning_reaches_the_response_and_the_memo(self):
+        from routes.sampling import _run_evaluation
+        from sampling_memo_generator import generate_sampling_evaluation_memo
+        from shared.export_schemas import SamplingEvaluationMemoInput
+        from tests.helpers.methodology_outputs import pdf_text, squash
+
+        csv = "item_id,recorded_amount,audited_amount\nA,10,10\nB,20,20\nC,30,see note"
+        payload = _run_evaluation(csv.encode(), "s.csv", "random", 0.95, 500.0, 0.0, 100.0, 3, None, None)
+        body = SamplingEvaluationResponse(**payload).model_dump(mode="json")
+        assert body["skipped_missing_audited"] == 1
+        warning = "1 of 3 evaluated items were missing audited amounts and could not be assessed."
+        assert body["missing_audited_warning"] == warning
+        memo = generate_sampling_evaluation_memo(SamplingEvaluationMemoInput(**body).model_dump())
+        assert squash(warning) in pdf_text(memo)

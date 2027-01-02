@@ -13,6 +13,24 @@ requirements-dev.txt
 .pytest_cache/
 .mypy_cache/
 
+# Local-only directories and files. A local `docker build backend/` copied a developer's virtualenv into the
+# image; the host builds from git, where none of these exist.
+venv/
+.venv/
+env/
+.ruff_cache/
+.hypothesis/
+_pytest_tmp/
+htmlcov/
+.coverage
+coverage.json
+paciolus.db-shm
+paciolus.db-wal
+*.db-journal
+waitlist.csv
+out_before/
+node_modules/
+
 # Private keys and certificates — never include in build context
 *.pem
 *.key

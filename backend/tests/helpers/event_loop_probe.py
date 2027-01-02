@@ -1,4 +1,4 @@
-"""Probe: does a route keep the event loop free while its blocking work runs? (Sprint 890, CEO brief 15E)
+"""Probe: does a route keep the event loop free while its blocking work runs?
 
 ``blocking_stand_in()`` returns a function to patch over a blocking dependency (a Stripe call, an S3
 put, a ZIP inspection, a database check). It signals when it is entered, then waits until the test
@@ -18,6 +18,10 @@ from typing import Any
 import httpx
 
 HOLD_SECONDS = 3.0
+# How long to wait for the request to *reach* the stand-in. Separate from HOLD_SECONDS: the route may do
+# real work first (e.g. parse and analyse a trial balance before recording the run), which is slower on
+# the PostgreSQL CI job. This budget does not affect what is measured (the loop stays free while held).
+ENTRY_TIMEOUT_SECONDS = 30.0
 
 
 class BlockingStandIn:
@@ -47,7 +51,7 @@ async def run_probe(
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         task = asyncio.create_task(send_blocking_request(client))
-        entered = await asyncio.to_thread(stand_in.entered.wait, HOLD_SECONDS + 2)
+        entered = await asyncio.to_thread(stand_in.entered.wait, ENTRY_TIMEOUT_SECONDS)
         assert entered, "the blocking dependency was never reached"
         light = await client.get("/health/live")
         still_held = not stand_in.release.is_set() and not stand_in.timed_out

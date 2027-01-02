@@ -1,5 +1,5 @@
 """
-End-to-end integration tests for the file format pipeline — Sprint 438.
+End-to-end integration tests for the file format pipeline.
 
 Tests the full path: upload → detect → validate → parse → metrics
 for each format. Verifies format detection accuracy, tier gating,

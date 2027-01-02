@@ -1,0 +1,59 @@
+TASK: Stop two pair tests from building one flag object for every qualifying pair. Report each flagged row once with its partners, and keep every count, severity and score exactly as it is today.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved, and earlier fix prompts have changed nearby code. The server is documented as 2 GB of memory shared by two workers.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and reproduce the cost before changing anything. If the code doesn't match the description, say so and skip that item.
+- Before you change an item, write an independent brute-force enumeration of qualifying pairs in the test tree, not in the engine. For each fixture save from the current code: the set of pairs, the distinct flagged rows, the test's counts and flag rate, each row's severity and category, the top findings and the composite score.
+- After the change, on every fixture, the distinct flagged rows, counts, flag rate, severities, categories, top findings and composite score must be identical, and the partners reported for each row must reproduce the brute-force pair set exactly. Show me any difference instead of accepting it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 9A: journal reciprocal entries (both review runs found this)
+Where: backend/services/audit/je_testing/analysis.py, around lines 2321-2439: test_reciprocal_entries. Also TestResult.to_dict, around 586-609.
+What was found:
+    for d_entry in debits:
+        for c_entry in credits:
+            ...
+            for entry in (d_entry, c_entry):
+                flagged.append(FlaggedEntry(...))
+Two full flags are kept for every eligible pair. The distinct-row count is already right, so the flag rate is right, but the whole pair population stays in memory and in the response. For m balanced entries with the same amount and date that is 2 x m x (m - 1) flags.
+Measured by the review: 340 entries of $1,250.50 on one date (680 lines, a 43 KB file) produced 230,520 flags, a 143 MB response, 1,402 MiB peak memory and a 17-second event-loop stall, and both exports were refused with HTTP 413. 150 entries produced 44,700 flags and 429 MiB.
+Change: index entries by exact monetary amount (the shared half-up quantizer), posting date and entry identity. Work out which rows qualify and how many partners each has without building a FlaggedEntry per pair. Return one flagged entry per distinct row.
+Keep exactly as now: which pairs qualify, the exclusion of an entry's own two sides, the date rules, the reversal categories, severity, the top findings and the score.
+
+ITEM 9B: bank interbank transfers (one review run)
+Where: backend/bank_reconciliation.py, around lines 1527-1580 and 1617-1631: _test_interbank_transfers.
+What was found:
+    for d_src, d_txn in debits:
+        ...
+        for c_src, c_txn in credit_buckets.get(bucket_key, []):
+            if abs(abs_amount - c_txn.amount) <= 1.00:
+                flagged.append(RecFlaggedItem(...))
+Measured by the review: bank and ledger files of 300 rows each, alternating plus and minus $15,000.13 on one date, produced 90,000 flags, 417 MiB peak memory and a 21 MiB response.
+Change: the same approach as 9A.
+Keep exactly as now: the test considers transactions from both sources; the $10,000 threshold and the $1.00 pairing tolerance exactly as the engine applies them; the score.
+
+THE EVIDENCE FORMAT (both items)
+- Each flagged row appears once and carries its partner count.
+- Partners are identified by row number through a group that is listed once. A group states its amount, its dates, its member rows and the rule that pairs them, so the complete pair set can be rebuilt from the output.
+- Memory and response size grow with the number of rows, never with the number of pairs.
+- No pair is dropped and nothing is capped.
+Carry the format through the response schema, the frontend types and results tables, the PDF memos and the CSV exports. Follow each output's existing layout conventions. Regenerate the OpenAPI snapshot and generated types with the repository's scripts.
+
+IF A PAIR COUNT FEEDS A FIGURE
+If any figure an auditor sees (a score, a rate, a total, a summary line) is computed today from the number of pair flags and not from distinct rows, keep the number identical by computing the pair count arithmetically, and list every such place for me. That is a methodology question I want to see.
+
+FIXTURES
+9A: the 680-line file above; 150 entries of one amount; 1,000 and 10,000 same-amount lines; a mixed file with several amounts and dates, amounts one cent apart, and dates just inside and just outside the date rule; an ordinary 1,000-row ledger; entries in each reversal category.
+9B: the 300-row files above, compared exactly; then 1,000 and 10,000 repeated transfers; amounts just inside and just outside the $1.00 tolerance and on each side of $10,000.
+For the large fixtures compare counts and scores against the arithmetic, and report time, peak memory and response size before and after. Both exports must complete on every fixture.
+Existing tests: test_je_tier3.py, test_je_testing_engine.py, test_sprint_829_round2.py, test_je_testing_memo.py, test_sprint884_exact_amounts.py, test_bank_reconciliation.py, test_bank_rec_materiality.py, test_bank_rec_memo.py, test_sprint886_bank_rec_export.py.
+
+DECISIONS ALREADY MADE
+- The evidence format above.
+- The definition of a qualifying pair doesn't change in either test.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), flags, response size, time and peak memory before and after, files changed, tests added. Then a sample of the new CSV rows and memo section for each item, the list asked for under IF A PAIR COUNT FEEDS A FIGURE, and anything that needs my decision.

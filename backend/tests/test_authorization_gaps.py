@@ -1,9 +1,9 @@
-"""Sprint 848 (security review M8, M9, L1, L5): authorization gaps.
+"""Authorization gaps.
 
-- M8: only the owner or an admin can change firm branding.
-- M9: an impersonation session cannot open the Stripe billing portal.
-- L1: ``POST /activity/tool-log`` attaches only an engagement the caller can see.
-- L5: admin billing actions refuse a customer ID that resolves to a different
+- Only the owner or an admin can change firm branding.
+- An impersonation session cannot open the Stripe billing portal.
+- ``POST /activity/tool-log`` attaches only an engagement the caller can see.
+- Admin billing actions refuse a customer ID that resolves to a different
   user than the one the admin named.
 """
 
@@ -68,12 +68,12 @@ def as_user(db_session):
 
 
 # ---------------------------------------------------------------------------
-# M8: branding writes
+# Branding writes
 # ---------------------------------------------------------------------------
 
 
 def _png() -> bytes:
-    # A real image: since Sprint 852 the logo route reads dimensions with Pillow.
+    # A real image: the logo route reads dimensions with Pillow.
     from PIL import Image
 
     buf = io.BytesIO()
@@ -112,7 +112,7 @@ class TestBrandingWritesNeedAdmin:
 
 
 # ---------------------------------------------------------------------------
-# M9: impersonation and the billing portal
+# Impersonation and the billing portal
 # ---------------------------------------------------------------------------
 
 
@@ -176,7 +176,7 @@ class TestPortalRefusesImpersonation:
 
 
 # ---------------------------------------------------------------------------
-# L1: tool-log engagement_id
+# Tool-log engagement_id
 # ---------------------------------------------------------------------------
 
 
@@ -217,11 +217,11 @@ class TestToolLogEngagement:
 
 
 # ---------------------------------------------------------------------------
-# L5: admin actions name their target
+# Admin actions name their target
 # ---------------------------------------------------------------------------
 
 _ACTIONS = [
-    ("plan-override", {"new_plan": "enterprise", "reason": "r", "effective_immediately": True}),
+    ("plan-override", {"new_plan": "enterprise", "reason": "r"}),
     ("extend-trial", {"days": 7, "reason": "r"}),
     ("credit", {"amount_cents": 100, "reason": "r"}),
     ("refund", {"payment_intent_id": "pi_test", "amount_cents": 100, "reason": "r"}),
@@ -290,7 +290,6 @@ class TestAdminActionsRefuseTheWrongCustomer:
                 json={
                     "new_plan": "professional",
                     "reason": "r",
-                    "effective_immediately": True,
                     "target_user_id": user.id,
                 },
             )

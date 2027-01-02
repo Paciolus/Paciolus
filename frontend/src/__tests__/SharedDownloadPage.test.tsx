@@ -1,12 +1,12 @@
 /**
- * Sprint 699: Public share-receive page tests.
+ * Public share-receive page tests.
  *
- * Pins the Sprint 696+698 download contract from the recipient's side:
+ * Pins the download contract from the recipient's side:
  *  - GET that returns 200 → download triggers, no passcode UI shown.
  *  - GET that returns 403 → passcode prompt appears; submitting POSTs
  *    {"passcode": "..."} to /{token}/download.
  *  - 429 response → lockout view with Retry-After countdown.
- *  - 410 → terminal error state; GET 404 → passcode form (Sprint 896), POST 404 → not found.
+ *  - 410 → terminal error state; GET 404 → passcode form, POST 404 → not found.
  */
 import SharedDownloadPage from '@/app/shared/[token]/page'
 import { render, screen, fireEvent, waitFor, act } from '@/test-utils'
@@ -66,7 +66,7 @@ describe('SharedDownloadPage', () => {
     expect(await screen.findByText(/Download started/i)).toBeInTheDocument()
   })
 
-  it('does not offer "Download again" after a single-use download (council 2026-11-25 D-6)', async () => {
+  it('does not offer "Download again" after a single-use download', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 200,
@@ -191,7 +191,7 @@ describe('SharedDownloadPage', () => {
     expect(screen.queryByLabelText(/Passcode/i)).not.toBeInTheDocument()
   })
 
-  it('a GET 404 shows the passcode form: the backend hides passcode shares behind 404 (Sprint 896)', async () => {
+  it('a GET 404 shows the passcode form: the backend hides passcode shares behind 404', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 404,

@@ -1,5 +1,5 @@
 """
-Paciolus Audit Engine — Float Precision Tests (Sprint 263)
+Paciolus Audit Engine — Float Precision Tests
 Edge-case tests verifying that math.fsum, Decimal concentration division,
 and Decimal rounding modulo produce correct results for:
 - Very large monetary values (trillions)

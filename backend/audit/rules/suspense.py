@@ -16,9 +16,11 @@ from classification_rules import (
     VALUATION_RESERVE_MARKERS,
 )
 from security_utils import log_secure_operation
+from shared.keyword_match import word_in
 from shared.monetary import BALANCE_TOLERANCE
+from shared.rule_basis import materiality_param, param, rule_ref
 
-# Sprint 670 Issue 10: Structural patterns that indicate an unusual or
+# Structural patterns that indicate an unusual or
 # placeholder account regardless of vocabulary. These augment the literal
 # SUSPENSE_KEYWORDS table for accounts whose names don't contain a
 # recognised suspense word but whose shape is suspect.
@@ -46,6 +48,14 @@ _FX_PREFIX_RE = re.compile(
 # but still worth surfacing.
 _TRAILING_QMARK_RE = re.compile(r"\?\s*$")
 
+# What each structural signal adds to the confidence.
+SYMBOLIC_ONLY_WEIGHT = 0.95
+MOSTLY_SYMBOLIC_WEIGHT = 0.80
+MOSTLY_SYMBOLIC_ALPHA_SHARE = 0.25
+ANNOTATION_WEIGHT = 0.75
+TRAILING_QMARK_WEIGHT = 0.65
+FX_PREFIX_WEIGHT = 0.70
+
 
 def _detect_unusual_patterns(display: str) -> tuple[float, list[str]]:
     """Return (confidence, matched patterns) for structural unusual-name signals.
@@ -66,21 +76,21 @@ def _detect_unusual_patterns(display: str) -> tuple[float, list[str]]:
     if non_space_count > 0:
         if alpha_count == 0:
             matched.append("symbolic-only name")
-            confidence += 0.95
-        elif alpha_count / non_space_count < 0.25 and _SYMBOLIC_NON_ALPHA_RE.search(display):
+            confidence += SYMBOLIC_ONLY_WEIGHT
+        elif alpha_count / non_space_count < MOSTLY_SYMBOLIC_ALPHA_SHARE and _SYMBOLIC_NON_ALPHA_RE.search(display):
             matched.append("predominantly symbolic name")
-            confidence += 0.80
+            confidence += MOSTLY_SYMBOLIC_WEIGHT
 
     if _ANNOTATION_QMARK_RE.search(display):
         matched.append("annotation with question mark")
-        confidence += 0.75
+        confidence += ANNOTATION_WEIGHT
     elif _TRAILING_QMARK_RE.search(display):
         matched.append("trailing question mark")
-        confidence += 0.65
+        confidence += TRAILING_QMARK_WEIGHT
 
     if _FX_PREFIX_RE.match(display):
         matched.append("foreign currency prefix")
-        confidence += 0.70
+        confidence += FX_PREFIX_WEIGHT
 
     return confidence, matched
 
@@ -114,15 +124,13 @@ def detect_suspense_accounts(
         for keyword, weight, is_phrase in SUSPENSE_KEYWORDS:
             if is_valuation_reserve and keyword in SUSPENSE_DISPOSITION_KEYWORDS:
                 continue
-            if keyword in account_lower:
+            if word_in(display, keyword):
                 matched_keywords.append(keyword)
                 total_weight += weight
 
-        # Sprint 670 Issue 10: structural patterns (symbolic, annotation,
-        # FX prefix) augment the literal vocabulary check.
-        # Sprint 916: the structural checks look at the account's own name.
-        # With a code column the display is "{code} — {name}"; the code's
-        # digits defeated the symbolic-name ratio and the anchored FX prefix.
+        # Structural patterns (symbolic, annotation, FX prefix) augment the literal vocabulary check. The
+        # structural checks look at the account's own name. With a code column the display is "{code} —
+        # {name}"; the code's digits would defeat the symbolic-name ratio and the anchored FX prefix.
         structural_weight, structural_matches = _detect_unusual_patterns(
             provided_account_names.get(account_key) or display
         )
@@ -159,6 +167,13 @@ def detect_suspense_accounts(
                     "matched_keywords": matched_keywords,
                     "requires_review": True,
                     "anomaly_type": "suspense_account",
+                    "rules": [
+                        rule_ref(
+                            "Suspense and clearing accounts",
+                            param("Keyword confidence needed", f"{SUSPENSE_CONFIDENCE_THRESHOLD:.2f}"),
+                            materiality_param(materiality_threshold),
+                        )
+                    ],
                     "expected_balance": "zero",
                     "actual_balance": "debit" if net_balance > 0 else "credit",
                     "severity": "high" if is_material else "medium",

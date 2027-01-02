@@ -1,5 +1,5 @@
 /**
- * Sprint 232: ThemeProvider tests — DARK_ROUTES logic
+ * ThemeProvider tests — DARK_ROUTES logic
  */
 import { usePathname } from 'next/navigation'
 import { ThemeProvider } from '@/components/ThemeProvider'

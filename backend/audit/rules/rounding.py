@@ -17,6 +17,10 @@ from classification_rules import (
 )
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
+from shared.rule_basis import materiality_param, money, param, rule_ref
+
+# One amount on at least this many accounts of a type is reported as a repeated round amount.
+REPEATED_AMOUNT_MIN_ACCOUNTS = 3
 
 
 def detect_rounding_anomalies(
@@ -29,12 +33,10 @@ def detect_rounding_anomalies(
 ) -> list[dict[str, Any]]:
     """Detect suspicious round numbers that may indicate estimation or manipulation.
 
-    Sprint 42 - Phase III: Rounding Anomaly Detection.
-    Sprint 536: Three-tier framework (Suppress / Minor / Material).
+    Rounding Anomaly Detection.
+    Three-tier framework (Suppress / Minor / Material).
     """
     log_secure_operation("rounding_detection", f"Analyzing {len(account_balances)} accounts for rounding anomalies")
-    log_secure_operation("DEPLOY-VERIFY-536", "tiered round-number detection active")
-    log_secure_operation("DEPLOY-VERIFY-537", "informational severity tier active")
 
     tb_total = sum(abs(b["debit"] - b["credit"]) for b in account_balances.values())
 
@@ -141,6 +143,14 @@ def detect_rounding_anomalies(
             "matched_keywords": [],
             "requires_review": True,
             "anomaly_type": "rounding_anomaly",
+            "rules": [
+                rule_ref(
+                    "Round-number balances",
+                    param("Smallest balance checked", money(ROUNDING_MIN_AMOUNT)),
+                    param("Multiples", ", ".join(money(d) for d, _n, _s in ROUNDING_PATTERNS)),
+                    materiality_param(materiality_threshold),
+                )
+            ],
             "rounding_pattern": pattern_name,
             "rounding_divisor": divisor,
             "severity": effective_severity,
@@ -160,7 +170,7 @@ def detect_rounding_anomalies(
     for (cat_val, sub_val), amounts in group_amounts.items():
         counts = Counter(amounts)
         for amt, cnt in counts.items():
-            if cnt >= 3:
+            if cnt >= REPEATED_AMOUNT_MIN_ACCOUNTS:
                 repeated_sets.add((cat_val, sub_val, amt))
 
     rounding_anomalies: list[dict[str, Any]] = []

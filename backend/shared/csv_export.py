@@ -1,17 +1,14 @@
-"""Shared CSV-export helpers for routes/export_*.py (Sprint 539 + Sprint 725).
+"""Shared CSV-export helpers for routes/export_*.py.
 
 Two helpers, one shape per export style:
 
 - ``csv_export_handler``: testing-tool flagged-entry pattern — schema-driven
-  header + flagged-entry rows + summary footer. Originated as
-  ``routes/export_testing.py::csv_export_handler`` (Sprint 539); promoted to
-  ``shared`` in Sprint 725 so the diagnostic exports can sit alongside.
+  header + flagged-entry rows + summary footer.
 
 - ``diagnostic_csv_export``: free-form body pattern — caller supplies a
   ``body_writer(csv.writer)`` callable that fills the body. Wraps the
   StringIO setup, UTF-8-BOM encoding, ``csv_response`` transport,
-  and exception handling. Sprint 725 collapsed 6 copy-pasted CSV endpoints
-  in ``routes/export_diagnostics.py`` onto this helper.
+  and exception handling. Used by the CSV endpoints in ``routes/export_diagnostics.py``.
 
 Why two helpers and not one: the testing-tool shape has a stable schema and
 summary footer that benefits from declarative column specs; the diagnostic
@@ -25,14 +22,18 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from io import StringIO
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException
 from fastapi.responses import Response
+from pydantic import BaseModel
 
 from shared.error_messages import sanitize_error
 from shared.export_helpers import csv_response, write_testing_csv_summary
+from shared.file_notes import write_file_notes_csv
 from shared.filenames import safe_csv_writer, safe_download_filename
+from shared.flag_listing import csv_listing_line, csv_representative_lines, cut_listings, representative_tests
+from shared.methodology_render import write_methodology_csv
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +53,22 @@ def _write_flagged_rows(writer: Any, test_results: list[dict], schema: list[Colu
             writer.writerow([extractor(fe, entry) for _header, extractor in schema])
 
 
+def write_listing_lines(writer: Any, test_results: list[dict]) -> bool:
+    """One line per test whose list was cut at its cap, and per
+    group a test flagged a selection of. True when a list was cut."""
+    cut = cut_listings(test_results)
+    selections = representative_tests(test_results)
+    if not cut and not selections:
+        return False
+    writer.writerow([])
+    for test_name, listing in cut:
+        writer.writerow(csv_listing_line(test_name, listing))
+    for test_name, groups in selections:
+        for line in csv_representative_lines(test_name, groups):
+            writer.writerow(line)
+    return bool(cut)
+
+
 def csv_export_handler(
     *,
     test_results: list[dict],
@@ -63,6 +80,9 @@ def csv_export_handler(
     error_log_prefix: str,
     error_code: str,
     summary_writer: SummaryWriter = None,
+    section_writer: Any = None,
+    methodology: Optional[BaseModel] = None,
+    data_quality: Optional[dict[str, Any]] = None,
 ) -> Response:
     """Testing-tool flagged-entry CSV pipeline (header → rows → summary → encode → respond).
 
@@ -77,6 +97,10 @@ def csv_export_handler(
         error_code: Error code slug for sanitize_error.
         summary_writer: Optional custom summary writer. If None, uses the
             standard write_testing_csv_summary. Receives (writer, composite_score).
+        section_writer: Optional writer of a section between the rows and the
+            summary (e.g. reciprocal pair groups). Receives (writer, test_results).
+        methodology: The analysis's methodology record, written after the summary.
+        data_quality: The analysis's data quality, whose notes on the file are written after the summary.
     """
     try:
         output = StringIO()
@@ -87,12 +111,17 @@ def csv_export_handler(
 
         # Data rows
         _write_flagged_rows(writer, test_results, schema)
+        if section_writer is not None:
+            section_writer(writer, test_results)
+        listing_cut = write_listing_lines(writer, test_results)
 
         # Summary section
         if summary_writer is not None:
             summary_writer(writer, composite_score)
         else:
-            write_testing_csv_summary(writer, composite_score, entry_label)
+            write_testing_csv_summary(writer, composite_score, entry_label, listing_cut=listing_cut)
+        write_file_notes_csv(writer, {"data_quality": data_quality})
+        write_methodology_csv(writer, methodology.model_dump() if methodology is not None else None)
 
         csv_content = output.getvalue()
         csv_bytes = csv_content.encode("utf-8-sig")
@@ -106,7 +135,7 @@ def csv_export_handler(
 
 
 # ---------------------------------------------------------------------------
-# Diagnostic export helper (Sprint 725)
+# Diagnostic export helper
 # ---------------------------------------------------------------------------
 
 
@@ -121,6 +150,7 @@ def diagnostic_csv_export(
     filename_suffix: str,
     error_log_prefix: str,
     error_code: str,
+    methodology: Optional[BaseModel] = None,
 ) -> Response:
     """Free-form CSV body wrapper — handles StringIO, encoding, transport, and exceptions.
 
@@ -133,6 +163,7 @@ def diagnostic_csv_export(
         filename_suffix: Fallback suffix for safe_download_filename.
         error_log_prefix: Prefix for the logger.exception message on failure.
         error_code: Error code slug for sanitize_error.
+        methodology: The analysis's methodology record, written after the body.
 
     Why a callable, not a schema: the diagnostic shape varies per endpoint
     (TB has TOTALS, population profile has multiple section headings, anomalies
@@ -144,6 +175,7 @@ def diagnostic_csv_export(
         writer = safe_csv_writer(output)
 
         body_writer(writer)
+        write_methodology_csv(writer, methodology.model_dump() if methodology is not None else None)
 
         csv_content = output.getvalue()
         csv_bytes = csv_content.encode("utf-8-sig")

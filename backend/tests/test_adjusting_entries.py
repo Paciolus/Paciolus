@@ -1,5 +1,5 @@
 """
-Tests for Adjusting Entry Module - Sprint 52
+Tests for Adjusting Entry Module
 
 Tests cover:
 - AdjustmentLine validation and creation
@@ -751,7 +751,7 @@ class TestAdjustedTrialBalance:
 
 
 class TestStatusTransitions:
-    """Tests for status transition validation (Phase XLVIII)."""
+    """Tests for status transition validation."""
 
     def test_valid_transition_proposed_to_approved(self):
         """proposed → approved is allowed."""
@@ -807,7 +807,7 @@ class TestStatusTransitions:
 
 
 class TestApprovalMetadata:
-    """Tests for approval metadata fields (Phase XLVIII)."""
+    """Tests for approval metadata fields."""
 
     def test_approval_fields_default_none(self):
         """New entries have no approval metadata."""
@@ -872,7 +872,7 @@ class TestApprovalMetadata:
 
 
 class TestApplyMode:
-    """Tests for official/simulation mode in apply_adjustments (Phase XLVIII)."""
+    """Tests for official/simulation mode in apply_adjustments."""
 
     @pytest.fixture
     def tb(self):

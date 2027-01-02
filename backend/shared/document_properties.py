@@ -1,4 +1,4 @@
-"""Document properties for every export — Sprint 885 (review OUT-34).
+"""Document properties for every export.
 
 Workbooks identified themselves as ``openpyxl`` (creator) and
 ``Microsoft Excel Compatible / Openpyxl 3.1.5`` (application); PDFs as
@@ -55,7 +55,7 @@ def save_workbook(wb: Workbook, *, title: str, author: str | None = None) -> byt
         # openpyxl has no separate author field; "creator" is the software, so a
         # firm-entered author is kept in the description, labelled.
         props.description = f"Prepared by: {author.strip()}"
-    # Sprint 879 (DH-06): serialized in memory — openpyxl's own save writes each
+    # Serialized in memory — openpyxl's own save writes each
     # worksheet to a temp file first.
     return _replace_app_properties(workbook_to_bytes(wb))
 

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Settings Hub Page - Sprint 48
+ * Settings Hub Page
  *
  * Landing page for settings that directs users to either:
  * - Profile Settings (personal account info)
@@ -14,11 +14,24 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { FeatureGate } from '@/components/shared/FeatureGate'
+import { useExportSharing } from '@/hooks/useExportSharing'
+import { shareLinkHours } from '@/domain/pricing'
 import { fadeUp, staggerContainerTight } from '@/lib/motion'
 
 export default function SettingsHubPage() {
   const router = useRouter()
-  const { isAuthenticated, isLoading: authLoading } = useAuthSession()
+  const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
+  // The signed-in plan's share-link lifetime, from the plan file.
+  const shareHours = shareLinkHours(user?.tier ?? 'free')
+  // A downgrade doesn't end a link, so a plan without sharing still sees the card while it has a
+  // live link to manage.
+  const planHasSharing = shareHours > 0
+  const { shares, listShares } = useExportSharing()
+  const isVerifiedUser = user?.is_verified !== false
+  useEffect(() => {
+    if (isAuthenticated && isVerifiedUser && !planHasSharing) listShares()
+  }, [isAuthenticated, isVerifiedUser, planHasSharing, listShares])
+  const showShareCard = planHasSharing || shares.length > 0
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -130,10 +143,6 @@ export default function SettingsHubPage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-px bg-obsidian-800"></span>
-                    Weighted thresholds
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-px bg-obsidian-800"></span>
                     Export preferences
                   </li>
                 </ul>
@@ -171,7 +180,7 @@ export default function SettingsHubPage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-px bg-obsidian-800"></span>
-                    Upgrade or downgrade
+                    Upgrade or cancel
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-px bg-obsidian-800"></span>
@@ -209,14 +218,6 @@ export default function SettingsHubPage() {
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-px bg-obsidian-800"></span>
                       Team usage metrics
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span className="w-1.5 h-px bg-obsidian-800"></span>
-                      Tool adoption
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span className="w-1.5 h-px bg-obsidian-800"></span>
-                      Activity export
                     </li>
                   </ul>
                 </Link>
@@ -266,8 +267,8 @@ export default function SettingsHubPage() {
               </motion.div>
             </FeatureGate>
 
-            {/* Export Sharing Card — Professional+ */}
-            <FeatureGate feature="export_sharing" hidden>
+            {/* Export Sharing Card — plans with sharing, and anyone with a live link */}
+            {showShareCard && (
               <motion.div
                 variants={fadeUp}
                 whileHover={{ y: -4 }}
@@ -298,7 +299,7 @@ export default function SettingsHubPage() {
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-px bg-obsidian-800"></span>
-                      48h expiry
+                      {shareHours > 0 ? `Links expire after ${shareHours} hours` : 'Links expire automatically'}
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="w-1.5 h-px bg-obsidian-800"></span>
@@ -307,7 +308,7 @@ export default function SettingsHubPage() {
                   </ul>
                 </Link>
               </motion.div>
-            </FeatureGate>
+            )}
           </motion.div>
         </div>
       </div>

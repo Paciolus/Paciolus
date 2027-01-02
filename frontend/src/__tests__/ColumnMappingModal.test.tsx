@@ -212,7 +212,7 @@ describe('ColumnMappingModal', () => {
     })
   })
 
-  it('sends the optional account name column when one is chosen (Sprint 918)', async () => {
+  it('sends the optional account name column when one is chosen', async () => {
     const user = userEvent.setup()
     const onConfirm = jest.fn()
     render(<ColumnMappingModal {...defaultProps} onConfirm={onConfirm} columnDetection={emptyDetection} />)

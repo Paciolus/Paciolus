@@ -1,5 +1,5 @@
 """
-Tests for shared Benford's Law analysis — Sprint 153
+Tests for shared Benford's Law analysis
 
 Tests get_first_digit(), analyze_benford(), and zscore_to_severity().
 """
@@ -253,12 +253,12 @@ class TestZscoreToSeverity:
 
 
 # =============================================================================
-# Sprint 241: Benford Financial Edge Cases
+# Benford Financial Edge Cases
 # =============================================================================
 
 
 class TestBenfordEdgeCases:
-    """Sprint 241: Targeted edge case tests for Benford analysis."""
+    """Targeted edge case tests for Benford analysis."""
 
     def test_all_same_digit_dataset_nonconforming(self):
         """600 entries all starting with digit 5 — should be nonconforming with high MAD."""
@@ -334,7 +334,7 @@ class TestBenfordEdgeCases:
 
 
 # =============================================================================
-# Sprint 628: Second-digit and first-two-digit extension
+# Second-digit and first-two-digit extension
 # =============================================================================
 
 

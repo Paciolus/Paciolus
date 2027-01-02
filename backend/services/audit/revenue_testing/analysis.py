@@ -1,9 +1,10 @@
 """
-Revenue Testing Engine — Sprint 104
+Revenue Testing Engine
 
 Automated revenue recognition testing addressing ISA 240 presumed fraud risk.
-Parses revenue GL extracts (CSV/Excel), detects columns, runs 12 tests
-across structural, statistical, and advanced tiers.
+Parses revenue GL extracts (CSV/Excel), detects columns, runs structural,
+statistical, advanced and contract-aware tests (the list and count are declared
+in tools_registry.py).
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -11,7 +12,7 @@ ZERO-STORAGE COMPLIANCE:
 - No raw revenue data is stored
 
 Audit Standards References:
-- ISA 240: Auditor's Responsibilities Relating to Fraud
+- ISA 240: The Auditor's Responsibilities Relating to Fraud
   (presumed fraud risk in revenue recognition)
 - ISA 500: Audit Evidence
 - PCAOB AS 2401: Consideration of Fraud
@@ -27,6 +28,10 @@ from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.file_reading import NetAmount, detect_with_net_amount, net_two_columns
+from shared.flag_listing import ROUND_AMOUNT_SELECTION, FlagRecord, build_listing, flag_records, severity_counts
+from shared.keyword_match import contains_keyword
+from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats
 from shared.parsing_helpers import parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.round_amounts import ROUND_AMOUNT_PATTERNS_4TIER, keep_most_severe, match_round_amount
@@ -81,11 +86,11 @@ class RevenueTestingConfig:
     period_start: Optional[str] = None
     period_end: Optional[str] = None
 
-    # RT-10: Benford's Law (Sprint 641 — shared module parity with JE/payroll)
+    # RT-10: Benford's Law (shared module, as JE and payroll use)
     benford_min_entries: int = 50
     benford_min_magnitude_range: float = 2.0  # orders of magnitude
     benford_min_amount: float = 1.0  # exclude sub-dollar amounts
-    benford_chi_sq_threshold: float = 15.507  # df=8, alpha=0.05 (legacy fallback; conformity now drives severity)
+    benford_chi_sq_threshold: float = 15.507  # df=8, alpha=0.05 (fallback; conformity drives severity)
 
     # RT-11: Duplicate entries
     duplicate_enabled: bool = True
@@ -109,8 +114,31 @@ class RevenueTestingConfig:
         ]
     )
 
-    # RT-13: Recognition before satisfaction (ASC 606 — Sprint 350)
+    # RT-13: Recognition before satisfaction (ASC 606)
     recognition_lead_days_high: int = 7
+
+
+# Cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+LARGE_ENTRY_HIGH_MULTIPLE = 2
+YEAR_END_HIGH_SHARE = 0.40
+ENTRY_HIGH_AMOUNT = 50000  # sign anomalies, cut-off and prior-period timing: HIGH above
+ENTRY_MEDIUM_AMOUNT = 10000  # the same three tests: MEDIUM above
+TREND_HIGH_CHANGE = 0.50
+CONCENTRATION_HIGH_SHARE = 0.70
+DUPLICATE_HIGH_AMOUNT = 10000
+CONTRA_HIGH_SHARE = 0.25
+CONTRACT_FIELDS_HIGH_COUNT = 2
+MANUAL_ENTRY_TYPES = ("manual", "man", "m", "manual entry", "manual je", "user")
+OVER_TIME_METHODS = (
+    "over-time",
+    "over time",
+    "overtime",
+    "percentage of completion",
+    "input method",
+    "output method",
+)
 
 
 # =============================================================================
@@ -213,7 +241,7 @@ REVENUE_POSTED_BY_PATTERNS = [
     (r"entered.?by", 0.65, False),
 ]
 
-# Contract-aware column patterns (ASC 606 / IFRS 15 — Sprint 350)
+# Contract-aware column patterns (ASC 606 / IFRS 15)
 REVENUE_CONTRACT_ID_PATTERNS = [
     (r"^contract\s*id$", 1.0, True),
     (r"^contract\s*number$", 0.98, True),
@@ -326,7 +354,7 @@ class RevenueColumnDetection:
     entry_type_column: Optional[str] = None
     reference_column: Optional[str] = None
     posted_by_column: Optional[str] = None
-    # Contract-aware columns (ASC 606 / IFRS 15 — Sprint 350)
+    # Contract-aware columns (ASC 606 / IFRS 15)
     contract_id_column: Optional[str] = None
     performance_obligation_id_column: Optional[str] = None
     recognition_method_column: Optional[str] = None
@@ -425,7 +453,7 @@ class RevenueEntry:
     reference: Optional[str] = None
     posted_by: Optional[str] = None
     row_number: int = 0
-    # Contract-aware fields (ASC 606 / IFRS 15 — Sprint 350)
+    # Contract-aware fields (ASC 606 / IFRS 15)
     contract_id: Optional[str] = None
     performance_obligation_id: Optional[str] = None
     recognition_method: Optional[str] = None
@@ -498,6 +526,20 @@ class RevenueTestResult:
     flagged_entries: list[FlaggedRevenue] = field(default_factory=list)
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # What the analysis actually used, so the memo and the screen
+    # describe it (RT-02: applied period end and window; RT-08: the grouping).
+    analysis_basis: Optional[dict[str, Any]] = None
+    # A round-amount list cut at its cap says so, and keeps
+    # one record per flag for the composite counts. ``uncapped_flags`` is never
+    # serialized: the cap bounds the response.
+    listing: Optional[dict[str, Any]] = None
+    uncapped_flags: Optional[list[FlagRecord]] = field(default=None, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
 
     def to_dict(self) -> dict:
         return {
@@ -512,6 +554,8 @@ class RevenueTestResult:
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
+            **({"analysis_basis": self.analysis_basis} if self.analysis_basis is not None else {}),
+            **({"listing": self.listing} if self.listing is not None else {}),
         }
 
 
@@ -545,9 +589,9 @@ class RevenueCompositeScore:
     flag_rate: float
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[str] = field(default_factory=list)
-    # Sprint 887 (OUT-17): each flag with its tool and test identifiers.
+    # Each flag with its tool and test identifiers.
     top_flags: list[dict] = field(default_factory=list)
-    score_basis: list[str] = field(default_factory=list)  # Sprint 831: floors applied
+    score_basis: list[str] = field(default_factory=list)  # Floors applied
 
     def to_dict(self) -> dict:
         return {
@@ -566,7 +610,7 @@ class RevenueCompositeScore:
 
 @dataclass
 class ContractEvidenceLevel:
-    """Assessment of contract data availability (ASC 606 / IFRS 15 — Sprint 350).
+    """Assessment of contract data availability (ASC 606 / IFRS 15).
 
     Determines which contract-aware tests can run and confidence modifiers.
     """
@@ -643,13 +687,15 @@ class RevenueTestingResult:
     data_quality: Optional[RevenueDataQuality] = None
     column_detection: Optional[RevenueColumnDetection] = None
     contract_evidence: Optional[ContractEvidenceLevel] = None
-    # Sprint 884 (CEO 2026-11-30): the memo's revenue figures come from the engine.
-    # ``total_revenue`` is gross revenue on the file's normal side (the Sprint 829
-    # base RT-08 uses); ``amount_tested`` is the absolute amount of every entry.
-    # Flagged amounts are absolute, so their share is stated against
-    # ``amount_tested`` and cannot exceed 100%.
+    # The memo's revenue figures come from the engine. ``total_revenue`` is gross revenue on the file's
+    # normal side (the base RT-08 uses); ``amount_tested`` is the absolute amount of every entry. Flagged
+    # amounts are absolute, so their share is stated against ``amount_tested`` and cannot exceed 100%.
     total_revenue: Optional[Decimal] = None
     amount_tested: Optional[Decimal] = None
+    # The absolute amount of every entry whose own severity is HIGH, across every test, each source row
+    # once; aggregate findings left out; HIGH round amounts beyond the list cap included.
+    high_severity_amount: Optional[Decimal] = None
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -660,6 +706,10 @@ class RevenueTestingResult:
             "contract_evidence": self.contract_evidence.to_dict() if self.contract_evidence else None,
             "total_revenue": round(self.total_revenue, 2) if self.total_revenue is not None else None,
             "amount_tested": round(self.amount_tested, 2) if self.amount_tested is not None else None,
+            "high_severity_amount": (
+                round(self.high_severity_amount, 2) if self.high_severity_amount is not None else None
+            ),
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -668,13 +718,12 @@ def _is_manual_entry(entry_type: Optional[str]) -> bool:
     if not entry_type:
         return False
     lower = entry_type.lower().strip()
-    return lower in ("manual", "man", "m", "manual entry", "manual je", "user")
+    return lower in MANUAL_ENTRY_TYPES
 
 
 def _is_contra_revenue(desc: Optional[str], account_name: Optional[str], keywords: list[str]) -> bool:
     """Check if an entry represents contra-revenue (returns, allowances, etc.)."""
-    text = ((desc or "") + " " + (account_name or "")).lower()
-    return any(kw in text for kw in keywords)
+    return contains_keyword(f"{desc or ''} {account_name or ''}", keywords)
 
 
 # =============================================================================
@@ -734,7 +783,7 @@ def assess_revenue_data_quality(
 ) -> RevenueDataQuality:
     """Assess quality and completeness of revenue data.
 
-    Delegates to shared data quality engine (Sprint 152).
+    Delegates to shared data quality engine.
     """
     configs: list[FieldQualityConfig] = [
         FieldQualityConfig(
@@ -786,7 +835,7 @@ def assess_revenue_data_quality(
     )
 
 
-# score_to_risk_tier is imported from shared.testing_enums (Sprint 152)
+# score_to_risk_tier is imported from shared.testing_enums
 
 
 # =============================================================================
@@ -801,7 +850,7 @@ def test_large_manual_entries(
     """RT-01: Large Manual Revenue Entries.
 
     Flags manual entries at or above config.large_entry_threshold — a fixed
-    $50,000 Paciolus default, not performance materiality (Sprint 837).
+    $50,000 Paciolus default, not performance materiality.
     If no entry_type column, all entries above threshold are flagged as LOW.
     """
     flagged: list[FlaggedRevenue] = []
@@ -813,7 +862,9 @@ def test_large_manual_entries(
 
         is_manual = _is_manual_entry(e.entry_type)
         if is_manual:
-            severity = Severity.HIGH if amt > config.large_entry_threshold * 2 else Severity.MEDIUM
+            severity = (
+                Severity.HIGH if amt > config.large_entry_threshold * LARGE_ENTRY_HIGH_MULTIPLE else Severity.MEDIUM
+            )
             confidence = 0.90
         elif e.entry_type is None:
             severity = Severity.LOW
@@ -873,13 +924,14 @@ def test_year_end_concentration(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Insufficient dated entries for year-end concentration analysis.",
             flagged_entries=[],
         )
 
-    # Sprint 829: the configured period end, as RT-09 uses — the last date in
-    # the data put January entries in "year-end" revenue and dropped the real
-    # last week of December. Without one, the month-end of the last entry.
+    # The configured period end, as RT-09 uses. Without one, the month-end of the last entry. Taking the
+    # last date in the data would put January entries in "year-end" revenue and drop the real last week of
+    # December.
     from datetime import timedelta
 
     configured_end = parse_date(config.period_end) if config.period_end else None
@@ -899,6 +951,7 @@ def test_year_end_concentration(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Zero total revenue — concentration analysis not applicable.",
             flagged_entries=[],
         )
@@ -909,7 +962,7 @@ def test_year_end_concentration(
 
     flagged: list[FlaggedRevenue] = []
     if concentration_pct > config.year_end_concentration_pct:
-        severity = Severity.HIGH if concentration_pct > 0.40 else Severity.MEDIUM
+        severity = Severity.HIGH if concentration_pct > YEAR_END_HIGH_SHARE else Severity.MEDIUM
         for e, d in last_week_entries:
             flagged.append(
                 FlaggedRevenue(
@@ -941,6 +994,12 @@ def test_year_end_concentration(
         severity=Severity.MEDIUM,
         description=f"Flags revenue concentrated in the last {config.year_end_days} days (>{config.year_end_concentration_pct:.0%} threshold).",
         flagged_entries=flagged,
+        analysis_basis={
+            "period_end": cutoff_date.isoformat(),
+            "period_end_source": "configured" if configured_end else "month_end_of_last_entry",
+            "window_days": config.year_end_days,
+            "window_start": (boundary + timedelta(days=1)).isoformat(),
+        },
     )
 
 
@@ -973,14 +1032,32 @@ def test_round_revenue_amounts(
             )
         )
 
-    # Sprint 831: count every round amount, keep the most severe then the
-    # largest, the same order as JE, AP and Payroll (shared helper since
-    # Sprint 819 item 3).
+    # Count every round amount, keep the most severe then the largest, the same order as JE, AP and Payroll.
+    all_flags = flagged
     flagged, total_flagged = keep_most_severe(
-        flagged,
+        all_flags,
         severity_of=lambda f: f.severity,
         amount_of=lambda f: abs(f.entry.amount),
         cap=config.round_amount_max_flags,
+    )
+    # A cut list says how many it shows of how many, and
+    # keeps a record of every flag for the composite counts.
+    uncapped = (
+        flag_records(
+            all_flags,
+            row_of=lambda f: f.entry.row_number,
+            severity_of=lambda f: f.severity.value,
+            amount_of=lambda f: abs(f.entry.amount),
+        )
+        if total_flagged > len(flagged)
+        else None
+    )
+    listing = build_listing(
+        shown=len(flagged),
+        flagged=total_flagged,
+        cap=config.round_amount_max_flags,
+        selection=ROUND_AMOUNT_SELECTION,
+        by_severity=severity_counts(uncapped) if uncapped is not None else None,
     )
 
     flag_rate = total_flagged / max(len(entries), 1)
@@ -994,13 +1071,15 @@ def test_round_revenue_amounts(
         severity=Severity.LOW,
         description="Flags revenue entries at round dollar amounts that may indicate estimates.",
         flagged_entries=flagged,
+        listing=listing,
+        uncapped_flags=uncapped,
     )
 
 
 def _revenue_sign(entries: list[RevenueEntry]) -> int:
     """+1 when the file records revenue as positive numbers, −1 when as credits.
 
-    Sprint 829: a revenue register has one amount column and the exporter
+    A revenue register has one amount column and the exporter
     picks the sign. The file's dominant sign is its normal side; amounts on the
     other side are returns, reversals and other contra activity.
     """
@@ -1015,6 +1094,44 @@ def _revenue_totals(entries: list[RevenueEntry]) -> dict[str, Decimal]:
         "total_revenue": sum((abs(e.amount) for e in entries if e.amount * sign > 0), Decimal("0")),
         "amount_tested": sum((abs(e.amount) for e in entries), Decimal("0")),
     }
+
+
+def high_severity_amount(test_results: list[RevenueTestResult]) -> Decimal:
+    """Sum the entries whose own severity is HIGH, across every test, each source row once.
+
+    The memo's "High-Risk Entries (HIGH severity)": each entry's own severity decides, not the severity of
+    the test that flagged it.
+
+    - Each source row counts once; an entry without a row
+      number counts as its own item.
+    - Aggregate findings are left out: RT-07's "[Aggregate Revenue]" entry
+      (``details.is_aggregate``) carries the period's total revenue and is not
+      an entry.
+    - A round-amount list cut at its cap is summed from its records of every
+      flag, so the figure does not depend on the cap.
+    """
+    total = Decimal("0")
+    seen: set[int] = set()
+
+    def add(row: Any, amount: Decimal) -> None:
+        nonlocal total
+        if isinstance(row, int) and row > 0:
+            if row in seen:
+                return
+            seen.add(row)
+        total += abs(amount)
+
+    for tr in test_results:
+        if tr.uncapped_flags is not None:
+            for record in tr.uncapped_flags:
+                if record.severity == Severity.HIGH.value:
+                    add(record.row, record.amount)
+            continue
+        for fe in tr.flagged_entries:
+            if fe.severity != Severity.HIGH or (fe.details or {}).get("is_aggregate"):
+                continue
+            add(fe.entry.row_number, fe.entry.amount)
+    return total
 
 
 def test_sign_anomalies(
@@ -1036,15 +1153,14 @@ def test_sign_anomalies(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
 
-    # Sprint 829: a revenue register has one amount column, and its sign
-    # convention is the exporter's choice. A sales register that lists sales as
-    # positive numbers had 100% of its rows flagged as "debit balances". The
-    # file's own dominant sign is the normal side; the anomalies are the
-    # opposite sign. Ledger convention (credits negative) is unchanged.
+    # A revenue register has one amount column, and its sign convention is the exporter's choice. The file's
+    # own dominant sign is the normal side; the anomalies are the opposite sign. A fixed ledger convention
+    # (credits negative) would flag every row of a register that lists sales as positive numbers.
     positive_is_normal = _revenue_sign(entries) > 0
 
     flagged: list[FlaggedRevenue] = []
@@ -1057,7 +1173,9 @@ def test_sign_anomalies(
             continue
 
         amt = abs(e.amount)
-        severity = Severity.HIGH if amt > 50000 else Severity.MEDIUM if amt > 10000 else Severity.LOW
+        severity = (
+            Severity.HIGH if amt > ENTRY_HIGH_AMOUNT else Severity.MEDIUM if amt > ENTRY_MEDIUM_AMOUNT else Severity.LOW
+        )
 
         flagged.append(
             FlaggedRevenue(
@@ -1113,6 +1231,7 @@ def test_unclassified_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1172,6 +1291,7 @@ def test_zscore_outliers(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=f"Requires at least {config.zscore_min_entries} entries for statistical analysis.",
             flagged_entries=[],
         )
@@ -1187,6 +1307,7 @@ def test_zscore_outliers(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="All amounts identical — no variance to analyze.",
             flagged_entries=[],
         )
@@ -1245,26 +1366,25 @@ def test_revenue_trend_variance(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Prior period total not provided — trend analysis skipped.",
             flagged_entries=[],
         )
 
-    # Sprint 829: net revenue. Summing |amount| added returns to revenue — $1.2M
-    # of sales less $150K of returns read as $1.35M, a 35% "increase".
+    # Net revenue. Summing |amount| would add returns to revenue: $1.2M of sales less $150K of returns would
+    # read as $1.35M.
     current_total = sum((e.amount for e in entries), Decimal("0")) * _revenue_sign(entries)
     variance_pct = float(current_total - Decimal(str(config.prior_period_total))) / abs(config.prior_period_total)
 
     flagged: list[FlaggedRevenue] = []
     if abs(variance_pct) > config.trend_variance_pct:
-        severity = Severity.HIGH if abs(variance_pct) > 0.50 else Severity.MEDIUM
+        severity = Severity.HIGH if abs(variance_pct) > TREND_HIGH_CHANGE else Severity.MEDIUM
         direction = "increase" if variance_pct > 0 else "decrease"
 
-        # Sprint 683: mark aggregate findings explicitly so downstream
-        # consumers (PDF memo, CSV export) can render them in a separate
-        # section rather than in the GL-line detail tables. The
-        # row_number=0 + account_name="[Aggregate Revenue]" sentinel
-        # pattern is preserved for backward compat, but the
-        # ``is_aggregate`` details flag is the preferred signal.
+        # Mark aggregate findings explicitly so downstream consumers (PDF memo, CSV export) can render them
+        # in a separate section rather than in the GL-line detail tables. The ``is_aggregate`` details flag
+        # is the preferred signal; row_number=0 + account_name="[Aggregate Revenue]" is a sentinel other
+        # readers still rely on.
         flagged.append(
             FlaggedRevenue(
                 entry=RevenueEntry(
@@ -1284,7 +1404,7 @@ def test_revenue_trend_variance(
                     "prior_total": round(config.prior_period_total, 2),
                     "variance_pct": round(variance_pct, 4),
                     "direction": direction,
-                    "is_aggregate": True,  # Sprint 683: aggregate-finding marker
+                    "is_aggregate": True,  # Aggregate-finding marker
                 },
             )
         )
@@ -1311,8 +1431,8 @@ def test_concentration_risk(
 
     Flags if a single account represents >50% of total revenue.
     """
-    # Sprint 829: gross revenue on the file's normal side. The |amount| base
-    # counted returns and contra accounts as revenue, diluting every share.
+    # Gross revenue on the file's normal side. An |amount| base would count returns and contra accounts as
+    # revenue and dilute every share.
     sign = _revenue_sign(entries)
     normal_side = [e for e in entries if e.amount * sign > 0]
     total_revenue = sum((abs(e.amount) for e in normal_side), Decimal("0"))
@@ -1325,6 +1445,7 @@ def test_concentration_risk(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Zero total revenue — concentration analysis not applicable.",
             flagged_entries=[],
         )
@@ -1343,7 +1464,7 @@ def test_concentration_risk(
         if pct <= config.concentration_threshold_pct:
             continue
 
-        severity = Severity.HIGH if pct > 0.70 else Severity.MEDIUM
+        severity = Severity.HIGH if pct > CONCENTRATION_HIGH_SHARE else Severity.MEDIUM
         for e in account_entries[acct]:
             flagged.append(
                 FlaggedRevenue(
@@ -1374,6 +1495,8 @@ def test_concentration_risk(
         severity=Severity.MEDIUM,
         description=f"Flags accounts representing >{config.concentration_threshold_pct:.0%} of total revenue.",
         flagged_entries=flagged,
+        # The grouping is the ledger account, not the customer.
+        analysis_basis={"grouping": "account"},
     )
 
 
@@ -1384,7 +1507,7 @@ def _month_end(d: date) -> date:
 
 
 def _resolve_period_boundaries(dated: list, config: RevenueTestingConfig) -> tuple:
-    """Sprint 683: shared period-boundary resolution for RT-09 / RT-09b.
+    """Shared period-boundary resolution for RT-09 / RT-09b.
 
     Returns (p_start, p_end, error_desc). If boundaries can't be
     determined, both dates are None and ``error_desc`` holds the
@@ -1393,10 +1516,9 @@ def _resolve_period_boundaries(dated: list, config: RevenueTestingConfig) -> tup
     if len(dated) < 2:
         return None, None, "Insufficient dated entries for cut-off analysis."
 
-    # Sprint 829: without configured dates, round the inferred period out to
-    # whole months. Taking the first and last entry dates as the boundaries
-    # meant those entries were always "near the boundary" — a Q2 file flagged
-    # 06-24 as within 3 days of period end when the quarter ends 06-30.
+    # Without configured dates, round the inferred period out to whole months. With the first and last entry
+    # dates as the boundaries, those entries would always be "near the boundary": a Q2 file would flag 06-24
+    # as within 3 days of period end when the quarter ends 06-30.
     if config.period_start:
         p_start = parse_date(config.period_start)
     else:
@@ -1420,12 +1542,11 @@ def test_cutoff_risk(
 ) -> RevenueTestResult:
     """RT-09: Cut-Off Risk Indicators — period-end only.
 
-    Sprint 683: split from the previous combined period-start/period-end
-    test. Near-period-end entries are the classic early-recognition
+    Near-period-end entries are the classic early-recognition
     fraud pattern (booking revenue before performance obligations are
     satisfied). Prior-period timing (near period start) is a distinct
     assertion covered by RT-09b (``test_prior_period_timing``) —
-    muddling them in one test muddied the auditor's follow-up.
+    one test for both would muddle the auditor's follow-up.
 
     Flags entries within ``config.cutoff_days`` of the period end.
     Uses explicit period_end if configured, else infers from data.
@@ -1443,6 +1564,7 @@ def test_cutoff_risk(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=skip_reason,
             flagged_entries=[],
         )
@@ -1457,7 +1579,9 @@ def test_cutoff_risk(
             continue
 
         amt = abs(e.amount)
-        severity = Severity.HIGH if amt > 50000 else Severity.MEDIUM if amt > 10000 else Severity.LOW
+        severity = (
+            Severity.HIGH if amt > ENTRY_HIGH_AMOUNT else Severity.MEDIUM if amt > ENTRY_MEDIUM_AMOUNT else Severity.LOW
+        )
 
         flagged.append(
             FlaggedRevenue(
@@ -1500,7 +1624,6 @@ def test_prior_period_timing(
 ) -> RevenueTestResult:
     """RT-09b: Prior-Period Timing — near period start only.
 
-    Sprint 683: split from the previous combined RT-09 cut-off test.
     Entries dated near the period start represent a different assertion
     than period-end cut-off risk:
 
@@ -1526,6 +1649,7 @@ def test_prior_period_timing(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=skip_reason,
             flagged_entries=[],
         )
@@ -1540,7 +1664,9 @@ def test_prior_period_timing(
             continue
 
         amt = abs(e.amount)
-        severity = Severity.HIGH if amt > 50000 else Severity.MEDIUM if amt > 10000 else Severity.LOW
+        severity = (
+            Severity.HIGH if amt > ENTRY_HIGH_AMOUNT else Severity.MEDIUM if amt > ENTRY_MEDIUM_AMOUNT else Severity.LOW
+        )
 
         flagged.append(
             FlaggedRevenue(
@@ -1581,7 +1707,7 @@ def test_prior_period_timing(
 # TIER 3 — ADVANCED TESTS
 # =============================================================================
 
-# BENFORD_EXPECTED is re-exported from shared.benford (Sprint 641) so
+# BENFORD_EXPECTED is re-exported from shared.benford so
 # existing test files (tests/test_revenue_testing.py) can still import it
 # from this module. The `noqa: F401` is load-bearing — do not let a
 # formatter strip the unused-looking import.
@@ -1624,6 +1750,7 @@ def test_benford_law(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=benford.precheck_message or "Benford prechecks failed.",
             flagged_entries=[],
         )
@@ -1718,6 +1845,7 @@ def test_duplicate_entries(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Test disabled.",
             flagged_entries=[],
         )
@@ -1733,7 +1861,7 @@ def test_duplicate_entries(
         if len(group) < 2:
             continue
         amt, entry_date, acct = key
-        severity = Severity.HIGH if abs(amt) > 10000 else Severity.MEDIUM
+        severity = Severity.HIGH if abs(amt) > DUPLICATE_HIGH_AMOUNT else Severity.MEDIUM
 
         for e in group:
             flagged.append(
@@ -1774,7 +1902,7 @@ def test_contra_revenue_anomalies(
 ) -> RevenueTestResult:
     """RT-12: Contra-Revenue Anomalies.
 
-    Flags if returns/allowances exceed 15% of gross revenue.
+    Flags if contra-revenue exceeds 15% of gross revenue.
     """
     gross_revenue = Decimal("0")
     contra_revenue = Decimal("0")
@@ -1797,6 +1925,7 @@ def test_contra_revenue_anomalies(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description="Zero gross revenue — contra analysis not applicable.",
             flagged_entries=[],
         )
@@ -1805,7 +1934,7 @@ def test_contra_revenue_anomalies(
 
     flagged: list[FlaggedRevenue] = []
     if contra_pct > config.contra_threshold_pct:
-        severity = Severity.HIGH if contra_pct > 0.25 else Severity.MEDIUM
+        severity = Severity.HIGH if contra_pct > CONTRA_HIGH_SHARE else Severity.MEDIUM
 
         for e in contra_entries:
             flagged.append(
@@ -1834,7 +1963,7 @@ def test_contra_revenue_anomalies(
         total_entries=len(entries),
         flag_rate=flag_rate,
         severity=Severity.MEDIUM,
-        description=f"Flags if returns/allowances exceed {config.contra_threshold_pct:.0%} of gross revenue.",
+        description=f"Flags contra-revenue that exceeds {config.contra_threshold_pct:.0%} of gross revenue.",
         flagged_entries=flagged,
     )
 
@@ -1845,20 +1974,18 @@ def test_contract_validity(
 ) -> RevenueTestResult:
     """RT-17: Contract data completeness, informed by ASC 606 Step 1.
 
-    Sprint 683 — ASC 606 Step 1 requires a contract before revenue can be
+    ASC 606 Step 1 requires a contract before revenue can be
     recognised. This test cannot evaluate whether a contract is valid; it
     checks only that the contract-related fields an entry carries are
-    complete (Sprint 837 relabel). An entry is flagged when:
+    complete. An entry is flagged when:
 
       * ``contract_id`` is present but ``performance_obligation_id`` is blank.
       * ``recognition_method`` is present but ``contract_id`` is blank.
       * ``recognition_method`` is point-in-time but
         ``obligation_satisfaction_date`` is blank.
 
-    Skipped when contract-aware columns aren't detected. The contract
-    detection fields (``contract_id``, ``performance_obligation_id``,
-    ``recognition_method``, ``obligation_satisfaction_date``) were
-    added in Sprint 350 but never had a Step-1 validity check.
+    Skipped when contract-aware columns aren't detected (``contract_id``, ``performance_obligation_id``,
+    ``recognition_method``, ``obligation_satisfaction_date``).
 
     Note: the customer_id column is inferred from the contract_id —
     currently the model doesn't have a separate customer_id column.
@@ -1875,6 +2002,7 @@ def test_contract_validity(
             total_entries=len(entries),
             flag_rate=0.0,
             severity=Severity.LOW,
+            skipped=True,
             description=(
                 "Test skipped — no contract-aware columns detected. "
                 "RT-17 requires contract_id, performance_obligation_id, "
@@ -1913,13 +2041,13 @@ def test_contract_validity(
             and not e.obligation_satisfaction_date
         ):
             validity_issues.append(
-                "point-in-time recognition requires an obligation_satisfaction_date — ASC 606-10-25-30"
+                "point-in-time recognition with no obligation_satisfaction_date — ASC 606-10-25-30 lists the indicators of when control transfers"
             )
 
         if not validity_issues:
             continue
 
-        severity = Severity.HIGH if len(validity_issues) >= 2 else Severity.MEDIUM
+        severity = Severity.HIGH if len(validity_issues) >= CONTRACT_FIELDS_HIGH_COUNT else Severity.MEDIUM
         flagged.append(
             FlaggedRevenue(
                 entry=e,
@@ -1958,7 +2086,7 @@ def test_contract_validity(
 
 
 # =============================================================================
-# TIER 4 — CONTRACT-AWARE TESTS (ASC 606 / IFRS 15 — Sprint 350/351)
+# TIER 4 — CONTRACT-AWARE TESTS (ASC 606 / IFRS 15)
 # =============================================================================
 
 
@@ -2010,7 +2138,7 @@ def _run_contract_tests(
             _skipped_contract_result(
                 "Modification Treatment Mismatch",
                 "modification_treatment_mismatch",
-                "Flags inconsistent contract modification treatment (ASC 606-10-25-13)",
+                "Flags inconsistent contract modification treatment (ASC 606-10-25-12 and 25-13)",
                 "No contract data columns detected",
             ),
             _skipped_contract_result(
@@ -2057,14 +2185,7 @@ def test_recognition_before_satisfaction(
             continue
 
         # Auto-exempt over-time recognition
-        if e.recognition_method and e.recognition_method.lower().strip() in (
-            "over-time",
-            "over time",
-            "overtime",
-            "percentage of completion",
-            "input method",
-            "output method",
-        ):
+        if e.recognition_method and e.recognition_method.lower().strip() in OVER_TIME_METHODS:
             continue
 
         entry_date = parse_date(e.date)
@@ -2207,7 +2328,7 @@ def test_modification_treatment_mismatch(
         return _skipped_contract_result(
             "Modification Treatment Mismatch",
             "modification_treatment_mismatch",
-            "Flags inconsistent contract modification treatment (ASC 606-10-25-13)",
+            "Flags inconsistent contract modification treatment (ASC 606-10-25-12 and 25-13)",
             "Requires both contract_id and contract_modification columns",
         )
 
@@ -2425,7 +2546,7 @@ def run_revenue_test_battery(
     config: Optional[RevenueTestingConfig] = None,
     evidence: Optional[ContractEvidenceLevel] = None,
 ) -> list[RevenueTestResult]:
-    """Run all revenue tests (12 core + up to 4 contract-aware).
+    """Run the revenue battery declared in tools_registry.py.
 
     Contract tests (RT-13 to RT-16) are conditionally run or skipped
     based on the contract evidence level.
@@ -2445,18 +2566,18 @@ def run_revenue_test_battery(
         test_revenue_trend_variance(entries, config),
         test_concentration_risk(entries, config),
         test_cutoff_risk(entries, config),
-        # Sprint 683: RT-09b split from RT-09 — prior-period timing is a
-        # distinct assertion from period-end cut-off risk.
+        # RT-09b is separate from RT-09: prior-period timing is a distinct assertion from period-end cut-off
+        # risk.
         test_prior_period_timing(entries, config),
         # Tier 3 — Advanced
         test_benford_law(entries, config),
         test_duplicate_entries(entries, config),
         test_contra_revenue_anomalies(entries, config),
-        # Sprint 683: RT-17 — ASC 606 Step 1 contract validity.
+        # ASC 606 Step 1 contract validity.
         test_contract_validity(entries, config),
     ]
 
-    # Tier 4 — Contract-Aware (ASC 606 / IFRS 15 — Sprint 351)
+    # Tier 4 — Contract-Aware (ASC 606 / IFRS 15)
     results.extend(_run_contract_tests(entries, config, evidence))
 
     return results
@@ -2468,11 +2589,10 @@ def calculate_revenue_composite_score(
 ) -> RevenueCompositeScore:
     """Calculate composite diagnostic score from revenue test results.
 
-    Filters out skipped tests before scoring (same pattern as AR aging).
-    Delegates to shared test aggregator (Sprint 152).
+    Delegates to shared test aggregator, which leaves every test
+    that did not run out of the score.
     """
-    active_results = [r for r in test_results if not r.skipped]
-    result = _shared_calc_cs(active_results, total_entries)
+    result = _shared_calc_cs(test_results, total_entries)
 
     return RevenueCompositeScore(
         score=result.score,
@@ -2494,13 +2614,15 @@ def calculate_revenue_composite_score(
 
 
 class RevenueTestingEngine(AuditEngineBase):
-    """Revenue testing engine on AuditEngineBase (Sprint 819 item 5).
+    """Revenue testing engine on AuditEngineBase.
 
     Same steps, in the same order, as the procedural ``run_revenue_testing``
     it replaced. The contract-evidence level (ASC 606 / IFRS 15) is assessed
     from the column detection just before the battery runs, which needs it;
     it is a pure function of the detection, so its position is immaterial.
     """
+
+    methodology_tool = "revenue_testing"
 
     OVERRIDABLE_COLUMNS = (
         "date_column",
@@ -2522,9 +2644,10 @@ class RevenueTestingEngine(AuditEngineBase):
     def __init__(self, config: Optional[RevenueTestingConfig] = None):
         super().__init__(config or RevenueTestingConfig())
         self.evidence: Any = None
+        self.net_amount: Optional[NetAmount] = None
 
     def detect_columns(self, column_names: list[str]) -> Any:
-        return detect_revenue_columns(column_names)
+        return detect_with_net_amount(detect_revenue_columns, column_names, self.net_amount)
 
     def parse_data(self, rows: list[dict], detection: Any) -> list:
         return parse_revenue_entries(rows, detection)
@@ -2556,6 +2679,7 @@ class RevenueTestingEngine(AuditEngineBase):
             column_detection=detection,
             contract_evidence=self.evidence,
             **_revenue_totals(entries),
+            high_severity_amount=high_severity_amount(test_output),
         )
 
 
@@ -2578,12 +2702,18 @@ def run_revenue_testing(
         RevenueTestingResult with composite score, test results, data quality.
     """
     engine = RevenueTestingEngine(config)
+    engine.net_amount = net_two_columns(
+        rows,
+        column_names,
+        debit_is_positive=False,
+        result="an entry on the credit side is positive and one on the debit side is negative",
+    )
     result: RevenueTestingResult = engine.run_pipeline(rows, column_names, column_mapping)
     return result
 
 
 # =============================================================================
-# Sprint 700/703: Anomaly-framework contract registration
+# Anomaly-framework contract registration
 # =============================================================================
 # Declares which test_keys the engine emits and what each requires from an
 # injected anomaly row. Loaded by the compliance meta-test

@@ -1,5 +1,5 @@
 """
-Sprint 939: contact-form acknowledgment email.
+Contact-form acknowledgment email.
 
 The visitor gets a fixed-wording "we received your message" email, sent only
 after the team copy went out, and never containing anything the visitor typed.

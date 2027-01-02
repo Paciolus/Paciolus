@@ -1,19 +1,24 @@
 'use client'
 
 import { useState } from 'react'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import type { AccrualCompletenessReport } from '@/types/accrualCompleteness'
+import type { ShareFormat } from '@/types/exportSharing'
+import type { ApiDownloadResult } from '@/utils/downloadAdapter'
 
 interface AccrualCompletenessSectionProps {
   data: AccrualCompletenessReport
   onExportPDF?: () => void
   onExportCSV?: () => void
+  /** Runs this section's export for the Share link control (Professional+). */
+  shareExport?: (format: ShareFormat) => Promise<ApiDownloadResult>
 }
 
 function formatCurrency(value: number): string {
   return `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
-export function AccrualCompletenessSection({ data, onExportPDF, onExportCSV }: AccrualCompletenessSectionProps) {
+export function AccrualCompletenessSection({ data, onExportPDF, onExportCSV, shareExport }: AccrualCompletenessSectionProps) {
   const [expanded, setExpanded] = useState(false)
 
   const ratioLabel = data.accrual_to_run_rate_pct !== null
@@ -146,6 +151,17 @@ export function AccrualCompletenessSection({ data, onExportPDF, onExportCSV }: A
                   >
                     Export CSV
                   </button>
+                )}
+                {shareExport && (
+                  <ShareLinkControl
+                    toolName="accrual_completeness"
+                    size="sm"
+                    options={[
+                      { format: 'pdf', label: 'Accrual completeness memo (PDF)' },
+                      { format: 'csv', label: 'Flagged accounts (CSV)' },
+                    ]}
+                    runExport={shareExport}
+                  />
                 )}
               </div>
               <p className="text-[11px] font-sans text-content-tertiary">

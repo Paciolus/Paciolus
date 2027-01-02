@@ -3,7 +3,7 @@ import { SkeletonPage, CardGridSkeleton, UploadZoneSkeleton } from '@/components
 /**
  * Flux Analysis Loading Skeleton — dual file upload + parameters.
  *
- * Sprint 209: Phase XXVII — Shared Skeleton Components
+ * Shared Skeleton Components
  */
 export default function FluxLoading() {
   return (

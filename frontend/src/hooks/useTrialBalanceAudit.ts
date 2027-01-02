@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * useTrialBalanceAudit — Thin composite hook (Sprint 519 Phase 2)
+ * useTrialBalanceAudit — Thin composite hook
  *
  * Wires together 4 focused hooks for the trial-balance page which
  * genuinely needs the combined surface. Individual consumers should
@@ -12,15 +12,21 @@
  *   - useTrialBalanceBenchmarks (industry benchmarks)
  */
 
+import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
 import { useTrialBalanceBenchmarks } from './useTrialBalanceBenchmarks'
 import { useTrialBalanceExports } from './useTrialBalanceExports'
 import { useTrialBalancePreflight } from './useTrialBalancePreflight'
 import { useTrialBalanceUpload } from './useTrialBalanceUpload'
 
-// Sprint 225: AuditResult relocated to types/diagnostic.ts (single source of truth)
+// AuditResult lives in types/diagnostic.ts (single source of truth)
 export type { AuditResult } from '@/types/diagnostic'
 
-export function useTrialBalanceAudit() {
+interface UseTrialBalanceAuditOptions {
+  /** The page's Engagement Details, for the memo PDF covers. */
+  engagementMetadata?: EngagementMetadata | null
+}
+
+export function useTrialBalanceAudit({ engagementMetadata = null }: UseTrialBalanceAuditOptions = {}) {
   const upload = useTrialBalanceUpload()
 
   const preflight = useTrialBalancePreflight(upload)
@@ -30,6 +36,7 @@ export function useTrialBalanceAudit() {
     preflightReport: preflight.preflightReport,
     selectedFile: upload.selectedFile,
     token: upload.token,
+    engagementMetadata,
   })
 
   const benchmarks = useTrialBalanceBenchmarks({
@@ -43,7 +50,7 @@ export function useTrialBalanceAudit() {
     isAuthenticated: upload.isAuthenticated,
     token: upload.token,
     isVerified: upload.isVerified,
-    // Pre-flight (Sprint 283)
+    // Pre-flight
     preflightStatus: preflight.preflightStatus,
     preflightReport: preflight.preflightReport,
     preflightError: preflight.preflightError,
@@ -51,15 +58,17 @@ export function useTrialBalanceAudit() {
     handlePreflightProceed: preflight.handlePreflightProceed,
     handlePreflightExportPDF: exports.handlePreflightExportPDF,
     handlePreflightExportCSV: exports.handlePreflightExportCSV,
-    // Population Profile (Sprint 287)
+    // Population Profile
     handlePopulationProfileExportPDF: exports.handlePopulationProfileExportPDF,
     handlePopulationProfileExportCSV: exports.handlePopulationProfileExportCSV,
-    // Expense Category (Sprint 289)
+    // Expense Category
     handleExpenseCategoryExportPDF: exports.handleExpenseCategoryExportPDF,
     handleExpenseCategoryExportCSV: exports.handleExpenseCategoryExportCSV,
-    // Accrual Completeness (Sprint 290)
+    // Accrual Completeness
     handleAccrualCompletenessExportPDF: exports.handleAccrualCompletenessExportPDF,
     handleAccrualCompletenessExportCSV: exports.handleAccrualCompletenessExportCSV,
+    // The Share link control's export runner
+    shareTbExport: exports.shareExport,
     // Audit state
     auditStatus: upload.auditStatus,
     auditResult: upload.auditResult,
@@ -86,7 +95,7 @@ export function useTrialBalanceAudit() {
     pendingWorkbookInfo: preflight.pendingWorkbookInfo,
     handleWorkbookInspectorConfirm: preflight.handleWorkbookInspectorConfirm,
     handleWorkbookInspectorClose: preflight.handleWorkbookInspectorClose,
-    // PDF preview (Sprint 427)
+    // PDF preview
     showPdfPreview: preflight.showPdfPreview,
     pendingPdfPreview: preflight.pendingPdfPreview,
     handlePdfPreviewConfirm: preflight.handlePdfPreviewConfirm,
@@ -107,6 +116,7 @@ export function useTrialBalanceAudit() {
     // Actions
     resetAudit: preflight.resetAll,
     handleRerunAudit: upload.handleRerunAudit,
+    typeChangesPending: upload.typeChangesPending,
   }
 }
 

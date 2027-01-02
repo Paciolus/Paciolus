@@ -1,0 +1,71 @@
+TASK: Correct the documents an operator would follow during deployment, rollback or recovery, so that none gives an instruction the code contradicts. This is a documentation task; application behavior doesn't change.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (22 December 2026, commit 0b4e1f3) compared operational documents with the code. I'm relaying its findings and haven't verified them, so check each statement against the code before you rewrite it. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each statement, confirm what the code does today, then replace the statement. The wording below is a starting point; correct it if the code says otherwise and tell me.
+- Leave dated historical records as they are: reports/, tasks/archive/, docs/archive/ and anything marked superseded.
+- Don't change code, configuration loading or defaults. Where a document and the code disagree and the code looks like the mistake, list it for me instead of editing the code.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 20A: backend/.env.example
+Check each against the startup validation in backend/config.py (the review pointed to around 75-89, 241-285, 309-366, 420-489 and 681-687).
+- Around 39: allowed modes. "Allowed values are development, test and production. Deployed environments use production."
+- Around 92-99: the audit-chain secret is described as optional. "Required in production. Use a dedicated value of at least 32 characters, different from JWT_SECRET_KEY."
+- Around 116-121: "Financial data is NEVER persisted." Replace the block with a pointer to docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md.
+- Around 131-140 and 167-188: "Production requires a TLS-enabled PostgreSQL URL and a working REDIS_URL under the default strict policy."
+- Around 215-219: "Records older than RETENTION_DAYS are archived. Default 365. Do not set zero." (Another task makes zero a startup error; skip this line if it is already corrected.)
+- Around 228-235: "Each enabled process starts a scheduler. A database-backed job lock prevents concurrent execution of the same job."
+- Around 253-283: "Supply monthly and annual price IDs for the currently self-service tiers, plus the webhook secret. Solo is the current self-service tier. Professional and Enterprise price IDs are required when those tiers become self-service."
+- Around 318-323 and 344-348: backend analytics, log-level and log-format settings that no code reads. Confirm there is no reader, then delete the sections.
+- Add one production checklist that matches startup validation, including AUDIT_CHAIN_SECRET_KEY, CSRF_SECRET_KEY, RESEND_API_KEY, REDIS_URL and secure PostgreSQL transport. Keep development and test examples separate.
+
+ITEM 20B: other environment and container files
+- frontend/.env.example (around 10 and 19-26): "Set the browser-reachable API origin at build time. Local Compose uses http://localhost:8000." Use the production API origin the code and deployment documents name; a browser can't resolve a Compose service name.
+- docker-compose.yml (around 43 and 126-127): "This volume contains the application database. Treat it as confidential."
+- backend/Dockerfile (around 6): delete "never financial data".
+- docs/ops/ENVIRONMENT_VARIABLES.md (around 32-42, 103 and 175): JWT_EXPIRATION_MINUTES defaults to 15, not 30. The backend analytics key has no reader; the browser beacon is experimental and its endpoint acknowledges requests without forwarding them.
+- docs/runbooks/backup-restore.md (around 318): remove ANALYTICS_WRITE_KEY from the recovery credential list if nothing reads it.
+
+ITEM 20C: deployment guide
+docs/02-technical/DEPLOYMENT_ARCHITECTURE.md (around 110, 145-165, 325-349, 729-753, 908-940, 1030-1031 and 1092-1143) still gives restore steps for a Render-hosted database: "Download latest backup from Render/DO dashboard", RENDER_POSTGRES_ID, and restoring from a plain SQL file. docs/runbooks/backup-restore.md (around 5-45) describes the current system: Neon PostgreSQL, point-in-time recovery, and custom-format dumps in Cloudflare R2 with manifests.
+Change: remove the obsolete restore commands, the provider-specific database setup and the wrong secret inventory. Replace them with "Production uses Neon PostgreSQL. Follow docs/runbooks/backup-restore.md for point-in-time recovery, dump verification, isolated restoration and recovery drills." Correct the environment section to match Item 20A, and the token lifetimes to match Item 20D.
+
+ITEM 20D: architecture guide
+docs/02-technical/ARCHITECTURE.md:
+- Around 69, 103, 111 and 549-567: the browser token example ("Client stores in sessionStorage", sessionStorage.setItem('token', access_token)) and 30-minute or eight-hour token lifetimes. Today the access token defaults to 15 minutes (backend/config.py around 171-179), authentication uses HttpOnly cookies (backend/routes/auth_routes.py around 80-90, 108-155 and 246-265), and server-side session records exist. Delete the old example and describe the cookie design, including that explicit bearer-response clients can still request a token.
+- Around 103-113, 459-481, 579-646 and 719-741: "no server sessions", a PostgreSQL row-level-security equivalent, seven core tables, NUMERIC(15,2), 18 journal tests and 13 AP tests. Describe tenant isolation as enforced in application code. Point to the Alembic schema and the models instead of a hand-written schema. Take test counts from backend/tools_registry.py.
+- Around 166: "Analytics (TBD)" becomes "No analytics provider is connected."
+
+ITEM 20E: format rollback runbooks
+The code has six format switches (ODS, PDF, IIF, OFX, QBO, DOCX; backend/config.py around 694-699). CSV, XLSX, XLS, TSV and TXT are always on: is_format_enabled in backend/shared/file_formats.py (around 334-358) falls back to enabled for any format without a switch.
+- docs/runbooks/format-rollout.md (around 8-22): "ODS, PDF, IIF, OFX, QBO and DOCX have independent feature flags. CSV, XLSX, XLS, TSV and TXT are always enabled."
+- Same file (around 68): the health endpoint has no parser status. "Use GET /upload/capabilities to inspect enabled formats." Note that the response is publicly cached for five minutes.
+- Same file (around 78-91): "For a configurable format, update the environment, restart or redeploy the service, then verify capabilities and the rejection of a representative upload."
+- docs/runbooks/parser-csv.md (around 29), parser-tsv-txt.md (around 30) and parser-xlsx.md (around 32) name FORMAT_CSV_ENABLED, FORMAT_TSV_ENABLED and FORMAT_XLSX_ENABLED, which don't exist. Say these formats have no runtime disable switch and that disabling them takes a reviewed deployment.
+- docs/runbooks/parser-ofx-qbo.md (around 31): "Disable OFX and QBO separately. Set both flags to false when rolling back the shared parser."
+- docs/runbooks/parser-xlsx.md (around 17): legacy .xls files are read with xlrd, not openpyxl, and an invalid file is rejected with HTTP 400.
+
+ITEM 20F: contributor and overview documents
+- README.md (around 54-57): the flux and reconciliation engine files are compatibility shims; the implementations live in backend/services/audit/flux/. Around 64: src/context/ is src/contexts/. Around 71: ./DEPLOYMENT.md doesn't exist; link docs/02-technical/DEPLOYMENT_ARCHITECTURE.md.
+- CONTRIBUTING.md (around 17-18 and 34): "PR CI runs Python 3.12 on SQLite and PostgreSQL 15. Python 3.11 is checked separately each week." and "CI seeds an isolated E2E account and runs both Playwright specifications on the runner." Around 234-239: the Sprint 738 note becomes "Migration drift allowlists must remain empty."
+- docs/04-compliance/SECURE_SDL_CHANGE_MANAGEMENT.md (around 14-16): the same CI matrix correction.
+- features/status.json (around 8-35, 94-104, 127 and 761-810): the JWT-in-body description, 30-minute expiry, old format lists, blanket storage check and self-service paid tiers. Update each to the current contract.
+- OVERNIGHT_AGENTS.md (around 3, 19-41, 75-94, 103 and 123-126) and .env.overnight.example (around 4-11): six agents run before the briefing compiler, not five (Coverage Sentinel runs at 03:00). The Anthropic key enables Claude searches and summaries; without it those steps degrade and the rest still runs.
+- backend/requirements.txt comments (around 25-32 and 129-130): pull-request CI also audits dependencies, and NumPy is imported directly by the streaming auditor. Change the comments only, not any version.
+
+ITEM 20G: descriptions inside code
+Comments and descriptions only.
+- backend/routes/metrics.py (around 25-40): the description tells operators to scrape from an internal address, but production allows loopback peers only. "Production metrics are available only to a loopback peer."
+- backend/auth.py (around 869-918), the refresh-token docstring: "A revoked token without a successor is rejected as stale. Reuse of an already rotated token triggers revocation of active refresh sessions."
+- frontend/src/lib/featureFlags.ts (around 4-22) says all flags default off while both are on. "Build-time feature availability is defined by FLAG_REGISTRY."
+
+DECISIONS ALREADY MADE
+- No new format switches before launch. The runbooks describe what exists.
+- Bulk upload is described as reserved and unavailable.
+- DigitalOcean is not a maintained deployment alternative. Remove its instructions unless the guide clearly maintains them, and tell me if it does.
+
+FINISH WITH
+A table: file, the statement before, the statement after, and how you confirmed what the code does. Then every place where the document looked right and the code looked wrong.

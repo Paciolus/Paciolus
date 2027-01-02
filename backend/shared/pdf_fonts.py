@@ -1,4 +1,4 @@
-"""Embedded PDF fonts — Sprint 885 (review OUT-25).
+"""Embedded PDF fonts.
 
 The PDFs used ReportLab's standard Times, Helvetica and Courier fonts. They
 are not embedded and carry only a Western encoding, so a Greek or Cyrillic

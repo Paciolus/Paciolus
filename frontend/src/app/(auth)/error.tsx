@@ -5,8 +5,7 @@ import Link from 'next/link'
 /**
  * Auth Route Group Error Boundary
  *
- * Sprint 281: Phase XXXVIII — catches errors in /login, /register,
- * /verify-email, /verification-pending pages.
+ * Catches errors in /login, /register, /verify-email, /verification-pending pages.
  *
  * Renders on the dark theme (auth pages are vault exterior).
  */

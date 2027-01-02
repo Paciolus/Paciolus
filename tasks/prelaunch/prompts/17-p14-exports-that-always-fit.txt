@@ -1,0 +1,47 @@
+TASK: Make every PDF and CSV export complete for any analysis the product accepts, by sending the server only what each export needs. Don't raise the request size limit.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved, and earlier fix prompts have changed nearby code.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Reproduce the problem before changing anything: measure the export request size for each tool on the fixtures listed.
+- Before each item, save every PDF's extracted text and every CSV's bytes from the current code on the small fixtures. After the change, CSVs must be byte-identical and every figure, row and label in the PDFs must match. Show me any difference instead of accepting it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+WHAT WAS FOUND
+Where: frontend/src/hooks/useTestingExport.ts, around lines 51-101. frontend/src/components/shared/testing/SingleFileTestingPage.tsx, around 103-115. frontend/src/app/tools/journal-entry-testing/page.tsx, around 61-73 and 212-219. frontend/src/app/tools/three-way-match/page.tsx, around 245-252. frontend/src/types/bankRec.ts, around 208-225. backend/security_middleware.py, around 157-237. backend/routes/export_memos.py, around 95-99 and 124-194. backend/routes/export_testing.py, around 221-276 and 367-431. backend/shared/export_schemas.py, around 242-292. backend/shared/csv_export.py, around 47-100.
+    test_results: result.test_results
+    MAX_REQUEST_BODY_BYTES = 110 * 1024 * 1024
+The browser holds the full result and posts it back for every export.
+Measured by the review: a 100,000-row AP export request was 115,259,800 bytes, 83,560 bytes under rejection. The three-way page sends the entire result, 34.78 MiB at 50,000 rows per file and 349 MiB at 500,000. The bank CSV request sends the match records twice. The download timeout in frontend/src/utils/constants.ts (around 11-15) is 60 seconds, and a 110 MiB body needs about 92 seconds on a 10 Mbps upstream connection.
+
+ITEM 14A: memo requests carry only what the memo reads
+For each PDF memo generator, list the fields it reads from the request. Build the export request from that list: summaries, counts, every amount and aggregate, and the specific evidence rows the memo prints. The three-way memo reads very little from the successful match records.
+
+ITEM 14B: compact CSV requests
+Send each transaction once and let flags refer to it by row identifier. Remove the duplicate match collection from the bank CSV request. The server expands to the same CSV it writes today.
+
+ITEM 14C: a size check before sending
+Before the browser sends an export, estimate the request size against the server's limit, read from the upload-capabilities data and not hard-coded. If it is over, don't send it. Tell the user which export is too large and why. Check that the download timeout suits the largest export that passes the check, and tell me if it doesn't.
+
+ITEM 14D: measure, then stop
+After 14A to 14C, measure the export request size for every tool at 100,000, 250,000 and 500,000 rows and on the dense fixtures. Tell me whether any compact export can still exceed the limit. If one can, propose the design for rebuilding that export on the server from the re-uploaded original file and the same settings, and stop for my go-ahead. That design must tie the rebuild to the original analysis, for example with a signed token carrying the file hash and settings hash on the repository's existing provenance-signing pattern, so it cannot serve as an unmetered analysis and does not count against the upload allowance.
+
+KEEP EXACTLY AS NOW
+- Provenance fields, formula-injection protection, Decimal rounding, row order, test classification and metadata in every export.
+- One CSV per export.
+- The verified-user and entitlement checks on every export route.
+- Nothing new is stored on the server.
+- MAX_REQUEST_BODY_BYTES.
+
+FIXTURES
+Small: 1,000 rows for every tool with a testing export, plus three-way match and bank reconciliation. Dense: the 680-line same-amount journal file and the 300-row bank transfer files. Large: 100,000-row AP and journal files.
+Existing tests: test_je_testing_memo.py, test_ap_testing_memo.py, test_payroll_testing_memo.py, test_csv_export_helpers.py, test_export_pdf_contract.py, test_export_testing_routes.py, test_export_csv_serializers.py, test_sprint886_bank_rec_export.py, test_sprint886_twm_classification.py, test_csv_formula_guard.py.
+
+DECISIONS ALREADY MADE
+- Compact requests and a size check first. A server rebuild is added only if 14D shows it is needed, and only after I approve the design.
+- Always one CSV. No partitioned workpapers.
+
+FINISH WITH
+A table: tool, export, request size before and after at each fixture size, outcome. Then the field list from 14A for each memo, files changed, tests added, the 14D answer, and anything that needs my decision.

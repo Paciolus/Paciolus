@@ -63,7 +63,8 @@ const TOOL_TITLES: Record<ToolSettingsKey, string> = {
 }
 
 export function ToolSettingsDrawer({ toolKey, open, onClose }: ToolSettingsDrawerProps) {
-  const { practiceSettings, updatePracticeSettings } = useSettings()
+  // `error` is shown in the footer, so a refused save is reported.
+  const { practiceSettings, updatePracticeSettings, error } = useSettings()
   const drawerRef = useRef<HTMLDivElement>(null)
 
   // Local state for each tool config
@@ -82,7 +83,7 @@ export function ToolSettingsDrawer({ toolKey, open, onClose }: ToolSettingsDrawe
   // Sync from practice settings on mount / when settings load
   useEffect(() => {
     if (!practiceSettings) return
-    // Sprint 836: merge over the defaults (older saves can lack fields) and
+    // Merge over the defaults (older saves can lack fields) and
     // map legacy payroll key names to the engine's.
     if (practiceSettings.je_testing_config) setJeConfig({ ...DEFAULT_JE_TESTING_CONFIG, ...practiceSettings.je_testing_config })
     if (practiceSettings.ap_testing_config) setApConfig({ ...DEFAULT_AP_TESTING_CONFIG, ...practiceSettings.ap_testing_config })
@@ -242,6 +243,11 @@ export function ToolSettingsDrawer({ toolKey, open, onClose }: ToolSettingsDrawe
 
             {/* Footer */}
             <div className="px-6 py-4 border-t border-theme bg-surface-card">
+              {error && !isSaving && (
+                <p className="mb-3 text-theme-error-text font-sans text-sm" role="alert">
+                  {error}
+                </p>
+              )}
               <button
                 onClick={handleSave}
                 disabled={isSaving}

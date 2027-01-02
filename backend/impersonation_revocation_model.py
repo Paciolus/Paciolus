@@ -1,13 +1,11 @@
-"""Revoked impersonation tokens (Sprint 988, council 2026-11-25 O-5).
+"""Revoked impersonation tokens.
 
 One row per impersonation token a superadmin has ended through
 ``POST /internal/admin/impersonate/stop``. ``require_current_user`` rejects an
 impersonation token whose ``jti`` has a row here, on every method.
 
-This replaced a Render Key Value set. That instance is free, non-persistent and
-``allkeys_lru``, so a restart or an eviction could drop a revocation and bring
-an ended session back to life. A row here survives both and is shared by every
-worker.
+They are rows, not keys in the cache: the cache is not persistent and may evict,
+and a lost revocation would bring an ended session back to life.
 
 Rows are deleted by the cleanup scheduler once ``expires_at`` has passed; by
 then the token itself has expired (``expires_at`` is the token's ``exp`` plus

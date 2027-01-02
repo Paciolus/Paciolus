@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * LeadSheetSection - Sprint 50 Lead Sheet Dashboard Section
+ * LeadSheetSection - Lead Sheet Dashboard Section
  *
  * Dashboard section displaying lead sheet groupings for audit workpapers.
  * Organizes accounts by standard lead sheet categories (A-Z).
@@ -23,6 +23,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import type { LeadSheetGrouping } from '@/types/leadSheet'
 import { staggerContainerTight } from '@/lib/motion'
 import { LeadSheetCard } from './LeadSheetCard'
+import { sectionOf } from './leadSheetSections'
 
 interface LeadSheetSectionProps {
   /** Grouping data from audit result */
@@ -115,12 +116,13 @@ export function LeadSheetSection({
   const [isExpanded, setIsExpanded] = useState(true)
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
 
-  // Filter summaries by category
+  // Filter summaries by section. The backend sends categories such as
+  // "Current Assets" and "Cost of Sales", so an exact match on 'asset' never hit.
   const filteredSummaries = useMemo(() => {
     if (!data?.summaries) return []
     if (categoryFilter === 'all') return data.summaries
     return data.summaries.filter(
-      s => s.category.toLowerCase() === categoryFilter
+      s => sectionOf(s.category) === categoryFilter
     )
   }, [data?.summaries, categoryFilter])
 

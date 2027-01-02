@@ -1,13 +1,11 @@
 """
-Payroll Testing Memo PDF Generator (Sprint 88, refactored Sprint 90, simplified Sprint 157,
-enriched Sprint 500)
+Payroll Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: ISA 240 / ISA 500 / PCAOB AS 2401.
 
-Sprint 500: Added high-severity detail tables (BUG-02), GL reconciliation (IMP-01),
-headcount roll-forward (IMP-02), Benford interpretation (IMP-03), department summary
-(IMP-04), overpayment quantification (IMP-05).
+Includes high-severity detail tables, GL reconciliation, headcount roll-forward, Benford interpretation,
+department summary and overpayment quantification.
 """
 
 from decimal import Decimal
@@ -19,16 +17,19 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import ClassicalColors, LedgerRule, create_leader_dots
 from shared.drill_down import format_currency
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import high_detail_tests, high_heading_counts, truncation_note
 from shared.memo_base import benford_indicator_note, build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import applicability_note, standard_citation, standard_from_registry, standard_label
 from shared.parsing_helpers import safe_decimal
+from shared.plurals import counted
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
 PAYROLL_TEST_DESCRIPTIONS = {
     "PR-T1": "Identifies employee IDs associated with multiple different names, indicating possible data integrity issues.",
     "PR-T2": "Flags payroll entries with blank employee names, zero gross pay, or missing pay dates.",
-    "PR-T3": "Flags round-dollar pay amounts ($100K, $50K, $25K, $10K multiples) that may indicate estimates.",
+    "PR-T3": "Flags round-dollar pay amounts of {round_amount_threshold} or more ($100K, $50K, $25K, $10K multiples) that may indicate estimates.",
     "PR-T4": "Flags payments made after the employee's recorded termination date.",
     "PR-T5": "Detects gaps in sequential payroll check numbering that may indicate voided or missing checks.",
     "PR-T6": "Uses z-score analysis to identify statistically unusual pay amounts per department.",
@@ -53,13 +54,15 @@ _PAYROLL_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the payroll register "
         "with reference to professional auditing standards "
-        "(ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements, "
-        "ISA 500: Audit Evidence, PCAOB AS 2401: Consideration of Fraud):"
+        f"({standard_citation('ISA 240')}, {standard_citation('ISA 500')}, {standard_citation('AS 2401')}):"
     ),
-    isa_reference="ISA 240 (Revised, Fraud), ISA 500 (Audit Evidence), and PCAOB AS 2401",
-    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
+    isa_reference=(
+        f"{standard_label('ISA 240')}, {standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}), "
+        f"and {standard_label('AS 2401')}"
+    ),
+    standards_note=applicability_note("ISA 240"),
     tool_domain="payroll_testing",
-    tool="payroll_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="payroll_testing",  # Procedure library key
 )
 
 _MAX_DETAIL_ROWS = 20
@@ -68,7 +71,7 @@ _MAX_DETAIL_ROWS = 20
 def _format_payroll_finding(finding: Any) -> str:
     """Format payroll finding — handles both dict and string findings.
 
-    Sprint 500: Includes gross_pay amount if available (IMPROVEMENT-05).
+    Includes gross_pay amount if available (IMPROVEMENT-05).
     """
     if isinstance(finding, dict):
         employee = finding.get("employee", "Unknown")
@@ -252,7 +255,7 @@ def _build_department_summary(
 
     table_data = [["Department", "Employee Count", "Total Gross Pay", "% of Total Payroll"]]
     total_count = 0
-    total_pay = Decimal("0")  # Sprint 886: amounts arrive as exact Decimals
+    total_pay = Decimal("0")  # Amounts arrive as exact Decimals
     high_concentration = None
 
     for dept in dept_data:
@@ -303,7 +306,7 @@ def _build_department_summary(
             story.append(
                 Paragraph(
                     f"<i>Note: Department distribution total ({user_text(total_count)}) {user_text(direction)} "
-                    f"roll-forward ending headcount ({user_text(ending_headcount)}) by {abs(diff)} employee(s). "
+                    f"roll-forward ending headcount ({user_text(ending_headcount)}) by {counted(abs(diff), 'employee')}. "
                     "This variance may reflect terminated employees not yet removed from departmental "
                     "assignments, contractors included in department rosters, or data timing differences "
                     "between the payroll register and HR system.</i>",
@@ -341,7 +344,7 @@ def _build_benford_note(
     test_results = result.get("test_results", [])
     for tr in test_results:
         if tr.get("test_key") == "PR-T8" and tr.get("entries_flagged", 0) == 0:
-            # Sprint 904 (A4): a factual indicator line, only for a test that ran.
+            # A factual indicator line, only for a test that ran.
             note = benford_indicator_note(tr)
             if note:
                 story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
@@ -351,18 +354,18 @@ def _build_benford_note(
 
 
 # ─────────────────────────────────────────────────────────────────────
-# HIGH SEVERITY DETAIL TABLES (BUG-02)
+# HIGH SEVERITY DETAIL TABLES
 # ─────────────────────────────────────────────────────────────────────
 
 _DETAIL_PROCEDURES = {
     "PR-T4": (
-        "Obtain HR termination documentation for the affected employee(s). Confirm whether "
+        "Obtain HR termination documentation for the affected employees. Confirm whether "
         "payments were authorized severance, a system processing lag, or unauthorized "
         "disbursements. Calculate total overpayment amount and confirm whether recovery has "
         "been initiated."
     ),
     "PR-T9": (
-        "Trace the flagged employee(s) to HR personnel file and evaluate whether the "
+        "Trace each flagged employee to the HR personnel file and evaluate whether the "
         "evidence on file supports a bona fide employee and a legitimate payment. Whether "
         "physical verification of employee existence is warranted is a matter of auditor "
         "judgment based on engagement risk; if the practitioner elects to perform it, it "
@@ -376,7 +379,7 @@ _DETAIL_PROCEDURES = {
         "are on the current active headcount."
     ),
     "PR-T1": (
-        "Obtain HR records for the affected employee ID(s). Confirm whether the name change "
+        "Obtain HR records for the affected employee IDs. Confirm whether the name change "
         "represents a legal name change with documentation, a data entry correction, or potential "
         "identity substitution. Review all pay transactions under this ID for the full period."
     ),
@@ -394,9 +397,9 @@ def _build_pay_after_term_table(
     story: list,
     styles: dict,
     flagged_entries: list[dict],
+    tr: dict[str, Any],
 ) -> None:
     """Render Pay After Termination detail table."""
-    total_overpayment = Decimal("0")
     table_data = [["Employee ID", "Employee Name", "Termination Date", "Payment Date", "Gross Pay"]]
 
     for fe in flagged_entries[:_MAX_DETAIL_ROWS]:
@@ -410,7 +413,6 @@ def _build_pay_after_term_table(
                 Paragraph(format_currency(entry.get("gross_pay", 0)), styles["MemoTableCell"]),
             ]
         )
-        total_overpayment += safe_decimal(entry.get("gross_pay", 0))
 
     style_cmds = ledger_table_style() + [("ALIGN", (4, 0), (4, -1), "RIGHT")]
     table = Table(
@@ -421,19 +423,20 @@ def _build_pay_after_term_table(
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
 
-    if total_overpayment > 0:
-        story.append(
-            Paragraph(
-                f"Total post-termination payments: {user_text(format_currency(total_overpayment))}",
-                styles["MemoBody"],
-            )
+    # The table holds the HIGH payments; the total covers every payment the test lists.
+    listed = tr.get("flagged_entries") or []
+    total_paid = sum((safe_decimal((fe.get("entry") or {}).get("gross_pay", 0)) for fe in listed), Decimal("0"))
+    if total_paid > 0:
+        flagged_count = max(int(tr.get("entries_flagged") or 0), len(listed))
+        scope = (
+            f"all {counted(flagged_count, 'flagged payment')}, of every severity"
+            if flagged_count == len(listed)
+            else f"the {len(listed):,} listed of {counted(flagged_count, 'flagged payment')}"
         )
-
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
         story.append(
             Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
+                f"Total post-termination payments ({user_text(scope)}): {user_text(format_currency(total_paid))}",
+                styles["MemoBody"],
             )
         )
 
@@ -442,6 +445,7 @@ def _build_ghost_employee_table(
     story: list,
     styles: dict,
     flagged_entries: list[dict],
+    _tr: dict[str, Any],
 ) -> None:
     """Render Ghost Employee Indicators detail table."""
     table_data = [["Employee ID", "Name", "Pay Date", "Gross Pay", "No Dept", "Single Entry", "Boundary Mo."]]
@@ -478,19 +482,12 @@ def _build_ghost_employee_table(
     table.setStyle(TableStyle(style_cmds))
     story.append(table)
 
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
-
 
 def _build_duplicate_bank_table(
     story: list,
     styles: dict,
     flagged_entries: list[dict],
+    _tr: dict[str, Any],
 ) -> None:
     """Render Duplicate Bank Accounts detail table."""
     table_data = [["Employee ID", "Employee Name", "Department", "Bank Account (last 4)"]]
@@ -520,19 +517,12 @@ def _build_duplicate_bank_table(
     table.setStyle(TableStyle(ledger_table_style()))
     story.append(table)
 
-    if len(flagged_entries) > _MAX_DETAIL_ROWS:
-        story.append(
-            Paragraph(
-                f"<i>Showing {user_text(_MAX_DETAIL_ROWS)} of {len(flagged_entries)} flagged entries.</i>",
-                styles["MemoBodySmall"],
-            )
-        )
-
 
 def _build_duplicate_id_table(
     story: list,
     styles: dict,
     flagged_entries: list[dict],
+    _tr: dict[str, Any],
 ) -> None:
     """Render Duplicate Employee IDs detail table."""
     table_data = [["Employee ID", "Names Associated", "Entry Count"]]
@@ -584,14 +574,11 @@ def _build_high_severity_detail(
     result: dict[str, Any],
     section_counter: int,
 ) -> int:
-    """BUG-02: Build High Severity Employee Detail section."""
+    """Build High Severity Employee Detail section."""
     test_results = result.get("test_results", [])
 
-    high_tests = [
-        tr
-        for tr in test_results
-        if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0 and tr.get("flagged_entries")
-    ]
+    # Tests with HIGH entries, each entry by its own severity.
+    high_tests = high_detail_tests(test_results)
 
     if not high_tests:
         return section_counter
@@ -600,20 +587,19 @@ def _build_high_severity_detail(
     story.append(Paragraph(f"{user_text(label)}. High Severity Employee Detail", styles["MemoSection"]))
     story.append(LedgerRule(doc_width))
 
-    for tr in high_tests:
+    for tr, flagged in high_tests:
         test_key = tr.get("test_key", "")
-        flagged = tr.get("flagged_entries", [])
-        count = tr.get("entries_flagged", 0)
+        count = high_heading_counts(tr, flagged)
 
         title = _DETAIL_TABLE_TITLES.get(
             test_key,
             f"{tr.get('test_name', '')} \u2014 Employee Detail",
         )
-        story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)} items)</b>", styles["MemoBody"]))
+        story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)})</b>", styles["MemoBody"]))
         story.append(Spacer(1, 4))
 
         if not flagged:
-            # BUG-007: entries_flagged > 0 but flagged_entries not populated
+            # entries_flagged > 0 but flagged_entries not populated
             story.append(
                 Paragraph(
                     f"<i>No entry-level detail available for: {user_text(title)}</i>",
@@ -623,9 +609,9 @@ def _build_high_severity_detail(
         else:
             builder = _DETAIL_TABLE_BUILDERS.get(test_key)
             if builder:
-                builder(story, styles, flagged)
+                builder(story, styles, flagged, tr)
             else:
-                # BUG-007 fix: generic detail table for tests without a dedicated builder
+                # Generic detail table for tests without a dedicated builder
                 gen_data = [
                     [
                         Paragraph("Employee ID", styles["MemoTableHeader"]),
@@ -654,6 +640,10 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
+        # A cut table says how many of the test's HIGH entries it shows.
+        note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("PR-T1",) else None
+        if note:
+            story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
         procedure = _DETAIL_PROCEDURES.get(test_key, "")
         if procedure:
             story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
@@ -718,6 +708,6 @@ def generate_payroll_testing_memo(
         build_post_results=_build_benford_note,
         build_extra_sections=_build_high_severity_detail,
         format_finding=_format_payroll_finding,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

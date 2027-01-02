@@ -7,9 +7,7 @@ import Link from 'next/link'
  *
  * Renders within the tools layout, so ToolNav + EngagementBanner
  * remain visible. Light-theme via semantic tokens.
- *
- * Sprint 207: Phase XXVII — Tool Layout Consolidation
- */
+ * */
 export default function ToolsError({
   error,
   reset,

@@ -1,7 +1,7 @@
 /**
  * Authorities Paciolus cites — who publishes each source and where to read it.
  *
- * Sprint 835. Every code in `METHODOLOGY_SOURCES` resolves to exactly one
+ * Every code in `METHODOLOGY_SOURCES` resolves to exactly one
  * authority here by prefix (`authorityForCode`); `test_methodology_sources.py`
  * checks that, so a newly cited source cannot appear on the Sources page
  * without an issuer and a place to read it.
@@ -23,7 +23,7 @@ export interface Authority {
   prefixes: string[]
   /**
    * Short name when the authority is a standard-setter counted on the
-   * marketing pages ("6 standard-setters cited"). Sprint 950: the count is
+   * marketing pages ("6 standard-setters cited"). The count is
    * derived from these flags; `test_pricing_copy_consistency.py` ties the set
    * to the bodies in `backend/standards_registry.py`.
    */
@@ -55,7 +55,7 @@ export const AUTHORITIES: Authority[] = [
     description: 'Issues the US auditing standards for non-public entities (AU-C) and practice guides such as the Audit Sampling guide.',
     url: 'https://www.aicpa-cima.com/resources/download/aicpa-statements-on-auditing-standards-currently-effective',
     access: 'Free account for standards; guides are sold',
-    prefixes: ['AU-C ', 'AICPA ', 'SOC '],
+    prefixes: ['AU-C ', 'AICPA '],
     standardSetter: 'AICPA',
   },
   {
@@ -104,7 +104,7 @@ export const AUTHORITIES: Authority[] = [
   {
     key: 'acfe',
     name: 'Association of Certified Fraud Examiners (ACFE)',
-    description: 'Publishes the Report to the Nations, a periodic study of occupational fraud.',
+    description: 'Publishes Occupational Fraud 2026: A Report to the Nations, a study of occupational fraud issued every two years.',
     url: 'https://www.acfe.com/',
     access: 'Free',
     prefixes: ['ACFE '],

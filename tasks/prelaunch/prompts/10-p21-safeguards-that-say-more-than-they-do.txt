@@ -1,0 +1,50 @@
+TASK: Fix four places where the repository promises a safeguard the code doesn't provide: a retention setting that archives everything when set to zero, one report export that skips the verified-email rule, a decorator that claims to block disk writes and does nothing, and a telemetry endpoint whose header claims a filter it doesn't have.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (22 December 2026, commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and confirm the problem exists before changing anything, with a failing test where one is possible. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 21A: a retention setting of zero archives every record
+What was found: backend/.env.example (around 215-219) says "Records older than this are deleted at startup. Set to 0 to disable cleanup." The code (backend/retention_cleanup.py around 23-88 and 135-159; backend/cleanup_scheduler.py around 346-349 and 768-771) computes
+    cutoff = datetime.now(UTC) - timedelta(days=RETENTION_DAYS)
+and sets archived_at and archive_reason on everything older. Nothing treats zero as off, so zero puts every eligible record past the cutoff and removes it from active history.
+Change: validate RETENTION_DAYS when configuration loads and refuse to start on zero or a negative value, with a message that says why. Correct the two lines in the example to "Records older than RETENTION_DAYS are archived. Default 365. Zero and negative values are rejected."
+Before you finish: search the repository's own deployment files and documents (hosting config, Compose files, runbooks) for any place that sets RETENTION_DAYS to 0, and tell me. I'm checking the live value separately.
+Tests: zero and negative values are rejected; the default and a positive value behave as today.
+
+ITEM 21B: one report export doesn't require a verified email
+What was found: docs/04-compliance/ACCESS_CONTROL_POLICY.md (around 21-23) says audit and export endpoints require a verified email. The convergence CSV export (backend/routes/engagements_exports.py around 100-137) declares require_current_user, and its export entitlement dependency (check_export_access in backend/shared/entitlement_checks.py around 562-579) also uses require_current_user. The sibling engagement PDF and package exports declare require_verified_user. The router registration (backend/routes/engagements.py around 32-36) adds no blanket rule.
+Change: require a verified user on this export, the same way its siblings do.
+Then: list every export and download route with the user dependency each one declares, and tell me of any other that accepts an unverified account. Don't change those without telling me.
+Tests: an unverified account is refused on the convergence export; add a test that walks the export routes and fails if a new one omits the verified-user dependency.
+
+ITEM 21C: a decorator that claims to prevent disk writes
+What was found: backend/security_utils.py (around 17-29):
+    def enforce_zero_storage(func: Callable) -> Callable:
+        """Decorator ensuring no disk writes occur during execution."""
+        @wraps(func)
+        async def wrapper(*args: Any, **kwargs: Any) -> Any:
+            result = await func(*args, **kwargs)
+            return result
+        return wrapper
+It only calls the wrapped function. The review found no caller of it or of ZeroStorageViolation anywhere.
+Change: repeat the search for both names across code, tests, scripts and documents, then delete both. Leave the real upload and file-generation safeguards alone.
+
+ITEM 21D: the telemetry endpoint's header
+What was found: frontend/src/app/api/telemetry/route.ts (around 1-13 and 20-72) says in its header "NO financial data is ever accepted through this endpoint". The validator checks types and sizes only and accepts any event name and property keys. In production the handler returns 200 after validation; it doesn't forward the event or log it, though the header says it does. frontend/src/utils/telemetry.ts (around 31-65) sends beacons only when NEXT_PUBLIC_ANALYTICS_WRITE_KEY is set. The backend loads ANALYTICS_WRITE_KEY (backend/config.py around 668-672) and nothing reads it.
+Change: replace the header with "Accepts telemetry beacons, validates their shape and returns an acknowledgement. No downstream analytics delivery is configured." Remove the financial-data claim and the logging claim. Correct the note in telemetry.ts (around 51-52) to match.
+Then: list every trackEvent call site with the event name and the properties it sends, so I can see whether anything financial could ever be in a beacon.
+Don't build an allowlist, connect a provider or remove the beacon.
+
+DECISIONS ALREADY MADE
+- Zero is not a way to disable retention. It is rejected.
+- Every customer report export requires a verified email, as the access policy says.
+- No behavioral analytics at launch. The endpoint stays a stub and is described as one.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added, the two lists asked for in 21B and 21D, and anything that needs my decision.

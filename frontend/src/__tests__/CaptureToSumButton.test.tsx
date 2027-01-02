@@ -1,5 +1,5 @@
 /**
- * Sprint 729c — CaptureToSumButton component tests.
+ * CaptureToSumButton component tests.
  */
 import userEvent from '@testing-library/user-event';
 import { CaptureToSumButton } from '@/components/engagement/CaptureToSumButton';

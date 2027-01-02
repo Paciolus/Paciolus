@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * Sprint 729b/729c — CreateMisstatementModal.
+ * CreateMisstatementModal.
  *
- * Extracted from SumSchedulePanel so it can be reused with pre-filled
- * initial values from AJE workflow / sampling capture helpers (Sprint 729c).
+ * Can be opened with pre-filled initial values from the AJE workflow and the sampling capture
+ * helpers.
  */
 
 import { useState } from 'react';
@@ -58,7 +58,7 @@ export function CreateMisstatementModal({
   onClose,
   onCreate,
 }: Props) {
-  // Council 2026-11-25 D-5: the modal is mounted only while open — dialog
+  // The modal is mounted only while open — dialog
   // semantics, focus trap and Escape.
   const focusTrapRef = useFocusTrap(true, onClose);
   const [sourceType, setSourceType] = useState<MisstatementSourceType>(

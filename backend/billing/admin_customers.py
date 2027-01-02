@@ -1,5 +1,5 @@
 """
-Admin customer service — Sprint 590: Internal admin console.
+Admin customer service for the internal admin console.
 
 Read-only queries for customer list/detail, plus admin action execution
 functions. All mutation functions create AdminAuditLog entries.
@@ -22,6 +22,7 @@ from models import ActivityLog, DiagnosticSummary, RefreshToken, User
 from organization_model import Organization, OrganizationMember
 from shared.entitlement_checks import uploads_used_this_period
 from shared.filenames import escape_like_wildcards
+from shared.utc_time import utc_iso
 from subscription_model import (
     BillingEvent,
     Subscription,
@@ -29,6 +30,20 @@ from subscription_model import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Admin cancellation and plan override act on Paciolus only.
+BILLING_CONTINUES_NOTE = "Billing continues until the subscription is cancelled in Stripe."
+STRIPE_UNCHANGED_NOTE = "This does not change what Stripe bills."
+REVOKE_ACCESS_ACTION = "Revoke access in Paciolus"
+RECORD_PERIOD_END_ACTION = "Record end-of-period cancellation in Paciolus"
+
+
+class PaymentProviderUnavailable(Exception):
+    """Stripe is not configured, so a refund or credit cannot be made."""
+
+
+class PaymentProviderRejected(Exception):
+    """Stripe answered, but did not confirm the refund or credit."""
 
 
 # ---------------------------------------------------------------------------
@@ -167,9 +182,9 @@ def _build_customer_summary(db: Session, user: User) -> dict:
     if user.organization_id:
         org = db.query(Organization).filter(Organization.id == user.organization_id).first()
 
-    # Upload count this period. Sprint 838: the window-aware figure the quota
-    # compares against (Sprint 790) -- the raw counter keeps a closed window's
-    # count until the next upload resets it, so it over-stated usage.
+    # Upload count this period. The window-aware figure the quota
+    # compares against -- the raw counter keeps a closed window's
+    # count until the next upload resets it, so it can overstate usage.
     uploads = uploads_used_this_period(db, user.id)
 
     # Total reports
@@ -193,8 +208,8 @@ def _build_customer_summary(db: Session, user: User) -> dict:
         "status": sub.status.value if sub and sub.status else "active",
         "billing_interval": sub.billing_interval.value if sub and sub.billing_interval else None,
         "mrr": mrr,
-        "signup_date": user.created_at.isoformat() if user.created_at else "",
-        "last_login": user.last_login.isoformat() if user.last_login else None,
+        "signup_date": utc_iso(user.created_at) or "",
+        "last_login": utc_iso(user.last_login),
         "uploads_this_period": uploads,
         "total_reports_generated": total_reports,
         "is_verified": user.is_verified,
@@ -239,7 +254,7 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
                     "email": u.email,
                     "name": u.name,
                     "role": member.role.value if member.role else "member",
-                    "joined_at": member.joined_at.isoformat() if member.joined_at else None,
+                    "joined_at": utc_iso(member.joined_at),
                 }
             )
 
@@ -255,13 +270,13 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
             "seat_count": sub.seat_count or 1,
             "additional_seats": sub.additional_seats or 0,
             "total_seats": sub.total_seats,
-            # Sprint 838: window-aware, as in the list view (not the raw counter).
+            # Window-aware, as in the list view (not the raw counter).
             "uploads_used_current_period": uploads_used_this_period(db, owner.id),
             "cancel_at_period_end": sub.cancel_at_period_end,
-            "current_period_start": sub.current_period_start.isoformat() if sub.current_period_start else None,
-            "current_period_end": sub.current_period_end.isoformat() if sub.current_period_end else None,
+            "current_period_start": utc_iso(sub.current_period_start),
+            "current_period_end": utc_iso(sub.current_period_end),
             "stripe_customer_id": sub.stripe_customer_id,
-            "created_at": sub.created_at.isoformat() if sub.created_at else None,
+            "created_at": utc_iso(sub.created_at),
         }
 
     # Billing events (all for this user, chronological)
@@ -315,8 +330,8 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
         "owner_email": owner.email,
         "owner_name": owner.name,
         "is_verified": owner.is_verified,
-        "signup_date": owner.created_at.isoformat() if owner.created_at else "",
-        "last_login": owner.last_login.isoformat() if owner.last_login else None,
+        "signup_date": utc_iso(owner.created_at) or "",
+        "last_login": utc_iso(owner.last_login),
         "members": members,
         "subscription": sub_detail,
         "billing_events": [
@@ -326,7 +341,7 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
                 "tier": e.tier,
                 "interval": e.interval,
                 "metadata_json": e.metadata_json,
-                "created_at": e.created_at.isoformat() if e.created_at else "",
+                "created_at": utc_iso(e.created_at) or "",
             }
             for e in billing_events
         ],
@@ -335,7 +350,7 @@ def get_customer_detail(db: Session, org_id: int) -> dict | None:
                 "id": a.id,
                 "filename_display": a.filename_display,
                 "record_count": a.record_count or 0,
-                "timestamp": a.timestamp.isoformat() if a.timestamp else "",
+                "timestamp": utc_iso(a.timestamp) or "",
             }
             for a in recent_activity
         ],
@@ -358,11 +373,10 @@ def admin_plan_override(
     org_id: int,
     new_plan: str,
     reason: str,
-    effective_immediately: bool,
     admin_user_id: int,
     ip_address: str | None = None,
 ) -> dict:
-    """Override a customer's plan. Updates local DB (Stripe sync deferred to webhook)."""
+    """Immediately change the plan in Paciolus and record the administrator's reason. This does not change what Stripe bills."""
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = (
         db.query(User).filter(User.id == org.owner_user_id).first()
@@ -390,11 +404,15 @@ def admin_plan_override(
         AdminActionType.PLAN_OVERRIDE,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"old_plan": old_plan, "new_plan": new_plan, "reason": reason, "immediate": effective_immediately},
+        details={"old_plan": old_plan, "new_plan": new_plan, "reason": reason, "note": STRIPE_UNCHANGED_NOTE},
         ip_address=ip_address,
     )
 
-    return {"success": True, "message": f"Plan changed from {old_plan} to {new_plan}", "audit_log_id": entry.id}
+    return {
+        "success": True,
+        "message": f"Plan changed in Paciolus from {old_plan} to {new_plan}. {STRIPE_UNCHANGED_NOTE}",
+        "audit_log_id": entry.id,
+    }
 
 
 def admin_extend_trial(
@@ -433,11 +451,22 @@ def admin_extend_trial(
         AdminActionType.TRIAL_EXTENSION,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"days": days, "reason": reason, "new_period_end": sub.current_period_end.isoformat()},
+        details={"days": days, "reason": reason, "new_period_end": utc_iso(sub.current_period_end)},
         ip_address=ip_address,
     )
 
     return {"success": True, "message": f"Trial extended by {days} days", "audit_log_id": entry.id}
+
+
+# Every Paciolus price is in US dollars, so a customer's Stripe balance is too.
+CREDIT_CURRENCY = "usd"
+
+
+def _stripe_id(value: object) -> str | None:
+    """The id of a Stripe reference, whether Stripe sent the id or the expanded object."""
+    if isinstance(value, dict):
+        value = value.get("id")
+    return value if isinstance(value, str) else None
 
 
 def admin_issue_credit(
@@ -448,25 +477,41 @@ def admin_issue_credit(
     admin_user_id: int,
     ip_address: str | None = None,
 ) -> dict:
-    """Issue a credit to a customer's Stripe balance."""
+    """Add a credit to a customer's Stripe balance.
+
+    A real Stripe operation or a failure. Raises ``PaymentProviderUnavailable`` when Stripe is not
+    configured; a Stripe error propagates. The audit entry is written only after Stripe answers.
+
+    The credit is a balance transaction, so it adds to what the balance already holds. Setting ``balance``
+    on the customer would replace it: two $10 credits would leave $10, and a credit would erase an amount
+    the customer owes.
+    """
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = db.query(User).filter(User.id == (org.owner_user_id if org else org_id)).first()
     if not owner:
         raise ValueError("Customer not found")
 
+    from billing.stripe_client import get_stripe, is_stripe_enabled, to_plain_dict
+
+    if not is_stripe_enabled():
+        raise PaymentProviderUnavailable("credit")
+
     sub = db.query(Subscription).filter(Subscription.user_id == owner.id).first()
     if not sub or not sub.stripe_customer_id:
         raise ValueError("No Stripe customer found — cannot issue credit")
 
-    # Stripe API call
-    from billing.stripe_client import get_stripe, is_stripe_enabled
-
-    if is_stripe_enabled():
-        stripe = get_stripe()
-        stripe.Customer.modify(
+    stripe = get_stripe()
+    txn = to_plain_dict(
+        stripe.Customer.create_balance_transaction(
             sub.stripe_customer_id,
-            balance=-amount_cents,  # Negative = credit to customer
+            amount=-amount_cents,  # Negative = credit to customer
+            currency=CREDIT_CURRENCY,
+            description=reason,
         )
+    )
+    if not txn.get("id") or _stripe_id(txn.get("customer")) != sub.stripe_customer_id:
+        raise PaymentProviderRejected("Stripe did not confirm the customer balance change.")
+    balance_after = txn.get("ending_balance")
 
     entry = _create_audit_entry(
         db,
@@ -474,13 +519,22 @@ def admin_issue_credit(
         AdminActionType.CREDIT_ISSUED,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"amount_cents": amount_cents, "reason": reason},
+        details={
+            "amount_cents": amount_cents,
+            "reason": reason,
+            "stripe_customer_id": sub.stripe_customer_id,
+            "stripe_balance_transaction_id": txn["id"],
+            "stripe_balance_after_cents": balance_after,
+        },
         ip_address=ip_address,
     )
 
     return {
         "success": True,
-        "message": f"Credit of ${amount_cents / 100:.2f} issued",
+        "message": (
+            f"Credit of ${amount_cents / 100:.2f} applied in Stripe "
+            f"(customer {sub.stripe_customer_id}, balance now {balance_after} cents)"
+        ),
         "audit_log_id": entry.id,
     }
 
@@ -494,21 +548,46 @@ def admin_issue_refund(
     admin_user_id: int,
     ip_address: str | None = None,
 ) -> dict:
-    """Issue a partial or full refund via Stripe."""
+    """Issue a partial or full refund via Stripe.
+
+    A real Stripe operation or a failure. Raises ``PaymentProviderUnavailable`` when Stripe is not
+    configured and ``PaymentProviderRejected`` when Stripe returns a failed or canceled refund; a Stripe
+    error propagates. The audit entry is written only after Stripe confirms.
+
+    The payment must belong to this customer. Stripe refunds any
+    payment intent in the account, so a mistyped id would refund someone else
+    and the audit entry would name the wrong customer.
+    """
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = db.query(User).filter(User.id == (org.owner_user_id if org else org_id)).first()
     if not owner:
         raise ValueError("Customer not found")
 
-    from billing.stripe_client import get_stripe, is_stripe_enabled
+    from billing.stripe_client import get_stripe, is_stripe_enabled, to_plain_dict
 
-    if is_stripe_enabled():
-        stripe = get_stripe()
+    if not is_stripe_enabled():
+        raise PaymentProviderUnavailable("refund")
+
+    sub = db.query(Subscription).filter(Subscription.user_id == owner.id).first()
+    if not sub or not sub.stripe_customer_id:
+        raise ValueError("No Stripe customer found — cannot issue refund")
+
+    stripe = get_stripe()
+    intent = to_plain_dict(stripe.PaymentIntent.retrieve(payment_intent_id))
+    if _stripe_id(intent.get("customer")) != sub.stripe_customer_id:
+        raise ValueError("That payment does not belong to this customer — no refund was issued")
+
+    refund = to_plain_dict(
         stripe.Refund.create(
             payment_intent=payment_intent_id,
             amount=amount_cents,
             reason="requested_by_customer",
         )
+    )
+    refund_id = refund.get("id")
+    refund_status = refund.get("status")
+    if not refund_id or refund_status in (None, "failed", "canceled"):
+        raise PaymentProviderRejected(f"Stripe did not confirm the refund (status: {refund_status}).")
 
     entry = _create_audit_entry(
         db,
@@ -516,13 +595,20 @@ def admin_issue_refund(
         AdminActionType.REFUND_ISSUED,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"payment_intent_id": payment_intent_id, "amount_cents": amount_cents, "reason": reason},
+        details={
+            "payment_intent_id": payment_intent_id,
+            "stripe_customer_id": sub.stripe_customer_id,
+            "amount_cents": amount_cents,
+            "reason": reason,
+            "stripe_refund_id": refund_id,
+            "stripe_refund_status": refund_status,
+        },
         ip_address=ip_address,
     )
 
     return {
         "success": True,
-        "message": f"Refund of ${amount_cents / 100:.2f} issued",
+        "message": f"Refund of ${amount_cents / 100:.2f} issued in Stripe (refund {refund_id}, status {refund_status})",
         "audit_log_id": entry.id,
     }
 
@@ -535,7 +621,11 @@ def admin_force_cancel(
     admin_user_id: int,
     ip_address: str | None = None,
 ) -> dict:
-    """Force cancel a customer's subscription."""
+    """Revoke access, or record an end-of-period cancellation, in Paciolus only.
+
+    No Stripe call is made. Billing continues until the
+    subscription is cancelled in Stripe; the response and the audit entry say so.
+    """
     org = db.query(Organization).filter(Organization.id == org_id).first()
     owner = db.query(User).filter(User.id == (org.owner_user_id if org else org_id)).first()
     if not owner:
@@ -552,9 +642,8 @@ def admin_force_cancel(
         from models import UserTier
 
         owner.tier = UserTier.FREE
-        # Sprint 849 (security review M5): an immediate cancel is local only (no
-        # Stripe call, so no customer.subscription.deleted webhook follows to
-        # downgrade the org). Downgrade the members here, as that webhook does.
+        # An immediate cancel is local only (no Stripe call, so no customer.subscription.deleted webhook
+        # follows to downgrade the org). Downgrade the members here, as that webhook does.
         from billing.webhook_handler import _downgrade_org_members_to_free
 
         _downgrade_org_members_to_free(db, owner.id)
@@ -569,12 +658,18 @@ def admin_force_cancel(
         AdminActionType.FORCE_CANCEL,
         target_org_id=org.id if org else None,
         target_user_id=owner.id,
-        details={"reason": reason, "immediate": immediate, "old_status": old_status},
+        details={
+            "action": REVOKE_ACCESS_ACTION if immediate else RECORD_PERIOD_END_ACTION,
+            "note": BILLING_CONTINUES_NOTE,
+            "reason": reason,
+            "immediate": immediate,
+            "old_status": old_status,
+        },
         ip_address=ip_address,
     )
 
-    mode = "immediately" if immediate else "at period end"
-    return {"success": True, "message": f"Subscription canceled {mode}", "audit_log_id": entry.id}
+    done = "Access revoked in Paciolus." if immediate else "End-of-period cancellation recorded in Paciolus."
+    return {"success": True, "message": f"{done} {BILLING_CONTINUES_NOTE}", "audit_log_id": entry.id}
 
 
 def admin_revoke_sessions(
@@ -665,7 +760,7 @@ def get_admin_audit_log(
             "target_user_id": e.target_user_id,
             "details_json": e.details_json,
             "ip_address": e.ip_address,
-            "created_at": e.created_at.isoformat() if e.created_at else "",
+            "created_at": utc_iso(e.created_at) or "",
         }
         for e in entries
     ]
@@ -674,7 +769,7 @@ def get_admin_audit_log(
 
 
 # ---------------------------------------------------------------------------
-# Dunning helpers (Sprint 591)
+# Dunning helpers
 # ---------------------------------------------------------------------------
 
 
@@ -705,9 +800,9 @@ def _get_dunning_info(db: Session, sub: Subscription) -> dict | None:
         "episode_id": episode.id,
         "state": episode.state.value,
         "failure_count": episode.failure_count,
-        "first_failed_at": episode.first_failed_at.isoformat() if episode.first_failed_at else None,
-        "last_failed_at": episode.last_failed_at.isoformat() if episode.last_failed_at else None,
-        "next_retry_at": episode.next_retry_at.isoformat() if episode.next_retry_at else None,
+        "first_failed_at": utc_iso(episode.first_failed_at),
+        "last_failed_at": utc_iso(episode.last_failed_at),
+        "next_retry_at": utc_iso(episode.next_retry_at),
         "days_until_suspension": days_until_suspension,
     }
 

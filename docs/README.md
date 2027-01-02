@@ -7,7 +7,8 @@
 
 ### Technical
 - `docs/02-technical/ARCHITECTURE.md` — system architecture, stack, data flow
-- `docs/02-technical/API_REFERENCE_GENERATED.md` — auto-generated API reference from router registry
+- `scripts/openapi-snapshot.json` — current API reference (OpenAPI; CI checks it for drift)
+- `docs/02-technical/API_REFERENCE_GENERATED.md` — API reference generated in March 2026; out of date
 - `docs/02-technical/DEPLOYMENT_ARCHITECTURE.md` — deployment and infrastructure _(outdated, needs update)_
 - `docs/02-technical/rfc-multi-currency.md` — multi-currency RFC
 
@@ -27,16 +28,5 @@ _(These files document past states and decisions. Do not use as current referenc
 
 ## Current Version Reference
 
-| Document | Current Version | Last Updated |
-|----------|----------------|--------------|
-| Security Policy | 2.6 | 2026-02-26 |
-| Privacy Policy | 2.1 | 2026-02-26 |
-| Access Control | 1.2 | 2026-02-26 |
-| BCP/DR | 1.2 | 2026-02-26 |
-| Secure SDL | 1.1 | 2026-02-26 |
-| Terms of Service | 2.0 | 2026-02-26 |
-| Zero-Storage Architecture | 2.1 | 2026-02-26 |
-| Vulnerability Disclosure | 1.1 | 2026-02-26 |
-| Audit Logging | 1.1 | 2026-02-26 |
-
-_(Versions sourced from CLAUDE.md — treat CLAUDE.md as authoritative for compliance versions)_
+The compliance index is the source of current document versions: [`04-compliance/README.md`](04-compliance/README.md).
+The data-handling policy is [`04-compliance/DATA_HANDLING_ARCHITECTURE.md`](04-compliance/DATA_HANDLING_ARCHITECTURE.md).

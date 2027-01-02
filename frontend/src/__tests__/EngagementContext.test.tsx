@@ -1,5 +1,5 @@
 /**
- * Sprint 237: EngagementContext tests
+ * EngagementContext tests
  */
 import React from 'react'
 import { renderHook, act } from '@testing-library/react'
@@ -73,6 +73,54 @@ describe('EngagementContext', () => {
     expect(typeof result.current.refreshToolRuns).toBe('function')
     expect(typeof result.current.triggerLinkToast).toBe('function')
     expect(typeof result.current.dismissToast).toBe('function')
+  })
+
+  describe('switching quickly', () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <EngagementProvider>{children}</EngagementProvider>
+    )
+    /** Each engagement answers when the test says so. */
+    const answers: Record<number, (value: unknown) => void> = {}
+    const engagement = (id: number) => ({ id, status: 'active' })
+
+    beforeEach(() => {
+      mockGetEngagement.mockImplementation((id: number) => new Promise(resolve => { answers[id] = resolve }))
+      mockGetToolRuns.mockImplementation(async (id: number) => [{ id: id * 10 }])
+    })
+
+    it('shows the engagement chosen last, whichever answers last', async () => {
+      const { result } = renderHook(() => useEngagementContext(), { wrapper })
+      act(() => { void result.current.selectEngagement(1) })
+      act(() => { void result.current.selectEngagement(2) })
+      await act(async () => { answers[2]?.(engagement(2)) })
+      await act(async () => { answers[1]?.(engagement(1)) })
+      expect(result.current.activeEngagement?.id).toBe(2)
+      expect(result.current.toolRuns).toEqual([{ id: 20 }])
+      expect(result.current.isLoading).toBe(false)
+    })
+
+    it('stays unlinked when the engagement is cleared while it loads', async () => {
+      const { result } = renderHook(() => useEngagementContext(), { wrapper })
+      act(() => { void result.current.selectEngagement(1) })
+      act(() => result.current.clearEngagement())
+      await act(async () => { answers[1]?.(engagement(1)) })
+      expect(result.current.activeEngagement).toBeNull()
+      expect(result.current.isLoading).toBe(false)
+    })
+
+    it("does not put the previous engagement's refreshed runs under the new one", async () => {
+      const { result } = renderHook(() => useEngagementContext(), { wrapper })
+      act(() => { void result.current.selectEngagement(1) })
+      await act(async () => { answers[1]?.(engagement(1)) })
+
+      let refreshed: (value: unknown) => void = () => {}
+      mockGetToolRuns.mockImplementationOnce(() => new Promise(resolve => { refreshed = resolve }))
+      act(() => { void result.current.refreshToolRuns() })
+      act(() => { void result.current.selectEngagement(2) })
+      await act(async () => { answers[2]?.(engagement(2)) })
+      await act(async () => { refreshed([{ id: 10 }]) })
+      expect(result.current.toolRuns).toEqual([{ id: 20 }])
+    })
   })
 
   it('selectEngagement loads engagement data', async () => {

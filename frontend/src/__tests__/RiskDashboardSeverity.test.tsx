@@ -1,6 +1,6 @@
 /**
- * Sprint 886 (review comparison table): the trial balance screen shows the three
- * severity counts separately — low was added into "Medium" — as the PDF now does.
+ * The trial balance screen shows the three severity counts separately, as the PDF does. Low is not
+ * added into "Medium".
  */
 import { RiskDashboard } from '@/components/risk/RiskDashboard'
 import { render, screen } from '@/test-utils'

@@ -11,7 +11,7 @@ import type { AuditActivity } from '@/types/history'
 /**
  * History Page - Heritage Timeline View
  *
- * Sprint 18: Diagnostic Fidelity & Batch Intelligence
+ * Diagnostic Fidelity & Batch Intelligence
  *
  * Displays diagnostic history with data-handling reassurance.
  * - Authenticated users: Fetches from backend API
@@ -23,7 +23,7 @@ import type { AuditActivity } from '@/types/history'
  * - Quick Re-Run navigation (requires re-upload)
  * - Empty state for new users
  *
- * Sprint 18 Terminology: "Audit History" → "Diagnostic History"
+ * Terminology: "Diagnostic History", not "Audit History"
  *
  * See: skills/theme-factory/themes/oat-and-obsidian.md
  */

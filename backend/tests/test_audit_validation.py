@@ -25,27 +25,13 @@ from audit_engine import (
 # =============================================================================
 
 
-@pytest.fixture
-def small_balanced_csv() -> bytes:
-    """Generate a small balanced CSV (10 rows)."""
-    data = """Account Name,Debit,Credit
-Cash,10000,
-Accounts Receivable,5000,
-Inventory,3000,
-Revenue,,15000
-Accounts Payable,,2000
-Retained Earnings,,1000
-"""
-    return data.encode("utf-8")
-
-
 # =============================================================================
-# Balance Sheet Validator Tests (Sprint 43)
+# Balance Sheet Validator Tests
 # =============================================================================
 
 
 class TestBalanceSheetValidator:
-    """Test balance sheet equation validation (Sprint 43 - Phase III)."""
+    """Test balance sheet equation validation."""
 
     @pytest.fixture
     def balanced_bs_csv(self) -> bytes:
@@ -243,7 +229,7 @@ Common Stock,,100
 
 
 # =============================================================================
-# Sprint 191: Vectorization & Precision Tests
+# Vectorization & Precision Tests
 # =============================================================================
 
 
@@ -387,12 +373,12 @@ class TestConcentrationDecimalAccumulation:
 
 
 # =============================================================================
-# Sprint 241: Financial Edge Cases — Anomaly Detection
+# Financial Edge Cases — Anomaly Detection
 # =============================================================================
 
 
 class TestAnomalyDetectionEdgeCases:
-    """Sprint 241: Targeted edge case tests for anomaly detection."""
+    """Targeted edge case tests for anomaly detection."""
 
     def test_zero_net_balance_not_flagged_abnormal(self):
         """10000 debit / 10000 credit on asset — zero net balance, should NOT be flagged."""
@@ -425,7 +411,7 @@ Inventory,0,0
             materiality_threshold=0,
         )
 
-        # Should complete without division by zero errors. Sprint 917 (MP-14): a file
+        # Should complete without division by zero errors. A file
         # whose every amount reads zero is refused with a reason, not reported as balanced.
         assert result["status"] == "failed"
         assert result["failure_reason"] == "all_amounts_zero"
@@ -509,7 +495,7 @@ Expenses,2000,
 
 
 class TestVarianceEdgeCases:
-    """Sprint 241: Targeted edge case tests for variance/flux calculations."""
+    """Targeted edge case tests for variance/flux calculations."""
 
     def test_prior_exactly_near_zero_returns_none_percent(self):
         """Prior = 0.005 (exactly NEAR_ZERO boundary) — should return None percent."""

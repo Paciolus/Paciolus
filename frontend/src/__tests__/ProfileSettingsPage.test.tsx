@@ -1,6 +1,6 @@
 /**
- * Sprint 847 (security review M4): changing the email address needs the
- * current password, because the email is where password resets are sent.
+ * Changing the email address needs the current password, because the email is where password resets
+ * are sent.
  */
 import ProfileSettingsPage from '@/app/settings/profile/page'
 import { render, screen, fireEvent, waitFor } from '@/test-utils'

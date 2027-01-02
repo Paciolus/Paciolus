@@ -19,9 +19,8 @@ def safe_background_email(send_func: Callable[..., Any], *, label: str = "email"
         result = send_func(**kwargs)
         if not result.success:
             detail = getattr(result, "message", None) or "unknown"
-            # Sprint 905 (A7): ERROR, so Sentry records it — a failed verification
-            # email was invisible at WARNING. The label (an internal constant)
-            # is in the template so Sentry groups by email type; the detail is
+            # ERROR, so Sentry records it — at WARNING a failed verification email would go unnoticed. The
+            # label (an internal constant) is in the template so Sentry groups by email type; the detail is
             # a parameter, which the Sentry scrubber drops. Never the address.
             logger.error("Background email send failed: " + label + " (%s)", detail)
             log_secure_operation(

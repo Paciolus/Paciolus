@@ -1,9 +1,7 @@
-"""Sprint 840: every route is rate-limited — by its own decorator or the default.
+"""Every route is rate-limited — by its own decorator or the default.
 
-The claims review found 52 of 253 routes with no ``@limiter.limit`` and no
-``SlowAPIMiddleware``, so they had no limit at all, while the Trust page
-described a global one. ``main.py`` now installs ``SlowAPIASGIMiddleware``,
-which applies the limiter's ``default_limits`` to every undecorated route.
+The Trust page describes a global limit, and not every route carries
+``@limiter.limit``. ``main.py`` installs ``SlowAPIASGIMiddleware``, which applies the limiter's ``default_limits`` to every undecorated route.
 """
 
 import httpx
@@ -28,7 +26,7 @@ def test_default_limit_is_configured():
 
 
 def test_slowapi_middleware_is_installed():
-    """Sprint 786b: the subclass specifically — stock ``SlowAPIMiddleware`` resolves
+    """The subclass specifically — stock ``SlowAPIMiddleware`` resolves
     no handler for routes in included routers on FastAPI >= 0.137 and exempts them all."""
     installed = {m.cls for m in app.user_middleware}
     assert DefaultLimitMiddleware in installed

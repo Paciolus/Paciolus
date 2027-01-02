@@ -3,7 +3,7 @@
 import { useEffect, useCallback } from 'react';
 
 /**
- * useKeyboardShortcuts — Sprint 388: Phase LII
+ * useKeyboardShortcuts
  *
  * Global keyboard shortcut listener for the workspace shell.
  * Cross-platform: checks event.metaKey (Mac) || event.ctrlKey (Win/Linux).

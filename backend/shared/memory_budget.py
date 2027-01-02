@@ -1,11 +1,11 @@
-"""Memory probe + soft budget enforcement for memo generation (Sprint 722).
+"""Memory probe + soft budget enforcement for memo generation.
 
 ReportLab + openpyxl accumulate in RAM. On Render Standard 2 GB, generating
 many memos back-to-back risks OOM-killing the worker before any Sentry signal
 reaches us. This module gives every memo route a uniform RSS probe + GC sweep
 + Sentry warning when the post-generation footprint crosses ``MEMO_RSS_WARN_MB``.
 
-The recurrence-prevention story for Sprint 722 is:
+How memory growth is kept from recurring:
 
     1. Every memo PDF goes through ``track_memo_memory()`` (wired into
        ``routes.export_memos._memo_export_handler``). New memo endpoints inherit
@@ -16,7 +16,7 @@ The recurrence-prevention story for Sprint 722 is:
     3. The companion runbook ``docs/runbooks/memory-pressure.md`` documents
        how to read the structured logs and what to do when the alert fires.
 
-Threshold rationale (corrected Sprint 897, O-2): Render Standard is 2 GB for the
+Threshold rationale: Render Standard is 2 GB for the
 whole container, shared by every Gunicorn worker — not 2 GB per worker. With the
 default two workers each has roughly 1 GB, and a large upload parse can take
 several hundred MB of that, so the warning fires at 600 MB per process: early
@@ -113,7 +113,7 @@ def _emit_sentry_warning(label: str, rss_mb: float, threshold_mb: int) -> None:
         message=f"{label} post-generation RSS {rss_mb:.0f} MB exceeded threshold {threshold_mb} MB",
         data={"label": label, "rss_mb": rss_mb, "threshold_mb": threshold_mb},
     )
-    with sentry_sdk.push_scope() as scope:
+    with sentry_sdk.new_scope() as scope:  # sentry_sdk 3.x has no push_scope
         scope.set_tag("memo.label", label)
         scope.set_extra("rss_mb", rss_mb)
         scope.set_extra("threshold_mb", threshold_mb)

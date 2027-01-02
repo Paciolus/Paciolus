@@ -1,5 +1,5 @@
 """
-Tests for checkout saga rollback behavior — Sprint 564.
+Tests for checkout saga rollback behavior.
 
 Validates that the checkout orchestrator properly cleans up Stripe resources
 when later steps fail (saga compensating actions).
@@ -25,8 +25,8 @@ from subscription_model import SubscriptionStatus
 
 @pytest.fixture(autouse=True)
 def _admission():
-    """Sprint 881: purchase admission (row lock, Stripe look-ups, attempt row) is covered by
-    test_sprint_881_checkout_admission.py against a real session; these saga tests use a
+    """Purchase admission (row lock, Stripe look-ups, attempt row) is covered by
+    test_checkout_admission.py against a real session; these saga tests use a
     mock session, so admission is stubbed to "nothing open, no customer yet"."""
     attempt = MagicMock(id=1, expires_at=None)
     with (
@@ -52,35 +52,6 @@ def _mock_db_session(*, has_subscription: bool = False) -> MagicMock:
     session.rollback = MagicMock()
     session.commit = MagicMock()
     return session
-
-
-# Common patches applied to every saga test
-_COMMON_PATCHES = {
-    "billing.stripe_client.is_stripe_enabled": True,
-    "billing.price_config.get_stripe_price_id": "price_solo_monthly",
-    "billing.price_config.TRIAL_ELIGIBLE_TIERS": {"solo"},
-    "billing.price_config.TRIAL_PERIOD_DAYS": 7,
-    "billing.price_config.get_max_self_serve_seats": 1,
-    "billing.price_config.get_stripe_seat_price_id": None,
-    "billing.price_config.get_stripe_coupon_id": None,
-    "billing.price_config.validate_promo_for_interval": None,
-    "billing.subscription_manager.get_subscription": None,
-}
-
-
-def _apply_patches(overrides: dict | None = None):
-    """Build a list of mock.patch context managers for common billing deps."""
-    patches = dict(_COMMON_PATCHES)
-    if overrides:
-        patches.update(overrides)
-
-    managers = []
-    for target, value in patches.items():
-        if callable(value) and not isinstance(value, bool):
-            managers.append(patch(target, side_effect=value))
-        else:
-            managers.append(patch(target, return_value=value))
-    return managers
 
 
 # ---------------------------------------------------------------------------
@@ -163,7 +134,7 @@ class TestSagaCheckoutSessionFailure:
         """Existing Stripe customer is NOT deleted when session creation fails."""
         existing_sub = MagicMock()
         existing_sub.stripe_customer_id = "cus_existing_456"
-        # Sprint 881: an active subscriber is refused before Stripe; a canceled one may buy again.
+        # An active subscriber is refused before Stripe; a canceled one may buy again.
         existing_sub.status = SubscriptionStatus.CANCELED
 
         db = _mock_db_session()
@@ -290,7 +261,7 @@ class TestSagaDBCommitFailure:
 
 @pytest.mark.usefixtures("self_serve_team_tiers")
 class TestSagaValidationFailureRollback:
-    """Sprint 881: validation failures (promo, seats) are raised before any Stripe call,
+    """Validation failures (promo, seats) are raised before any Stripe call,
     so no customer is created and there is nothing to roll back."""
 
     def test_promo_validation_failure_creates_no_customer(self):

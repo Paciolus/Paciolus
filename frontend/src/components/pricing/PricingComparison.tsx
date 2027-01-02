@@ -1,6 +1,5 @@
-// Feature comparison table for all pricing tiers. Rows come from
-// `comparisonRows` in `@/domain/pricing` (the plan file). Sprint 953: compact
-// stage table; the section heading now lives on the page.
+// Feature comparison table for all pricing tiers. Rows come from `comparisonRows` in
+// `@/domain/pricing` (the plan file). Compact stage table; the section heading lives on the page.
 
 import { type CellValue, comparisonRows } from '@/domain/pricing'
 import { scrollRegion } from '@/utils/scrollRegion'

@@ -1,0 +1,67 @@
+TASK: Leave tests that did not run out of the composite score for every testing tool, as AR Aging already does. Put the rule in one shared place, say in each memo which tests did not run and that the score leaves them out, make the methodology text match, and show me every score that moves.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. This item comes from my decision on 23 December 2026 about a finding in reports/08-p07-skipped-tests-and-revenue-labels.md ("What the score does today" and "Needs the owner"). Order 8 marked every not-run path as skipped and took skipped tests out of tests_run, but it left the score alone for me to decide. On 23 December 2026 (branch prelaunch-queue, HEAD a86eb858) a read-only pass checked the paths, function names and snippets below against the code. Other prompts are running, so line numbers will move. Find the code by name and snippet. Anything marked "not confirmed" is a lead to check.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Write the tests first and run them against the current code. They should fail where this prompt says scores change and pass where it says they don't.
+- Make the smallest change that does the item. If you notice a related problem, list it at the end instead of fixing it.
+- Snapshot and pinned-score tests that change are regenerated deliberately, with the repository's own regeneration path. Diff every changed field, and explain each difference in the report. A change you can't explain stops the work.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 33A: one rule in the shared score
+Where: backend/shared/test_aggregator.py, calculate_composite_score. tests_run already skips them:
+    tests_run = sum(1 for tr in test_results if not getattr(tr, "skipped", False))
+but the comment above it says "The score below still takes every result as before", and the max_possible branch sums every result:
+    max_possible = sum(_get_weight(test_severity_accessor(tr)) for tr in test_results)
+Callers, each in backend/services/audit/<tool>/analysis.py:
+- JE: calculate_composite_score (around 3302) passes every result, with test_severity_accessor=_je_test_weight_severity. A no-flag test is weighted LOW, so a skipped JE test adds 1 to the denominator. The JE structural floors after the call (unbalanced entries) stay as they are.
+- AP: calculate_ap_composite_score (around 2005) passes every result.
+- Payroll: calculate_payroll_composite_score (around 2143) uses normalization="total_entries". A skipped test has no flagged entries, so the result shouldn't change. Show it with a test.
+- Revenue: calculate_revenue_composite_score (around 2503) filters on an internal marker that order 8 added (commit ffd4b5bb) to keep the old behaviour:
+    active_results = [r for r in test_results if not r.excluded_from_score]
+  The RevenueTestResult field excluded_from_score (around 504-508) is set only for the four contract tests skipped for missing contract columns.
+- AR Aging: calculate_ar_composite_score (around 2075-2120) already filters (active_results = [r for r in test_results if not r.skipped]) and builds total_entries and top findings from the active results. This is the rule to match.
+- Fixed assets (calculate_fa_composite_score, around 1633) and inventory (calculate_inv_composite_score, around 1468) pass every result, and their result classes (FATestResult around 430, InvTestResult around 424) have no skipped field. Their not-run results are counted as run and clear: the disabled-test results ("Test disabled.") and inventory IN-T10 without a selling price ("Test skipped — no Selling Price / NRV column detected."). Order 8 listed this and left it alone.
+Change:
+1. In calculate_composite_score, leave results marked skipped out of the base score, the multi-flag counts and the top findings. Correct the comment. With no test that ran, return a score of 0 and the LOW tier, as the total_entries == 0 path does, and make sure the memo and screen don't present that as "no exceptions". Check what AR does today when every test skipped and match it.
+2. Remove revenue's excluded_from_score marker and its filter. Revenue then uses the shared rule.
+3. AR may keep its own pre-filter, or rely on the shared rule if its total_entries and top findings come out the same. Its scores must not change.
+4. Fixed assets and inventory: add skipped and skip_reason to their result classes, to_dict and response schemas (FATestResultResponse and InvTestResultResponse in backend/shared/testing_response_schemas.py), and to the frontend types, the way order 8 did for JE, AP and payroll. Set skipped on every not-run path, list each path, and use the same "a result that ran never carries a reason" rule. A test that ran on zero eligible rows and reported "no exceptions" counts as not run, as order 8 did for AP-T5 and PR-T13. List any you find.
+5. Regenerate the OpenAPI snapshot and generated types with the repository's scripts.
+Keep exactly as now: the severity weights, the multi-flag multiplier and thresholds (AR's 2), the severity floors, the JE structural floors, the tier bands, payroll's normalization, which tests exist, and every flag, severity and amount.
+
+ITEM 33B: say it in the memo
+What exists today (check it first): backend/shared/memo_template.py, build_testing_results_summary, adds "N test(s) was/were not executed (Section II)." backend/shared/memo_base.py, Section II (around 429-433), appends "Not run: <reason>" to a skipped test's row. Section III, build_results_summary_section (around 600-660), prints the score, tier, scale legend and score_basis reasons. It says nothing about which tests the score covers.
+Change: in Section III, under the score, print one line when any test did not run: "Not in the score: N tests did not run: <test names>. The score covers the M tests that ran." Build it from the test results the memo already has. Don't add a new API field unless the memo can't see the skipped flag. Also extend the Summary of Results sentence: "N tests were not executed (Section II) and are not in the score." Apply the change to every memo that prints a composite from these engines: JE, AP, payroll, revenue, AR, fixed assets, inventory. AR's memo already prints "Tests Skipped ... (require sub-ledger)" in its scope (backend/ar_aging_memo_generator.py, around 83-102). That reason is incomplete: the DSO trend and roll-forward tests skip for missing run inputs. Make AR's line read the same as the others.
+If order 22 (a methodology record in every workpaper) has already run and lists each test's status, put the score line beside that record instead of building a second list. Tell me which way you went.
+Tests: a memo with skipped tests prints the line with the right names and counts. A memo with none prints no line.
+
+ITEM 33C: the methodology and guide text
+Where: frontend/src/content/methodology-sources.ts:
+- "Composite risk score (testing tools)", rule "Base score" (around 1873): "each test's flag rate is weighted ... summed, and divided by the sum of the weights".
+- The per-tool "Composite score" rules: JE (around 235), AP (around 361), payroll (around 479), revenue (around 645, which already says "Each test that ran (skipped tests are left out)". Today that's true only of the contract skips), AR (around 763, already true), fixed assets (around 865) and inventory (around 959).
+- Tool guides: frontend/src/content/tool-guides/journal-entry-testing.ts (around 61 and 72), ap-testing.ts (around 54 and 65), revenue-testing.ts (around 62, already "Skipped tests are left out"), and any other guide that describes the score.
+Change: each rule and guide passage that describes the score says only tests that ran count. Use one sentence, worded the same everywhere: "Tests that did not run are left out of the score." Payroll's note may say this changes nothing for payroll, because it divides by entries.
+Tests: if test_methodology_sources.py or SourcesPage.test.tsx pins any of these strings, update it and list the change.
+
+ITEM 33D: before and after on a thin file
+Add backend tests that build a small file where tests skip, for each of JE, AP, revenue, fixed assets and inventory. Use ones that need it: JE below 300 entry IDs and with no time component, AP with no PO column and no check numbers, revenue with no prior-period total and no contract columns, fixed assets with a test disabled, inventory with no selling price. For each one:
+- assert the new score equals an independent calculation over only the tests that ran;
+- assert it differs from the old calculation (all results in the denominator), and print both;
+- assert the tier the new score gives.
+Add one payroll case showing the score is unchanged, and one AR case showing it is unchanged.
+Then update the tests that pin the old rule, and list each one: in backend/tests/test_sprint998_skipped_tests.py, test_score_is_unchanged_by_the_flag (around 118) and test_newly_skipped_revenue_tests_stay_in_the_score (around 286); the revenue excluded_from_score test from ffd4b5bb; and backend/tests/test_control_objective_integration.py, whose docstring already says "Composite scoring must exclude skipped tests".
+
+ITEM 33E: the standard fixtures
+Re-record the snapshots that carry a score: backend/tests/test_sprint819_output_snapshots.py and test_sprint819_route_snapshots.py (with backend/tests/snapshots), the composite entries of backend/tests/fixtures/memo_render_snapshot.json, test_report_structural_snapshots.py, and any other snapshot the full suite shows moving. Diff every changed field. Only score, risk_tier, the top findings, score_basis and the new memo lines should move. Explain any other change before you commit, or stop.
+
+DECISIONS ALREADY MADE
+- Tests that did not run are left out of the composite score's denominator for every testing tool, as AR Aging does. Payroll is included for consistency even though its result doesn't change.
+- Fixed assets and inventory get the skipped flag so the rule can reach them.
+- Every memo says which tests did not run and that the score leaves them out.
+- The public sample reports are regenerated by order 27, not here.
+
+FINISH WITH
+A table: item, outcome (done, not reproduced, blocked), files changed, tests added or changed. Then a table of score changes on the standard fixtures: fixture (tool and case), tests listed, tests run, old score and tier, new score and tier. Mark each row where the tier changed. Then every snapshot field that moved apart from scores, with the reason; the OpenAPI difference; the not-run paths you marked in fixed assets and inventory; related problems you noticed and left alone; and anything that needs my decision.

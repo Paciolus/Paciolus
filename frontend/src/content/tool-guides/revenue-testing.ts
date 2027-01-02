@@ -1,3 +1,6 @@
+import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
 /** Revenue Testing — reviewed against `backend/services/audit/revenue_testing/analysis.py` and METHODOLOGY_SOURCES. */
@@ -5,11 +8,11 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
   toolKey: 'revenue_testing',
   steps: {
     load: 'Drop in your revenue ledger extract. Add contract columns if you have them. Start from the template if your columns are unclear.',
-    generate: 'Up to 18 tests run over every entry. The contract tests need contract columns.',
+    generate: `Up to ${testCountFor('revenue_testing')} tests run over every entry. The contract tests need contract columns.`,
     interpret: 'Read the risk tier, then the flagged entries. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload the revenue entries from the general ledger. Paciolus runs up to 18 tests over every entry and flags patterns often associated with error or with improper revenue recognition: large manual entries, revenue bunched at period end, entries with the wrong sign, duplicates, and digit patterns that depart from Benford\'s Law.',
+    `You upload the revenue entries from the general ledger. Paciolus runs up to ${testCountFor('revenue_testing')} tests over every entry and flags patterns often associated with error or with improper revenue recognition: large manual entries, revenue bunched at period end, entries with the wrong sign, duplicates, and digit patterns that depart from Benford's Law.`,
     'If your file carries contract data (contract ID, performance obligation, recognition method and similar), further tests check that data for gaps and inconsistencies. You get a composite score with a risk tier, the flagged entries with the test that flagged each one, and a testing memo you can file.',
   ],
   whyItMatters: {
@@ -22,7 +25,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
     ],
   },
   whatYouNeed: {
-    required: ['Date', 'Amount', 'Account name or account number'],
+    required: ['Date', 'Amount, or Debit and Credit (read as credit less debit)', 'Account name or account number'],
     optional: [
       { column: 'Entry type (manual / system)', usedFor: 'large manual entries rated by source; without it, large entries are flagged as source unknown' },
       { column: 'Description', usedFor: 'better recognition of returns, refunds and other contra-revenue entries' },
@@ -36,6 +39,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
       'You can enter the period start and end under Run details. Otherwise the period is read from the file: it starts on the first day of the month of the earliest entry and ends on the last day of the month of the latest entry. The year-end and cut-off tests measure from those dates.',
       'The trend test (RT-07) compares with a prior-period revenue total you enter under Run details. Without one, RT-07 shows as skipped.',
       'Benford\'s Law needs at least 50 amounts spanning two orders of magnitude. That minimum is a Paciolus convention, and results on small files are less reliable.',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {
@@ -58,7 +62,7 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
     'RT-15 Modification Treatment Mismatch (contract-aware)': 'Contracts whose entries record modifications in more than one way.',
     'RT-16 Allocation Inconsistency (contract-aware)': 'Contracts whose entries use more than one basis for allocating the price, or record it only on some entries.',
     'RT-17 Contract Data Completeness': 'Entries whose contract data is incomplete, such as a contract with no obligation, or point-in-time revenue with no satisfaction date.',
-    'Composite score': 'One 0–100 score that summarises the tests that ran. Skipped tests are left out, and any high-severity entry lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any high-severity entry lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -69,13 +73,13 @@ export const REVENUE_TESTING_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test that ran contributes its flag rate, weighted by severity (high 3, medium 2, low 1), and the result is a score from 0 to 100. Entries flagged by three or more tests push it up. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
-        bands: [
-          { range: '0–10', label: 'Low', meaning: 'Few or minor flags. Usual follow-up on what was flagged.', tone: 'low' },
-          { range: '11–25', label: 'Moderate', meaning: 'Some patterns worth a closer look.', tone: 'neutral' },
-          { range: '26–50', label: 'Elevated', meaning: 'Several tests flag the same entries or accounts.', tone: 'raised' },
-          { range: '51–100', label: 'High', meaning: 'Widespread or severe flags. Plan the follow-up first.', tone: 'high' },
-        ],
+        body: 'Tests that did not run are left out of the score. Each test that ran contributes its flag rate, weighted by severity (high 3, medium 2, low 1), and the result is a score from 0 to 100. Entries flagged by three or more tests push it up. High-severity entries set a minimum: any one gives at least 11; at least 1% of entries (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the file in one of four tiers:',
+        bands: riskTierBands({
+          low: 'Few or minor flags. Usual follow-up on what was flagged.',
+          moderate: 'Some patterns worth a closer look.',
+          elevated: 'Several tests flag the same entries or accounts.',
+          high: 'Widespread or severe flags. Plan the follow-up first.',
+        }),
         footnote: 'The weights, minimums and tier boundaries are Paciolus conventions. The score summarises the tests; it is not your assessment of the risk of material misstatement.',
       },
       {

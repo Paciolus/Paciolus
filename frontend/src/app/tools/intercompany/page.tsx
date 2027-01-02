@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Intercompany Elimination — Sprint 689c.
+ * Intercompany Elimination.
  *
  * Standalone tool page for multi-entity consolidation. Accepts a
  * single long-format CSV (one row per account per entity) and pivots
@@ -10,7 +10,7 @@
  * entries, and a mismatch detail list.
  *
  * Tier gating: Free tier is blocked client-side by UpgradeGate and
- * server-side by the Sprint 689c enforce_tool_access check. All paid
+ * server-side by the enforce_tool_access check. All paid
  * tiers (Solo / Professional / Enterprise) have access.
  */
 
@@ -27,7 +27,7 @@ import {
 } from '@/components/shared'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useIntercompanyElimination } from '@/hooks/useIntercompanyElimination'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function IntercompanyEliminationPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -37,8 +37,8 @@ export default function IntercompanyEliminationPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* CSV export only — no PDF memo for this tool yet. */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="intercompany_elimination"
           eyebrow={<>ASC 810 / IFRS 10 / ISA 600</>}
@@ -46,7 +46,7 @@ export default function IntercompanyEliminationPage() {
           subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Upload a multi-entity trial balance to match reciprocal intercompany balances, propose elimination journal entries, and produce a consolidation worksheet &mdash; with mismatch detection for unreciprocated, off-amount, and same-direction entries.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="intercompany_elimination" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
@@ -107,7 +107,7 @@ export default function IntercompanyEliminationPage() {
                 candidates for engagement-team follow-up rather than control deficiencies under
                 <Citation code="ISA 600" /> group audits.
               </DisclaimerBox>
-              <CitationFooter standards={['ASC 810', 'IFRS 10', 'ISA 600']} />
+              <CitationFooter standards={registryStandards('intercompany_elimination')} />
             </div>
           </UpgradeGate>
         )}

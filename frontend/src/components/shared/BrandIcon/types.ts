@@ -1,5 +1,5 @@
 /**
- * BrandIcon Type Definitions — Sprint 384
+ * BrandIcon Type Definitions
  *
  * Shared types for the icon registry, renderer, and consumers.
  */
@@ -27,7 +27,7 @@ export type BrandIconName =
   | 'document'
   | 'cloud-upload'
   | 'file-download'
-  // Bespoke additions (Sprint 384)
+  // Bespoke additions
   | 'chevron-down'
   | 'checkmark'
   | 'x-mark'

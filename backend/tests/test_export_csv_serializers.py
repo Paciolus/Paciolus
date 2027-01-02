@@ -1,9 +1,8 @@
 """
 Tests for export CSV serializers (backend/export/serializers/csv.py).
 
-Previously 0% covered — Sprint 676 fills the gap. Each serializer gets
-a happy-path test plus targeted edge-case coverage (empty inputs,
-prior-period vs no-prior, optional narrative, CSV injection sanitization).
+Each serializer gets a happy-path test plus targeted edge-case coverage (empty inputs, prior-period vs
+no-prior, optional narrative, CSV injection sanitization).
 """
 
 import csv as stdlib_csv
@@ -63,7 +62,7 @@ def _make_audit_result(**overrides) -> AuditResultInput:
 
 
 class TestSerializeTrialBalanceCsv:
-    """Sprint 884 (OUT-04): every account once, totals from the rows, a Flagged column."""
+    """Every account once, totals from the rows, a Flagged column."""
 
     def test_header_and_totals_footer(self):
         result = _make_audit_result()
@@ -116,7 +115,7 @@ class TestSerializeTrialBalanceCsv:
         assert row[5] == "fallback_type"
 
     def test_non_dict_entries_are_refused(self):
-        # Sprint 885 (OUT-02): nested export items are typed models; a list entry
+        # Nested export items are typed models; a list entry
         # that is not an object is a validation error, not silently skipped.
         from pydantic import ValidationError
 
@@ -330,8 +329,8 @@ class TestSerializeExpenseCategoryCsv:
             prior_available=True,
         )
         rows = _parse(serialize_expense_category_csv(ec))
-        # Check that prior period header is used
-        # Sprint 887: the engine's % change and change band, as on screen and in the memo.
+        # Check that prior period header is used, with the engine's % change and change band, as on screen
+        # and in the memo.
         assert [
             "Category",
             "Amount",

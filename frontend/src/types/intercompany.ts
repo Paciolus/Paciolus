@@ -1,5 +1,5 @@
 /**
- * Intercompany Elimination — Sprint 689c.
+ * Intercompany Elimination.
  *
  * Shapes mirror backend/routes/intercompany_elimination.py Pydantic
  * contracts and backend/intercompany_elimination_engine.py dataclasses.
@@ -7,6 +7,8 @@
  * Decimal fields serialize as strings on the wire (Pydantic accepts
  * numeric strings; engine emits `str(Decimal)` via `.to_dict()`).
  */
+
+import type { MethodologyRecord } from './testingShared'
 
 export type IntercompanyDirection =
   | 'receivable'
@@ -114,4 +116,6 @@ export interface IntercompanyEliminationResponse {
   elimination_journal_entries: EliminationJE[]
   worksheet: ConsolidationWorksheet
   summary: IntercompanyEliminationSummary
+  /** What this run applied. */
+  methodology?: MethodologyRecord | null
 }

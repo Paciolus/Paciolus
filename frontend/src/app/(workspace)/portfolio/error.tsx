@@ -5,8 +5,7 @@ import Link from 'next/link'
 /**
  * Portfolio Error Boundary — catches errors in portfolio pages.
  *
- * Sprint 208: Phase XXVII — Route Boundary Files
- * Sprint 385: Moved to (workspace) route group
+ * Route Boundary Files
  */
 export default function PortfolioError({
   error,

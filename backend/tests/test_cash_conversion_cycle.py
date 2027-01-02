@@ -1,5 +1,5 @@
 """
-Sprint 293: Cash Conversion Cycle — DPO + DIO + CCC
+Cash Conversion Cycle — DPO + DIO + CCC
 
 Tests:
 - DPO calculation and thresholds
@@ -245,7 +245,7 @@ class TestAPExtraction:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Integration: New ratios in calculate_all_ratios
+# Integration: cash conversion ratios in calculate_all_ratios
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -271,7 +271,7 @@ class TestAllRatiosIncludesNewMetrics:
         assert "ccc" in ratios
 
     def test_ratio_count_now_eighteen(self):
-        """Should now have 18 ratios total (Sprint 624: added interest_coverage)."""
+        """18 ratios total, interest_coverage included."""
         totals = CategoryTotals()
         engine = RatioEngine(totals)
         ratios = engine.calculate_all_ratios()

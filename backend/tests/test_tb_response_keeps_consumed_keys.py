@@ -1,4 +1,4 @@
-"""Sprint 873: a key the pipeline emits and a consumer reads must survive the response model.
+"""A key the pipeline emits and a consumer reads must survive the response model.
 
 `AbnormalBalanceResponse` ignores undeclared fields, so a flag a rule adds is
 silently dropped from every API response. The app then sends that stripped

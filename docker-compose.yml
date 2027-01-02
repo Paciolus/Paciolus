@@ -1,6 +1,5 @@
 # =============================================================================
 # Paciolus Docker Compose
-# Sprint 150: Docker hardening
 # =============================================================================
 # Local development and staging environment orchestration.
 # Mirrors production architecture for consistent testing.
@@ -30,7 +29,7 @@ services:
       # Set it in .env or pass via environment: JWT_SECRET_KEY=<your-secret>
       - JWT_SECRET_KEY=${JWT_SECRET_KEY}
       # JWT_ALGORITHM is hardcoded to HS256 in config.py (prevents downgrade attacks)
-      # 30-min access tokens (Phase XXV hardening) — override in .env for dev convenience
+      # 30-min access tokens — override in .env for dev convenience
       - JWT_EXPIRATION_MINUTES=${JWT_EXPIRATION_MINUTES:-30}
       - REFRESH_TOKEN_EXPIRATION_DAYS=${REFRESH_TOKEN_EXPIRATION_DAYS:-7}
       # 4 slashes = absolute path inside container, matching the /app/data volume mount
@@ -38,63 +37,16 @@ services:
       # Gunicorn tuning — configurable without rebuilding the image
       - WEB_CONCURRENCY=${WEB_CONCURRENCY:-4}
       - GUNICORN_TIMEOUT=${GUNICORN_TIMEOUT:-120}
-      - GUNICORN_MAX_REQUESTS=${GUNICORN_MAX_REQUESTS:-1000}
+      - GUNICORN_MAX_REQUESTS=${GUNICORN_MAX_REQUESTS:-10000}
     volumes:
-      # Persist SQLite database (metadata only, not financial data)
+      # Persist the SQLite application database. This volume contains the
+      # application database. Treat it as confidential.
       - paciolus-db:/app/data
     # Health checks defined in Dockerfiles — no duplication here.
     # Compose uses the Dockerfile HEALTHCHECK automatically.
     restart: unless-stopped
     networks:
       - paciolus-network
-
-  # ---------------------------------------------------------------------------
-  # Redis (Optional — shared rate-limit storage across workers)
-  # ---------------------------------------------------------------------------
-  # Uncomment to enable persistent, cross-worker rate limiting.
-  # Set backend env: REDIS_URL=redis://redis:6379/0
-  #
-  # redis:
-  #   image: redis:7-alpine
-  #   container_name: paciolus-redis
-  #   ports:
-  #     - "127.0.0.1:6379:6379"
-  #   volumes:
-  #     - paciolus-redis:/data
-  #   healthcheck:
-  #     test: ["CMD", "redis-cli", "ping"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #   restart: unless-stopped
-  #   networks:
-  #     - paciolus-network
-
-  # ---------------------------------------------------------------------------
-  # PostgreSQL Database (Optional — for local PostgreSQL development)
-  # ---------------------------------------------------------------------------
-  # Uncomment to use PostgreSQL instead of SQLite.
-  # Update backend DATABASE_URL: postgresql://paciolus:password@db:5432/paciolus_db
-  #
-  # db:
-  #   image: postgres:15-alpine
-  #   container_name: paciolus-db
-  #   environment:
-  #     - POSTGRES_USER=paciolus
-  #     - POSTGRES_PASSWORD=password
-  #     - POSTGRES_DB=paciolus_db
-  #   ports:
-  #     - "5432:5432"
-  #   volumes:
-  #     - paciolus-pgdata:/var/lib/postgresql/data
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready -U paciolus"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #   restart: unless-stopped
-  #   networks:
-  #     - paciolus-network
 
   # ---------------------------------------------------------------------------
   # Frontend Web Service
@@ -123,14 +75,8 @@ services:
 volumes:
   paciolus-db:
     driver: local
-    # Note: This volume stores ONLY user metadata, settings, and activity logs.
-    # Financial data is NEVER persisted (Zero-Storage Architecture).
-  # paciolus-redis:
-  #   driver: local
-  #   # Uncomment when using the optional Redis service above.
-  # paciolus-pgdata:
-  #   driver: local
-  #   # Uncomment when using the optional PostgreSQL db service above.
+    # This volume contains the application database. Treat it as confidential.
+    # What the database stores: docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md
 
 # =============================================================================
 # Networks

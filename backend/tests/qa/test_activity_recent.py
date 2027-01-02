@@ -81,14 +81,6 @@ def override_auth_a(user_a, db_session):
     app.dependency_overrides.clear()
 
 
-@pytest.fixture
-def override_auth_b(user_b, db_session):
-    app.dependency_overrides[require_current_user] = lambda: user_b
-    app.dependency_overrides[get_db] = lambda: db_session
-    yield
-    app.dependency_overrides.clear()
-
-
 class TestGetRecentActivity:
     """Tests for GET /activity/recent."""
 

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * CancelModal — Sprint 374.
+ * CancelModal.
  *
  * Cancellation confirmation with end-date display.
  */
@@ -24,7 +24,7 @@ export function CancelModal({ isOpen, periodEnd, status, onConfirm, onClose }: C
   const [error, setError] = useState<string | null>(null)
 
   const isTrialing = status === 'trialing'
-  // Council 2026-11-25 D-5: dialog semantics, focus trap and Escape.
+  // Dialog semantics, focus trap and Escape.
   const focusTrapRef = useFocusTrap(isOpen, isLoading ? undefined : onClose)
 
   const endDate = periodEnd

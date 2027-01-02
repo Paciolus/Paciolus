@@ -1,15 +1,15 @@
 """
-Tests for the Statistical Sampling Memo Generator — Sprint 506
+Tests for the Statistical Sampling Memo Generator
 
 Covers:
 - PDF generation (design + evaluation)
-- BUG-01: Authoritative references (ISA 530, AS 2315, AU-C 530)
-- BUG-02: Population value clarifying note
-- BUG-03: Sample size gap explanation
-- BUG-04: Confidence factor derivation note
-- IMP-01: Expected misstatement derivation
-- IMP-02: Sample selection preview (first 10 items)
-- IMP-03: Population-type-specific next steps
+- Authoritative references (ISA 530, AS 2315, AU-C 530)
+- Population value clarifying note
+- Sample size gap explanation
+- Confidence factor derivation note
+- Expected misstatement derivation
+- Sample selection preview (first 10 items)
+- Population-type-specific next steps
 - Guardrails
 """
 
@@ -284,12 +284,12 @@ class TestPDFGeneration:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-01: Authoritative References
+# Authoritative References
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestAuthoritativeReferences:
-    """BUG-01: References must cite ISA 530, AS 2315, AU-C 530."""
+    """References must cite ISA 530, AS 2315, AU-C 530."""
 
     def test_fasb_references_contain_isa_530(self):
         content = get_tool_content("statistical_sampling", ResolvedFramework.FASB)
@@ -307,13 +307,13 @@ class TestAuthoritativeReferences:
         content = get_tool_content("statistical_sampling", ResolvedFramework.FASB)
         refs = content.references
         ref_ids = [r.reference for r in refs]
-        assert "AU-C Section 530" in ref_ids
+        assert "AU-C 530" in ref_ids
 
-    def test_fasb_references_contain_asc_450(self):
+    def test_fasb_references_no_asc_450(self):
         content = get_tool_content("statistical_sampling", ResolvedFramework.FASB)
         refs = content.references
         ref_ids = [r.reference for r in refs]
-        assert "ASC 450-20" in ref_ids
+        assert "ASC 450-20" not in ref_ids  # loss contingencies do not govern sampling
 
     def test_fasb_references_no_asc_250(self):
         """ASC 250-10 should be removed from statistical sampling."""
@@ -328,8 +328,7 @@ class TestAuthoritativeReferences:
         bodies = {r.reference: r.body for r in content.references}
         assert bodies["ISA 530"] == "IAASB"
         assert bodies["AS 2315"] == "PCAOB"
-        assert bodies["AU-C Section 530"] == "AICPA"
-        assert bodies["ASC 450-20"] == "FASB"
+        assert bodies["AU-C 530"] == "AICPA"
 
     def test_gasb_references_contain_isa_530(self):
         content = get_tool_content("statistical_sampling", ResolvedFramework.GASB)
@@ -351,12 +350,12 @@ class TestAuthoritativeReferences:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-02: Population Value Note
+# Population Value Note
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestPopulationValueNote:
-    """BUG-02: Population value clarifying note renders when provided."""
+    """Population value clarifying note renders when provided."""
 
     def test_design_with_population_note_generates(self, design_result):
         """Memo generates successfully when population_value_note is present."""
@@ -372,12 +371,12 @@ class TestPopulationValueNote:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-03: Sample Size Gap
+# Sample Size Gap
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestSampleSizeGap:
-    """BUG-03: Gap between calculated and actual explained."""
+    """Gap between calculated and actual explained."""
 
     def test_gap_present_when_sizes_differ(self, design_result):
         """When calc != actual, memo should generate with explanation."""
@@ -399,12 +398,12 @@ class TestSampleSizeGap:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-04: Confidence Factor Notes
+# Confidence Factor Notes
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestConfidenceFactorNotes:
-    """BUG-04: Confidence factor derivation note."""
+    """Confidence factor derivation note."""
 
     def test_all_standard_levels_have_notes(self):
         """All standard confidence levels must have notes."""
@@ -427,12 +426,12 @@ class TestConfidenceFactorNotes:
 
 
 # ═══════════════════════════════════════════════════════════════
-# IMP-01: Expected Misstatement Derivation
+# Expected Misstatement Derivation
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestExpectedMisstatementDerivation:
-    """IMP-01: EM derivation block renders."""
+    """EM derivation block renders."""
 
     def test_em_block_renders_when_em_positive(self, design_result):
         """EM > 0 should trigger derivation block."""
@@ -463,12 +462,12 @@ class TestExpectedMisstatementDerivation:
 
 
 # ═══════════════════════════════════════════════════════════════
-# IMP-02: Sample Selection Preview
+# Sample Selection Preview
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestSampleSelectionPreview:
-    """IMP-02: Sample listing preview table."""
+    """Sample listing preview table."""
 
     def test_preview_renders_with_items(self, design_result):
         """Preview section renders when selected_items present."""
@@ -511,12 +510,12 @@ class TestSampleSelectionPreview:
 
 
 # ═══════════════════════════════════════════════════════════════
-# IMP-03: Next Steps by Population Type
+# Next Steps by Population Type
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestNextStepsByPopulationType:
-    """IMP-03: Population-type-specific next steps."""
+    """Population-type-specific next steps."""
 
     def test_ar_steps_available(self):
         assert "AR" in NEXT_STEPS_BY_POPULATION_TYPE
@@ -647,13 +646,13 @@ class TestGuardrails:
             violations = validate_non_committal(note)
             assert violations == [], f"Banned phrase in confidence note {level}: {violations}"
 
-    def test_references_exactly_4_for_fasb(self):
+    def test_references_exactly_3_for_fasb(self):
         content = get_tool_content("statistical_sampling", ResolvedFramework.FASB)
-        assert len(content.references) == 4
+        assert len(content.references) == 3
 
-    def test_references_exactly_4_for_gasb(self):
+    def test_references_exactly_3_for_gasb(self):
         content = get_tool_content("statistical_sampling", ResolvedFramework.GASB)
-        assert len(content.references) == 4
+        assert len(content.references) == 3
 
     def test_all_population_types_have_5_steps(self):
         for pop_type, steps in NEXT_STEPS_BY_POPULATION_TYPE.items():
@@ -661,12 +660,12 @@ class TestGuardrails:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-01 (Sprint 508): Phase-Specific Titles
+# Phase-Specific Titles
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestPhaseSpecificTitles:
-    """BUG-01: Design and evaluation reports must have distinct titles."""
+    """Design and evaluation reports must have distinct titles."""
 
     def test_design_memo_generates_with_design_title(self, design_result):
         """Design memo should generate successfully with phase-specific title."""
@@ -688,12 +687,12 @@ class TestPhaseSpecificTitles:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-02 (Sprint 508): Evaluation-Phase Next Steps
+# Evaluation-Phase Next Steps
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestEvaluationNextSteps:
-    """BUG-02: Evaluation report uses post-evaluation next steps."""
+    """Evaluation report uses post-evaluation next steps."""
 
     def test_evaluation_steps_returns_5_steps(self, evaluation_result, design_result):
         steps, intro = _build_evaluation_next_steps(evaluation_result, design_result)
@@ -751,12 +750,12 @@ class TestEvaluationNextSteps:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-03 (Sprint 508): UEL Derivation
+# UEL Derivation
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestUELDerivation:
-    """BUG-03: UEL derivation block present in evaluation report."""
+    """UEL derivation block present in evaluation report."""
 
     def test_evaluation_with_derivation_generates(self, evaluation_result, design_result):
         """Evaluation memo with UEL derivation generates."""
@@ -796,12 +795,12 @@ class TestUELDerivation:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-04 (Sprint 508): PASS/FAIL Visual Block
+# PASS/FAIL Visual Block
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestPassFailBlock:
-    """BUG-04: PASS/FAIL visual conclusion block in evaluation."""
+    """PASS/FAIL visual conclusion block in evaluation."""
 
     def test_pass_memo_generates(self, evaluation_result, design_result):
         """PASS evaluation renders."""
@@ -823,12 +822,12 @@ class TestPassFailBlock:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-05 (Sprint 508): Error Nature + Direction Columns
+# Error Nature + Direction Columns
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestErrorNatureDirection:
-    """BUG-05: Error table includes Nature and Direction columns."""
+    """Error table includes Nature and Direction columns."""
 
     def test_error_nature_options_defined(self):
         """Standard error nature options exist."""
@@ -865,12 +864,12 @@ class TestErrorNatureDirection:
 
 
 # ═══════════════════════════════════════════════════════════════
-# BUG-06 (Sprint 508): Correction Status Conditional
+# Correction Status Conditional
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestCorrectionStatus:
-    """BUG-06: Correction status not asserted without practitioner input."""
+    """Correction status not asserted without practitioner input."""
 
     def test_no_correction_status_default(self, evaluation_result, design_result):
         """Without correction_status, memo generates with 'Not confirmed' text."""
@@ -892,12 +891,12 @@ class TestCorrectionStatus:
 
 
 # ═══════════════════════════════════════════════════════════════
-# IMP-01 (Sprint 508): Error Summary Statistics
+# Error Summary Statistics
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestErrorSummaryStatistics:
-    """IMP-01: Error summary block present below error detail table."""
+    """Error summary block present below error detail table."""
 
     def test_evaluation_with_errors_generates(self, evaluation_result, design_result):
         """Evaluation with errors renders summary statistics."""
@@ -928,12 +927,12 @@ class TestErrorSummaryStatistics:
 
 
 # ═══════════════════════════════════════════════════════════════
-# IMP-02 (Sprint 508): ASC 450-20 Footnote
+# ASC 450-20 Footnote
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestASC450Footnote:
-    """IMP-02: ASC 450-20 relevance footnote in evaluation report."""
+    """ASC 450-20 relevance footnote in evaluation report."""
 
     def test_evaluation_memo_generates_with_footnote(self, evaluation_result, design_result):
         """Evaluation memo with footnote generates."""
@@ -948,7 +947,7 @@ class TestASC450Footnote:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Sample Preview Exclusion (Sprint 508)
+# Sample Preview Exclusion
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -972,7 +971,7 @@ class TestPreviewExclusionForEvaluation:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Sprint 825 (S3 / S6): two-sided evaluation in the memo
+# Two-sided evaluation in the memo
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -994,7 +993,7 @@ def _engine_payload(rows, method, tm, population_value, sample_size, interval=No
     return _run_evaluation(csv.encode(), "s.csv", method, 0.95, tm, 0, population_value, sample_size, interval, None)
 
 
-class TestSprint825TwoSidedMemo:
+class TestTwoSidedMemo:
     def test_understatement_driven_fail_is_explained_in_the_intro(self):
         """MUS: a 200% understatement drives the understatement UEL to $65,000
         (> TM $50,000) while the overstatement UEL is $30,000. The intro must
@@ -1017,14 +1016,14 @@ class TestSprint825TwoSidedMemo:
         assert "AICPA Audit Sampling Guide" in text
 
     def test_random_memo_shows_basic_precision_for_a_clean_sample(self):
-        """S3: 1,000,000 x 3.0000 / 20 = $150,000 is shown with its source and
+        """1,000,000 x 3.0000 / 20 = $150,000 is shown with its source and
         the Paciolus-convention disclosure."""
         payload = _engine_payload([(1_000, 1_000)] * 20, "random", 50_000, 1_000_000, 20)
         text = _pdf_text(generate_sampling_evaluation_memo(payload, {"confidence_factor": 3.0}, "s.csv"))
         assert "UEL Derivation (Ratio Estimation)" in text
         assert "$1,000,000.00 × 3.0000 ÷ 20 = $150,000.00" in text
         assert "Paciolus convention" in text
-        assert "UEL > TM" in text  # Sprint 843: was "FAIL"
+        assert "UEL > TM" in text  # Not "FAIL"
 
     def test_legacy_payload_without_understatement_fields_still_renders(self, evaluation_result, design_result):
         """An older client sends no understatement fields: single-bound layout, no $0 bound printed."""
@@ -1033,10 +1032,56 @@ class TestSprint825TwoSidedMemo:
 
 
 def test_sample_size_change_reads_in_the_right_direction(design_result):
-    """Sprint 904: 291 calculated, 207 actual printed "increased ... (+-84 items)"."""
+    """291 calculated, 207 actual must not print "increased"."""
     from sampling_memo_generator import generate_sampling_design_memo
 
     design_result = {**design_result, "sample_size_note": None}
     text = _pdf_text(generate_sampling_design_memo(design_result))
     assert "decreased from calculated 291 to 207 (-84 items, -28.9%)" in text
     assert "+-" not in text
+
+
+# ═══════════════════════════════════════════════════════════════
+# Printed amounts round half-up
+# ═══════════════════════════════════════════════════════════════
+
+
+class TestHalfUpMemo:
+    """``f"{x:,.2f}"`` rounds an exact binary tie half-to-even (2.125 -> 2.12).
+    The memo prints every amount half-up, including the ones it derives."""
+
+    def test_design_memo_prints_population_value_half_up(self, design_result):
+        text = _pdf_text(generate_sampling_design_memo({**design_result, "population_value": 4_850_000.125}))
+        assert "$4,850,000.13" in text
+        assert "$4,850,000.12" not in text
+
+    def test_evaluation_memo_prints_error_amounts_half_up(self, evaluation_result, design_result):
+        errors = [
+            {
+                **evaluation_result["errors"][0],
+                "recorded_amount": 1_000.125,
+                "audited_amount": 1_002.25,
+                "misstatement": -2.125,
+            },
+            {**evaluation_result["errors"][1], "recorded_amount": 2.125, "audited_amount": 0.0, "misstatement": 2.125},
+        ]
+        text = _pdf_text(
+            generate_sampling_evaluation_memo({**evaluation_result, "errors": errors}, design_result, "s.csv")
+        )
+        assert "$1,000.13" in text
+        assert "$-2.13" in text
+        assert "$2.13" in text
+        assert "$-2.12" not in text and "$1,000.12" not in text
+
+    def test_derived_headroom_prints_half_up(self, evaluation_result, design_result):
+        """Headroom is computed in the memo: 75,000.25 - 64,171.625 = 10,828.625."""
+        result = {**evaluation_result, "tolerable_misstatement": 75_000.25, "upper_error_limit": 64_171.625}
+        text = _pdf_text(generate_sampling_evaluation_memo(result, design_result, "s.csv"))
+        assert "$64,171.63" in text
+        assert "= $10,828.63" in text
+        assert "$64,171.62" not in text
+
+    def test_non_finite_amount_still_renders(self, design_result):
+        """The export payload accepts inf; the memo printed "$inf" before and still does."""
+        text = _pdf_text(generate_sampling_design_memo({**design_result, "population_value": float("inf")}))
+        assert "$inf" in text

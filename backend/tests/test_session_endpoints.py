@@ -1,5 +1,5 @@
 """
-Tests for AUDIT-02 FIX 2: Session Inventory & Revocation Endpoints
+Tests for Session Inventory & Revocation Endpoints
 
 Tests cover:
 - GET /auth/sessions — returns active sessions, does not leak token hashes
@@ -66,15 +66,6 @@ def override_auth_a(db_session, user_a):
     app.dependency_overrides[require_current_user] = lambda: user_a
     app.dependency_overrides[get_db] = lambda: db_session
     yield user_a
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def override_auth_b(db_session, user_b):
-    """Override auth + DB for User B."""
-    app.dependency_overrides[require_current_user] = lambda: user_b
-    app.dependency_overrides[get_db] = lambda: db_session
-    yield user_b
     app.dependency_overrides.clear()
 
 

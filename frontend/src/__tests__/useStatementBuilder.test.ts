@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { useStatementBuilder, UNCLOSED_EARNINGS_LABEL } from '@/components/financialStatements/useStatementBuilder'
+import { useStatementBuilder, NO_PRIOR_PERIOD_NOTE, UNCLOSED_EARNINGS_LABEL } from '@/components/financialStatements/useStatementBuilder'
 import type { LeadSheetGrouping, LeadSheetSummary, LeadSheetAccount } from '@/types/leadSheet'
 
 // ---------------------------------------------------------------------------
@@ -57,8 +57,6 @@ function makeFullGrouping(overrides?: Partial<Record<string, number>>): LeadShee
   // Default balanced, pre-closing trial balance (natural sign convention):
   //   debits 255,000 = credits 255,000. Net income of 15,000 is still on L-O,
   //   so the equity accounts (K) hold 80,000 and total equity is 95,000.
-  //   (Sprint 882, TQ-01: K used to be -95,000 — credits 270,000 against
-  //   debits 255,000 — and the tests still called it balanced.)
   //   Assets (A-F): positive net_balance (debit balances)
   //   Liabilities (G-J), Equity (K): negative net_balance (credit balances)
   //   Revenue (L): negative net_balance (credit balance)
@@ -189,7 +187,7 @@ describe('useStatementBuilder', () => {
       expect(labels).toContain('Cash and Cash Equivalents')
       expect(labels).toContain('Receivables')
       expect(labels).toContain('Inventory')
-      expect(labels).toContain('Prepaid Expenses')
+      expect(labels).toContain('Prepaid Expenses & Other Current Assets')
       expect(labels).toContain('Total Current Assets')
       expect(labels).toContain('Non-Current Assets')
       expect(labels).toContain('Property, Plant & Equipment')
@@ -430,7 +428,7 @@ describe('useStatementBuilder', () => {
     // ====================================================================
     // 6. isBalanced = false when they don't match
     // ====================================================================
-    // Sprint 867: these two use a post-closing TB (POST_CLOSING). With
+    // These two use a post-closing TB (POST_CLOSING). With
     // revenue and expenses still open, a gap is first explained by the period's
     // unclosed earnings — see the 'pre-closing trial balance' block below.
 
@@ -454,7 +452,7 @@ describe('useStatementBuilder', () => {
   })
 
   // ========================================================================
-  // Sprint 867: pre-closing trial balance
+  // Pre-closing trial balance
   // ========================================================================
   describe('pre-closing trial balance', () => {
     // Default fixture with equity at its pre-closing amount: the period's
@@ -550,7 +548,7 @@ describe('useStatementBuilder', () => {
       const invChange = opItems.find(i => i.label === 'Change in Inventory')
       expect(invChange?.amount).toBe(-2000)
 
-      const prepaidChange = opItems.find(i => i.label === 'Change in Prepaid Expenses')
+      const prepaidChange = opItems.find(i => i.label === 'Change in Prepaid Expenses & Other Current Assets')
       expect(prepaidChange?.amount).toBe(-2000)
 
       const apChange = opItems.find(i => i.label === 'Change in Accounts Payable')
@@ -594,13 +592,14 @@ describe('useStatementBuilder', () => {
       // change('I') = -30000 - (-28000) = -2000; displayed as -(-2000) = 2000
       expect(debtChange?.amount).toBe(2000)
 
-      const otherLt = finItems.find(i => i.label === 'Change in Other Long-Term Liabilities')
+      // A long-term liability that is not a borrowing is an operating item.
+      const otherLt = result.current.cashFlow.operating.items.find(i => i.label === 'Change in Other Long-Term Liabilities')
       expect(otherLt?.amount).toBe(1000)
     })
 
     it('excludes retained earnings from equity financing change', () => {
       // Financing equity = change in total equity (each side including its own
-      // unclosed earnings) - net income (Sprint 882, TQ-02).
+      // unclosed earnings) - net income.
       const current = makeFullGrouping()
       // Current total equity = K 80,000 + unclosed 15,000 = 95,000.
       // Prior: K 65,000 + its own open 15,000 = 80,000.
@@ -725,7 +724,7 @@ describe('useStatementBuilder', () => {
       const { result } = renderHook(() => useStatementBuilder(grouping))
 
       expect(result.current.cashFlow.notes).toContain(
-        'Prior period required for working capital changes'
+        NO_PRIOR_PERIOD_NOTE
       )
     })
 

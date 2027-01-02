@@ -1,10 +1,11 @@
-"""Sprint 640 — Budget vs Actual favorable / unfavorable classification."""
+"""Budget vs Actual favorable / unfavorable classification."""
 
 from multi_period_comparison import (
     BudgetVariance,
     SignificanceTier,
     _classify_variance_direction,
     _commentary_prompt,
+    compare_three_periods,
 )
 
 
@@ -32,7 +33,46 @@ class TestExpenseVariance:
         assert _classify_variance_direction(-100.0, "Operating Expenses") == "favorable"
 
     def test_cogs_classified_like_expense(self):
-        assert _classify_variance_direction(50.0, "Cost of Goods Sold") == "unfavorable"
+        assert _classify_variance_direction(50.0, "Cost of Sales") == "unfavorable"
+
+
+def _line(account, account_type, debit=0, credit=0):
+    return {"account": account, "type": account_type, "debit": debit, "credit": credit}
+
+
+class TestThreeWayDirections:
+    """Budget directions as the comparison reports them, for the lead sheets the accounts really go to."""
+
+    def _result(self, current, budget):
+        result = compare_three_periods([], current, budget, materiality_threshold=1_000).to_dict()
+        return result, {m["account_name"]: m["budget_variance"] for m in result["all_movements"]}
+
+    def test_cost_of_sales_and_other_items_have_a_direction(self):
+        # COGS 800 against 650: 150 over, unfavorable. Interest income 90 against 50: 40 over, favorable.
+        result, variances = self._result(
+            [_line("Cost of Goods Sold", "expense", debit=800), _line("Interest Income", "revenue", credit=90)],
+            [_line("Cost of Goods Sold", "expense", debit=650), _line("Interest Income", "revenue", credit=50)],
+        )
+        cogs, interest = variances["Cost of Goods Sold"], variances["Interest Income"]
+        assert (float(cogs["variance_amount"]), cogs["variance_direction"]) == (150.0, "unfavorable")
+        assert (float(interest["variance_amount"]), interest["variance_direction"]) == (-40.0, "favorable")
+        assert result["accounts_over_budget"] == 2
+        assert result["accounts_favorable"] == 1
+        assert result["accounts_unfavorable"] == 1
+
+    def test_budget_lines_with_the_same_name_are_added_together(self):
+        # 60 + 35 = 95 against an actual of 95: on budget.
+        result, variances = self._result(
+            [_line("Rent Expense", "expense", debit=95)],
+            [_line("Rent Expense", "expense", debit=60), _line("RENT EXPENSE", "expense", debit=35)],
+        )
+        assert float(variances["Rent Expense"]["budget_balance"]) == 95.0
+        assert variances["Rent Expense"]["variance_direction"] == "on_budget"
+        (sheet,) = result["lead_sheet_summaries"]
+        assert float(sheet["budget_total"]) == 95.0
+        (warning,) = result["duplicate_account_warnings"]
+        assert warning["period"] == "budget"
+        assert warning["original_accounts"] == ["RENT EXPENSE", "Rent Expense"]
 
 
 class TestBalanceSheetVariance:

@@ -78,7 +78,7 @@ describe('SamplingPanel', () => {
   it('shows configure step by default with header', () => {
     render(<SamplingPanel {...defaultProps} />)
     expect(screen.getByText('Stratified Sampling')).toBeInTheDocument()
-    expect(screen.getByText('Per PCAOB AS 2315 / ISA 530 methodology')).toBeInTheDocument()
+    expect(screen.getByText('Selects entries for your follow-up; you set the rate or the number')).toBeInTheDocument()
   })
 
   it('shows step indicators (1, 2, 3)', () => {
@@ -299,8 +299,60 @@ describe('SamplingPanel', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Sampling Seed')).toBeInTheDocument()
-      expect(screen.getByText('abc123def456ghi7...')).toBeInTheDocument()
+      expect(screen.getByText(mockResult.sampling_seed)).toBeInTheDocument()
     })
+  })
+
+  it('sends an earlier seed so its selection is repeated', async () => {
+    const user = userEvent.setup()
+    mockApiPost
+      .mockResolvedValueOnce({ ok: true, data: mockPreview })
+      .mockResolvedValueOnce({ ok: true, data: mockResult })
+    render(<SamplingPanel {...defaultProps} />)
+
+    const seed = '00112233445566778899aabbccddeeff'
+    await user.type(screen.getByLabelText('Seed (optional)'), seed)
+    await user.click(screen.getByRole('button', { name: 'Preview Strata' }))
+    await user.click(await screen.findByRole('button', { name: 'Execute Sampling' }))
+
+    await screen.findByText('Sampling Seed')
+    expect((mockApiPost.mock.calls[1][2] as FormData).get('sampling_seed')).toBe(seed)
+  })
+
+  it('says how the amounts in the file were read', async () => {
+    const user = userEvent.setup()
+    const note = 'Every amount in “Credit” is zero or negative'
+    mockApiPost
+      .mockResolvedValueOnce({ ok: true, data: mockPreview })
+      .mockResolvedValueOnce({ ok: true, data: { ...mockResult, parameters: { ...mockResult.parameters, reading_notes: [note] } } })
+    render(<SamplingPanel {...defaultProps} />)
+    await user.click(screen.getByRole('button', { name: 'Preview Strata' }))
+    await user.click(await screen.findByRole('button', { name: 'Execute Sampling' }))
+    expect(await screen.findByText(note)).toBeInTheDocument()
+  })
+
+  it('does not run with an incomplete seed', async () => {
+    const user = userEvent.setup()
+    render(<SamplingPanel {...defaultProps} />)
+    await user.type(screen.getByLabelText('Seed (optional)'), 'abc123')
+    expect(screen.getByText(/A seed is 32 characters/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Preview Strata' })).toBeDisabled()
+  })
+
+  it('sends the number per stratum that the field shows', async () => {
+    const user = userEvent.setup()
+    mockApiPost
+      .mockResolvedValueOnce({ ok: true, data: mockPreview })
+      .mockResolvedValueOnce({ ok: true, data: mockResult })
+    render(<SamplingPanel {...defaultProps} />)
+
+    await user.click(screen.getByRole('radio', { name: /Fixed per Stratum/i }))
+    const shown = (screen.getByRole('spinbutton') as HTMLInputElement).value
+    await user.click(screen.getByRole('button', { name: 'Preview Strata' }))
+    await user.click(await screen.findByRole('button', { name: 'Execute Sampling' }))
+
+    await screen.findByText('Sampling Seed')
+    expect((mockApiPost.mock.calls[1][2] as FormData).get('fixed_per_stratum')).toBe(shown)
   })
 
   it('resets to configure step when New Sample is clicked', async () => {
@@ -372,6 +424,6 @@ describe('SamplingPanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Execute Sampling' }))
 
-    expect(screen.getByText('Running CSPRNG sampling...')).toBeInTheDocument()
+    expect(screen.getByText('Running sampling...')).toBeInTheDocument()
   })
 })

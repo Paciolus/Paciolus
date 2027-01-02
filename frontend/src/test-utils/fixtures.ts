@@ -1,6 +1,5 @@
 /**
  * Test Fixtures for Paciolus Frontend
- * Sprint 55: Frontend Test Foundation
  *
  * Sample data for testing components that display audit results,
  * ratios, anomalies, and other diagnostic information.
@@ -126,56 +125,6 @@ export const sampleAnalyticsNoVariance = {
   ...sampleAnalytics,
   variances: {},
   has_previous_data: false,
-}
-
-/**
- * Sample audit result for export components
- */
-export const sampleAuditResult = {
-  status: 'completed',
-  balanced: true,
-  total_debits: 1500000,
-  total_credits: 1500000,
-  difference: 0,
-  row_count: 150,
-  message: 'Trial balance is balanced',
-  abnormal_balances: [
-    {
-      account: 'Suspense Account',
-      type: 'Liability',
-      issue: 'Suspense account with balance',
-      amount: 5000,
-      materiality: 'material',
-      confidence: 0.85,
-      anomaly_type: 'suspense_account',
-      severity: 'medium',
-    },
-    {
-      account: 'Accounts Receivable',
-      type: 'Asset',
-      issue: 'Credit balance in asset account',
-      amount: -2500,
-      materiality: 'immaterial',
-      confidence: 0.95,
-      anomaly_type: 'abnormal_balance',
-      severity: 'low',
-    },
-  ],
-  has_risk_alerts: true,
-  materiality_threshold: 10000,
-  material_count: 1,
-  immaterial_count: 1,
-  classification_summary: {
-    Asset: [{ account: 'Cash', confidence: 0.95 }],
-    Liability: [{ account: 'Accounts Payable', confidence: 0.90 }],
-  },
-  risk_summary: {
-    high_severity: 0,
-    medium_severity: 1,
-    low_severity: 1,
-    suspense_account: 1,
-    abnormal_balance: 1,
-  },
 }
 
 /**

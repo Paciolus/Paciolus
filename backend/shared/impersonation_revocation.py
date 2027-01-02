@@ -1,18 +1,13 @@
-"""Impersonation token revocation store (Sprint 661; PostgreSQL since Sprint 988).
+"""Impersonation token revocation store.
 
 ``POST /internal/admin/impersonate/stop`` records the token's ``jti`` here, and
 ``auth.require_current_user`` rejects an impersonation token whose ``jti`` is
 recorded, on every method.
 
-Sprint 988 (council 2026-11-25 O-5): revocations moved from Render Key Value
-into the ``impersonation_revocations`` table. The Key Value instance is free,
-non-persistent and ``allkeys_lru``: a restart or an eviction could drop a
-revocation and bring an ended session back. Its in-process fallback was not
-shared between workers either (Sprints 877 and 914 made both cases fail closed).
-A database row has neither problem, and every environment — production,
-development, tests — now uses the same store.
+Revocations are rows in the ``impersonation_revocations`` table, so they survive
+a restart and every worker sees them. Every environment uses the same store.
 
-Failure semantics (no weaker than before):
+Failure semantics:
 
 * ``is_revoked`` answers True when the database cannot be read (fail closed).
   Only impersonation tokens — superadmin, read-only, 15 minutes — reach it, so

@@ -1,4 +1,4 @@
-"""Loan Amortization PDF export (Sprint 672).
+"""Loan Amortization PDF export.
 
 Renders the amortization schedule as a multi-page PDF suitable for
 engagement workpaper evidence. Sections rendered, in order:
@@ -188,7 +188,7 @@ def _schedule_table(result: AmortizationResult) -> Table:
                 _fmt_money(entry.ending_balance),
             ]
         )
-    # Sprint 884 (OUT-06): a totals row under the summable columns, built from
+    # A totals row under the summable columns, built from
     # the rows above it; balances are not summed.
     totals = result.column_totals()
     rows.append(

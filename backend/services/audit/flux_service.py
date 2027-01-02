@@ -1,8 +1,7 @@
 """
-Flux analysis service — extracted from audit.py.
+Flux analysis service.
 
-Encapsulates the trial-balance-pair processing logic that was previously
-inlined in the /audit/flux endpoint handler.
+Encapsulates the trial-balance-pair processing logic for the /audit/flux endpoint handler.
 """
 
 from audit_engine import DEFAULT_CHUNK_SIZE, StreamingAuditor, process_tb_chunked
@@ -10,8 +9,8 @@ from flux_engine import FluxEngine
 from recon_engine import ReconEngine
 
 
-def _process_period(file_bytes: bytes, filename: str, materiality: float) -> dict:
-    """Process a single period's TB file into a balance dict."""
+def _process_period(file_bytes: bytes, filename: str, materiality: float) -> tuple[dict, list[str]]:
+    """Process a single period's TB file into a balance dict and the notes on how it was read."""
     auditor = StreamingAuditor(materiality_threshold=materiality)
     for chunk, rows in process_tb_chunked(file_bytes, filename, DEFAULT_CHUNK_SIZE):
         auditor.process_chunk(chunk, rows)
@@ -25,13 +24,15 @@ def _process_period(file_bytes: bytes, filename: str, materiality: float) -> dic
         balances[acct] = {
             "net": net,
             "type": acct_type,
+            "name": auditor.provided_account_names.get(acct, ""),
             "debit": bals["debit"],
             "credit": bals["credit"],
         }
 
+    notes = auditor.reading_notes
     auditor.clear()
     del auditor
-    return balances
+    return balances, notes
 
 
 def run_flux_analysis(
@@ -46,11 +47,15 @@ def run_flux_analysis(
     Returns (flux_result, recon_result) — both are domain objects with
     .to_dict() methods.
     """
-    current_balances = _process_period(content_curr, curr_filename, materiality)
-    prior_balances = _process_period(content_prior, prior_filename, materiality)
+    current_balances, current_notes = _process_period(content_curr, curr_filename, materiality)
+    prior_balances, prior_notes = _process_period(content_prior, prior_filename, materiality)
 
     flux_engine = FluxEngine(materiality_threshold=materiality)
     flux_result = flux_engine.compare(current_balances, prior_balances)
+    flux_result.reading_notes = [
+        *(f"Current period: {note}" for note in current_notes),
+        *(f"Prior period: {note}" for note in prior_notes),
+    ]
 
     recon_engine = ReconEngine(materiality_threshold=materiality)
     recon_result = recon_engine.calculate_scores(flux_result)

@@ -2,14 +2,13 @@
 
 /**
  * useTrialBalanceBenchmarks — Industry benchmark sidecar
- * Sprint 519 Phase 2: Extracted from useTrialBalanceAudit
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useBenchmarks } from '@/hooks'
 import type { AuditResult } from '@/types/diagnostic'
-import type { Analytics } from '@/types/mapping'
 import type { UploadStatus } from '@/types/shared'
+import { ratiosForBenchmark } from '@/lib/benchmarkRatios'
 
 interface UseTrialBalanceBenchmarksInput {
   auditStatus: UploadStatus
@@ -40,17 +39,6 @@ export function useTrialBalanceBenchmarks({
   const [selectedIndustry, setSelectedIndustry] = useState<string>('')
   const industriesFetchedRef = useRef(false)
 
-  const extractRatiosForBenchmark = useCallback((analytics: Analytics | undefined): Record<string, number> => {
-    if (!analytics?.ratios) return {}
-    const ratioMap: Record<string, number> = {}
-    Object.entries(analytics.ratios).forEach(([key, ratioData]) => {
-      if (ratioData && ratioData.is_calculable && ratioData.value !== null) {
-        ratioMap[key] = ratioData.value
-      }
-    })
-    return ratioMap
-  }, [])
-
   // Fetch available industries when audit succeeds
   useEffect(() => {
     if (auditStatus === 'success' && auditResult?.analytics && !industriesFetchedRef.current) {
@@ -67,12 +55,12 @@ export function useTrialBalanceBenchmarks({
   const handleIndustryChange = useCallback(async (industry: string) => {
     setSelectedIndustry(industry)
     if (industry && auditResult?.analytics) {
-      const ratios = extractRatiosForBenchmark(auditResult.analytics)
+      const ratios = ratiosForBenchmark(auditResult.analytics)
       if (Object.keys(ratios).length > 0) {
         await compareToBenchmarks(ratios, industry)
       }
     }
-  }, [auditResult?.analytics, extractRatiosForBenchmark, compareToBenchmarks])
+  }, [auditResult?.analytics, compareToBenchmarks])
 
   return {
     selectedIndustry,

@@ -4,8 +4,7 @@
  * Tests client portfolio: CRUD modals, client grid, empty state,
  * delete confirmation, loading state.
  *
- * Sprint 385: Updated to use WorkspaceContext (Phase LII refactor).
- * Auth redirect now handled by (workspace)/layout.tsx, not the page.
+ * Uses WorkspaceContext. The auth redirect is handled by (workspace)/layout.tsx, not the page.
  */
 import userEvent from '@testing-library/user-event'
 import PortfolioPage from '@/app/(workspace)/portfolio/page'
@@ -197,7 +196,7 @@ describe('PortfolioPage', () => {
     expect(screen.getAllByText('Acme Corp').length).toBeGreaterThanOrEqual(2)
   })
 
-  it('delete confirmation is a named alert dialog that Escape dismisses (Sprint 969, D-12)', async () => {
+  it('delete confirmation is a named alert dialog that Escape dismisses', async () => {
     mockUseWorkspaceContext.mockReturnValue({
       ...defaultContext,
       clients: sampleClients,

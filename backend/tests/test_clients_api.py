@@ -1,5 +1,5 @@
 """
-Tests for Clients API Endpoints — Sprint 243
+Tests for Clients API Endpoints
 
 Tests cover:
 - GET /clients — pagination + search
@@ -198,7 +198,7 @@ _NEW_CLIENT = {"name": "Limit Probe", "industry": "technology", "fiscal_year_end
 
 @pytest.mark.usefixtures("bypass_csrf")
 class TestCreateClientLimit:
-    """Sprint 817: POST /clients enforces the tier client limit.
+    """POST /clients enforces the tier client limit.
 
     Pins the HTTP contract of the limit so the route can delegate to
     ``shared.entitlement_checks.check_client_limit`` (one implementation)

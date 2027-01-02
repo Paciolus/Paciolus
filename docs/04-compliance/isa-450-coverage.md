@@ -16,7 +16,7 @@ Document how Paciolus supports ISA 450 (and the AICPA equivalent AU-C 450) at en
 
 CEO-confirmed 2026-04-26: SUM is a CPA-captured workpaper of *audit decisions*. The auditor records each misstatement as they identify it (or carries forward Sprint 729c capture-helper buttons that pre-fill the form from the AJE / sampling tool when those land). Tool engines stay zero-storage; the entity holds the documented decisions.
 
-This is consistent with how ISA 450 §A14 and AU-C 450 §A23 frame the SUM — as a workpaper, not a database join.
+This is consistent with how ISA 450 and AU-C 450 frame the SUM — as a workpaper, not a database join.
 
 ---
 
@@ -30,14 +30,14 @@ This is consistent with how ISA 450 §A14 and AU-C 450 §A23 frame the SUM — a
 
 | Field | Type | ISA 450 reference |
 |---|---|---|
-| `source_type` | enum: `ADJUSTING_ENTRY_PASSED` / `SAMPLE_PROJECTION` / `KNOWN_ERROR` | §A4 sources |
-| `source_reference` | text — narrative pointer to the AJE / sample / known-error | §A6 ("identify the misstatement") |
-| `description` | text | §A6 |
-| `accounts_affected` | JSON list `[{account, debit_credit: "DR"|"CR", amount}]` | §A8 |
-| `classification` | enum: `FACTUAL` / `JUDGMENTAL` / `PROJECTED` | §A6 classification |
-| `fs_impact_net_income` / `fs_impact_net_assets` | Decimal, signed | §A8 ("quantitative effect") |
-| `cpa_disposition` | enum: `NOT_YET_REVIEWED` / `AUDITOR_PROPOSES_CORRECTION` / `AUDITOR_ACCEPTS_AS_IMMATERIAL` | §A12-A15 |
-| `cpa_notes` | text — optional rationale | §A15 ("auditor's evaluation"); also serves as the override-documentation field for the MATERIAL-bucket completion gate |
+| `source_type` | enum: `ADJUSTING_ENTRY_PASSED` / `SAMPLE_PROJECTION` / `KNOWN_ERROR` | ¶5 (accumulate misstatements identified) |
+| `source_reference` | text — narrative pointer to the AJE / sample / known-error | ¶15 (documentation) |
+| `description` | text | ¶15 (documentation) |
+| `accounts_affected` | JSON list `[{account, debit_credit: "DR"|"CR", amount}]` | ¶11 (evaluate uncorrected misstatements) |
+| `classification` | enum: `FACTUAL` / `JUDGMENTAL` / `PROJECTED` | ¶A6 classification |
+| `fs_impact_net_income` / `fs_impact_net_assets` | Decimal, signed | ¶11 (evaluate uncorrected misstatements) |
+| `cpa_disposition` | enum: `NOT_YET_REVIEWED` / `AUDITOR_PROPOSES_CORRECTION` / `AUDITOR_ACCEPTS_AS_IMMATERIAL` | ¶11, ¶12 |
+| `cpa_notes` | text — optional rationale | ¶15 (the auditor's conclusion); also serves as the override-documentation field for the MATERIAL-bucket completion gate |
 
 ### Validation invariants
 
@@ -51,7 +51,7 @@ This is consistent with how ISA 450 §A14 and AU-C 450 §A23 frame the SUM — a
 
 `UncorrectedMisstatementsManager.compute_sum_schedule(...)` computes:
 
-- **Subtotals** — factual + judgmental impact, projected impact (per ISA 450 §A4 grouping).
+- **Subtotals** — factual + judgmental impact, projected impact (per the ISA 450 ¶A6 grouping).
 - **Aggregate** — sum of subtotals, separately for net-income and net-assets impact.
 - **Driver** — `max(|agg_income|, |agg_assets|)` (worst-case across the two F/S surfaces the auditor must evaluate).
 - **Bucket** — derived from the materiality cascade `EngagementManager.compute_materiality(...)` returns:
@@ -90,9 +90,11 @@ Auth: CRUD uses `require_current_user`; export uses `require_verified_user` + `c
 1. Any non-archived misstatement has `cpa_disposition == NOT_YET_REVIEWED`.
 2. SUM aggregate is in `MATERIAL` bucket *and* no item carries `cpa_notes` documenting the override rationale.
 
-Rule 2 implements ISA 450 §11: when uncorrected misstatements exceed materiality, the auditor must affirmatively decide. We don't auto-block (would force correction even when the auditor's documented judgment is "accept and communicate to TCWG") and we don't auto-pass (would violate §11). The override-required-for-MATERIAL design surfaces the choice and requires it be written down.
+Rule 2 implements ISA 450 ¶11, under which the auditor determines whether uncorrected misstatements are material. Asking for an affirmative decision in the app is the Paciolus way of recording it. We don't auto-block (would force correction even when the auditor's documented judgment is "accept and communicate to TCWG") and we don't auto-pass (would skip that judgment). The override-required-for-MATERIAL design surfaces the choice and requires it be written down.
 
 The gate runs **after** the existing follow-up-item disposition gate and the ISA 520 expectation gate, so the user sees the most-fundamental failure first.
+
+A completed engagement is read-only: misstatements cannot be added, changed or archived until it is reopened (`POST /engagements/{id}/reopen`, recorded in the activity trail). Completing it again runs the gate again. See `backend/shared/engagement_lock.py`.
 
 ---
 
@@ -105,7 +107,7 @@ The gate runs **after** the existing follow-up-item disposition gate and the ISA
 3. Engagement overview (period + materiality cascade + unreviewed count)
 4. Misstatement items grouped by classification — table per classification (Source, Description, Net Income Δ, Net Assets Δ, Disposition) + per-row reference + auditor notes block
 5. Aggregate evaluation — subtotals/aggregate table + materiality bucket box (clay color when `MATERIAL` or `APPROACHING_MATERIAL`, sage otherwise; per the design-mandate constraint that "approaching material" lacks a yellow token, we use `clay` since both buckets warrant elevated attention)
-6. Authoritative References (AU-C §450, ISA 450, AU-C §320, ISA 320, PCAOB AS 2810)
+6. Authoritative References (AU-C 450, ISA 450, AU-C 320, ISA 320, PCAOB AS 2810)
 7. Sign-off block — DRAFT watermark when items remain unreviewed
 
 ---

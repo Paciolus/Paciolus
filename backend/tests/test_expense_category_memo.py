@@ -1,10 +1,9 @@
 """
-Tests for Expense Category Analytical Procedures Memo Generator — Sprint 512
+Tests for Expense Category Analytical Procedures Memo Generator
 """
 
 from expense_category_engine import change_band
 from expense_category_memo import (
-    _benchmark_flag,
     _generate_procedures,
     _generate_variance_commentary,
     _pct_change,
@@ -105,7 +104,7 @@ class TestPctChange:
 
 
 class TestPctChangeStr:
-    """Sprint 887: the engine's % change, signed, as the screen shows it (no arrows)."""
+    """The engine's % change, signed, as the screen shows it (no arrows)."""
 
     def test_positive(self):
         assert _pct_change_str(20.4) == "+20.40%"
@@ -121,7 +120,7 @@ class TestPctChangeStr:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Test change_band (Sprint 887: was _assign_risk's HIGH / MODERATE / LOW, PDF only)
+# Test change_band
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -142,31 +141,6 @@ class TestChangeBand:
     def test_none_pct(self):
         """No % change (prior zero or absent): no band, never "low"."""
         assert change_band(None, True) is None
-
-
-# ═══════════════════════════════════════════════════════════════
-# Test _benchmark_flag
-# ═══════════════════════════════════════════════════════════════
-
-
-class TestBenchmarkFlag:
-    def test_within_range(self):
-        assert _benchmark_flag("COGS Ratio", 40.0) == "Within Range"
-
-    def test_below_range(self):
-        assert _benchmark_flag("COGS Ratio", 25.0) == "Below Range"
-
-    def test_above_range(self):
-        assert _benchmark_flag("COGS Ratio", 60.0) == "Above Range"
-
-    def test_unknown_ratio(self):
-        assert _benchmark_flag("Unknown Ratio", 50.0) == "N/A"
-
-    def test_payroll_within(self):
-        assert _benchmark_flag("Payroll Ratio", 20.0) == "Within Range"
-
-    def test_other_operating_above(self):
-        assert _benchmark_flag("Other Operating Ratio", 15.0) == "Above Range"
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -238,12 +212,10 @@ class TestGenerateProcedures:
         other_proc = next(p for p in procs if p["area"] == "Other Operating Expenses")
         assert "sub-ledger" in other_proc["procedure"]
 
-    def test_benchmark_procedure_added(self):
-        """Benchmark above-range should generate a procedure."""
-        findings = []
+    def test_a_ratio_alone_adds_no_procedure(self):
+        """No industry comparison is made (order 46, item 10)."""
         cats = [{"label": "Other Operating Expenses", "pct_of_revenue": 15.0, "dollar_change": 0, "_pct_change": 0}]
-        procs = _generate_procedures(findings, cats)
-        assert any("benchmark" in p["area"].lower() for p in procs)
+        assert _generate_procedures([], cats) == []
 
     def test_priority_sorting(self):
         """Procedures should be sorted high → moderate."""
@@ -259,7 +231,7 @@ class TestGenerateProcedures:
         assert procs[0]["priority"] == "high"
 
     def test_empty_findings(self):
-        """No findings, no benchmark issues → no procedures."""
+        """No findings → no procedures."""
         procs = _generate_procedures([], [{"label": "Cost of Goods Sold", "pct_of_revenue": 40.0}])
         assert len(procs) == 0
 
@@ -381,16 +353,16 @@ class TestScopeStatement:
 
 class TestAuthoritativeReferences:
     def test_fasb_references(self):
-        """FASB should include AU-C 520, AS 2305, ASC 220-10, ASC 720-10."""
+        """FASB should include AU-C 520, AS 2305 and ASC 220-10."""
         from shared.framework_resolution import ResolvedFramework
         from shared.scope_methodology import get_tool_content
 
         content = get_tool_content("expense_category", ResolvedFramework.FASB)
         ref_ids = [r.reference for r in content.references]
-        assert "AU-C § 520" in ref_ids
+        assert "AU-C 520" in ref_ids
         assert "AS 2305" in ref_ids
         assert "ASC 220-10" in ref_ids
-        assert "ASC 720-10" in ref_ids
+        assert "ASC 720-10" not in ref_ids
 
     def test_no_asc_250_10(self):
         """ASC 250-10 should NOT be present."""
@@ -407,17 +379,17 @@ class TestAuthoritativeReferences:
         from shared.scope_methodology import get_tool_content
 
         content = get_tool_content("expense_category", ResolvedFramework.FASB)
-        auc_ref = next(r for r in content.references if r.reference == "AU-C § 520")
+        auc_ref = next(r for r in content.references if r.reference == "AU-C 520")
         assert auc_ref.body == "AICPA"
         as_ref = next(r for r in content.references if r.reference == "AS 2305")
         assert as_ref.body == "PCAOB"
 
     def test_gasb_references(self):
-        """GASB should include AU-C 520, AS 2305, and a GASB statement."""
+        """GASB should include AU-C 520, AS 2305; no GASB statement governs expense categories."""
         from shared.framework_resolution import ResolvedFramework
         from shared.scope_methodology import get_tool_content
 
         content = get_tool_content("expense_category", ResolvedFramework.GASB)
         ref_ids = [r.reference for r in content.references]
-        assert "AU-C § 520" in ref_ids
+        assert "AU-C 520" in ref_ids
         assert "AS 2305" in ref_ids

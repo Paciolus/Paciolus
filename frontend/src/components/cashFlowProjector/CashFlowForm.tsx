@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Cash Flow Projector input form — Sprint 689g.
+ * Cash Flow Projector input form.
  */
 
 import { useCallback, useMemo, useState } from 'react'
@@ -12,6 +12,7 @@ import type {
   ForecastFrequency,
   RecurringFlowRequest,
 } from '@/types/cashFlowProjector'
+import { localIsoDate } from '@/utils/localDate'
 
 interface Props {
   onProject: (payload: CashFlowProjectionRequest) => void
@@ -41,12 +42,8 @@ function emptyAging(): AgingBucketsRequest {
   return { current: '0', days_1_30: '0', days_31_60: '0', days_61_90: '0', days_over_90: '0' }
 }
 
-function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
-
 export function CashFlowForm({ onProject, onExport, loading }: Props) {
-  const today = isoDate(new Date())
+  const today = localIsoDate()
   const [openingBalance, setOpeningBalance] = useState('')
   const [startDate, setStartDate] = useState(today)
   const [minSafeCash, setMinSafeCash] = useState('')

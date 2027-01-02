@@ -1,7 +1,6 @@
 """
-Paciolus API — Contact Form
-Sprint 132: Public contact form endpoint
-Sprint 939: the visitor gets a fixed-wording acknowledgment once the team copy is sent
+Paciolus API — Public contact form endpoint. The visitor gets a fixed-wording acknowledgment once the team
+copy is sent.
 
 POST /contact/submit — rate limited, honeypot-protected
 """
@@ -12,7 +11,7 @@ from fastapi import APIRouter, BackgroundTasks, Request
 from pydantic import BaseModel, EmailStr, Field
 
 from shared.background_email import safe_background_email
-from shared.rate_limits import limiter
+from shared.rate_limits import get_ip_rate_limit_key, limiter
 
 router = APIRouter(prefix="/contact", tags=["contact"])
 
@@ -32,7 +31,7 @@ class ContactFormResponse(BaseModel):
 
 
 @router.post("/submit", response_model=ContactFormResponse)
-@limiter.limit("3/minute")
+@limiter.limit("3/minute", key_func=get_ip_rate_limit_key)
 def submit_contact_form(
     request: Request,
     form: ContactFormRequest,

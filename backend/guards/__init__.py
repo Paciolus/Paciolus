@@ -1,1 +1,1 @@
-# Accounting Policy Guard — Sprint 378
+# Accounting Policy Guard

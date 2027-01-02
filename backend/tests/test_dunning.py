@@ -1,5 +1,5 @@
 """
-Tests for Dunning & Failed Payment Workflow — Sprint 591.
+Tests for Dunning & Failed Payment Workflow.
 
 Tests cover:
 - Full dunning lifecycle: fail → fail → fail → grace → cancel
@@ -409,16 +409,21 @@ class TestEmailTriggers:
 
     @patch("email_service.send_dunning_first_failure")
     def test_first_failure_email(self, mock_email, db_session, sub_user):
-        """First failure triggers first failure email."""
-        from billing.dunning_engine import handle_payment_failed
+        """First failure triggers first failure email, quoting the failed invoice's amount.
+
+        The amount comes from the invoice (here the launch promotion's
+        $80.00), not the $100.00 list price.
+        """
+        from billing.dunning_engine import failed_invoice_amount_text, handle_payment_failed
 
         user, sub = sub_user
-        handle_payment_failed(db_session, sub)
+        invoice = {"id": "in_promo", "amount_due": 8000, "amount_remaining": 8000, "currency": "usd"}
+        handle_payment_failed(db_session, sub, stripe_invoice_id="in_promo", amount=failed_invoice_amount_text(invoice))
 
         mock_email.assert_called_once()
         args = mock_email.call_args
         assert args[0][0] == user.email  # to_email
-        assert "$100.00" in args[0][1]  # amount
+        assert args[0][1] == "$80.00"  # amount
 
     @patch("email_service.send_dunning_second_failure")
     @patch("email_service.send_dunning_first_failure")
@@ -491,7 +496,7 @@ class TestNewEpisodeAfterResolution:
 
 
 class TestDunningMetricsBatched:
-    """Sprint 821: episode MRR is resolved with one subscription query, not one per episode."""
+    """Episode MRR is resolved with one subscription query, not one per episode."""
 
     @patch("email_service.send_dunning_first_failure")
     def test_recovered_and_lost_mrr_and_query_count(self, mock_email, db_session, sub_user, pro_user_sub):

@@ -1,6 +1,5 @@
 /**
  * Paciolus useBenchmarks Hook
- * Sprint 46: Benchmark Frontend Components
  *
  * React hook for fetching and comparing client ratios to industry benchmarks.
  *
@@ -65,6 +64,8 @@ export interface BenchmarkComparisonResponse {
   industry: string;
   fiscal_year: number;
   comparisons: BenchmarkComparisonResult[];
+  /** Ratios with a benchmark whose value is not meaningful to compare, and why */
+  not_compared?: { ratio_name: string; reason: string }[];
   overall_score: number;
   overall_health: 'upper_quartile' | 'mid_range' | 'lower_quartile';
   source_attribution: string;

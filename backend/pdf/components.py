@@ -133,12 +133,10 @@ def create_leader_dots(label: str, value: Any, total_chars: int = 55) -> str:
 
     Example: "Total Debits .......................... $1,234,567.89"
 
-    ``label`` is template markup (``PP&amp;E``, ``<b>Total</b>``); a label that
-    is data — an account or statement line name — is passed as
-    ``user_text(name)``. ``value`` is data and is escaped here (Sprint 885,
-    OUT-24); pass ``template_markup(...)`` for a value that is template
-    markup. Dots are counted from the characters a reader sees. The line is
-    returned marked as escaped, so ``user_text(line)`` leaves it unchanged.
+    ``label`` is template markup (``PP&amp;E``, ``<b>Total</b>``); a label that is data — an account or
+    statement line name — is passed as ``user_text(name)``. ``value`` is data and is escaped here; pass
+    ``template_markup(...)`` for a value that is template markup. Dots are counted from the characters a
+    reader sees. The line is returned marked as escaped, so ``user_text(line)`` leaves it unchanged.
     """
     from shared.safe_paragraph import EscapedText, user_text
 

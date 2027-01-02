@@ -1,12 +1,10 @@
-"""Sprint 910 (QE-5): CORS is the outermost middleware.
+"""CORS is the outermost middleware.
 
-Responses that a middleware builds on its own — CSRF 403, body-size 413,
-default rate-limit 429 — used to leave the app without CORS headers, because
-``CORSMiddleware`` sat inside those middlewares. A browser hides a cross-origin
-response that has no ``Access-Control-Allow-Origin``, so the frontend saw a
-network error and told the user "Unable to connect to server" instead of the
-real message. These tests send each of those responses cross-origin and check
-that the browser would be allowed to read it.
+Responses that a middleware builds on its own — CSRF 403, body-size 413, default rate-limit 429 — must carry
+CORS headers. A browser hides a cross-origin response that has no ``Access-Control-Allow-Origin``, so if
+``CORSMiddleware`` sat inside those middlewares the frontend would see a network error and tell the user
+"Unable to connect to server" instead of the real message. These tests send each of those responses
+cross-origin and check that the browser would be allowed to read it.
 """
 
 import httpx
@@ -31,8 +29,16 @@ def _assert_readable_cross_origin(response: httpx.Response) -> None:
 
 
 def test_cors_is_the_outermost_user_middleware():
-    """``user_middleware[0]`` is the outermost layer (``add_middleware`` inserts at 0)."""
-    assert app.user_middleware[0].cls is CORSMiddleware
+    """``user_middleware[0]`` is the outermost layer (``add_middleware`` inserts at 0).
+
+    The metering middleware sits outside CORS. It never builds a response (it only
+    records a delivered run as the response starts), so every response a middleware builds still
+    passes out through CORS.
+    """
+    from shared.metered_delivery import MeteredDeliveryMiddleware
+
+    assert app.user_middleware[0].cls is MeteredDeliveryMiddleware
+    assert app.user_middleware[1].cls is CORSMiddleware
     assert sum(1 for m in app.user_middleware if m.cls is CORSMiddleware) == 1
 
 

@@ -1,5 +1,5 @@
 """
-JE Testing Engine Tests — Sprint 491 (Council Remediation)
+JE Testing Engine Tests
 
 Stub tests verifying core public API contract for run_je_testing().
 Exercises: pipeline with valid/empty data, result structure,
@@ -87,7 +87,8 @@ class TestJETestingPipeline:
         cs = result.composite_score
         assert 0 <= cs.score <= 100
         assert isinstance(cs.risk_tier, RiskTier)
-        assert cs.tests_run >= 19
+        assert len(result.test_results) >= 19
+        assert cs.tests_run == sum(1 for t in result.test_results if not t.skipped)
         assert cs.total_entries == 4
         assert isinstance(cs.flags_by_severity, dict)
 

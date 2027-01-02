@@ -17,7 +17,7 @@ Exit codes:
     1 -- one or more route modules are truly unreferenced (fail)
     2 -- cannot locate backend/routes/ (environment error)
 
-Sprint 677: dead-code hygiene pass.
+Dead-code hygiene pass.
 """
 
 from __future__ import annotations

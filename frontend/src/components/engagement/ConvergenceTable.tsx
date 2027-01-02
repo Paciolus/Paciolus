@@ -12,7 +12,7 @@ interface ConvergenceTableProps {
 }
 
 /**
- * Cross-Tool Account Convergence Index — Sprint 288
+ * Cross-Tool Account Convergence Index
  *
  * Displays accounts flagged by multiple diagnostic tools within an engagement.
  * Convergence count indicates how many tools flagged each account.

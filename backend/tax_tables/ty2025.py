@@ -1,15 +1,11 @@
-"""Tax year 2025 — Sprint 860, re-read from primary sources on 2026-12-05.
+"""Tax year 2025 — re-read from primary sources on 2026-12-05.
 
-W-2 figures: formerly ``w2_reconciliation_engine.STATUTORY_LIMITS_BY_YEAR[2025]``
-(Sprint 811 labelled them 2025; Sprint 826 added the catch-ups). 1099 figures:
-formerly ``form_1099_engine._PRE_2026_ITEMS`` (Sprint 837). The 1099 table also
-serves every tax year before 2025 — the $600 rules applied for decades.
+The W-2 figures include the catch-ups. The 1099 table also serves every tax year before 2025 — the $600
+rules applied for decades.
 
-Sprint 860 moved these figures here unchanged, then (2026-12-05) read every one
-again from the IRS document for 2025 and recorded the URL and the sentence that
-states it. Every value matched; none changed. The documents are the 2025
-editions, pinned to their archive URLs (``irs.gov/pub/irs-prior/...``), so the
-link keeps showing the 2025 text after the IRS publishes the next year's:
+Every figure was read from the IRS document for 2025, and the URL and the sentence that states it are
+recorded. The documents are the 2025 editions, pinned to their archive URLs (``irs.gov/pub/irs-prior/...``),
+so the link keeps showing the 2025 text after the IRS publishes the next year's:
 
 * IRS Publication 15 (2025) — Social Security wage base, the three rates and
   the Additional Medicare threshold (ssa.gov refuses automated reads).
@@ -20,7 +16,7 @@ link keeps showing the 2025 text after the IRS publishes the next year's:
 * Instructions for Forms 1099-INT and 1099-OID (Rev. January 2024), the
   revision in force for tax year 2025 (the next is Rev. December 2026).
 
-Signed off by Collin McGee on 2026-12-05.
+Signed off by Paciolus on 2026-12-05.
 
 Not modelled: the higher SIMPLE limit for employers that qualify under IRC
 §408(p)(2)(E)(i)(I) or (II) ($17,600 for 2025 per Notice 2024-80). Such a plan
@@ -32,7 +28,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from tax_tables._schema import Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
+from tax_tables._schema import TRADE_OR_BUSINESS, Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
 
 TAX_YEAR = 2025
 
@@ -209,7 +205,7 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
     ThresholdFigure(
         "1099-INT",
         1,
-        "Interest income",
+        "Interest paid by a bank, broker, insurer or similar payer, or on publicly offered or registered debt",
         Figure(
             Decimal("10"),
             f"IRC §6049; {_INT}",
@@ -217,9 +213,22 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
             "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10",
         ),
     ),
+    ThresholdFigure(
+        "1099-INT",
+        1,
+        "Other interest paid in the course of a trade or business",
+        Figure(
+            Decimal("600"),
+            f"IRC §6041(a); {_INT}",
+            _I1099INT,
+            "(or at least $600 of interest paid in the course of your trade or business described in the instructions "
+            "for Box 1. Interest Income, later)",
+        ),
+        payer=TRADE_OR_BUSINESS,
+    ),
 )
 
-_SIGN_OFF = SignOff(signed_off_by="Collin McGee", signed_off_on=date(2026, 12, 5), sources_final=True)
+_SIGN_OFF = SignOff(signed_off_by="Paciolus", signed_off_on=date(2026, 12, 5), sources_final=True)
 
 TABLE = TaxYearTable(
     tax_year=TAX_YEAR,

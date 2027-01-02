@@ -1,5 +1,5 @@
 """
-Paciolus API — input templates (Sprints 941-942)
+Paciolus API — input templates
 
 GET /templates/{tool}.xlsx — public, rate limited, no sign-in. Returns a blank
 input template for the tool, built in memory from the tool's own column

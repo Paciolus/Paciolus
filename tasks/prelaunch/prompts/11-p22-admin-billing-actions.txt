@@ -1,0 +1,37 @@
+TASK: Make three internal admin billing actions report what they did. Refunds and credits must not report success unless the payment provider confirmed them, admin cancellation must say that it changes access in Paciolus only, and the plan override must lose a timing option that does nothing.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (22 December 2026, commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved. These routes are restricted to the platform superadmin, and that stays as it is. The problem is that the outcome they report can be untrue.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and confirm the problem exists before changing anything, with a failing test. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- Use Stripe test fixtures and fakes only. Don't call the live Stripe API, and don't add new calls that change a real subscription.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 22A: refunds and credits can report success without a provider call
+What was found: in backend/billing/admin_customers.py (around 443-527; routes in backend/routes/internal_admin.py around 201-263; is_stripe_enabled in backend/billing/stripe_client.py around 38-42) the refund path is:
+    if is_stripe_enabled():
+        stripe = get_stripe()
+        stripe.Refund.create(...)
+    entry = _create_audit_entry(...)
+When Stripe isn't enabled, the provider call is skipped, a REFUND_ISSUED audit entry is still written, and the response says the refund was issued. The credit path has the same shape.
+Change: refuse both actions with a clear error when the provider isn't available. Write the audit entry and report success only after the provider confirms. A provider error must come back as a failure, with no success entry in the audit trail.
+Tests: provider disabled, provider failure and provider success, for both refund and credit. If local demos or existing tests relied on the silent success, give them an explicit test double instead.
+
+ITEM 22B: admin cancellation says more than it does
+What was found: admin_force_cancel (backend/billing/admin_customers.py around 530-577; route in backend/routes/internal_admin.py around 266-293) returns "Subscription canceled immediately" or "Subscription canceled at period end". The immediate branch changes the local subscription status and downgrades access. The other sets the local cancel_at_period_end flag. Neither calls Stripe, and the service's own comments say so. The admin page (frontend/src/app/internal/admin/customers/[orgId]/page.tsx around 341-351) presents it as a billing cancellation, so a customer could lose access and keep being charged.
+Change: keep the operation local and make every label say so. Rename the action and its responses along the lines of "Revoke access in Paciolus" and "Record end-of-period cancellation in Paciolus". On the admin page, state next to the action that billing continues until the subscription is cancelled in Stripe. Record the same wording in the audit entry.
+Tests: update backend/tests/test_internal_admin.py (around 401-437) and the admin page tests to the new wording, and assert that no provider call is made.
+
+ITEM 22C: the plan override has a timing option that does nothing
+What was found: effective_immediately (backend/schemas/admin_customer_schemas.py around 112-117; admin_plan_override in backend/billing/admin_customers.py around 356-397; route in backend/routes/internal_admin.py around 142-166) is recorded in the audit details and has no other effect. The plan and user tier change at once in both cases. The docstring says Stripe synchronization is deferred to a webhook, but nothing starts a provider change.
+Change: remove the parameter from the schema, the service, the admin page, its hook and the tests. Replace the docstring with "Immediately change the plan in Paciolus and record the administrator's reason. This does not change what Stripe bills." Show that last sentence on the admin page too.
+
+DECISIONS ALREADY MADE
+- For launch, admin cancellation and plan override act on Paciolus only, and say so. Cancelling or changing the Stripe subscription from the admin screen is later work.
+- Refunds and credits are real provider operations or they fail. There is no simulated success.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added, every admin-facing label that changed (old beside new), and anything that needs my decision.

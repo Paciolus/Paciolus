@@ -1,6 +1,7 @@
 import { METHODOLOGY_SOURCES, type MethodologyRule } from '@/content/methodology-sources'
 import { TOOL_CATALOG } from '@/content/tool-catalog.generated'
 import { TOOL_IO } from '@/content/tool-io'
+import { registryStandards } from '@/content/tool-ledger'
 import { AP_TESTING_GUIDE } from './ap-testing'
 import { AR_AGING_GUIDE } from './ar-aging'
 import { BANK_REC_GUIDE } from './bank-rec'
@@ -23,7 +24,7 @@ import type { ToolGuide } from './types'
 
 export type { ToolGuide, GuideBand, GuideReadingSection, GuideStandard, BandTone } from './types'
 
-/** One guide per marketing audit tool (Sprints 956–959), in catalog order. */
+/** One guide per marketing audit tool, in catalog order. */
 export const TOOL_GUIDES: readonly ToolGuide[] = [
   TRIAL_BALANCE_GUIDE,
   MULTI_PERIOD_GUIDE,
@@ -77,6 +78,7 @@ export function guideSourceCodes(guide: ToolGuide): string[] {
   const codes = [
     ...guide.whyItMatters.standards.map(s => s.code),
     ...toolRules(guide.toolKey).flatMap(r => r.sources),
+    ...registryStandards(guide.toolKey),
   ]
   return Array.from(new Set(codes))
 }

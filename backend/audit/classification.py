@@ -1,11 +1,11 @@
-"""Account classification, legacy keyword mappings, and chart-of-accounts logic.
+"""Account classification, keyword mappings, and chart-of-accounts logic.
 
 This module owns the mapping from raw account names to accounting categories.
 It wraps the weighted-heuristic ``AccountClassifier`` and the CSV-provided
 type resolution logic, providing a single ``_resolve_category`` entry point
 that respects the priority: CSV-provided type > heuristic classifier.  It
-also contains the balance-sheet equation validator and the legacy keyword
-lists retained for backward compatibility.
+also contains the balance-sheet equation validator and the keyword lists
+used as a lexical fallback.
 """
 
 from __future__ import annotations
@@ -26,22 +26,16 @@ from ratio_engine import CategoryTotals, unclosed_current_period_earnings
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE
 
-# ── Legacy keyword mappings ──────────────────────────────────────────
-# Kept for backward compatibility with ``detect_abnormal_balances()``.
-# The production path uses weighted heuristics in ``AccountClassifier`` —
-# these lists are retained only as a secondary lexical fallback when the
-# weighted classifier returns low confidence.
+# ── Keyword mappings ──────────────────────────────────────────
+# Used by ``detect_abnormal_balances()``. The production path uses weighted heuristics in ``AccountClassifier``; these lists are only a secondary
+# lexical fallback when the weighted classifier returns low confidence.
 #
-# Sprint 687: extended ASSET_KEYWORDS to cover account families that CPA
-# firms consistently surface on trial balances but the original list missed:
+# ASSET_KEYWORDS includes the account families that CPA firms consistently surface on trial balances:
 #   - investments / securities / deposits (financial assets)
 #   - goodwill / intangible / leasehold (intangible assets)
 #   - right-of-use / ROU asset (ASC 842 / IFRS 16 leases)
 #   - deferred tax asset (ASC 740)
 #   - notes receivable / other receivable (receivable variants)
-# Previously a chart of accounts containing "Goodwill" or "ROU Asset" with
-# no CSV type override could fall through to ``AccountClassifier`` without
-# the legacy fallback catching them.
 ASSET_KEYWORDS = [
     "cash",
     "bank",
@@ -222,7 +216,7 @@ def build_display_name(account_key: str, provided_account_names: dict[str, str])
 def is_balance_abnormal(category: AccountCategory, net_balance: float, account_name: str = "") -> bool:
     """Check if balance direction is abnormal for the given category.
 
-    Sprint 530: Contra accounts carry the opposite of their parent
+    Contra accounts carry the opposite of their parent
     category's normal balance. When detected, the expected direction
     is inverted so the normal contra balance is not flagged.
     """
@@ -230,7 +224,7 @@ def is_balance_abnormal(category: AccountCategory, net_balance: float, account_n
         return False
     normal = NORMAL_BALANCE_MAP[category]
 
-    # Sprint 530 Fix 1: Invert expected balance for contra accounts
+    # Invert expected balance for contra accounts
     if account_name and is_contra_account(account_name, category):
         if normal == NormalBalance.DEBIT:
             return net_balance > 0
@@ -244,7 +238,7 @@ def is_balance_abnormal(category: AccountCategory, net_balance: float, account_n
 def validate_balance_sheet_equation(category_totals: CategoryTotals) -> dict[str, Any]:
     """Validate the fundamental accounting equation: Assets = Liabilities + Equity.
 
-    Sprint 43 - Phase III: Balance Sheet Validator (Standalone Function)
+    Balance Sheet Validator (Standalone Function)
 
     This validation checks if the categorized trial balance satisfies the
     basic accounting equation. An imbalance may indicate:
@@ -256,21 +250,18 @@ def validate_balance_sheet_equation(category_totals: CategoryTotals) -> dict[str
     total_assets = category_totals.total_assets
     total_liabilities = category_totals.total_liabilities
     total_equity = category_totals.total_equity
-    # Sprint 829: a pre-closing TB still carries the year's revenue and expense
-    # balances; until they close to retained earnings, current-period earnings
-    # are part of equity. Without them every unclosed TB failed the equation by
-    # exactly its net income — reported as a "significant imbalance" on a TB
-    # whose debits equal its credits. On a closed TB both totals are zero.
-    # Sprint 832: derived by the same function the ratio engine uses for
-    # effective equity, so the equation check and the equity-based ratios
-    # cannot disagree (including the Paciolus convention that earnings already
-    # inside equity are not added a second time).
+    # A pre-closing TB still carries the year's revenue and expense balances; until they close to retained
+    # earnings, current-period earnings are part of equity. Without them every unclosed TB would fail the
+    # equation by exactly its net income, a "significant imbalance" on a TB whose debits equal its credits.
+    # On a closed TB both totals are zero. Derived by the same function the ratio engine uses for effective
+    # equity, so the equation check and the equity-based ratios cannot disagree (including the Paciolus
+    # convention that earnings already inside equity are not added a second time).
     current_period_earnings = unclosed_current_period_earnings(category_totals)
 
     liabilities_plus_equity = total_liabilities + total_equity + current_period_earnings
     difference = total_assets - liabilities_plus_equity
 
-    # Decimal-aware balance check (Sprint 340)
+    # Decimal-aware balance check
     is_balanced = abs(Decimal(str(difference))) < BALANCE_TOLERANCE
 
     abs_diff = abs(difference)

@@ -1,5 +1,5 @@
 """
-Tests for AP Testing Engine — Tier 2 Statistical Tests (Sprint 74)
+Tests for AP Testing Engine — Tier 2 Statistical Tests
 
 Covers: T6 Fuzzy Duplicate Payments, T7 Invoice Number Reuse,
 T8 Unusual Payment Amounts, T9 Weekend Payments,
@@ -31,7 +31,7 @@ from ap_testing_engine import (
 from tests.helpers.ap_fixtures import make_payments, sample_ap_columns, sample_ap_rows
 
 # =============================================================================
-# TIER 2 TESTS — Sprint 74
+# TIER 2 TESTS
 # =============================================================================
 
 
@@ -276,7 +276,7 @@ class TestUnusualPaymentAmounts:
         payments = self._vendor_payments(base)
         config = APTestingConfig(unusual_amount_stddev=3.0)
         result = run_unusual_amounts_test(payments, config)
-        # Sprint 889 (14C): the 100,000 outlier among twenty 100s must be flagged.
+        # The 100,000 outlier among twenty 100s must be flagged.
         assert result.entries_flagged >= 1
         d = result.flagged_entries[0].details
         assert "z_score" in d

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * ToastContext — Sprint 582: Global Toast Notification System
+ * ToastContext — Global Toast Notification System
  *
  * Provides a global toast notification system. Toast types:
  * - success (sage): file uploads, exports, saves
@@ -16,10 +16,12 @@ import {
   createContext,
   useContext,
   useCallback,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import { SERVER_BUSY_EVENT, SERVER_BUSY_TITLE, serverBusyMessage } from '@/utils/serverBusy'
 
 export type ToastType = 'success' | 'error' | 'info'
 
@@ -32,9 +34,9 @@ export interface Toast {
 }
 
 /**
- * Sprint 820: actions and state live in separate contexts. The actions are
+ * Actions and state live in separate contexts. The actions are
  * stable for the provider's lifetime, so the components that only *raise*
- * toasts (pages, upload and export hooks) no longer re-render every time a
+ * toasts (pages, upload and export hooks) do not re-render every time a
  * toast appears or expires — only the container, which reads the list, does.
  */
 export interface ToastActions {
@@ -71,6 +73,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     error: (title, description) => addToast({ type: 'error', title, description }),
     info: (title, description) => addToast({ type: 'info', title, description }),
   }), [addToast, removeToast])
+
+  // The upload and download transports announce each wait for a busy server;
+  // say so while they retry, so the user knows the file is still selected and nothing failed.
+  useEffect(() => {
+    const onBusy = (event: Event) => {
+      const seconds = Number((event as CustomEvent<{ seconds?: number }>).detail?.seconds) || 10
+      addToast({ type: 'info', title: SERVER_BUSY_TITLE, description: serverBusyMessage(seconds), duration: Math.max(4000, seconds * 1000) })
+    }
+    window.addEventListener(SERVER_BUSY_EVENT, onBusy)
+    return () => window.removeEventListener(SERVER_BUSY_EVENT, onBusy)
+  }, [addToast])
 
   return (
     <ToastActionsContext.Provider value={actions}>

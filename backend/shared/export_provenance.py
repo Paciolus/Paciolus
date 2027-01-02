@@ -1,11 +1,11 @@
-"""Export provenance tokens: only files Paciolus generated can be shared (Sprint 880, OUT-03).
+"""Export provenance tokens: only files Paciolus generated can be shared.
 
 A share link serves the bytes the client uploads to ``/export-sharing/create``.
-Before this, those bytes were checked only for a leading ``%PDF`` / ZIP
-signature, so a paid user could share *any* PDF or workbook (JavaScript,
-external links, live formulas) through a Paciolus link.
+A leading ``%PDF`` / ZIP signature does not prove where those bytes came from: a
+paid user could share *any* PDF or workbook (JavaScript, external links, live
+formulas) through a Paciolus link.
 
-Now every file download the server builds (``shared.export_helpers``) carries an
+So every file download the server builds (``shared.export_helpers``) carries an
 **export token**: an HMAC-signed statement of (user, format, SHA-256 of the
 exact bytes, expiry), issued only to the signed-in user who requested the
 export. Share creation accepts bytes only with a token that verifies for this

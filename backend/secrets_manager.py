@@ -2,7 +2,6 @@
 
 import logging
 import os
-import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -152,43 +151,3 @@ def get_secrets_manager() -> SecretsManager:
 def get_secret(key: str, default: Optional[str] = None, required: bool = False) -> Optional[str]:
     """Convenience function to get a secret from the singleton manager."""
     return get_secrets_manager().get_secret(key, default, required)
-
-
-def validate_production_secrets() -> bool:
-    """Validate required production secrets at startup. Exits if critical secrets are missing."""
-    env_mode = os.getenv("ENV_MODE", "development")
-
-    if env_mode != "production":
-        return True
-
-    required_secrets = [
-        "JWT_SECRET_KEY",
-        "DATABASE_URL",
-    ]
-
-    missing = []
-    sm = get_secrets_manager()
-
-    for secret in required_secrets:
-        if not sm.get_secret(secret):
-            missing.append(secret)
-
-    if missing:
-        missing_list = ", ".join(missing)
-        logger.critical(
-            "PRODUCTION CONFIGURATION ERROR: Required secrets not configured: %s. "
-            "Please configure these secrets before starting in production mode.",
-            missing_list,
-        )
-        sys.exit(1)
-
-    # Validate JWT_SECRET_KEY strength
-    jwt_key = sm.get_secret("JWT_SECRET_KEY")
-    if jwt_key and len(jwt_key) < 32:
-        logger.critical(
-            "SECURITY WARNING: JWT_SECRET_KEY should be at least 32 characters for production. "
-            'Generate a secure key with: python -c "import secrets; print(secrets.token_hex(32))"'
-        )
-        sys.exit(1)
-
-    return True

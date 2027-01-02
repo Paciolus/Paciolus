@@ -1,16 +1,16 @@
 """Intake utilities shared between the preflight and diagnostic pipelines.
 
-Sprint 666 introduces row reconciliation + totals-row exclusion + zero-row
-blocking across both pipelines. Before this sprint:
+Row reconciliation, totals-row exclusion and zero-row blocking apply to both
+pipelines, because:
 
-- Totals rows (blank account name, populated debit AND credit) were counted
-  as data rows, doubling the reported variance on out-of-balance files and
-  creating false null-value warnings on clean files.
-- Zero-row ingestion (e.g., tb_no_headers.csv where pandas inferred data row 1
-  as the header and then failed column detection) silently returned a
+- A totals row (blank account name, populated debit AND credit) counted as a
+  data row doubles the reported variance on out-of-balance files and creates
+  false null-value warnings on clean files.
+- A file that yields no rows (e.g., tb_no_headers.csv, where pandas reads data
+  row 1 as the header and column detection then fails) must not return a
   "balanced / low risk / no exceptions" report.
-- Raw row counts were not reconciled against parsed row counts, so rows lost
-  to pandas header inference were silently dropped.
+- Rows lost to pandas header inference go unnoticed unless the raw row count is
+  reconciled against the parsed row count.
 
 This module is the single source of truth for those three behaviors. Both
 `preflight_engine.run_preflight` and `audit.pipeline.audit_trial_balance_streaming`
@@ -90,7 +90,7 @@ def count_raw_data_rows(file_bytes: bytes, filename: str | None) -> int | None:
     if ext not in ("csv", "tsv", "txt"):
         return None
 
-    # Sprint 925 (QE-6): a UTF-16/32 byte-order mark decides the encoding.
+    # A UTF-16/32 byte-order mark decides the encoding.
     text = decode_text(file_bytes)
     if text is None:
         return None
@@ -151,7 +151,7 @@ def _collect_account_identifier_columns(column_names: list[str]) -> list[str]:
     return hits
 
 
-# Sprint 883 (review ST-02): this module is the single owner of the totals-row
+# This module is the single owner of the totals-row
 # rule. Preflight applies it to the whole row list; the streaming auditor holds
 # back candidate rows until it knows the file's last rows, then asks
 # ``select_totals_row`` — so both exclude the same row wherever chunk
@@ -188,7 +188,7 @@ def is_totals_row_candidate(
     return parse_amount(row.get(debit_col)) != 0 and parse_amount(row.get(credit_col)) != 0
 
 
-# Sprint 917 (MP-11): labels of a totals row that carries a label instead of blanks.
+# Labels of a totals row that carries a label instead of blanks.
 _TOTAL_LABELS = frozenset(
     {
         "total",
@@ -203,9 +203,8 @@ _TOTAL_LABELS = frozenset(
 )
 
 
-# Sprint 937 (evaluation P2-13): "Total Debits/Credits", "Total Debits", "Net Total" and "Report
-# Total" were not recognised, so the totals row was read as an account and every total doubled
-# ($684,000 on a $342,000 TB, still "BALANCED"). A row is dropped only when its amounts equal the
+# "Total Debits/Credits", "Total Debits", "Net Total" and "Report Total" mark a totals row; read as an
+# account it would double every total and still "balance". A row is dropped only when its amounts equal the
 # sums of every other row, so a subtotal or a real account with such a name keeps its balance.
 _TOTAL_LABEL_RE = re.compile(
     r"^(?:grand |report |net |overall )?totals?"
@@ -228,7 +227,7 @@ def is_labelled_totals_row_candidate(
     debit_col: str | None,
     credit_col: str | None,
 ) -> bool:
-    """True if ``row`` is labelled as a totals row (Sprint 917, MP-11).
+    """True if ``row`` is labelled as a totals row.
 
     At least one account-identifier column reads TOTAL / Totals / Grand Total,
     every other identifier is blank, and an amount is non-zero. Whether it is
@@ -292,7 +291,7 @@ def detect_totals_row(
     if selected is not None or not debit_col or not credit_col:
         return selected
 
-    # Sprint 917 (MP-11): a row labelled TOTAL / Grand Total among the last rows,
+    # A row labelled TOTAL / Grand Total among the last rows,
     # dropped only when it restates the sums of every other row (the streaming
     # auditor applies the same rule, so preflight and analysis agree).
     for idx in range(n - 1, max(0, n - TOTALS_ROW_WINDOW) - 1, -1):
@@ -326,14 +325,13 @@ def exclude_totals_row(
 
 
 # ═══════════════════════════════════════════════════════════════
-# Subtotal rows (Sprint 943, TB evaluation c21)
+# Subtotal rows
 # ═══════════════════════════════════════════════════════════════
 #
-# Trial balances prepared in Excel (and Xero-style exports) carry section
-# subtotals — "Total Current Assets", "Subtotal - Liabilities". Read as
-# accounts they were summed with the detail and inflated every total. The
-# Sprint 937 rule drops only a grand-totals row equal to the sums of every
-# other row, so it never matches a subtotal.
+# Trial balances prepared in Excel (and Xero-style exports) carry section subtotals — "Total Current
+# Assets", "Subtotal - Liabilities". Read as accounts they would be summed with the detail and inflate every
+# total. The totals-row rule drops only a grand-totals row equal to the sums of every other row, so it never
+# matches a subtotal.
 #
 # A row is dropped as a subtotal only when all of these hold:
 #   1. its label reads like a subtotal (``is_subtotal_label``) and every other
@@ -379,9 +377,8 @@ def is_subtotal_label(value: Any) -> bool:
       - "Total" / "Totals" followed by words ("Total Current Assets",
         "Total Operating Expenses", "Total - Liabilities", "Total: Revenue",
         QuickBooks' "Total 1000 Checking").
-    A grand-totals label ("Total", "Grand Total", "Total Debits/Credits",
-    "Total for the Period" — :func:`is_total_label`) is not a subtotal; the
-    Sprint 937 rule handles it.
+        A grand-totals label ("Total", "Grand Total", "Total Debits/Credits",
+        "Total for the Period" — :func:`is_total_label`) is not a subtotal; the totals-row rule handles it.
     """
     if _is_blank(value):
         return False
@@ -412,9 +409,9 @@ def subtotal_row_label(row: dict[str, Any], id_cols: list[str]) -> str | None:
 def subtotal_id_columns(column_names: list[str], *detected: str | None) -> list[str]:
     """The identifier columns checked for a subtotal row: the header-name ones plus the detected ones.
 
-    Codex #439: ``account_identifier_columns`` knows headers by name, so an account number
-    under a header it does not list (``GL_Code``, or a user-mapped ``ID``) was not checked,
-    and a numbered account named "Total Return Swap Receivable" could be dropped as a
+    ``account_identifier_columns`` knows headers by name, so an account number
+    under a header it does not list (``GL_Code``, or a user-mapped ``ID``) needs its own check,
+    or a numbered account named "Total Return Swap Receivable" could be dropped as a
     subtotal. The columns the detector (or the user's mapping) chose are always included,
     so a row with an account number is never a subtotal.
     """

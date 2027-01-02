@@ -1,5 +1,5 @@
 /**
- * Sprint 548: Shared tool page test harness.
+ * Shared tool page test harness.
  *
  * Extracts the repeated auth/loading/error/success/export test pattern
  * from all testing tool pages into a reusable runner.
@@ -34,7 +34,7 @@ export interface ToolPageTestConfig {
   /** Whether this tool has tier gating (free users see upgrade CTA) */
   hasTierGating?: boolean
   /**
-   * Sprint 886 (OUT-12): result fields the memo export body must carry unchanged.
+   * Result fields the memo export body must carry unchanged.
    * The page must have `@/hooks/useTestingExport` mocked.
    */
   memoBodyFields?: Record<string, unknown>
@@ -78,7 +78,7 @@ export function runStandardToolPageScenarios(config: ToolPageTestConfig) {
       expect(screen.getByText(config.uploadPromptPattern)).toBeInTheDocument()
     })
 
-    // Sprint 890 (15B): the size and accepted types come from GET /upload/capabilities.
+    // The size and accepted types come from GET /upload/capabilities.
     it('shows the size limit and accepted types the backend serves', () => {
       setUploadCapabilities({ ...DEFAULT_UPLOAD_CAPABILITIES, max_file_size_mb: 25 })
       try {
@@ -172,7 +172,7 @@ export function runStandardToolPageScenarios(config: ToolPageTestConfig) {
     })
 
     if (config.memoBodyFields) {
-      it('sends every memo field of the result to the memo export (Sprint 886)', () => {
+      it('sends every memo field of the result to the memo export', () => {
         const handleExportMemo = jest.fn()
         ;(useTestingExport as jest.Mock).mockReturnValue({ exporting: null, handleExportMemo, handleExportCSV: jest.fn() })
         config.getToolHookMock().mockReturnValue({

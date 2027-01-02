@@ -1,7 +1,7 @@
 """
 Grant or revoke superadmin status for a user.
 
-Sprint 590: Platform-level superadmin designation — CLI only, no UI.
+Platform-level superadmin designation — CLI only, no UI.
 
 Usage (from backend/):
     python scripts/set_superadmin.py --email user@example.com
@@ -19,8 +19,8 @@ from pathlib import Path
 _backend_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_backend_root))
 
-# Import every model module so SQLAlchemy can resolve relationships. A hand-kept
-# list went stale (Engagement -> AnalyticalExpectation failed to map, 2026-12-04).
+# Import every model module so SQLAlchemy can resolve relationships. A hand-kept list goes stale, and one
+# missing model stops the others from mapping.
 from model_registry import import_all_models
 
 import_all_models()
@@ -38,7 +38,7 @@ def main() -> None:
 
     db = SessionLocal()
     try:
-        # Sprint 594: `get_user_by_email` normalizes email case so a
+        # `get_user_by_email` normalizes email case so a
         # mixed-case registration can still be located from the CLI.
         user = get_user_by_email(db, args.email)
         if not user:

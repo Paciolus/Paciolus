@@ -1,5 +1,5 @@
 """
-Tests for AP Testing Memo Generator — Sprint 517
+Tests for AP Testing Memo Generator
 
 Covers:
 - PDF generation (basic, with options, edge cases)
@@ -370,7 +370,7 @@ class TestAPTestDescriptions:
         assert len(AP_TEST_DESCRIPTIONS) == 14
 
     def test_every_battery_test_has_a_description(self):
-        """Sprint 838: AP-T14 shipped without one; derive the keys from the engine."""
+        """Every test needs a description, so derive the keys from the engine."""
         from decimal import Decimal
 
         from services.audit.ap_testing.analysis import APPayment, run_ap_test_battery
@@ -390,9 +390,9 @@ class TestAPTestDescriptions:
 
     def test_invoice_without_po_description_matches_engine(self):
         desc = AP_TEST_DESCRIPTIONS["invoice_without_po"]
-        assert "PO Number" in desc and "ACFE 2026" in desc
-        assert "$10,000" in desc  # APTestingConfig.round_amount_threshold default
-        assert "%" not in desc  # Sprint 837: no unverified ACFE statistics
+        assert "PO Number" in desc and "Occupational Fraud 2026: A Report to the Nations" in desc
+        assert "{round_amount_threshold}" in desc  # the value of the run
+        assert "%" not in desc  # No unverified ACFE statistics
 
 
 # =============================================================================

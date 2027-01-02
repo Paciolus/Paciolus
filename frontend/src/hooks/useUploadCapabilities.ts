@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Sprint 890 (CEO brief 15B): the backend's effective upload limits and enabled
+ * The backend's effective upload limits and enabled
  * formats, fetched once per page load from `GET /upload/capabilities`.
  * Until the response arrives the backend's defaults apply.
  */
@@ -13,6 +13,7 @@ import {
   formatsLabel,
   getUploadCapabilities,
   isAcceptedFileType,
+  rowLimitLabel,
   setUploadCapabilities,
   sizeLimitLabel,
   subscribeUploadCapabilities,
@@ -35,11 +36,6 @@ export function loadUploadCapabilities(): Promise<void> {
   return inFlight
 }
 
-/** Test hook: forget the cached request. */
-export function resetUploadCapabilitiesForTests(): void {
-  inFlight = null
-}
-
 export interface UseUploadCapabilitiesReturn {
   capabilities: UploadCapabilities
   /** `<input accept>` value */
@@ -50,6 +46,8 @@ export interface UseUploadCapabilitiesReturn {
   sizeLabel: string
   tooLargeMessage: string
   isTooLarge: (file: File) => boolean
+  /** The row limit the backend serves for `tool`, e.g. "N rows" */
+  rowLimitLabel: (tool: string) => string
 }
 
 export function useUploadCapabilities(): UseUploadCapabilitiesReturn {
@@ -65,5 +63,6 @@ export function useUploadCapabilities(): UseUploadCapabilitiesReturn {
     sizeLabel: sizeLimitLabel(capabilities),
     tooLargeMessage: fileTooLargeMessage(capabilities),
     isTooLarge: (file: File) => file.size > capabilities.max_file_size_bytes,
+    rowLimitLabel: (tool: string) => rowLimitLabel(tool, capabilities),
   }
 }

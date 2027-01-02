@@ -3,18 +3,19 @@
 import { FixedAssetScoreCard, FixedAssetTestResultGrid, FixedAssetDataQualityBadge, FlaggedFixedAssetTable } from '@/components/fixedAssetTesting'
 import { DisclaimerBox, Citation, CitationFooter } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractFAProof } from '@/components/shared/proof'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { useFixedAssetTesting } from '@/hooks/useFixedAssetTesting'
-import { testCountFor } from '@/content/tool-ledger'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
- * Fixed Asset Testing — Tool 10 (Sprint 116)
+ * Fixed Asset Testing — Tool 10
  *
  * IAS 16 / ISA 540: PP&E assertions and accounting estimates.
- * Upload a fixed asset register for automated testing — 9-test battery
+ * Upload a fixed asset register for automated testing — the battery declared in the registry
  * for fixed asset anomaly indicators across structural, statistical, and advanced tiers.
  *
- * Sprint 892 (17C): the page shell is shared (SingleFileTestingPage); this file holds what is
+ * The page shell is shared (SingleFileTestingPage); this file holds what is
  * specific to the tool.
  */
 export default function FixedAssetTestingPage() {
@@ -25,7 +26,7 @@ export default function FixedAssetTestingPage() {
       templates={[{ tool: 'fixed_asset_testing' }]}
       tool={tool}
       hero={{
-        badge: <>IAS 16 / ISA 540 PP&amp;E Analysis</>,
+        badge: <>References IAS 16 · ASC 360 · ISA 540</>,
         title: <>Fixed Asset Testing</>,
         subtitle: (
           <>
@@ -50,6 +51,10 @@ export default function FixedAssetTestingPage() {
         csvFilename: 'FixedAssetTesting_Flagged.csv',
         defaultStem: 'fixed_asset_testing',
       }}
+      extraExportFields={result => ({
+        // The run's methodology record, printed by the memo and the CSV.
+        methodology: result.methodology ?? null,
+      })}
       renderResult={result => (
         <>
           {/* Evidence Summary */}
@@ -82,34 +87,10 @@ export default function FixedAssetTestingPage() {
             in the context of the specific engagement. They are not a substitute for professional judgment or
             sufficient audit evidence per <Citation code="ISA 500" />.
           </DisclaimerBox>
-          <CitationFooter standards={['IAS 16', 'ISA 540', 'ISA 500']} />
+          <CitationFooter standards={registryStandards('fixed_asset_testing')} />
         </>
       )}
-      infoCards={
-        <>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">4 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Fully depreciated assets, missing required fields, negative values, over-depreciation
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">3 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Useful life outliers, cost z-score outliers, asset age concentration
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">2 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Advanced Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Duplicate asset detection, residual value anomalies
-            </p>
-          </div>
-        </>
-      }
+      infoCards={<BatteryInfoCards toolId="fixed_asset_testing" />}
     />
   )
 }

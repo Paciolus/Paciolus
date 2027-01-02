@@ -1,5 +1,5 @@
 /**
- * Sprint 235: useFileUpload hook tests
+ * useFileUpload hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useFileUpload } from '@/hooks/useFileUpload'

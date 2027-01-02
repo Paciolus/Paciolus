@@ -1,10 +1,9 @@
-"""What an activity summary may hold (Sprint 879c, review DH-05).
+"""What an activity summary may hold.
 
-The data statement says a saved analysis summary may hold totals, ratios,
-counts and the names of flagged accounts — never account balances,
-transaction rows or file contents. ``ToolActivity.summary_json`` used to take
-any string (``POST /activity/tool-log``) or any dict (the internal recorder),
-so nothing stopped a balance, a row array or file text from being saved.
+The data statement says a saved analysis summary may hold totals, ratios, counts and the names of flagged
+accounts — never account balances, transaction rows or file contents. Both writers of
+``ToolActivity.summary_json`` (``POST /activity/tool-log`` and the internal recorder) are validated here, so
+a balance, a row array or file text cannot be saved.
 
 Every summary now passes :func:`validate_activity_summary`, used by both entry
 points. Each tool has an explicit schema of approved aggregate fields:

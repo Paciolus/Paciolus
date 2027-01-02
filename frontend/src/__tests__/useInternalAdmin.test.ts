@@ -1,5 +1,5 @@
 /**
- * Sprint 652: useInternalAdmin hook tests — covers the admin surface
+ * useInternalAdmin hook tests — covers the admin surface
  * (superadmin customer console). Happy + error paths for each major
  * action since these write paths have real-world consequences
  * (plan overrides, refunds, revocations).
@@ -83,7 +83,6 @@ describe('useInternalAdmin', () => {
       const res = await result.current.planOverride(1, {
         new_plan: 'professional',
         reason: 'manual',
-        effective_immediately: true,
         target_user_id: 7,
       })
       expect(res).toEqual({ applied: true })
@@ -92,7 +91,7 @@ describe('useInternalAdmin', () => {
     expect(mockApiPost).toHaveBeenCalledWith(
       '/internal/admin/customers/1/plan-override',
       'admin-tok',
-      { new_plan: 'professional', reason: 'manual', effective_immediately: true, target_user_id: 7 },
+      { new_plan: 'professional', reason: 'manual', target_user_id: 7 },
     )
   })
 
@@ -101,7 +100,7 @@ describe('useInternalAdmin', () => {
     const { result } = renderHook(() => useInternalAdmin())
 
     await expect(
-      result.current.planOverride(1, { new_plan: 'x', reason: '', effective_immediately: false, target_user_id: 7 }),
+      result.current.planOverride(1, { new_plan: 'x', reason: '', target_user_id: 7 }),
     ).rejects.toThrow('boom')
   })
 
@@ -138,8 +137,8 @@ describe('useInternalAdmin', () => {
     await expect(result.current.revokeSessions(42, 7)).rejects.toThrow('already offline')
   })
 
-  // Sprint 848 (security review L5): the server refuses an action whose route
-  // ID resolves to a different customer, so every action names its target.
+  // The server refuses an action whose route ID resolves to a different customer, so every action
+  // names its target.
   it('revokeSessions: names the target user', async () => {
     mockApiPost.mockResolvedValue({ ok: true, data: { success: true, message: 'ok' } })
     const { result } = renderHook(() => useInternalAdmin())

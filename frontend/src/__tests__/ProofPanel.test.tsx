@@ -1,5 +1,5 @@
 /**
- * Sprint 392: ProofPanel component tests
+ * ProofPanel component tests
  *
  * Tests the collapsible evidence trace detail view.
  * Covers: collapse/expand toggle, trace bar rendering, test detail table,

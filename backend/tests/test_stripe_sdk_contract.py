@@ -1,5 +1,5 @@
 """
-Stripe SDK contract tests — Sprint 786b (stripe 15 -> 16).
+Stripe SDK contract tests.
 
 Every other billing test replaces the ``stripe`` module with a ``MagicMock``,
 so none of them can notice an SDK major changing a class name, the shape of a
@@ -15,7 +15,7 @@ What they pin down:
   ``.get(...)`` access pattern;
 - the basil-and-later Subscription shape (billing period on the items, not the
   subscription), which ``Subscription.retrieve`` returns under the pinned API;
-- the Checkout Session params accepted by ``2026-09-30.endive``.
+- the Checkout Session params accepted by ``2026-09-30.endive`` and later.
 """
 
 import hashlib
@@ -83,15 +83,17 @@ def _basil_subscription(**overrides) -> dict:
 
 
 class TestSdkPin:
-    def test_sdk_major_is_16(self):
-        assert stripe.VERSION.split(".")[0] == "16"
+    def test_sdk_major_is_17(self):
+        assert stripe.VERSION.split(".")[0] == "17"
 
-    def test_pinned_api_version_is_endive(self):
-        # The code never sets stripe.api_version, so every request carries the
-        # SDK's pinned version. A change here changes response shapes: re-run
-        # the Sprint 786b review (current_period_*, Checkout params) before
-        # updating this literal.
-        assert stripe.api_version == "2026-09-30.endive"
+    def test_code_pins_the_version_the_sdk_is_generated_from(self):
+        # A change here changes response shapes: read the Stripe API changelog between the two versions,
+        # before updating STRIPE_API_VERSION.
+        from stripe._api_version import _ApiVersion
+
+        from billing.stripe_client import STRIPE_API_VERSION
+
+        assert STRIPE_API_VERSION == _ApiVersion.CURRENT
 
     def test_signature_error_reachable_where_route_catches_it(self):
         assert stripe.error.SignatureVerificationError is stripe.SignatureVerificationError
@@ -160,9 +162,9 @@ class TestConstructEvent:
     async def test_route_with_real_sdk_accepts_valid_event(self):
         """A correctly signed event must reach dispatch and return 200.
 
-        On stripe >= 15, ``construct_event`` returns a ``stripe.Event`` with no
-        ``.get``; before Sprint 786b the route's ``event.get("id")`` raised
-        AttributeError and every genuine webhook was answered with a 500.
+        On stripe >= 15, ``construct_event`` returns a ``stripe.Event`` with no ``.get``;
+        ``event.get("id")`` in the route would raise AttributeError and answer every genuine webhook with a
+        500.
         """
         import httpx
 
@@ -251,8 +253,8 @@ class TestSubscriptionShape:
     def test_sync_reads_period_from_items_on_real_stripe_object(self, db_session, make_user):
         """Subscription.retrieve() under basil+ has no top-level current_period_*.
 
-        Before Sprint 786b the sync read only the top-level fields, so every
-        checkout-completed sync stored a NULL billing period.
+        Reading only the top-level fields would make every checkout-completed sync store a NULL billing
+        period.
         """
         from billing.subscription_manager import sync_subscription_from_stripe
 
@@ -306,8 +308,8 @@ class TestSubscriptionShape:
 
 class TestCheckoutParams:
     def test_checkout_uses_allowed_payment_method_types(self):
-        """API 2026-09-30.endive 400s on `payment_method_types` for Checkout Sessions."""
-        from billing.checkout import create_checkout_session
+        """API 2026-09-30.endive and later 400s on `payment_method_types` for Checkout Sessions."""
+        from billing.checkout import open_checkout_session
 
         fake = MagicMock()
         fake.checkout.Session.create.return_value = MagicMock(id="cs_x", url="https://checkout.example/x")
@@ -315,7 +317,7 @@ class TestCheckoutParams:
             patch("billing.checkout.get_stripe", return_value=fake),
             patch("config.FRONTEND_URL", "https://app.example"),
         ):
-            create_checkout_session(customer_id="cus_x", plan_price_id="price_x", user_id=1)
+            open_checkout_session(customer_id="cus_x", plan_price_id="price_x", user_id=1)
 
         params = fake.checkout.Session.create.call_args.kwargs
         assert "payment_method_types" not in params
@@ -323,10 +325,10 @@ class TestCheckoutParams:
 
 
 class TestCheckoutTermsConsent:
-    """Sprint 903 (CO-3): Terms, renewal and refund text on Stripe's page; consent recorded when enabled."""
+    """Terms, renewal and refund text on Stripe's page; consent recorded when enabled."""
 
     def _create(self, consent: bool) -> dict:
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         fake = MagicMock()
         fake.checkout.Session.create.return_value = MagicMock(id="cs_x", url="https://checkout.example/x")
@@ -335,7 +337,7 @@ class TestCheckoutTermsConsent:
             patch("config.FRONTEND_URL", "https://app.example"),
             patch("config.STRIPE_TERMS_CONSENT_REQUIRED", consent),
         ):
-            create_checkout_session(customer_id="cus_x", plan_price_id="price_x", user_id=1)
+            open_checkout_session(customer_id="cus_x", plan_price_id="price_x", user_id=1)
         return fake.checkout.Session.create.call_args.kwargs
 
     def test_submit_text_states_terms_renewal_and_refund(self):

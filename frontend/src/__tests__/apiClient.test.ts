@@ -1,6 +1,5 @@
 /**
- * Sprint 233: apiClient tests
- * Sprint 417: Mutation retry safety, cache LRU/sweep/telemetry, POST parent invalidation
+ * apiClient tests: Mutation retry safety, cache LRU/sweep/telemetry, POST parent invalidation
  *
  * Tests cover: error utilities, CSRF management, cache operations,
  * convenience methods (apiGet/Post/Put/Delete), 422 parsing,
@@ -226,7 +225,7 @@ describe('cache operations', () => {
     expect(getCacheStats().keys[0]).toContain('/settings')
   })
 
-  it('creating a workspace clears the cached client engagement summary (Sprint 918)', async () => {
+  it('creating a workspace clears the cached client engagement summary', async () => {
     mockFetch.mockResolvedValue({
       ok: true,
       status: 200,
@@ -567,10 +566,10 @@ describe('downloadBlob', () => {
 })
 
 // =============================================================================
-// SPRINT 417: MUTATION RETRY SAFETY
+// MUTATION RETRY SAFETY
 // =============================================================================
 
-describe('mutation retry safety (Sprint 417)', () => {
+describe('mutation retry safety', () => {
   beforeEach(() => {
     jest.useFakeTimers()
   })
@@ -672,10 +671,10 @@ describe('mutation retry safety (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: IDEMPOTENCY KEY
+// IDEMPOTENCY KEY
 // =============================================================================
 
-describe('idempotency key (Sprint 417)', () => {
+describe('idempotency key', () => {
   it('injects Idempotency-Key header when provided', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -711,10 +710,10 @@ describe('idempotency key (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: DEV WARNING FOR UNSAFE RETRIES
+// DEV WARNING FOR UNSAFE RETRIES
 // =============================================================================
 
-describe('dev warning for unsafe retries (Sprint 417)', () => {
+describe('dev warning for unsafe retries', () => {
   const originalNodeEnv = process.env.NODE_ENV
 
   beforeEach(() => {
@@ -780,10 +779,10 @@ describe('dev warning for unsafe retries (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: CACHE LRU EVICTION
+// CACHE LRU EVICTION
 // =============================================================================
 
-describe('cache LRU eviction (Sprint 417)', () => {
+describe('cache LRU eviction', () => {
   it('evicts oldest entry when cache reaches MAX_CACHE_ENTRIES', async () => {
     // Fill cache to capacity (MAX_CACHE_ENTRIES = 100)
     for (let i = 0; i < 100; i++) {
@@ -867,10 +866,10 @@ describe('cache LRU eviction (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: CACHE SWEEP
+// CACHE SWEEP
 // =============================================================================
 
-describe('cache sweep (Sprint 417)', () => {
+describe('cache sweep', () => {
   beforeEach(() => {
     jest.useFakeTimers()
   })
@@ -906,10 +905,10 @@ describe('cache sweep (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: CACHE TELEMETRY
+// CACHE TELEMETRY
 // =============================================================================
 
-describe('cache telemetry (Sprint 417)', () => {
+describe('cache telemetry', () => {
   it('counts cache hits', async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -959,10 +958,10 @@ describe('cache telemetry (Sprint 417)', () => {
 })
 
 // =============================================================================
-// SPRINT 417: POST PARENT INVALIDATION
+// POST PARENT INVALIDATION
 // =============================================================================
 
-describe('POST parent invalidation (Sprint 417)', () => {
+describe('POST parent invalidation', () => {
   it('POST to child path invalidates parent cache via includes match', async () => {
     // Cache parent path /clients
     mockFetch.mockResolvedValueOnce({

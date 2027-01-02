@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Cash Flow Projector — Sprint 689g.
+ * Cash Flow Projector.
  *
  * Standalone tool page. Form input (AR + AP aging buckets + recurring
  * flows). Backend returns a 90-day projection across base / stress /
@@ -13,6 +13,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { CashFlowForm } from '@/components/cashFlowProjector/CashFlowForm'
 import { CashFlowResults } from '@/components/cashFlowProjector/CashFlowResults'
 import {
+  Citation,
   CitationFooter,
   DisclaimerBox,
   GuestCTA,
@@ -21,7 +22,7 @@ import {
 } from '@/components/shared'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useCashFlowProjector } from '@/hooks/useCashFlowProjector'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function CashFlowProjectorPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -31,8 +32,8 @@ export default function CashFlowProjectorPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* CSV export only — no PDF memo for this tool yet. */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="cash_flow_projector"
           eyebrow={<>Direct-method 90-day forecast</>}
@@ -40,7 +41,7 @@ export default function CashFlowProjectorPage() {
           subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Project cash position 90 days forward across base, stress, and best scenarios. Uses AR and AP aging buckets plus recurring payroll / rent / subscription flows to surface liquidity breaches and collection / deferral priorities.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="cash_flow_projector" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
@@ -97,9 +98,11 @@ export default function CashFlowProjectorPage() {
                 Projections here use mechanical AR collection and AP payment curves derived from the
                 supplied aging buckets. Business-judgment overrides (customer-specific risk, vendor
                 negotiations, revolver availability) are not modelled; treat the output as a liquidity
-                sensitivity, not a budget.
+                sensitivity, not a budget. An auditor may use it when evaluating management&apos;s going concern
+                assessment (<Citation code="ISA 570" /> / <Citation code="AU-C 570" />); it does not conclude on
+                going concern.
               </DisclaimerBox>
-              <CitationFooter standards={[]} />
+              <CitationFooter standards={registryStandards('cash_flow_projector')} />
             </div>
           </UpgradeGate>
         )}

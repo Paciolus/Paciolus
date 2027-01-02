@@ -8,9 +8,8 @@ on:
     # Run weekly on Monday at 07:00 UTC to catch new advisories between PRs
     - cron: '0 7 * * 1'
 
-# Sprint 852 (security review L13): least privilege. The jobs only check out
-# code and pass artifacts between jobs of the same run (which uses the runtime
-# token, not GITHUB_TOKEN), so read access to contents is all they need.
+# Least privilege. The jobs only check out code and pass artifacts between jobs of the same run (which uses
+# the runtime token, not GITHUB_TOKEN), so read access to contents is all they need.
 permissions:
   contents: read
 
@@ -22,21 +21,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # pin: v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # pin: v7.1.0
         with:
-          python-version: '3.12'
+          python-version: '3.15'
       - name: Install dependencies and audit tools
+        # pip itself is in the audited environment: 26.1 fixes CVE-2026-3219 / GHSA-58qw-9mgm-455v
+        # (concatenated tar+zip archives handled as zip), so the audit runs on a patched pip.
         run: |
+          python -m pip install --upgrade "pip>=26.1"
+          python -m pip --version
           pip install -r backend/requirements.txt
           pip install pip-audit pip-licenses
+      - name: Audit exceptions are complete and not expired
+        # Every --ignore-vuln in any workflow needs an advisory ID, a reason, an
+        # Owner and a Revisit date that hasn't passed. The weekly run turns an expired one red.
+        run: python scripts/check_audit_exceptions.py
       - name: CVE audit (fail on any known vulnerability)
-        # CVE-2026-3219 (pip 26.0.1 — concatenated tar+zip archive handling) ignored while upstream
-        # publishes a fixed pip release; not exploitable in our supply chain (we install from
-        # vetted PyPI packages, not user-supplied archives). Re-check weekly; remove ignore once
-        # a Fix Version is published. Owner: ops. Revisit: 2026-05-22.
-        # Sprint 794b: through the gate so an advisory-service outage is not
+        # Through the gate so an advisory-service outage is not
         # reported as a CVE. Runs from the repo root and audits the installed
-        # environment, so no `-r` is passed. `--desc` dropped: the gate needs
+        # environment, so no `-r` is passed. No `--desc`: the gate needs
         # `--format json` and builds its own summary from it.
-        run: bash scripts/pip_audit_gate.sh --mode blocking -- --ignore-vuln CVE-2026-3219
+        # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9 (pillow <=13.0.0, published 2026-12-22, moderate):
+        # ImageMath integer divide/modulo crashes on INT32_MIN / -1 from a crafted mode-I TIFF. No
+        # fixed release yet. Not reachable here: nothing calls ImageMath (not our code, not
+        # reportlab or any other installed package), and the one pillow entry point,
+        # routes/branding.py, accepts PNG/JPEG only (magic bytes + PIL format) so a TIFF never
+        # decodes. Remove the ignore once pillow ships a fix. Owner: ops. Revisit: 2027-01-05.
+        run: bash scripts/pip_audit_gate.sh --mode blocking -- --ignore-vuln CVE-2026-137940
       - name: Export license inventory
         run: |
           pip-licenses --format=json --output-file=python-licenses.json
@@ -63,9 +72,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: CVE audit (fail on HIGH or CRITICAL)
-        # Sprint 794: this is the job that went red on a 503 on 2026-10-22
-        # (PR #189) with no vulnerability present. Still fails closed when the
-        # audit cannot be completed, but now says which of the two happened.
+        # A 503 from the advisory service is not a vulnerability. The job fails closed when the audit cannot
+        # be completed, and says which of the two happened.
         run: bash ../scripts/npm_audit_gate.sh --audit-level high --mode blocking
       - name: Export license inventory
         run: npx license-checker --production --json --out node-licenses.json
@@ -90,7 +98,7 @@ jobs:
           name: node-licenses
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # pin: v7.1.0
         with:
-          python-version: '3.12'
+          python-version: '3.15'
       - name: Run license policy check
         run: |
           python scripts/check_license_policy.py \

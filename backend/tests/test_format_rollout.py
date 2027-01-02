@@ -1,9 +1,8 @@
 """
-Tests for per-format feature flags and tier-gated format access — Sprint 436.
+Tests for per-format feature flags and tier-gated format access.
 
 Covers:
 - is_format_enabled() reads config flags
-- check_format_access() factory denies/allows based on tier
 - parse_uploaded_file_by_format() respects format flags
 - Tier entitlements include formats_allowed field
 """

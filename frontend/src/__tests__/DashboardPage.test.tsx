@@ -1,17 +1,15 @@
 /**
- * DashboardPage smoke test (Sprint 743 — Phase 0.2 gap-fill).
+ * DashboardPage smoke test.
  *
- * Pins the basic render contract before Sprint 751's structural decomposition.
- * Sprint 751 plans to extract: tool catalog registry, useDashboardStats /
- * useActivityFeed / usePreferences hooks. Without this test the refactor
- * could ship regressions silently.
+ * Pins the basic render contract across the tool catalog registry and the useDashboardStats /
+ * useActivityFeed / usePreferences hooks.
  *
- * Scope: smoke-level only. Detailed interaction tests (favorite toggle,
- * activity-item navigation, etc.) are deferred to Sprint 751 once the
- * decomposed surfaces have stable hook boundaries to test against.
+ * Scope: smoke-level only. Detailed interaction tests (favorite toggle, activity-item navigation,
+ * etc.) are not covered here.
  */
 import DashboardPage from '@/app/dashboard/page'
-import { render, screen, waitFor } from '@/test-utils'
+import { MARKETING_AUDIT_TOOL_COUNT, TOOL_CATALOG } from '@/content/tool-catalog.generated'
+import { render, screen, waitFor, within } from '@/test-utils'
 
 const mockPush = jest.fn()
 jest.mock('next/navigation', () => ({
@@ -75,7 +73,7 @@ describe('DashboardPage', () => {
     jest.clearAllMocks()
     // Default: all three GETs succeed.
     mockApiGet.mockImplementation((endpoint: string) => {
-      if (endpoint === '/dashboard/stats') {
+      if (endpoint.startsWith('/dashboard/stats')) {
         return Promise.resolve({ ok: true, status: 200, data: sampleStats })
       }
       if (endpoint.startsWith('/activity/tool-feed')) {
@@ -93,7 +91,7 @@ describe('DashboardPage', () => {
     render(<DashboardPage />)
 
     await waitFor(() => {
-      expect(mockApiGet).toHaveBeenCalledWith('/dashboard/stats', 'test-token')
+      expect(mockApiGet).toHaveBeenCalledWith(expect.stringMatching(/^\/dashboard\/stats\?day_start=/), 'test-token')
     })
     expect(mockApiGet).toHaveBeenCalledWith(
       expect.stringMatching(/^\/activity\/tool-feed/),
@@ -111,6 +109,49 @@ describe('DashboardPage', () => {
     })
     // Welcome header references the user's name
     expect(screen.getByText(/Test User/i)).toBeInTheDocument()
+  })
+
+  describe('Quick Launch follows the tool registry', () => {
+    /** The registry's dashboard tools, read from the generated catalog rather than from the page's own list. */
+    const registryTools = TOOL_CATALOG.filter(t => t.dashboard && t.href)
+
+    const quickLaunch = () =>
+      within(screen.getByRole('heading', { name: 'Quick Launch' }).closest('section') as HTMLElement)
+        .getAllByRole('link')
+        .map(link => ({ href: link.getAttribute('href'), text: link.textContent ?? '' }))
+        .filter(link => link.href?.startsWith('/tools/'))
+
+    const withFavorites = (favorites: string[]) => {
+      const answerAll = mockApiGet.getMockImplementation() as (endpoint: string) => Promise<unknown>
+      mockApiGet.mockImplementation((endpoint: string) =>
+        endpoint === '/settings/preferences'
+          ? Promise.resolve({ ok: true, status: 200, data: { favorite_tools: favorites } })
+          : answerAll(endpoint),
+      )
+    }
+
+    it('lists every registry tool with its label, description and page', async () => {
+      withFavorites(registryTools.map(t => t.slug))
+      render(<DashboardPage />)
+
+      await waitFor(() => expect(quickLaunch()).toHaveLength(registryTools.length))
+      const links = quickLaunch()
+      expect(links.map(l => l.href)).toEqual(registryTools.map(t => t.href))
+      registryTools.forEach((tool, i) => {
+        expect(links[i]!.text).toContain(tool.shortLabel)
+        expect(links[i]!.text).toContain(tool.dashboard!.description)
+      })
+      expect(registryTools.filter(t => t.isMarketingAuditTool)).toHaveLength(MARKETING_AUDIT_TOOL_COUNT)
+    })
+
+    it('shows only the favorited tools when there are any', async () => {
+      withFavorites(['trial_balance', 'journal_entry_testing'])
+      render(<DashboardPage />)
+
+      await waitFor(() => expect(quickLaunch()).toHaveLength(2))
+      const expected = registryTools.filter(t => ['trial_balance', 'journal_entry_testing'].includes(t.slug))
+      expect(quickLaunch().map(l => l.href)).toEqual(expected.map(t => t.href))
+    })
   })
 
   it('redirects unauthenticated users to /login', async () => {
@@ -131,7 +172,7 @@ describe('DashboardPage', () => {
 
   it('surfaces a toast and stays on page when stats endpoint fails', async () => {
     mockApiGet.mockImplementation((endpoint: string) => {
-      if (endpoint === '/dashboard/stats') {
+      if (endpoint.startsWith('/dashboard/stats')) {
         return Promise.reject(new Error('500'))
       }
       if (endpoint.startsWith('/activity/tool-feed')) {
@@ -151,7 +192,7 @@ describe('DashboardPage', () => {
     expect(mockPush).not.toHaveBeenCalled()
   })
 
-  // Sprint 922: each stat box is a link to the page behind its number.
+  // Each stat box is a link to the page behind its number.
   it('makes each stat box a link to the page behind its number', async () => {
     render(<DashboardPage />)
 
@@ -167,7 +208,7 @@ describe('DashboardPage', () => {
 
   it('still links a stat box whose count is 0', async () => {
     mockApiGet.mockImplementation((endpoint: string) => {
-      if (endpoint === '/dashboard/stats') {
+      if (endpoint.startsWith('/dashboard/stats')) {
         return Promise.resolve({
           ok: true,
           status: 200,

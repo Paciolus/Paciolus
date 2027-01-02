@@ -1,4 +1,4 @@
-"""Sprints 941-942 guard: every input template is read cleanly by its own tool.
+"""Every input template is read cleanly by its own tool.
 
 For each template: build it, copy its Example rows onto the data sheet (what a user
 does), and upload the workbook — Instructions and Example tabs still in it —
@@ -8,7 +8,7 @@ it names, with no column warning, and only the data rows may be read.
 A tool change that stops recognising a template header, or a reader change that
 starts reading a guide tab, fails here.
 
-Sprint 942: the CSV-input tools (SoD, Intercompany, W-2/W-3, 1099) parse in the
+The CSV-input tools (SoD, Intercompany, W-2/W-3, 1099) parse in the
 browser. Here their example rows are checked against the backend request models and
 posted, as the browser would send them, through the real JSON routes; the fixture the
 frontend jest guard reads (``csvInputTemplates.test.ts``) must be up to date.
@@ -56,7 +56,7 @@ def _example_rows(template: InputTemplate) -> list[list[Any]]:
     return template.example_rows(_YEAR)
 
 
-def _sprint_942_detectors() -> dict[str, Any]:
+def _template_detectors() -> dict[str, Any]:
     from bank_reconciliation import detect_bank_columns
     from sampling_engine import POPULATION_COLUMN_CONFIGS
     from services.audit.inventory_testing.analysis import detect_inv_columns
@@ -243,7 +243,7 @@ class TestTemplateDefinitions:
             "revenue_testing": detect_revenue_columns,
             "ar_aging": detect_sl_columns,
             "fixed_asset_testing": detect_fa_columns,
-            **_sprint_942_detectors(),
+            **_template_detectors(),
         }
         result = detectors[slug](template.headers)
         detection = result if isinstance(result, dict) else result.to_dict()
@@ -313,7 +313,7 @@ class TestTemplateDefinitions:
 
     @pytest.mark.parametrize("slug", ["ap_testing", "trial_balance"])
     def test_template_with_only_guide_tabs_is_refused(self, slug: str) -> None:
-        """Codex #436: data tab deleted, saved on Example — the example rows are never read."""
+        """Data tab deleted, saved on Example — the example rows are never read."""
         from fastapi import HTTPException
 
         from security_utils import process_tb_chunked
@@ -332,11 +332,12 @@ class TestTemplateDefinitions:
             parse_uploaded_file(content, template.filename)
         assert excinfo.value.status_code == 400
         assert "Instructions and Example" in str(excinfo.value.detail)
-        with pytest.raises(ValueError):
+        with pytest.raises(HTTPException) as excinfo:
             list(process_tb_chunked(content, template.filename, 1000))
+        assert "Instructions and Example" in str(excinfo.value.detail)
 
     def test_trial_balance_rows_with_a_name_and_no_number_are_analysed(self) -> None:
-        """Codex #436: the template asks for a number or a name; name-only rows must count."""
+        """The template asks for a number or a name; name-only rows must count."""
         from audit.pipeline import audit_trial_balance_streaming
 
         wb = openpyxl.load_workbook(io.BytesIO(template_bytes("trial_balance") or b""))
@@ -540,7 +541,7 @@ class TestTestingToolTemplateUploads:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Sprint 942: the remaining file-based tools through their real routes
+# The remaining file-based tools through their real routes
 # ─────────────────────────────────────────────────────────────────────
 
 _TESTING_ROUTES_942 = {
@@ -550,7 +551,7 @@ _TESTING_ROUTES_942 = {
 
 
 @pytest.mark.usefixtures("bypass_csrf")
-class TestSprint942TemplateUploads:
+class TestTemplateUploads:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("slug", sorted(_TESTING_ROUTES_942))
     @pytest.mark.parametrize("active", [None, EXAMPLE_SHEET_TITLE])
@@ -671,7 +672,7 @@ class TestSprint942TemplateUploads:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Sprint 942: CSV-input tools
+# CSV-input tools
 # ─────────────────────────────────────────────────────────────────────
 
 

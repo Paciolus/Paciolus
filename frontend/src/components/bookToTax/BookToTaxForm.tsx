@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Book-to-Tax input form — Sprint 689f.
+ * Book-to-Tax input form.
  *
  * Pure form input (no file upload). Renders the top-level entity data
  * (tax year, pretax income, assets, rates), a dynamic adjustment table
@@ -9,7 +9,8 @@
  */
 
 import { useCallback, useMemo, useState } from 'react'
-import { PrimaryActionButton } from '@/components/shared'
+import { PrimaryActionButton, TaxYearSelect } from '@/components/shared'
+import { useRecentTaxYear } from '@/hooks/useTaxYear'
 import type {
   AdjustmentDirection,
   AdjustmentRequest,
@@ -30,7 +31,8 @@ interface AdjRow {
   label: string
   amount: string
   difference_type: DifferenceType
-  direction: AdjustmentDirection
+  /** Empty until the user chooses, for a listed item with no usual direction. */
+  direction: AdjustmentDirection | ''
   code?: string | null
 }
 
@@ -46,7 +48,9 @@ function freshRow(): AdjRow {
 }
 
 export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustments }: BookToTaxFormProps) {
-  const [taxYear, setTaxYear] = useState<string>(String(new Date().getUTCFullYear() - 1))
+  // The year labels the work: no built-in figure here depends on it.
+  const taxYears = useRecentTaxYear()
+  const { year } = taxYears
   const [bookIncome, setBookIncome] = useState('')
   const [totalAssets, setTotalAssets] = useState('')
   const [federalRate, setFederalRate] = useState('0.21')
@@ -75,25 +79,27 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
         label: std.description,
         code: std.code,
         difference_type: std.difference_type,
-        direction: std.typical_direction,
+        direction: std.typical_direction ?? '',
       })
     },
     [standardAdjustments, updateRow],
   )
 
   const payload = useMemo<BookToTaxRequest | null>(() => {
-    const year = Number.parseInt(taxYear, 10)
-    if (!Number.isFinite(year) || year < 2000 || year > 2099) return null
+    if (year === null) return null
     if (!bookIncome.trim() || !totalAssets.trim() || !federalRate.trim()) return null
-    const adjustments: AdjustmentRequest[] = rows
-      .filter(r => r.label.trim() && r.amount.trim())
-      .map(r => ({
+    const adjustments: AdjustmentRequest[] = []
+    for (const r of rows) {
+      if (!r.label.trim() || !r.amount.trim()) continue
+      if (r.direction === '') return null
+      adjustments.push({
         label: r.label.trim(),
         amount: r.amount.trim(),
         difference_type: r.difference_type,
         direction: r.direction,
         code: r.code || null,
-      }))
+      })
+    }
     return {
       tax_year: year,
       book_pretax_income: bookIncome.trim(),
@@ -106,8 +112,10 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
         beginning_dtl: beginningDtl.trim() || '0',
       },
     }
-  }, [taxYear, bookIncome, totalAssets, federalRate, stateRate, rows, beginningDta, beginningDtl])
+  }, [year, bookIncome, totalAssets, federalRate, stateRate, rows, beginningDta, beginningDtl])
 
+  const directionMissing = rows.some(r => r.direction === '' && r.label.trim() && r.amount.trim())
+  const directionNotes = standardAdjustments.filter(s => s.direction_note && rows.some(r => r.code === s.code))
   const canRun = payload !== null && !loading
 
   return (
@@ -116,11 +124,11 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
       <p className="font-sans text-sm text-content-secondary mb-5">
         Enter book pretax income and the entity&apos;s total assets; the engine applies the M-3 threshold
         ($10 million assets) to pick M-1 vs. M-3 presentation. Rates default to the 21% federal rate;
-        override as needed.
+        override as needed. State tax is deducted before federal tax is computed.
       </p>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">
-        <LabelledInput label="Tax year" value={taxYear} onChange={setTaxYear} disabled={loading} />
+        <TaxYearSelect state={taxYears} disabled={loading} layout="stacked" />
         <LabelledInput label="Book pretax income" value={bookIncome} onChange={setBookIncome} disabled={loading} placeholder="500000" />
         <LabelledInput label="Total assets" value={totalAssets} onChange={setTotalAssets} disabled={loading} placeholder="5000000" />
         <LabelledInput label="Federal rate" value={federalRate} onChange={setFederalRate} disabled={loading} placeholder="0.21" />
@@ -200,6 +208,7 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
                     disabled={loading}
                     className="px-2 py-1 rounded border border-theme bg-surface-card font-sans text-xs text-content-primary"
                   >
+                    {r.direction === '' && <option value="">Choose&hellip;</option>}
                     <option value="add">Add</option>
                     <option value="subtract">Subtract</option>
                   </select>
@@ -221,6 +230,12 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
         </table>
       </div>
 
+      {directionNotes.map(s => (
+        <p key={s.code} className="mt-3 font-sans text-xs text-content-secondary">
+          {s.description}: {s.direction_note}
+        </p>
+      ))}
+
       <div className="mt-3 mb-5">
         <button
           type="button"
@@ -237,7 +252,11 @@ export function BookToTaxForm({ onAnalyze, onExport, loading, standardAdjustment
           onClick={() => payload && onAnalyze(payload)}
           disabled={payload === null}
           busy={loading}
-          hint="Complete the required fields above to compute"
+          hint={
+            directionMissing
+              ? 'Choose Add or Subtract for each adjustment to compute'
+              : 'Complete the required fields above to compute'
+          }
         >
           {loading ? 'Computing…' : 'Compute M-1 / M-3'}
         </PrimaryActionButton>

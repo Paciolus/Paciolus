@@ -1,5 +1,5 @@
 /**
- * Sprint 392: Proof Extractor tests
+ * Proof Extractor tests
  *
  * Tests the pure synthesis utility that converts raw metrics
  * into ProofSummary objects. Covers:

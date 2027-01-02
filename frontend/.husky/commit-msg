@@ -1,7 +1,7 @@
-# Sprint 521: Directive Protocol enforcement gate
+# Directive Protocol enforcement gate
 # Rejects "Sprint N:" commits unless tasks/todo.md is staged.
-# Sprint 531: Archival threshold gate — blocks Sprint commits when 5+ completed
-# sprints are sitting in Active Phase unarchived.
+# Archival threshold gate — blocks Sprint commits when 5+ completed sprints are
+# sitting in Active Phase unarchived.
 # Hotfix commits (fix: prefix) are exempt by design.
 
 COMMIT_MSG_FILE="$1"

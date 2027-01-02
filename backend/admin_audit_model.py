@@ -1,5 +1,5 @@
 """
-Admin audit log model — Sprint 590: Internal admin console.
+Admin audit log model for the internal admin console.
 
 Append-only audit trail for all superadmin actions on customer accounts.
 Every admin action (plan override, trial extension, credit, refund,
@@ -28,7 +28,9 @@ class AdminActionType(str, PyEnum):
     IMPERSONATION_START = "impersonation_start"
     IMPERSONATION_END = "impersonation_end"
     SESSION_REVOKE = "session_revoke"
-    ACCOUNT_ERASED = "account_erased"  # Sprint 844
+    ACCOUNT_ERASED = "account_erased"
+    ACCOUNT_TERMINATED = "account_terminated"
+    ACCOUNT_REINSTATED = "account_reinstated"
 
 
 class AdminAuditLog(Base):
@@ -39,7 +41,7 @@ class AdminAuditLog(Base):
 
     __tablename__ = "admin_audit_logs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Who performed the action
     admin_user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)

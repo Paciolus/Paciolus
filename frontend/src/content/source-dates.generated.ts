@@ -31,7 +31,7 @@ export type SourceTool =
  * conventions only. DisclaimerBox adds the approved opening and closing words.
  */
 export const SOURCE_DATE_BODIES: Record<SourceTool, string | null> = {
-  "ap_testing": "ACFE Report to the Nations (2026) and Benford's Law conformity bands (Nigrini, 2012), checked 2026-12-16",
+  "ap_testing": "ACFE, Occupational Fraud 2026: A Report to the Nations, checked 2026-12-16",
   "ar_aging": null,
   "bank_reconciliation": null,
   "book_to_tax": "21% federal rate (IRC §11(b)) and the $10 million Schedule M-3 threshold (instructions Rev. 06/2025), checked 2026-12-16",
@@ -46,17 +46,19 @@ export const SOURCE_DATE_BODIES: Record<SourceTool, string | null> = {
   "journal_entry_testing": "Benford's Law conformity bands (Nigrini, 2012) and US federal holidays (5 U.S.C. §6103), checked 2026-12-16",
   "loan_amortization": null,
   "multi_period": null,
-  "payroll_testing": "ACFE Report to the Nations (2026) and Benford's Law conformity bands (Nigrini, 2012), checked 2026-12-16",
-  "revenue_testing": null,
+  "payroll_testing": "ACFE, Occupational Fraud 2026: A Report to the Nations and Benford's Law conformity bands (Nigrini, 2012), checked 2026-12-16",
+  "revenue_testing": "Benford's Law conformity bands (Nigrini, 2012), checked 2026-12-16",
   "sod_checker": null,
   "statistical_sampling": "AICPA Audit Sampling Guide (2019 edition, values unchanged in 2023), checked 2026-10-23",
   "three_way_match": null,
-  "trial_balance": "industry reference values compiled 2025-01-01 (Paciolus values, not a published study)",
+  "trial_balance": "Benford's Law conformity bands (Nigrini, 2012), checked 2026-12-16; industry reference values compiled 2025-01-01 (Paciolus values, not a published study)",
   "w2_reconciliation": null,
 }
 
 /** Dated changes users can see, newest first (shown on /sources). */
 export const SOURCE_CHANGE_LOG: ReadonlyArray<{ on: string; text: string }> = [
+  { on: "2026-12-27", text: "Citations reviewed: each tool now cites only the standards that govern the procedure it supports or the balance it tests, by their official titles and current editions, and names a standard for a separate procedure as such. No test, threshold or score changed." },
+  { on: "2026-12-27", text: "GASB Statement No. 16 is no longer cited (Statement No. 101 replaced it for fiscal years beginning after 15 December 2023), nor is IRS Publication 1220 (the FIRE filing system it covers has closed)." },
   { on: "2026-12-17", text: "Fraud and going concern citations now name ISA 240 (Revised) and ISA 570 (Revised 2024), which apply to periods beginning on or after 15 December 2026; for earlier periods, the earlier versions apply." },
   { on: "2026-12-17", text: "AS 2310 cited by its current title, The Auditor's Use of Confirmation; ISA 600 (Revised) cited by its full title." },
   { on: "2026-12-17", text: "AP and payroll fraud-scheme citations moved from the ACFE 2024 report to the 2026 edition; the points cited did not change." },

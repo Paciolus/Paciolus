@@ -1,4 +1,4 @@
-"""Sprint 725 — direct tests for shared.csv_export.
+"""Direct tests for shared.csv_export.
 
 The existing ``test_export_*_routes.py`` suites cover end-to-end behavior of
 the diagnostic and testing CSV endpoints. This file unit-tests the helpers
@@ -8,8 +8,7 @@ spinning up FastAPI's request stack.
 
 Why both helpers and not just one: ``csv_export_handler`` is schema-driven
 (testing-tool flagged-entry shape); ``diagnostic_csv_export`` is body-writer
-driven (free-form per-endpoint shape). Sprint 725 promoted both to
-``shared.csv_export``; tests live alongside.
+driven (free-form per-endpoint shape). Both live in ``shared.csv_export``.
 """
 
 from __future__ import annotations

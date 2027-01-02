@@ -1,5 +1,5 @@
 /**
- * Testing Hook Factory — Sprint 161
+ * Testing Hook Factory
  *
  * Creates audit-upload hooks from endpoint config.
  * Eliminates boilerplate shared by 9 testing hooks.
@@ -31,7 +31,7 @@ export function createTestingHook<T>(config: TestingHookConfig): () => UseAuditU
         if (files[0]) fd.append('file', files[0])
         return fd
       }),
-      // Sprint 890 (15C): checked against the published schema's required keys, not cast.
+      // Checked against the published schema's required keys, not cast.
       parseResult: (data: unknown) => checkedResponse<T>(endpoint, data),
     }), [])
 

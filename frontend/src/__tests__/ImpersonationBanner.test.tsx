@@ -1,8 +1,7 @@
 /**
- * Sprint 840 / PR #232 review: End Session revokes server-side before
- * discarding the token, and keeps it if the revocation fails.
- * Sprint 872 (AZ-13): the token is held in memory (`lib/impersonationState`),
- * not sessionStorage — see impersonationMemoryOnly.test.tsx.
+ * End Session revokes server-side before discarding the token, and keeps it if the revocation
+ * fails. The token is held in memory (`lib/impersonationState`), not sessionStorage — see
+ * impersonationMemoryOnly.test.tsx.
  */
 import { act } from 'react'
 import { ImpersonationBanner } from '@/components/shared/ImpersonationBanner'

@@ -1,5 +1,5 @@
 """
-Sprint 812 guard — every rate-limited route must receive a real ``Request``.
+Every rate-limited route must receive a real ``Request``.
 
 slowapi's ``@limiter.limit`` reads the endpoint's ``request`` argument and
 raises if it is not a ``starlette.requests.Request``. A handler that declares
@@ -8,10 +8,7 @@ global conftest disables the limiter — while FastAPI quietly treats
 ``request`` as an optional **query parameter**. In production slowapi then
 receives ``None`` and every call returns 500.
 
-That shape sat on 19 Professional/Enterprise routes (organization, admin
-dashboard, branding, export sharing, bulk upload) for seven months after the
-2026-03-21 mypy cleanup (``8372073a``). These checks are mechanical so it
-cannot recur silently.
+These checks are mechanical so that shape cannot appear silently on a route.
 """
 
 import sys

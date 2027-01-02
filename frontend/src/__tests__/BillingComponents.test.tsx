@@ -1,5 +1,5 @@
 /**
- * Billing Component Tests — Phase LIX billing refresh.
+ * Billing Component Tests
  *
  * Tests PlanCard, CancelModal, UpgradeModal rendering by tier/status/interval,
  * trial messaging, cancel-at-period-end copy, and upgrade CTA destinations.
@@ -274,7 +274,7 @@ describe('CancelModal', () => {
     expect(screen.getAllByText(/will not be charged/).length).toBeGreaterThan(0)
   })
 
-  it('says a cancelled trial keeps access until the trial ends (council 2026-11-25 D-4)', () => {
+  it('says a cancelled trial keeps access until the trial ends', () => {
     render(
       <CancelModal isOpen={true} periodEnd={futureDate} status="trialing" onConfirm={onConfirm} onClose={onClose} />
     )
@@ -283,7 +283,7 @@ describe('CancelModal', () => {
     expect(screen.queryByText(/immediately/)).not.toBeInTheDocument()
   })
 
-  it('is a labelled modal dialog that closes on Escape (council 2026-11-25 D-5)', () => {
+  it('is a labelled modal dialog that closes on Escape', () => {
     render(
       <CancelModal isOpen={true} periodEnd={futureDate} status="active" onConfirm={onConfirm} onClose={onClose} />
     )
@@ -349,9 +349,8 @@ describe('CancelModal', () => {
 // ── UpgradeModal ──────────────────────────────────────────────────
 
 
-// Sprint 858: Professional/Enterprise are sales-only while
-// SELF_SERVE_TEAM_TIERS_ENABLED is off. The checkout-mechanics tests below run
-// with the flag "on" (as Sprint 853 will ship it); the sales-only block turns it off.
+// Professional/Enterprise are sales-only while SELF_SERVE_TEAM_TIERS_ENABLED is off. The
+// checkout-mechanics tests below run with the flag "on"; the sales-only block turns it off.
 let mockTeamTiersOn = true
 jest.mock('@/domain/pricing', () => {
   const actual = jest.requireActual('@/domain/pricing')
@@ -372,7 +371,7 @@ describe('UpgradeModal', () => {
   // ── Tier card rendering ────────────────────────────────────
 
   it('renders 3 tier cards: Solo, Professional, Enterprise', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     const headings = screen.getAllByRole('heading', { level: 3 })
     const names = headings.map(h => h.textContent)
     expect(names).toContain('Solo')
@@ -381,7 +380,7 @@ describe('UpgradeModal', () => {
   })
 
   it('shows "7-day free trial" feature for each tier', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     const trialItems = screen.getAllByText('7-day free trial')
     expect(trialItems).toHaveLength(3)
   })
@@ -389,9 +388,28 @@ describe('UpgradeModal', () => {
   // ── CTA labels for free users (trial eligible) ─────────────
 
   it('shows "Start Free Trial" CTAs when current tier is free', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     const trialLinks = screen.getAllByRole('link', { name: 'Start Free Trial' })
     expect(trialLinks.length).toBe(3) // Solo, Professional, Enterprise
+  })
+
+  // ── The trial promise follows the server ──
+
+  it('promises no trial to an account that used its trial and cancelled', () => {
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible={false} trialDays={0} />)
+    expect(screen.queryByText(/free trial/i)).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('link', { name: 'Start Free Trial' })).toHaveLength(0)
+    expect(screen.getAllByRole('link', { name: 'Upgrade' })).toHaveLength(3)
+  })
+
+  it('promises no trial when the server answer is absent', () => {
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    expect(screen.queryByText(/free trial/i)).not.toBeInTheDocument()
+  })
+
+  it("states the server's trial length", () => {
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={14} />)
+    expect(screen.getAllByText('14-day free trial')).toHaveLength(3)
   })
 
   // ── CTA labels for paid users (upgrade, not trial) ─────────
@@ -405,21 +423,21 @@ describe('UpgradeModal', () => {
   // ── CTA checkout destinations ──────────────────────────────
 
   it('Solo CTA links to /checkout?plan=solo&interval=monthly', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     const links = screen.getAllByRole('link', { name: 'Start Free Trial' })
     const hrefs = links.map(l => l.getAttribute('href'))
     expect(hrefs).toContain('/checkout?plan=solo&interval=monthly')
   })
 
   it('Professional CTA links to /checkout?plan=professional&interval=monthly', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     const links = screen.getAllByRole('link', { name: 'Start Free Trial' })
     const hrefs = links.map(l => l.getAttribute('href'))
     expect(hrefs).toContain('/checkout?plan=professional&interval=monthly')
   })
 
   it('annual toggle changes CTA links to annual interval', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     fireEvent.click(screen.getByRole('button', { name: /Annual/ }))
     const links = screen.getAllByRole('link', { name: 'Start Free Trial' })
     const hrefs = links.map(l => l.getAttribute('href'))
@@ -451,13 +469,13 @@ describe('UpgradeModal', () => {
   // ── Seat pricing visibility ────────────────────────────────
 
   it('shows seat pricing info for Professional and Enterprise tiers (monthly)', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     expect(screen.getAllByText(/\$65\/seat\/mo/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/\$45\/seat\/mo/).length).toBeGreaterThan(0)
   })
 
   it('shows seat pricing info for annual interval', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     fireEvent.click(screen.getByRole('button', { name: /Annual/ }))
     expect(screen.getAllByText(/\$650\/seat\/yr/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/\$450\/seat\/yr/).length).toBeGreaterThan(0)
@@ -466,14 +484,14 @@ describe('UpgradeModal', () => {
   // ── Billing toggle pricing ─────────────────────────────────
 
   it('shows monthly prices by default', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     expect(screen.getByText('$100/mo')).toBeInTheDocument()
     expect(screen.getByText('$500/mo')).toBeInTheDocument()
     expect(screen.getByText('$1,000/mo')).toBeInTheDocument()
   })
 
   it('shows annual prices after toggle', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     fireEvent.click(screen.getByRole('button', { name: /Annual/ }))
     expect(screen.getByText('$1,000/yr')).toBeInTheDocument()
     expect(screen.getByText('$5,000/yr')).toBeInTheDocument()
@@ -483,7 +501,7 @@ describe('UpgradeModal', () => {
   // ── Compare link ───────────────────────────────────────────
 
   it('has link to /pricing for plan comparison', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     const compareLink = screen.getByRole('link', { name: /Compare all plans/ })
     expect(compareLink).toHaveAttribute('href', '/pricing')
   })
@@ -498,7 +516,7 @@ describe('UpgradeModal', () => {
   })
 })
 
-describe('UpgradeModal — sales-only plans (Sprint 858)', () => {
+describe('UpgradeModal — sales-only plans', () => {
   const onClose = jest.fn()
 
   beforeEach(() => {
@@ -507,7 +525,7 @@ describe('UpgradeModal — sales-only plans (Sprint 858)', () => {
   })
 
   it('Professional and Enterprise show Contact us; Solo keeps its checkout CTA', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     const contact = screen.getAllByRole('link', { name: 'Contact us' })
     expect(contact).toHaveLength(2)
     contact.forEach((link) => expect(link).toHaveAttribute('href', '/contact?inquiry=Organization'))
@@ -517,7 +535,7 @@ describe('UpgradeModal — sales-only plans (Sprint 858)', () => {
   })
 
   it('drops the trial promise and seat selector for sales-only plans', () => {
-    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} />)
+    render(<UpgradeModal currentTier="free" isOpen={true} onClose={onClose} trialEligible trialDays={7} />)
     expect(screen.getAllByText('7-day free trial')).toHaveLength(1)
     expect(screen.queryByText('Additional seats')).not.toBeInTheDocument()
   })

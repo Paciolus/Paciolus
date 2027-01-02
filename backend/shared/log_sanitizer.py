@@ -1,5 +1,5 @@
 """
-Shared Log Sanitizer — Sprint 300
+Shared Log Sanitizer
 
 Reusable utilities for PII/token sanitization in log output.
 Prevents leakage of raw tokens, email addresses, and exception

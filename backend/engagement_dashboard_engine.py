@@ -1,4 +1,6 @@
 """
+Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
+
 Engagement Risk Dashboard Engine
 
 Aggregates results from multiple report types into a cross-report risk dashboard.
@@ -10,7 +12,7 @@ Data source: List of previously-generated report result dicts passed from fronte
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from shared.testing_enums import normalize_risk_tier
+from shared.testing_enums import normalize_risk_tier, score_to_risk_tier
 
 # ═══════════════════════════════════════════════════════════════
 # Risk Thread Rules
@@ -134,7 +136,7 @@ def _extract_report_summary(report: dict[str, Any]) -> Optional[ReportSummary]:
     """Extract a ReportSummary from a tool result dict."""
     composite = report.get("composite_score", {})
     if not composite:
-        # Fallback for reports that lack composite_score (legacy bank rec, three-way match)
+        # Fallback for reports that lack composite_score (bank rec, three-way match)
         summary = report.get("summary", {})
         if not summary:
             return None
@@ -239,15 +241,8 @@ def _evaluate_risk_threads(
 
 
 def _compute_overall_tier(score: float) -> str:
-    """Map overall diagnostic score to tier (matching 4-tier scale)."""
-    if score <= 10:
-        return "low"
-    elif score <= 25:
-        return "moderate"
-    elif score <= 50:
-        return "elevated"
-    else:
-        return "high"
+    """Map overall diagnostic score to tier (the shared bands)."""
+    return score_to_risk_tier(score).value
 
 
 def _generate_priority_actions(

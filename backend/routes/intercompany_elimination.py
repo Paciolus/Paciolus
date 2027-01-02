@@ -1,5 +1,5 @@
 """
-Multi-Entity Intercompany Elimination Routes (Sprint 637).
+Multi-Entity Intercompany Elimination Routes.
 
 Form-input only — zero-storage. Accepts multiple entity TBs, returns
 the matched intercompany pairs, mismatches, proposed elimination JEs,
@@ -29,6 +29,8 @@ from intercompany_elimination_engine import (
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import MEDIA_CSV, attachment_response
 from shared.filenames import number_cell, safe_csv_writer
+from shared.methodology_render import write_methodology_csv
+from shared.methodology_schemas import MethodologyCarrier
 from shared.promoted_tool_response_schemas import IntercompanyEliminationResponse
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.request_decimal import parse_request_amount
@@ -56,8 +58,12 @@ class EntityTBRequest(BaseModel):
 class IntercompanyEliminationRequest(BaseModel):
     entities: list[EntityTBRequest] = Field(..., min_length=2, max_length=50)
     tolerance: str = Field(default="1.00", max_length=12)
-    # Sprint 787b: optional engagement link so a run lands in the workpaper trail.
+    # Optional engagement link so a run lands in the workpaper trail.
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
+
+
+class IntercompanyExportRequest(IntercompanyEliminationRequest, MethodologyCarrier):
+    """The analysis inputs, and the methodology record the analysis returned."""
 
 
 def _build_config(payload: IntercompanyEliminationRequest) -> IntercompanyConfig:
@@ -90,9 +96,9 @@ def run_consolidation(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> IntercompanyEliminationResponse:
-    # Sprint 689c: gate promoted tool at tier + upload-limit level;
-    # Sprint 787b: run recorded on the engagement workpaper trail (success
-    # synchronously, before the response). Sprint 819: the sequence lives in
+    # Gate promoted tool at tier + upload-limit level;
+    # the run is recorded on the engagement workpaper trail (success
+    # synchronously, before the response). The sequence lives in
     # shared/testing_route.py::run_json_tool.
     result = run_json_tool(
         db=db,
@@ -112,11 +118,11 @@ def run_consolidation(
 @limiter.limit(RATE_LIMIT_AUDIT)
 def export_consolidation_csv(
     request: Request,
-    payload: IntercompanyEliminationRequest,
+    payload: IntercompanyExportRequest,
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    # Sprint 689c: gate promoted tool (export mirrors analyze-route gating).
+    # Gate promoted tool (export mirrors analyze-route gating).
     enforce_tool_access(current_user, "intercompany_elimination", db)
 
     try:
@@ -124,7 +130,7 @@ def export_consolidation_csv(
     except IntercompanyInputError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except ArithmeticError:
-        # Sprint 827: a huge-but-finite amount ("1e400") passes parsing, then
+        # A huge-but-finite amount ("1e400") passes parsing, then
         # quantize() raises InvalidOperation — an input problem, not a 500.
         raise HTTPException(status_code=400, detail="An amount is too large to process.")
 
@@ -209,6 +215,8 @@ def export_consolidation_csv(
                 m.message,
             ]
         )
+
+    write_methodology_csv(writer, payload.record_for(result.methodology))
 
     buffer.seek(0)
     return attachment_response(buffer.getvalue(), "intercompany_consolidation.csv", MEDIA_CSV, quote_filename=False)

@@ -1,9 +1,10 @@
 """
-Fixed Asset Testing Engine — Sprint 114
+Fixed Asset Testing Engine
 
 Automated fixed asset register testing addressing IAS 16/ASC 360 property,
 plant and equipment assertions. Parses fixed asset registers (CSV/Excel),
-detects columns, runs 10 tests across structural, statistical, and advanced tiers.
+detects columns, runs structural, statistical and advanced tests (the list and
+count are declared in tools_registry.py).
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -12,10 +13,9 @@ ZERO-STORAGE COMPLIANCE:
 
 Audit Standards References:
 - IAS 16: Property, Plant and Equipment
-- IAS 36: Impairment of Assets
 - ASC 360: Property, Plant, and Equipment
 - ISA 500: Audit Evidence
-- ISA 540: Auditing Accounting Estimates
+- ISA 540: Auditing Accounting Estimates and Related Disclosures
 """
 
 import math
@@ -23,13 +23,14 @@ import re
 import statistics
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from typing import Any, Optional
 
 from engine_framework import AuditEngineBase
 from shared.column_detector import ColumnFieldConfig, detect_columns
 from shared.data_quality import FieldQualityConfig
 from shared.data_quality import assess_data_quality as _shared_assess_dq
+from shared.methodology_record import MethodologyRecord
 from shared.monetary import decimals_to_floats, quantize_monetary
 from shared.parsing_helpers import infer_day_first, parse_date, safe_decimal, safe_str, with_parse_memo
 from shared.reference_date import reference_date_label
@@ -81,12 +82,33 @@ class FixedAssetTestingConfig:
     residual_max_pct: float = 0.30
     residual_enabled: bool = True
 
-    # Sprint 816: the as-of date ages are measured to — the period end, not the
+    # The as-of date ages are measured to — the period end, not the
     # day the file is processed. Accumulated depreciation and last-movement
     # dates are stated as of period end, so measuring to "today" drifts every
     # result as fieldwork moves past year-end. None = processing date.
     reference_date: Optional[date] = None
     reference_date_source: str = "processing_date"  # "as_of_date" | "engagement_period_end"
+
+
+# Cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+FULLY_DEPRECIATED_HIGH_COST = 100000
+FULLY_DEPRECIATED_MEDIUM_COST = 10000
+MISSING_FIELDS_HIGH_COUNT = 2
+NEGATIVE_VALUE_HIGH_AMOUNT = 50000
+OVER_DEPRECIATION_MIN_EXCESS = Decimal("0.01")
+OVER_DEPRECIATION_HIGH_EXCESS = 0.10
+USEFUL_LIFE_HIGH_YEARS = 100
+AGE_CONCENTRATION_HIGH_SHARE = 0.70
+DUPLICATE_HIGH_COST = 50000
+RESIDUAL_HIGH_SHARE = 0.50
+RECALC_STRAIGHT_LINE_TOLERANCE = Decimal("0.05")
+RECALC_DECLINING_BALANCE_TOLERANCE = Decimal("0.15")  # wider: switch-to-SL timing varies
+RECALC_MAX_LIFE_MULTIPLE = 1.5
+RECALC_HIGH_VARIANCE = Decimal("0.25")
+_DAYS_PER_YEAR = Decimal("365.25")
+_RECALC_PRECISION = 50  # significant digits carried through the recalculation
 
 
 # =============================================================================
@@ -172,12 +194,11 @@ FA_USEFUL_LIFE_PATTERNS = [
     (r"^life$", 0.65, True),
     (r"useful.?life", 0.80, False),
     (r"life.?years", 0.65, False),
-    # Sprint 855 (A8): month-denominated lives; parse_fa_entries converts them.
+    # Month-denominated lives; parse_fa_entries converts them.
     (r"life\b.*\b(months?|mos|mths?)\b", 0.85, False),
 ]
 
-# Sprint 855 (A8): a useful-life header that names months. 60 in a
-# "Useful Life (Months)" column was read as 60 years.
+# A useful-life header that names months, so 60 in a "Useful Life (Months)" column is not read as 60 years.
 _LIFE_IN_MONTHS = re.compile(r"\b(months?|mos|mths?)\b", re.IGNORECASE)
 
 
@@ -368,7 +389,7 @@ class FixedAssetEntry:
     category: Optional[str] = None
     net_book_value: Optional[Decimal] = None
     row_number: int = 0
-    # Sprint 855 (A4): the register's date column is DD/MM (inferred per column
+    # The register's date column is DD/MM (inferred per column
     # in parse_fa_entries). Not serialised — it changes how the date is read.
     acquisition_date_day_first: bool = False
 
@@ -386,7 +407,7 @@ class FixedAssetEntry:
         return {
             "asset_id": self.asset_id,
             "description": self.description,
-            # Sprint 884 (TQ-12, OUT-19): Decimals, not float(); the API sends them as exact numbers.
+            # Decimals, not float(); the API sends them as exact numbers.
             "cost": quantize_monetary(self.cost),
             "accumulated_depreciation": quantize_monetary(self.accumulated_depreciation),
             "acquisition_date": self.acquisition_date,
@@ -440,6 +461,18 @@ class FATestResult:
     description: str
     flagged_entries: list[FlaggedFixedAsset] = field(default_factory=list)
 
+    # A test that did not run (disabled, a column it needs is absent, or no row it can test) says so, as JE,
+    # AP and payroll results do, so no count reports it as run and clear and the composite score leaves it
+    # out. ``skip_reason`` defaults to the description.
+    skipped: bool = False
+    skip_reason: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.skipped and not self.skip_reason:
+            self.skip_reason = self.description
+        if not self.skipped:
+            self.skip_reason = None
+
     def to_dict(self) -> dict:
         return {
             "test_name": self.test_name,
@@ -451,6 +484,8 @@ class FATestResult:
             "severity": self.severity.value,
             "description": self.description,
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
+            "skipped": self.skipped,
+            "skip_reason": self.skip_reason,
         }
 
 
@@ -484,9 +519,9 @@ class FACompositeScore:
     flag_rate: float
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[str] = field(default_factory=list)
-    # Sprint 887 (OUT-17): each flag with its tool and test identifiers.
+    # Each flag with its tool and test identifiers.
     top_flags: list[dict] = field(default_factory=list)
-    score_basis: list[str] = field(default_factory=list)  # Sprint 831: floors applied
+    score_basis: list[str] = field(default_factory=list)  # Floors applied
 
     def to_dict(self) -> dict:
         return {
@@ -511,6 +546,7 @@ class FATestingResult:
     test_results: list[FATestResult] = field(default_factory=list)
     data_quality: Optional[FADataQuality] = None
     column_detection: Optional[FAColumnDetection] = None
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -518,6 +554,7 @@ class FATestingResult:
             "test_results": [t.to_dict() for t in self.test_results],
             "data_quality": self.data_quality.to_dict() if self.data_quality else None,
             "column_detection": self.column_detection.to_dict() if self.column_detection else None,
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -556,8 +593,8 @@ def parse_fa_entries(
 ) -> list[FixedAssetEntry]:
     """Parse raw rows into FixedAssetEntry objects using detected columns."""
     entries: list[FixedAssetEntry] = []
-    # Sprint 855 (A4): DD/MM registers read month-first gave every day <= 12
-    # date the wrong month. Decide the order once for the whole column.
+    # DD/MM registers read month-first give every day <= 12 date the wrong month. Decide the order once for
+    # the whole column.
     day_first = bool(detection.acquisition_date_column) and infer_day_first(
         row.get(detection.acquisition_date_column) for row in rows
     )
@@ -604,7 +641,7 @@ def assess_fa_data_quality(
 ) -> FADataQuality:
     """Assess quality and completeness of fixed asset data.
 
-    Delegates to shared data quality engine (Sprint 152).
+    Delegates to shared data quality engine.
     """
     configs: list[FieldQualityConfig] = [
         FieldQualityConfig(
@@ -649,7 +686,7 @@ def assess_fa_data_quality(
     )
 
 
-# score_to_risk_tier is imported from shared.testing_enums (Sprint 152)
+# score_to_risk_tier is imported from shared.testing_enums
 
 
 # =============================================================================
@@ -678,6 +715,7 @@ def test_fully_depreciated_assets(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -690,7 +728,13 @@ def test_fully_depreciated_assets(
             continue
 
         nbv = cost - accum
-        severity = Severity.HIGH if cost > 100000 else Severity.MEDIUM if cost > 10000 else Severity.LOW
+        severity = (
+            Severity.HIGH
+            if cost > FULLY_DEPRECIATED_HIGH_COST
+            else Severity.MEDIUM
+            if cost > FULLY_DEPRECIATED_MEDIUM_COST
+            else Severity.LOW
+        )
 
         flagged.append(
             FlaggedFixedAsset(
@@ -739,6 +783,7 @@ def test_missing_required_fields(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -754,7 +799,7 @@ def test_missing_required_fields(
         if not missing:
             continue
 
-        severity = Severity.HIGH if len(missing) >= 2 else Severity.MEDIUM
+        severity = Severity.HIGH if len(missing) >= MISSING_FIELDS_HIGH_COUNT else Severity.MEDIUM
 
         flagged.append(
             FlaggedFixedAsset(
@@ -803,6 +848,7 @@ def test_negative_values(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -817,7 +863,7 @@ def test_negative_values(
             continue
 
         amt = max(abs(e.cost), abs(e.accumulated_depreciation))
-        severity = Severity.HIGH if amt > 50000 else Severity.MEDIUM
+        severity = Severity.HIGH if amt > NEGATIVE_VALUE_HIGH_AMOUNT else Severity.MEDIUM
 
         flagged.append(
             FlaggedFixedAsset(
@@ -869,6 +915,7 @@ def test_over_depreciation(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -880,11 +927,11 @@ def test_over_depreciation(
 
         excess = accum - cost
         # Only flag if excess is > 1% of cost (beyond rounding)
-        if excess <= cost * Decimal("0.01"):
+        if excess <= cost * OVER_DEPRECIATION_MIN_EXCESS:
             continue
 
         excess_pct = excess / cost
-        severity = Severity.HIGH if excess_pct > 0.10 else Severity.MEDIUM
+        severity = Severity.HIGH if excess_pct > OVER_DEPRECIATION_HIGH_EXCESS else Severity.MEDIUM
 
         flagged.append(
             FlaggedFixedAsset(
@@ -947,6 +994,7 @@ def test_useful_life_outliers(
             severity=Severity.LOW,
             description="No useful life data available for analysis.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -961,7 +1009,7 @@ def test_useful_life_outliers(
             severity = Severity.MEDIUM
         elif life > config.useful_life_max_years:
             issue_type = f"above maximum ({config.useful_life_max_years} years)"
-            severity = Severity.MEDIUM if life <= 100 else Severity.HIGH
+            severity = Severity.MEDIUM if life <= USEFUL_LIFE_HIGH_YEARS else Severity.HIGH
         else:
             continue
 
@@ -1018,6 +1066,7 @@ def test_cost_zscore_outliers(
             severity=Severity.LOW,
             description=f"Requires at least {config.zscore_min_entries} entries for statistical analysis.",
             flagged_entries=[],
+            skipped=True,
         )
 
     mean = statistics.mean(costs)
@@ -1033,6 +1082,7 @@ def test_cost_zscore_outliers(
             severity=Severity.LOW,
             description="All costs identical — no variance to analyze.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -1120,6 +1170,7 @@ def test_age_concentration(
             severity=Severity.LOW,
             description="No acquisition dates available for age concentration analysis.",
             flagged_entries=[],
+            skipped=True,
         )
 
     total_cost = sum((abs(e.cost) for e, _ in dated_entries), Decimal("0"))
@@ -1134,6 +1185,7 @@ def test_age_concentration(
             severity=Severity.LOW,
             description="Zero total cost — age concentration not applicable.",
             flagged_entries=[],
+            skipped=True,
         )
 
     # Group by acquisition year
@@ -1150,7 +1202,7 @@ def test_age_concentration(
         if pct <= config.age_concentration_threshold_pct:
             continue
 
-        severity = Severity.HIGH if pct > 0.70 else Severity.MEDIUM
+        severity = Severity.HIGH if pct > AGE_CONCENTRATION_HIGH_SHARE else Severity.MEDIUM
 
         for e in year_entries[yr]:
             flagged.append(
@@ -1212,6 +1264,7 @@ def test_duplicate_assets(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     groups: dict[tuple, list[FixedAssetEntry]] = {}
@@ -1227,7 +1280,7 @@ def test_duplicate_assets(
         if len(group) < 2:
             continue
         cost, desc, acq_date = key
-        severity = Severity.HIGH if abs(cost) > 50000 else Severity.MEDIUM
+        severity = Severity.HIGH if abs(cost) > DUPLICATE_HIGH_COST else Severity.MEDIUM
 
         for e in group:
             flagged.append(
@@ -1285,6 +1338,7 @@ def test_residual_value_anomalies(
             severity=Severity.LOW,
             description="Test disabled.",
             flagged_entries=[],
+            skipped=True,
         )
 
     flagged: list[FlaggedFixedAsset] = []
@@ -1317,7 +1371,7 @@ def test_residual_value_anomalies(
         if residual_pct <= config.residual_max_pct:
             continue
 
-        severity = Severity.HIGH if residual_pct > 0.50 else Severity.MEDIUM
+        severity = Severity.HIGH if residual_pct > RESIDUAL_HIGH_SHARE else Severity.MEDIUM
 
         flagged.append(
             FlaggedFixedAsset(
@@ -1354,11 +1408,17 @@ def test_residual_value_anomalies(
 
 
 # Lease indicator keywords for FA-10
-_LEASE_KEYWORDS = re.compile(
-    r"\b(lease|leased|leasehold|right[\s-]*of[\s-]*use|rou\b|"
-    r"finance\s+lease|operating\s+lease|capital\s+lease)",
-    re.IGNORECASE,
+_LEASE_WORDS = (
+    "lease",
+    "leased",
+    "leasehold",
+    r"right[\s-]*of[\s-]*use",
+    r"rou\b",
+    r"finance\s+lease",
+    r"operating\s+lease",
+    r"capital\s+lease",
 )
+_LEASE_KEYWORDS = re.compile(rf"\b({'|'.join(_LEASE_WORDS)})", re.IGNORECASE)
 
 
 def test_lease_indicators(
@@ -1371,6 +1431,21 @@ def test_lease_indicators(
     If found, flags for confirmation of ASC 842 treatment (right-of-use asset
     recognition, lease classification, and amortization schedule).
     """
+    # With no description on any asset there is nothing to scan, so the test did not run.
+    if not any((e.description or "").strip() for e in entries):
+        return FATestResult(
+            test_name="Lease Asset Indicators",
+            test_key="lease_indicators",
+            test_tier=TestTier.ADVANCED,
+            entries_flagged=0,
+            total_entries=len(entries),
+            flag_rate=0.0,
+            severity=Severity.LOW,
+            description="No asset descriptions to scan for lease keywords.",
+            flagged_entries=[],
+            skipped=True,
+        )
+
     flagged: list[FlaggedFixedAsset] = []
     for e in entries:
         desc = (e.description or "").strip()
@@ -1402,9 +1477,9 @@ def test_lease_indicators(
     flag_rate = len(flagged) / max(len(entries), 1)
     if flagged:
         description = (
-            "Flags assets with descriptions containing lease-related keywords "
-            "(lease, ROU, right-of-use, leasehold). Flagged items should be "
-            "confirmed for proper ASC 842 / IFRS 16 treatment."
+            "Scans asset descriptions for a fixed list of terms that suggest a lease "
+            "arrangement. Flagged items should be confirmed for proper lease accounting "
+            "under ASC 842 / IFRS 16."
         )
     else:
         description = (
@@ -1431,25 +1506,70 @@ def test_lease_indicators(
 # =============================================================================
 
 
+def _recognised_method(method: str) -> bool:
+    """A method FA-T11 can recalculate: straight-line or declining balance."""
+    m = method.lower()
+    return "straight" in m or m in ("sl", "s/l", "s-l") or "declining" in m or "ddb" in m or "double" in m
+
+
+def _recalculable(e: FixedAssetEntry) -> bool:
+    """The asset carries every input FA-T11 needs."""
+    return bool(
+        e.useful_life
+        and e.useful_life > 0
+        and e.cost > 0
+        and e.acquisition_date
+        and e.depreciation_method
+        and _recognised_method(e.depreciation_method)
+        and e.cost - e.residual_value > 0
+        and _acquisition_date(e) is not None
+    )
+
+
+def _expected_accumulated(
+    cost: Decimal, base: Decimal, life: Decimal, factor: Optional[Decimal], days: int
+) -> tuple[Decimal, Decimal]:
+    """Expected accumulated depreciation after ``days``, as (amount, divisor).
+
+    ``factor`` is the declining-balance multiple; None is straight-line. The divisor is left
+    undivided so a yearly charge that does not terminate (2,000 over 6 years) still compares
+    exactly with a cut-off. Call it inside a context of ``_RECALC_PRECISION`` digits.
+    """
+    if factor is None:
+        amount, divisor = base * days, life * _DAYS_PER_YEAR
+    elif factor >= life:
+        # The whole base goes in year one (life <= 2y for DDB, <= 1.5y
+        # for 150% DB); the cap brings it to cost - salvage.
+        # Skipping it would hide under-depreciation.
+        amount, divisor = cost, Decimal(1)
+    else:
+        # cost x (1 - (1 - factor / life)^t). Decimal's own power takes a fractional exponent
+        # and, unlike exp(t x ln), is exact for whole years.
+        t = days / _DAYS_PER_YEAR
+        divisor = life**t
+        amount = cost * (divisor - (life - factor) ** t)
+    if amount > base * divisor:
+        return base, Decimal(1)
+    return amount, divisor
+
+
 def test_depreciation_recalculation(
     entries: list[FixedAssetEntry],
     config: FixedAssetTestingConfig,
 ) -> FATestResult:
     """FA-T11: Depreciation Recalculation (IAS 16 / ASC 360).
 
-    Sprint 682 — when cost, residual_value, useful_life, and
-    depreciation_method are all present, recalculate expected accumulated
-    depreciation and flag entries whose reported figure deviates
-    materially from it.
+    When cost, residual_value, useful_life, and depreciation_method are all present, recalculate expected
+    accumulated depreciation and flag entries whose reported figure deviates materially from it.
 
     Supported methods:
       * Straight-Line (SL): (cost − residual) / useful_life × t
       * Declining balance (DDB, or 150% DB when the method names "150"):
-        cost × (1 − (1 − r)^t) with r = factor / useful_life (Sprint 827)
+        cost × (1 − (1 − r)^t) with r = factor / useful_life
     Both are capped at the depreciable base.
 
     ``t`` is measured under two first-year conventions and the closer one
-    is used (Sprint 855, A5): actual days from acquisition, and the
+    is used: actual days from acquisition, and the
     half-year convention (depreciation from the midpoint of the fiscal year
     of acquisition, fiscal years ending on the reference date's month and
     day). The tolerance absorbs rounding only — mid-quarter and mid-month
@@ -1462,16 +1582,35 @@ def test_depreciation_recalculation(
     from datetime import UTC as _UTC
     from datetime import datetime as _dt
 
-    # 5% tolerance — per sprint plan; tighter than typical estimate-based
-    # recalcs (10-15%). Sprint 855 (A5): it does *not* absorb a first-year
+    # 5% tolerance (Paciolus convention): tighter than typical estimate-based
+    # recalcs (10-15%). It does *not* absorb a first-year
     # convention — half a year on a five-year asset bought late in the year is
     # a 30%+ difference two years on — so the half-year convention is
-    # modelled explicitly below instead of being claimed here.
-    SL_TOLERANCE = Decimal("0.05")
-    DDB_TOLERANCE = Decimal("0.15")  # wider: switch-to-SL timing varies
+    # modelled explicitly below.
+    SL_TOLERANCE = RECALC_STRAIGHT_LINE_TOLERANCE
+    DDB_TOLERANCE = RECALC_DECLINING_BALANCE_TOLERANCE
 
     flagged: list[FlaggedFixedAsset] = []
     as_of = config.reference_date or _dt.now(_UTC).date()
+
+    # With no asset carrying every input below (commonly: no depreciation-method column) nothing is
+    # recalculated, so the test did not run.
+    if not any(_recalculable(e) for e in entries):
+        return FATestResult(
+            test_name="Depreciation Recalculation",
+            test_key="depreciation_recalc",
+            test_tier=TestTier.STATISTICAL,
+            entries_flagged=0,
+            total_entries=len(entries),
+            flag_rate=0.0,
+            severity=Severity.LOW,
+            description=(
+                "No asset has the cost, useful life, acquisition date and straight-line or "
+                "declining-balance depreciation method the recalculation needs."
+            ),
+            flagged_entries=[],
+            skipped=True,
+        )
 
     for e in entries:
         if not e.useful_life or e.useful_life <= 0:
@@ -1482,76 +1621,64 @@ def test_depreciation_recalculation(
             continue
         if not e.depreciation_method:
             continue
-        # Sprint 827 (A3): the shared parser. Three hand-listed formats silently
-        # skipped every row whose date came from an Excel date cell
-        # ("2019-01-01 00:00:00") or was written 2019/01/01 — the test then
-        # reported itself as run with nothing flagged. Sprint 855 (A4): read
-        # day-first when the register's date column is DD/MM.
+        # The shared parser, so a date from an Excel date cell ("2019-01-01 00:00:00") or written 2019/01/01
+        # is not skipped. Read day-first when the register's date column is DD/MM.
         acq_date = _acquisition_date(e)
         if acq_date is None:
             continue
 
-        years_elapsed = (as_of - acq_date).days / 365.25
-        if years_elapsed <= 0 or years_elapsed > e.useful_life * 1.5:
+        days_elapsed = (as_of - acq_date).days
+        life = Decimal(str(e.useful_life))
+        max_days = life * Decimal(str(RECALC_MAX_LIFE_MULTIPLE)) * _DAYS_PER_YEAR
+        if not life.is_finite() or days_elapsed <= 0 or days_elapsed > max_days:
             # Asset is either future-dated or already beyond 1.5× life;
             # FA-T01 (fully-depreciated) and FA-T03 (over-depreciation)
             # cover those cases — skip to avoid double-flagging.
             continue
 
         method = (e.depreciation_method or "").lower()
-        # Sprint 827 (A2): accumulated depreciation never exceeds the depreciable
-        # base. Uncapped, an asset between 1.0x and 1.5x its life "expected"
-        # more depreciation than its cost and was flagged HIGH.
+        # Accumulated depreciation never exceeds the depreciable base. Uncapped, an asset between 1.0x and
+        # 1.5x its life would "expect" more depreciation than its cost and be flagged HIGH.
         depreciable_base = e.cost - e.residual_value
         if depreciable_base <= 0:
             continue
-        life = Decimal(str(e.useful_life))
+        factor: Optional[Decimal]
         if "straight" in method or method in ("sl", "s/l", "s-l"):
             method_used = "Straight-Line"
             tolerance = SL_TOLERANCE
-            rate = Decimal("0")
+            factor = None
         elif "declining" in method or "ddb" in method or "double" in method:
-            # Sprint 827 (A1): compound declining balance. The previous form took
-            # rate x the *current* NBV x years elapsed, which is not DDB at all —
-            # every correctly depreciated DDB asset was flagged HIGH (66-304%).
-            # Accumulated after t years at rate r is cost x (1 - (1 - r)^t),
-            # floored at salvage. "150" in the method selects 150% DB.
+            # Compound declining balance: accumulated after t years at rate r is cost x (1 - (1 - r)^t),
+            # floored at salvage. Rate x the *current* NBV x years elapsed is not DDB and would flag
+            # correctly depreciated assets HIGH. "150" in the method selects 150% DB.
             factor = Decimal("1.5") if "150" in method else Decimal("2")
-            rate = factor / life
             method_used = "150% Declining Balance" if factor == Decimal("1.5") else "Double-Declining Balance"
             tolerance = DDB_TOLERANCE
         else:
             # Unknown method — skip rather than mis-flag.
             continue
 
-        # Sprint 827 (A6): registers that carry accumulated depreciation as a
+        # Registers that carry accumulated depreciation as a
         # contra (negative) balance are comparing magnitudes, not signs.
         reported_accum = abs(e.accumulated_depreciation)
-        half_year_t = (as_of - _half_year_midpoint(acq_date, as_of)).days / 365.25
-        candidates: list[tuple[Decimal, Decimal, str, float]] = []
-        for convention, t in (("actual days", years_elapsed), ("half-year", half_year_t)):
-            if t <= 0:
-                continue
-            if rate == 0:
-                expected = depreciable_base / life * Decimal(str(t))
-            elif rate >= 1:
-                # The whole base goes in year one (life <= 2y for DDB, <= 1.5y
-                # for 150% DB); the cap brings it to cost - salvage. It was
-                # skipped, hiding under-depreciation (PR #206 review).
-                expected = e.cost
-            else:
-                expected = e.cost * (1 - Decimal(str(float(1 - rate) ** t)))
-            expected = min(expected, depreciable_base)
-            if expected <= 0:
-                continue
-            candidates.append((abs(reported_accum - expected) / expected, expected, convention, t))
+        half_year_days = (as_of - _half_year_midpoint(acq_date, as_of)).days
+        candidates: list[tuple[Decimal, Decimal, str, int]] = []
+        with localcontext(prec=_RECALC_PRECISION):
+            for convention, days in (("actual days", days_elapsed), ("half-year", half_year_days)):
+                if days <= 0:
+                    continue
+                amount, divisor = _expected_accumulated(e.cost, depreciable_base, life, factor, days)
+                if amount <= 0:
+                    continue
+                candidates.append((abs(reported_accum * divisor - amount) / amount, amount / divisor, convention, days))
         if not candidates:
             continue
-        variance, expected_accum, convention, convention_years = min(candidates, key=lambda c: c[0])
+        variance, expected_accum, convention, convention_days = min(candidates, key=lambda c: c[0])
         if variance <= tolerance:
             continue
 
-        severity = Severity.HIGH if variance > Decimal("0.25") else Severity.MEDIUM
+        severity = Severity.HIGH if variance > RECALC_HIGH_VARIANCE else Severity.MEDIUM
+        convention_years = float(convention_days / _DAYS_PER_YEAR)  # shown only
         flagged.append(
             FlaggedFixedAsset(
                 entry=e,
@@ -1560,7 +1687,7 @@ def test_depreciation_recalculation(
                 test_tier=TestTier.STATISTICAL,
                 severity=severity,
                 issue=(
-                    f"{method_used}: expected ~${expected_accum:,.2f} accumulated "
+                    f"{method_used}: expected ~${quantize_monetary(expected_accum):,.2f} accumulated "
                     f"after {convention_years:.1f}y ({convention} convention, the closer of "
                     f"actual days and half-year), but reported "
                     f"${reported_accum:,.2f} (variance {variance:.1%}). "
@@ -1572,7 +1699,7 @@ def test_depreciation_recalculation(
                     "convention": convention,
                     "expected_accum": float(expected_accum),
                     "reported_accum": float(reported_accum),
-                    "years_elapsed": round(years_elapsed, 2),
+                    "years_elapsed": round(float(days_elapsed / _DAYS_PER_YEAR), 2),
                     "convention_years": round(convention_years, 2),
                     "variance_pct": round(float(variance), 4),
                     "tolerance": float(tolerance),
@@ -1605,10 +1732,7 @@ def run_fa_test_battery(
     entries: list[FixedAssetEntry],
     config: Optional[FixedAssetTestingConfig] = None,
 ) -> list[FATestResult]:
-    """Run the fixed-asset test battery.
-
-    Sprint 682: 11 tests (added FA-T11 Depreciation Recalculation).
-    """
+    """Run the fixed-asset test battery declared in tools_registry.py."""
     if config is None:
         config = FixedAssetTestingConfig()
 
@@ -1622,7 +1746,7 @@ def run_fa_test_battery(
         test_useful_life_outliers(entries, config),
         test_cost_zscore_outliers(entries, config),
         test_age_concentration(entries, config),
-        test_depreciation_recalculation(entries, config),  # Sprint 682: FA-T11
+        test_depreciation_recalculation(entries, config),  # FA-T11
         # Tier 3 — Advanced
         test_duplicate_assets(entries, config),
         test_residual_value_anomalies(entries, config),
@@ -1636,7 +1760,7 @@ def calculate_fa_composite_score(
 ) -> FACompositeScore:
     """Calculate composite diagnostic score from fixed asset test results.
 
-    Delegates to shared test aggregator (Sprint 152).
+    Delegates to shared test aggregator.
     """
     result = _shared_calc_cs(test_results, total_entries)
 
@@ -1660,12 +1784,14 @@ def calculate_fa_composite_score(
 
 
 class FixedAssetTestingEngine(AuditEngineBase):
-    """Fixed-asset testing engine on AuditEngineBase (Sprint 819 item 5).
+    """Fixed-asset testing engine on AuditEngineBase.
 
     Same steps, in the same order, as the procedural ``run_fixed_asset_testing``
     it replaced: each method delegates to the module-level helper that function
     called. No rows are cleared (the base ``cleanup`` is a no-op), as before.
     """
+
+    methodology_tool = "fixed_asset_testing"
 
     OVERRIDABLE_COLUMNS = (
         "asset_id_column",
@@ -1688,7 +1814,7 @@ class FixedAssetTestingEngine(AuditEngineBase):
         return detect_fa_columns(column_names)
 
     def parse_data(self, rows: list[dict], detection: Any) -> list:
-        # Sprint 855 (A8): runs after the manual overrides, so a mapped months column is noted too.
+        # Runs after the manual overrides, so a mapped months column is noted too.
         if life_column_is_months(detection.useful_life_column):
             detection.detection_notes.append(
                 f"Useful life column '{detection.useful_life_column}' is in months; converted to years."
@@ -1745,7 +1871,7 @@ def run_fixed_asset_testing(
 
 
 # =============================================================================
-# Sprint 700/703: Anomaly-framework contract registration
+# Anomaly-framework contract registration
 # =============================================================================
 from shared.engine_contract import DetectionPreconditions, EngineInputContract
 

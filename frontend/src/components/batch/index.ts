@@ -1,5 +1,5 @@
 /**
- * Batch Upload Components - Sprint 39
+ * Batch Upload Components
  *
  * Multi-file batch upload UI components.
  *

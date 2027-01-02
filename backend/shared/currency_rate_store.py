@@ -1,7 +1,7 @@
-"""The user's saved exchange-rate table (Sprint 890, CEO brief 15D).
+"""The user's saved exchange-rate table.
 
-Moved out of ``routes/currency.py`` so the trial balance post-processor no longer imports from a
-route module. The table is kept in ``tool_sessions`` for up to two hours after the last save
+Kept out of ``routes/currency.py`` so the trial balance post-processor does not import from a route
+module. The table is kept in ``tool_sessions`` for up to two hours after the last save
 (``tool_session_model``); the routes re-export these names unchanged.
 """
 

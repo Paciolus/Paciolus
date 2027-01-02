@@ -1,5 +1,5 @@
 """
-Sprint 108: Tests for AR Aging Memo Generator + Export Routes.
+Tests for AR Aging Memo Generator + Export Routes.
 
 Validates:
 - PDF memo generation (structure, content, ISA references)

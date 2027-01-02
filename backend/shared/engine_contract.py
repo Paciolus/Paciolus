@@ -1,12 +1,10 @@
-"""Sprint 700: Generator ↔ Engine contract layer.
+"""Generator ↔ Engine contract layer.
 
 The anomaly-injection framework (``tests/anomaly_framework/``) ships 100+
 generators that mutate clean fixture data to exercise specific detection
-paths in the 12 testing-tool engines. Prior to Sprint 700 there was no
-formal boundary between the shape a generator produces and the shape an
-engine actually inspects — when the two drifted, the only signal was a
-test assertion failing, at which point the fix would get an ``xfail``
-marker and sit unaddressed.
+paths in the 12 testing-tool engines. Without a formal boundary between the
+shape a generator produces and the shape an engine inspects, the only signal
+that the two have drifted is a failing test assertion.
 
 The contract layer makes the boundary explicit so:
 
@@ -20,11 +18,7 @@ The contract layer makes the boundary explicit so:
      surfaced as a contract violation, not a silent xfail.
 
 Annotations are **opt-in**: an engine or generator with no contract
-annotation is simply skipped by the meta-test. That keeps this sprint's
-deliverable the infrastructure + one worked example; Sprints C/D add
-contracts for the specific mismatches they close; Sprint E flips the
-meta-test from "report violations" to "fail on violations" once coverage
-is meaningful.
+annotation is simply skipped by the meta-test.
 """
 
 from __future__ import annotations
@@ -105,11 +99,9 @@ class EngineInputContract:
     ``ENGINE_CONTRACT = EngineInputContract(...)`` value. The meta-test
     auto-discovers it by module name.
 
-    ``detection_targets`` is the core data — a dict keyed on the
-    engine's canonical test_key (matching the ``test_key`` string the
-    engine emits in its ``TestResult``). Keep this in lock-step with
-    the engine's actual test registry; Sprint 703's CI gate will fail
-    the build if a contract references a test_key the engine doesn't
+    ``detection_targets`` is the core data — a dict keyed on the engine's canonical test_key (matching the
+    ``test_key`` string the engine emits in its ``TestResult``). Keep this in lock-step with the engine's
+    actual test registry; the CI gate fails the build if a contract references a test_key the engine doesn't
     emit, or vice versa.
     """
 
@@ -211,7 +203,7 @@ def check_contract(
     every gap in one pass rather than "fix one, discover the next".
 
     The function is deliberately pure (no imports, no side effects) so
-    it can be unit-tested in isolation and so Sprint E's CI gate can
+    it can be unit-tested in isolation and so the meta-test can
     call it in a tight loop over hundreds of generator/engine pairs.
     """
     violations: list[ContractViolation] = []

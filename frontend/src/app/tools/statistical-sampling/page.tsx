@@ -14,9 +14,11 @@ import {
 import { ReadingTheResults, ToolGuidance, ToolMasthead, type ToolFlowStatus } from '@/components/toolGuide'
 import { useStatisticalSampling } from '@/hooks/useStatisticalSampling'
 import { useTestingExport } from '@/hooks/useTestingExport'
+import { registryStandards } from '@/content/tool-ledger'
+import type { SamplingDesignResult } from '@/types/statisticalSampling'
 
 /**
- * Statistical Sampling — Tool 12 (Sprint 270)
+ * Statistical Sampling — Tool 12
  *
  * ISA 530 / PCAOB AS 2315: Two-phase sampling workflow.
  * Phase 1 (Design): Upload population + configure parameters -> select sample items
@@ -25,13 +27,43 @@ import { useTestingExport } from '@/hooks/useTestingExport'
 
 type SamplingTab = 'design' | 'evaluate'
 
+/** The rows the design memo prints of the selection (sampling_memo_generator.py). */
+const SELECTION_PREVIEW_ROWS = 10
+
+/** The design fields a sampling memo prints, sent with the design memo and with the evaluation memo. */
+function designMemoFields(design: SamplingDesignResult) {
+  return {
+    method: design.method,
+    confidence_level: design.confidence_level,
+    confidence_factor: design.confidence_factor,
+    tolerable_misstatement: design.tolerable_misstatement,
+    expected_misstatement: design.expected_misstatement,
+    population_size: design.population_size,
+    population_value: design.population_value,
+    sampling_interval: design.sampling_interval,
+    calculated_sample_size: design.calculated_sample_size,
+    actual_sample_size: design.actual_sample_size,
+    high_value_count: design.high_value_count,
+    high_value_total: design.high_value_total,
+    remainder_count: design.remainder_count,
+    remainder_sample_size: design.remainder_sample_size,
+    strata_summary: design.strata_summary,
+    stratification_threshold: design.stratification_threshold ?? null,
+    // The memo discloses credit balances MUS could not select.
+    mus_negative_excluded_count: design.mus_negative_excluded_count ?? 0,
+    mus_negative_excluded_value: design.mus_negative_excluded_value ?? 0,
+    reading_notes: design.reading_notes ?? [],
+    methodology: design.methodology ?? null,
+  }
+}
+
 export default function StatisticalSamplingPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
   const {
     designStatus, designResult, designError, runDesign, resetDesign,
     evalStatus, evalResult, evalError, runEvaluation, resetEvaluation,
   } = useStatisticalSampling()
-  // Sprint 956: one status for the step cards across the design and evaluation stages.
+  // One status for the step cards across the design and evaluation stages.
   const samplingStatus: ToolFlowStatus =
     designStatus === 'loading' || evalStatus === 'loading' ? 'loading'
       : designStatus === 'success' || evalStatus === 'success' ? 'success'
@@ -75,24 +107,9 @@ export default function StatisticalSamplingPage() {
   const handleExportDesignMemo = useCallback(() => {
     if (!designResult) return
     handleDesignMemo({
-      method: designResult.method,
-      confidence_level: designResult.confidence_level,
-      confidence_factor: designResult.confidence_factor,
-      tolerable_misstatement: designResult.tolerable_misstatement,
-      expected_misstatement: designResult.expected_misstatement,
-      population_size: designResult.population_size,
-      population_value: designResult.population_value,
-      sampling_interval: designResult.sampling_interval,
-      calculated_sample_size: designResult.calculated_sample_size,
-      actual_sample_size: designResult.actual_sample_size,
-      high_value_count: designResult.high_value_count,
-      high_value_total: designResult.high_value_total,
-      remainder_count: designResult.remainder_count,
-      remainder_sample_size: designResult.remainder_sample_size,
-      strata_summary: designResult.strata_summary,
-      // Sprint 898: the memo discloses credit balances MUS could not select.
-      mus_negative_excluded_count: designResult.mus_negative_excluded_count ?? 0,
-      mus_negative_excluded_value: designResult.mus_negative_excluded_value ?? 0,
+      ...designMemoFields(designResult),
+      // The memo previews the first items; the CSV carries the whole selection.
+      selected_items: designResult.selected_items.slice(0, SELECTION_PREVIEW_ROWS),
       filename: 'sampling_design',
     })
   }, [designResult, handleDesignMemo])
@@ -105,6 +122,11 @@ export default function StatisticalSamplingPage() {
       method: designResult.method,
       population_size: designResult.population_size,
       population_value: designResult.population_value,
+      sampling_interval: designResult.sampling_interval,
+      stratification_threshold: designResult.stratification_threshold ?? null,
+      high_value_total: designResult.high_value_total,
+      reading_notes: designResult.reading_notes ?? [],
+      methodology: designResult.methodology ?? null,
       filename: 'sampling_selection',
     })
   }, [designResult, handleDesignCSV])
@@ -130,7 +152,7 @@ export default function StatisticalSamplingPage() {
       conclusion_detail: evalResult.conclusion_detail,
       errors: evalResult.errors,
       taintings_ranked: evalResult.taintings_ranked,
-      // Sprint 825 (S6): the separately-evaluated understatement bound
+      // The separately-evaluated understatement bound
       understatement_projected_misstatement: evalResult.understatement_projected_misstatement,
       understatement_basic_precision: evalResult.understatement_basic_precision,
       understatement_incremental_allowance: evalResult.understatement_incremental_allowance,
@@ -138,16 +160,15 @@ export default function StatisticalSamplingPage() {
       understatement_errors_found: evalResult.understatement_errors_found,
       total_overstatement: evalResult.total_overstatement,
       total_understatement: evalResult.total_understatement,
+      stratification_threshold: evalResult.stratification_threshold ?? null,
+      strata: evalResult.strata ?? [],
+      evaluated_count: evalResult.evaluated_count,
+      missing_audited_warning: evalResult.missing_audited_warning ?? null,
       design_result: designResult ? {
-        method: designResult.method,
-        population_size: designResult.population_size,
-        population_value: designResult.population_value,
-        actual_sample_size: designResult.actual_sample_size,
-        sampling_interval: designResult.sampling_interval,
-        strata_summary: designResult.strata_summary,
-        mus_negative_excluded_count: designResult.mus_negative_excluded_count ?? 0,
-        mus_negative_excluded_value: designResult.mus_negative_excluded_value ?? 0,
+        ...designMemoFields(designResult),
       } : null,
+      reading_notes: evalResult.reading_notes ?? [],
+      methodology: evalResult.methodology ?? null,
       filename: 'sampling_evaluation',
     })
   }, [evalResult, designResult, handleEvalMemo])
@@ -169,7 +190,7 @@ export default function StatisticalSamplingPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="statistical_sampling"
           eyebrow={<>References ISA 530 · AS 2315</>}
@@ -177,7 +198,7 @@ export default function StatisticalSamplingPage() {
           subtitle={<>Design statistically valid audit samples and evaluate results &mdash; Monetary Unit Sampling (MUS) and simple random selection with Stringer bound evaluation.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="statistical_sampling" status={samplingStatus} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -330,10 +351,9 @@ export default function StatisticalSamplingPage() {
                 calculations to assist professional auditors in substantive testing per <Citation code="ISA 530" /> and <Citation code="PCAOB AS 2315" />.
                 Monetary Unit Sampling uses Poisson-based confidence factors
                 and Stringer bound evaluation. Results should be interpreted in the context of the specific
-                engagement and are not a substitute for professional judgment or sufficient audit evidence
-                per <Citation code="ISA 500" />.
+                engagement and are not a substitute for professional judgment or sufficient audit evidence.
               </DisclaimerBox>
-              <CitationFooter standards={['ISA 530', 'PCAOB AS 2315', 'ISA 500']} />
+              <CitationFooter standards={registryStandards('statistical_sampling')} />
             </div>
 
             {/* Info cards for idle design state */}

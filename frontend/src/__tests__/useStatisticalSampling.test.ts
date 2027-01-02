@@ -1,5 +1,5 @@
 /**
- * Sprint 271: useStatisticalSampling hook tests
+ * useStatisticalSampling hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -200,6 +200,8 @@ describe('useStatisticalSampling', () => {
       population_value: 1000000,
       sample_size: 50,
       sampling_interval: 20000,
+      stratification_threshold: 50000,
+      high_value_total: 0,
     }
 
     await act(async () => {
@@ -213,6 +215,9 @@ describe('useStatisticalSampling', () => {
         body: expect.any(FormData),
       })
     )
+    const body = mockFetch.mock.calls[0][1].body as FormData
+    expect(body.get('stratification_threshold')).toBe('50000')
+    expect(body.get('high_value_total')).toBe('0')
     expect(result.current.evalStatus).toBe('success')
     expect(result.current.evalResult).toBeTruthy()
   })
@@ -260,6 +265,8 @@ describe('useStatisticalSampling', () => {
       population_value: 1000000,
       sample_size: 50,
       sampling_interval: null,
+      stratification_threshold: null,
+      high_value_total: null,
     }
 
     await act(async () => {

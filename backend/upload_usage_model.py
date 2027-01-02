@@ -1,4 +1,4 @@
-"""Server-side upload usage ledger (Sprint 878, review AZ-05).
+"""Server-side upload usage ledger.
 
 One row per successful metered analysis run by a user who has no active
 metered subscription (Free, or a lapsed plan). The monthly allowance for those

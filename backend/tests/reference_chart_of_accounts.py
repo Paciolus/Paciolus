@@ -2,12 +2,8 @@
 A reference chart of accounts, for measuring the lead-sheet classifier against a
 population rather than spot-checking it.
 
-Sprint 804 (findings A-3 / A-4). The full-spectrum review of 2026-10-22 drove
-`group_by_lead_sheet` with a chart built from standard account names and found
-**13 of 68 (19%)** on lead sheet Z with zero keywords matched — the entire
-compensation block among them — plus four accounts filed to the wrong statement
-at confidence 0.80–0.90. Unclassified accounts are excluded from both statements,
-so net income was wrong by their sum.
+Standard account names must not land on lead sheet Z or on the wrong statement. Unclassified accounts are
+excluded from both statements, so net income is wrong by their sum.
 
 Every name here is one a practitioner would expect to see on an ordinary
 small-business or mid-market trial balance. Nothing exotic belongs in this file:
@@ -95,8 +91,7 @@ REFERENCE_CHART: list[tuple[str, str]] = [
     ("Manufacturing Overhead", "M"),
     ("Freight In", "M"),
     # --- N: Operating expenses ---------------------------------------------
-    # The compensation block. Every one of these was unclassified before
-    # Sprint 804 except "Payroll Expense", which is why the gap stayed invisible.
+    # The compensation block, plural forms included.
     ("Salaries and Wages Expense", "N"),
     ("Salaries Expense", "N"),
     ("Wages Expense", "N"),

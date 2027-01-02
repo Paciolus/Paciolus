@@ -1,5 +1,5 @@
 """
-Uncorrected Misstatement model — Sprint 729a (ISA 450).
+Uncorrected Misstatement model (ISA 450).
 
 Captures the auditor's Summary of Uncorrected Misstatements (SUM)
 workpaper line items. Each row represents one identified misstatement
@@ -32,6 +32,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from shared.soft_delete import SoftDeleteMixin
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from engagement_model import Engagement
@@ -88,14 +89,14 @@ class UncorrectedMisstatement(SoftDeleteMixin, Base):
 
     __tablename__ = "uncorrected_misstatements"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Engagement link (CASCADE: removed with engagement)
+    # No index=True: ix_uncorrected_misstatements_eng_classification (engagement_id, ...) serves it.
     engagement_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("engagements.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     engagement: Mapped["Engagement"] = relationship("Engagement", back_populates="uncorrected_misstatements")
 
@@ -186,10 +187,10 @@ class UncorrectedMisstatement(SoftDeleteMixin, Base):
             "cpa_disposition": (self.cpa_disposition.value if self.cpa_disposition else None),
             "cpa_notes": self.cpa_notes,
             "created_by": self.created_by,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
             "updated_by": self.updated_by,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "updated_at": utc_iso(self.updated_at),
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }

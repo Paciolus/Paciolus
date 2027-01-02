@@ -20,6 +20,8 @@
  * from a statute or standard is a `convention`, and its `note` says so.
  */
 
+import { INTERBANK_TRANSFER, RISK_TIER_SCALE_TEXT } from './engine-wording.generated'
+
 export type SourceKind =
   /** A standard or statute requires or defines it (e.g. a filing threshold, a classification rule). */
   | 'requirement'
@@ -39,9 +41,8 @@ export interface MethodologyRule {
   /** Codes from backend/standards_registry.py. For a `convention`, empty or the standard that frames it. */
   sources: string[]
   /**
-   * True when a user can change the threshold for a run in the app today:
-   * per run, or (Sprint 836) through the tool's saved settings, which the
-   * engine now applies and the results and memo disclose.
+   * True when a user can change the threshold for a run in the app today: per run, or through the
+   * tool's saved settings, which the engine applies and the results and memo disclose.
    */
   configurable?: boolean
   /** Which numbers are Paciolus defaults, and any caveat about the citation. */
@@ -53,6 +54,31 @@ export interface ToolMethodology {
   toolKey: string
   toolName: string
   rules: MethodologyRule[]
+}
+
+/**
+ * How each kind of basis is named in the product (Sources page, and the
+ * rule shown beside each finding). Moved here from the Sources page unchanged.
+ */
+export const SOURCE_KIND_LABELS: Readonly<Record<SourceKind, { label: string; description: string }>> = {
+  requirement: {
+    label: 'Required by a standard or statute',
+    description: 'The rule or figure is set by the cited source, such as a filing threshold in the tax code.',
+  },
+  guidance: {
+    label: 'Described by a standard',
+    description:
+      'The cited source names this as an indicator or a procedure to consider, without prescribing the test or its thresholds.',
+  },
+  'published-method': {
+    label: 'Published method',
+    description: 'A statistical or forensic method from published literature, applied as published.',
+  },
+  convention: {
+    label: 'Paciolus convention',
+    description:
+      'Our own choice: a threshold, weight, band or cut-off that no authority sets. These are defaults for your judgment, not rules.',
+  },
 }
 
 export const METHODOLOGY_SOURCES: ToolMethodology[] = [
@@ -86,7 +112,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'T4 Round Dollar Amounts',
-        rule: 'Considers lines of $10,000 or more and flags those that are exact multiples of $100,000 (HIGH), $50,000 (MEDIUM) or $10,000 (LOW). Every round line is counted; the 50 largest are listed.',
+        rule: 'Considers lines of $10,000 or more and flags those that are exact multiples of $100,000 (HIGH), $50,000 (MEDIUM) or $10,000 (LOW). Every round line is counted; when more than 50 qualify, the 50 listed are the most severe, largest first within each severity.',
         kind: 'guidance',
         sources: ['ISA 240', 'AS 2401'],
         configurable: true,
@@ -98,7 +124,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: true,
-        note: 'The 3 / 4 / 5 standard-deviation cut-offs and the 5-line minimum are Paciolus defaults. A code comment describes the 4 / 5 severity bands as adapted from Nigrini (2012); Paciolus does not present them as a published threshold.',
+        note: 'The 3 / 4 / 5 standard-deviation cut-offs and the 5-line minimum are Paciolus defaults.',
       },
       {
         test: 'T6 Benford\'s Law',
@@ -166,7 +192,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'T13 Suspicious Keywords',
-        rule: 'Scores each description against a weighted keyword list (for example manual adjustment, override, reversal, dummy, related party, loan to officer) and flags matches with a weight of 0.60 or more. HIGH when the weight is 0.85 or more and the amount exceeds $10,000; MEDIUM when the weight is 0.70 or more or the amount exceeds $5,000; otherwise LOW.',
+        rule: 'Scores each description against a fixed list of weighted keywords associated with management override and unusual entries, and flags matches with a weight of 0.60 or more. HIGH when the weight is 0.85 or more and the amount exceeds $10,000; MEDIUM when the weight is 0.70 or more or the amount exceeds $5,000; otherwise LOW.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -206,11 +232,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'T18 Unusual Account Combinations',
-        rule: 'When at least 20 entry IDs are present, counts each debit-account / credit-account pairing and flags entries whose pairing appears 2 times or fewer. HIGH only when the line exceeds $10,000 and the file has at least 100 entries (rarity means little in a small file); otherwise MEDIUM.',
+        rule: 'When at least 300 distinct entry IDs are present, counts each debit-account / credit-account pairing and flags entries whose pairing appears 2 times or fewer. HIGH only when the line exceeds $10,000 and the file has at least 100 entries (rarity means little in a small file); otherwise MEDIUM.',
         kind: 'guidance',
         sources: ['ISA 240', 'AS 2401'],
         configurable: false,
-        note: 'Both standards list entries made to unrelated, unusual or seldom-used accounts among the characteristics of inappropriate journal entries; a rare pairing is Paciolus\'s proxy for that. The 2-occurrence, 20-entry, 100-entry and $10,000 cut-offs are Paciolus defaults.',
+        note: 'Both standards list entries made to unrelated, unusual or seldom-used accounts among the characteristics of inappropriate journal entries; a rare pairing is Paciolus\'s proxy for that. Below 300 entry IDs the test is not run and is reported as not run. The 2-occurrence, 300-entry, 100-entry and $10,000 cut-offs are Paciolus defaults.',
       },
       {
         test: 'T19 Holiday Postings',
@@ -218,11 +244,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['5 U.S.C. §6103'],
         configurable: true,
-        note: 'The holiday list comes from statute; using it as a selection criterion is a Paciolus choice. Code comments and the memo describe holiday postings as an ISA 240 fraud-risk indicator, but ISA 240 does not list holiday postings among its characteristics, so Paciolus does not attribute the test to it. The $2,000 / $10,000 bands are Paciolus defaults.',
+        note: 'The holiday list comes from statute; using it as a selection criterion is a Paciolus choice. ISA 240 does not list holiday postings among its characteristics, so Paciolus does not attribute the test to it. The $2,000 / $10,000 bands are Paciolus defaults.',
       },
       {
         test: 'Stratified sample selection',
-        rule: 'Optionally selects a random sample stratified by account, amount range, period and/or user, using a cryptographically secure random generator with a recorded seed. Default rate 10% per stratum (1%-100%), or a fixed count per stratum.',
+        rule: 'Optionally selects a random sample stratified by account, amount range, period and/or user, from a cryptographically random seed that is recorded. Each entry is ranked by the SHA-256 digest of the seed and its file row (seed:row), and the lowest ranks in each stratum are selected, so the seed repeats the selection. Default rate 10% per stratum (1%-100%), or a fixed count per stratum.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -230,7 +256,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Uses the shared test-battery score (see Composite risk score). In addition, any unbalanced entry floors the score at 11 (Moderate), and an unbalanced entry over $1,000 floors it at 26 (Elevated).',
+        rule: 'Tests that did not run are left out of the score. Uses the shared test-battery score (see Composite risk score). In addition, any unbalanced entry floors the score at 11 (Moderate), and an unbalanced entry over $1,000 floors it at 26 (Elevated).',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -268,7 +294,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'AP-T4 Round Dollar Amounts',
-        rule: 'Flags payments of $10,000 or more that are exact multiples of $100K (HIGH), $50K (HIGH), $25K (MEDIUM) or $10K (LOW); only the largest matching multiple counts. All round payments are counted; the 50 largest are listed.',
+        rule: 'Flags payments of $10,000 or more that are exact multiples of $100K (HIGH), $50K (HIGH), $25K (MEDIUM) or $10K (LOW); only the largest matching multiple counts. All round payments are counted; when more than 50 qualify, the 50 listed are the most severe, largest first within each severity.',
         kind: 'convention',
         sources: ['ISA 240', 'AS 2401'],
         configurable: true,
@@ -340,7 +366,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'AP-T13 Suspicious Descriptions',
-        rule: 'Scans payment descriptions against a weighted keyword list (e.g. petty cash, void reissue, manual check, override, rush, one-time vendor) and flags matches weighted 0.60 or more. Severity: weight 0.85 or more and amount over $10,000 HIGH; weight 0.75 or more MEDIUM; otherwise LOW.',
+        rule: 'Scans payment descriptions against a fixed list of weighted keywords associated with payments made outside the normal purchasing process, and flags matches weighted 0.60 or more. Severity: weight 0.85 or more and amount over $10,000 HIGH; weight 0.75 or more MEDIUM; otherwise LOW.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -352,11 +378,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ACFE 2026'],
         configurable: false,
-        note: 'The ACFE 2026 Report to the Nations describes billing schemes (fictitious invoices) as a category of occupational fraud. It is a fraud survey and does not prescribe a PO-matching test. The $10K floor (reused from AP-T4) and the 5x severity line are Paciolus defaults. A billing-scheme percentage quoted in the code has not been verified and is not repeated here.',
+        note: 'Occupational Fraud 2026: A Report to the Nations (ACFE) describes billing schemes (fictitious invoices) as a category of occupational fraud. It is a fraud survey and does not prescribe a PO-matching test. The $10K floor (reused from AP-T4) and the 5x severity line are Paciolus defaults. A billing-scheme percentage quoted in the code has not been verified and is not repeated here.',
       },
       {
         test: 'Composite score',
-        rule: 'Each test\'s flag rate is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the weighted sum is divided by the maximum possible and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of payments flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity payment lifts the score to at least 11 (Moderate); HIGH payments that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High.',
+        rule: `Tests that did not run are left out of the score. Each test's flag rate is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the weighted sum is divided by the maximum possible and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of payments flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity payment lifts the score to at least 11 (Moderate); HIGH payments that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -386,7 +412,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'PR-T3 Round Salary Amounts',
-        rule: 'Flags gross pay of $10,000 or more that is an exact multiple of $100K (HIGH), $50K (HIGH), $25K (MEDIUM) or $10K (LOW). Lists at most the 50 largest.',
+        rule: 'Flags gross pay of $10,000 or more that is an exact multiple of $100K (HIGH), $50K (HIGH), $25K (MEDIUM) or $10K (LOW). All round amounts are counted; when more than 50 qualify, the 50 listed are the most severe, largest first within each severity.',
         kind: 'convention',
         sources: ['ISA 240', 'AS 2401'],
         configurable: true,
@@ -462,7 +488,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ACFE 2026'],
         configurable: false,
-        note: 'The ACFE 2026 Report to the Nations describes ghost-employee payroll schemes. It is a fraud survey and does not prescribe this name-matching screen. A ghost-employee percentage quoted in the code has not been verified and is not repeated here. Two employees can genuinely share a name.',
+        note: 'Occupational Fraud 2026: A Report to the Nations (ACFE) describes ghost-employee payroll schemes. It is a fraud survey and does not prescribe this name-matching screen. A ghost-employee percentage quoted in the code has not been verified and is not repeated here. Two employees can genuinely share a name.',
       },
       {
         test: 'PR-T13 Gross-to-Net Reconciliation',
@@ -474,7 +500,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Each flag is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the total is divided by the number of payroll entries and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of entries flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity entry lifts the score to at least 11 (Moderate); HIGH entries that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High.',
+        rule: `Tests that did not run are left out of the score. For payroll this changes nothing: a test that did not run raises no flags. Each flag is weighted by its severity (HIGH 3, MEDIUM 2, LOW 1); the total is divided by the number of payroll entries and scaled to 0-100. It is then multiplied by 1 + 0.25 x (share of entries flagged by 3 or more tests) and capped at 100. HIGH-severity floors: any HIGH-severity entry lifts the score to at least 11 (Moderate); HIGH entries that are at least 1% of the population and at least 2 lift it to at least 26 (Elevated); at least 5% and at least 5 lift it to at least 51 (High). Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -512,7 +538,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'RT-03 Round Amount Revenue Entries',
-        rule: 'Flags entries of $10,000 or more that are exact multiples of $100,000 (HIGH), $50,000 (HIGH), $25,000 (MEDIUM) or $10,000 (LOW). Each entry is matched to the largest of these that applies. At most 50 entries are listed.',
+        rule: 'Flags entries of $10,000 or more that are exact multiples of $100,000 (HIGH), $50,000 (HIGH), $25,000 (MEDIUM) or $10,000 (LOW). Each entry is matched to the largest of these that applies. All round entries are counted; when more than 50 qualify, the 50 listed are the most severe, largest first within each severity.',
         kind: 'guidance',
         sources: ['ISA 240', 'AS 2401'],
         configurable: false,
@@ -556,7 +582,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: 'The 50% / 70% bands are Paciolus defaults.',
+        note: 'The grouping is the ledger account, not the customer: one revenue account can hold many customers, so a flag says one account dominates, not one customer. The 50% / 70% bands are Paciolus defaults.',
       },
       {
         test: 'RT-09 Cut-Off Risk (period end)',
@@ -612,7 +638,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ASC 606', 'IFRS 15'],
         configurable: false,
-        note: 'ASC 606 / IFRS 15 require performance obligations to be identified (Step 2). They do not require the ledger to tag each entry with an obligation ID, so a missing tag is a documentation signal, not a breach. The severities are Paciolus choices. The memo mentions "purchase order", which the code does not check.',
+        note: 'ASC 606 / IFRS 15 require performance obligations to be identified (Step 2). They do not require the ledger to tag each entry with an obligation ID, so a missing tag is a documentation signal, not a breach. The severities are Paciolus choices.',
       },
       {
         test: 'RT-15 Modification Treatment Mismatch (contract-aware)',
@@ -620,7 +646,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ASC 606', 'IFRS 15'],
         configurable: false,
-        note: 'ASC 606 / IFRS 15 set out how contract modifications are accounted for. A contract can properly carry several modifications treated in different ways, so mixed treatment is a reason to look, not evidence of non-compliance. The engine wording "risk indicator for non-compliance" overstates this. The severities are Paciolus choices.',
+        note: 'ASC 606 / IFRS 15 set out how contract modifications are accounted for. A contract can properly carry several modifications treated in different ways, so mixed treatment is a reason to look, not evidence of non-compliance. The severities are Paciolus choices.',
       },
       {
         test: 'RT-16 Allocation Inconsistency (contract-aware)',
@@ -640,7 +666,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Each test that ran (skipped tests are left out) contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of entries flagged by 3 or more tests, capped at 100. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of entries and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).',
+        rule: `Tests that did not run are left out of the score. Each test that ran contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of entries flagged by 3 or more tests, capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of entries and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -682,7 +708,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'guidance',
         sources: ['ASC 326', 'IFRS 9'],
         configurable: false,
-        note: 'ASC 326 / IFRS 9 require expected credit losses to be measured on receivables. They do not require a separately named allowance account in the trial balance (it may be netted, mapped differently, or immaterial). The engine and memo say the account is "required under IFRS 9 / ASC 326", which overstates this. The HIGH severity is a Paciolus choice.',
+        note: 'ASC 326 / IFRS 9 require expected credit losses to be measured on receivables. They do not require a separately named allowance account in the trial balance (it may be netted, mapped differently, or immaterial). The HIGH severity is a Paciolus choice.',
       },
       {
         test: 'AR-03 Negative Aging',
@@ -702,7 +728,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'AR-05 Aging Bucket Concentration',
-        rule: 'Groups the sub-ledger into aging buckets (Current 0-30, 31-60, 61-90, 91-120, over 120 days) and flags the top 5 items of any bucket holding more than 60% of total AR. HIGH when that bucket is 91-120 or over 120, otherwise MEDIUM.',
+        rule: 'Groups the sub-ledger into aging buckets (Current 0-30, 31-60, 61-90, 91-120, over 120 days, and Not aged for items whose age cannot be read) and flags the top 5 items of any bucket holding more than 60% of total AR. HIGH when that bucket is 91-120 or over 120, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -722,7 +748,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: ['ASC 326', 'IFRS 9', 'ISA 540'],
         configurable: false,
-        note: 'The 1% / 10% range is a fixed Paciolus default, not an industry benchmark (the memo says "industry benchmarks", which the code does not use). Whether the allowance is sufficient remains the auditor\'s judgement under ISA 540 / AS 2501.',
+        note: 'The 1% / 10% range is a fixed Paciolus default, not an industry benchmark. Whether the allowance is sufficient remains the auditor\'s judgement under ISA 540 / AS 2501.',
       },
       {
         test: 'AR-08 Customer Concentration',
@@ -758,7 +784,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'Only tests that ran count (without a sub-ledger, only the trial-balance tests AR-01, AR-02, AR-07 and AR-09 can run). Each test contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of items flagged by 2 or more tests (AR uses 2, not 3), capped at 100. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of items and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).',
+        rule: `Tests that did not run are left out of the score. Without a sub-ledger, only the trial-balance tests AR-01, AR-02, AR-07 and AR-09 can run. Each test that ran contributes its flag rate, weighted by test severity (HIGH 3, MEDIUM 2, LOW 1) and scaled to 0-100. The score is then multiplied by 1 + 0.25 x the share of items flagged by 2 or more tests (AR uses 2, not 3), capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Minimum scores apply when HIGH-severity rows exist: any HIGH row gives at least 11 (Moderate); HIGH rows that are at least 1% of items and at least 2 rows give at least 26 (Elevated); at least 5% and at least 5 rows give at least 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -816,7 +842,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: 'A standard z-score, measured against the whole register. The 2.5 cut-off, the 10-asset minimum and the 4/5 severity bands are Paciolus defaults. The code comment attributes the severity bands to Nigrini 2012; we treat them as a Paciolus choice.',
+        note: 'A standard z-score, measured against the whole register. The 2.5 cut-off, the 10-asset minimum and the 4/5 severity bands are Paciolus defaults.',
       },
       {
         test: 'FA-07 Asset Age Concentration',
@@ -860,7 +886,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'For each test, the flag rate is multiplied by the test\'s severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).',
+        rule: `Tests that did not run are left out of the score. For each test that ran, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -954,7 +980,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Composite score',
-        rule: 'For each test, the flag rate is multiplied by the test\'s severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).',
+        rule: `Tests that did not run are left out of the score. For each test that ran, the flag rate is multiplied by the test's severity weight (HIGH 3, MEDIUM 2, LOW 1). The total is divided by the sum of the weights and scaled to 0-100. It is then multiplied by 1 + 0.25 x the share of rows flagged by 3 or more tests, and capped at 100. Tiers: ${RISK_TIER_SCALE_TEXT}. Floors for HIGH-severity rows: any HIGH row sets a minimum of 11 (Moderate). HIGH rows that are at least 1% of rows and at least 2 in number set a minimum of 26 (Elevated). At least 5% and at least 5 set a minimum of 51 (High).`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -968,7 +994,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Phase 1: PO-number match',
-        rule: 'Links each purchase-order line to invoices and receipts that carry the same PO number (case-insensitive). On a multi-line PO, each line takes the closest invoice or receipt line, by description first, then quantity, then unit price. Several receipts against one line are combined as partial deliveries. When no receipt references the PO, a receipt that references the linked invoice number is used.',
+        rule: 'Links each purchase-order line to invoices and receipts that carry the same PO number (case-insensitive). On a multi-line PO, each line takes the closest invoice or receipt line, by description first, then quantity, then unit price. Several receipts against one line are combined as partial deliveries, and several invoices for the same item as part billings: quantities and amounts are added, and the unit price furthest from the PO price is compared. An invoice that repeats the number, quantity and total of another is not combined. When no receipt references the PO, the receipts that reference the linked invoice numbers are used.',
         kind: 'convention',
         sources: ['ISA 500'],
         configurable: false,
@@ -1032,7 +1058,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Overall risk assessment',
-        rule: 'Match rate = full matches / largest document population + 0.5 x partial matches / largest population. Material variances are those rated HIGH or MEDIUM. LOW: match rate at least 90% and no material variances. MEDIUM: match rate at least 70% and no more than 5 material variances. Otherwise HIGH.',
+        rule: 'Match rate = full matches / largest document population + 0.5 x partial matches / largest population. The populations are the PO, invoice and receipt lines; invoices or receipts combined against one PO line count as one. Material variances are those rated HIGH or MEDIUM. LOW: match rate at least 90% and no material variances. MEDIUM: match rate at least 70% and no more than 5 material variances. Otherwise HIGH.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1094,11 +1120,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Same-day transfer pairs',
-        rule: 'Flags a debit and a credit of $10,000 or more on the same date whose amounts agree within $1.00, rated HIGH, as a possible interbank transfer or check-kiting pattern.',
+        rule: `Flags a debit and a credit on the same date, each ${INTERBANK_TRANSFER.scope}, rated HIGH, as a possible interbank transfer or check-kiting pattern.`,
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: 'The $10,000 threshold and $1.00 tolerance are Paciolus defaults. Most such pairs are legitimate transfers between the entity\'s own accounts. The memo cites a specific ISA 240 paragraph for kiting. We could not confirm that citation, so it is not repeated here.',
+        note: `The ${INTERBANK_TRANSFER.thresholdText} threshold and ${INTERBANK_TRANSFER.pairToleranceText} tolerance are Paciolus defaults. Most such pairs are legitimate transfers between the entity's own accounts.`,
       },
       {
         test: 'High-value transactions',
@@ -1118,7 +1144,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Diagnostic score',
-        rule: 'Additive points, capped at 100. Reconciling difference 15, or 25 when above performance materiality. More than 20 outstanding items 8, more than 10 outstanding items 4. Any stale deposit 6. Any stale check 4. Any NSF item 10. Any same-day transfer pair 15. Any high-value item 5. Tiers: 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High.',
+        rule: `Additive points, capped at 100. Reconciling difference 15, or 25 when above performance materiality. More than 20 outstanding items 8, more than 10 outstanding items 4. Any stale deposit 6. Any stale check 4. Any NSF item 10. Any same-day transfer pair 15. Any high-value item 5. Tiers: ${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1134,9 +1160,9 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         test: 'Materiality threshold',
         rule: 'Every TB finding is labelled material or immaterial against a dollar materiality threshold that you enter for the run (default 0, meaning no materiality split). Many findings below are HIGH when material and MEDIUM or LOW when not.',
         kind: 'convention',
-        sources: ['ISA 320'],
+        sources: [],
         configurable: true,
-        note: 'ISA 320 frames materiality as auditor judgment; Paciolus does not compute it for you on this screen.',
+        note: 'Materiality is the auditor\'s judgment; Paciolus does not compute it for you on this screen.',
       },
       {
         test: 'Trial balance in balance',
@@ -1172,7 +1198,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Suspense and clearing accounts',
-        rule: 'Accounts whose names match weighted suspense/clearing keywords (for example suspense, clearing, to be allocated) or structural signals (no letters, placeholder names) at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
+        rule: 'Accounts whose names match a fixed list of weighted keywords associated with suspense and clearing accounts, or the form of the name, at a confidence of 0.60 or more, and that carry a balance, are flagged. HIGH when material, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1188,7 +1214,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Revenue and expense concentration',
-        rule: 'A single revenue account above 30% of total revenue, or a single expense account above 40% of total expenses, is flagged. HIGH when material, otherwise MEDIUM.',
+        rule: 'A single revenue account that is 30% or more of total revenue, or a single expense account that is 40% or more of total expenses, is flagged. HIGH when material, otherwise MEDIUM.',
         kind: 'convention',
         sources: ['ASC 275'],
         configurable: false,
@@ -1196,7 +1222,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Related-party accounts',
-        rule: 'Accounts whose names indicate related-party activity (for example officer, shareholder, related party) are flagged for a disclosure assessment. HIGH when material, otherwise MEDIUM.',
+        rule: 'Accounts whose names match a fixed list of words associated with related-party balances are flagged for a disclosure assessment. HIGH when material, otherwise MEDIUM.',
         kind: 'guidance',
         sources: ['ASC 850'],
         configurable: false,
@@ -1204,7 +1230,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Intercompany imbalance (single TB)',
-        rule: 'Intercompany receivable and payable accounts within one trial balance are paired by counterparty (from a mapping you supply, else parsed from the account name) and flagged when they do not offset. HIGH when material, otherwise MEDIUM.',
+        rule: 'Intercompany receivable and payable accounts within one trial balance are paired by counterparty (parsed from the account name) and flagged when they do not offset. HIGH when material, otherwise MEDIUM.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1244,7 +1270,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Financial ratios',
-        rule: '17 core ratios (current, quick, debt-to-equity, gross, net and operating margin, interest coverage, ROA, ROE, DSO, DPO, DIO, cash conversion cycle, equity ratio, long-term debt ratio, asset, inventory and receivables turnover) are computed with textbook formulas. ROA and ROE use average balances when prior-period totals are supplied, otherwise ending balances. Equity includes current-period earnings that have not yet been closed to retained earnings.',
+        rule: '17 core ratios (current, quick, debt-to-equity, gross, net and operating margin, interest coverage, ROA, ROE, DSO, DPO, DIO, cash conversion cycle, equity ratio, long-term debt ratio, asset, inventory and receivables turnover) are computed with textbook formulas. Operating income is net sales less cost of sales and operating expenses, before interest, investment gains and losses, and income tax. The quick ratio is current assets less inventory, over current liabilities. ROA and ROE use average balances when prior-period totals are supplied, otherwise ending balances. Equity includes current-period earnings that have not yet been closed to retained earnings.',
         kind: 'convention',
         sources: ['ISA 520', 'AS 2305'],
         configurable: false,
@@ -1296,7 +1322,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'convention',
         sources: [],
         configurable: false,
-        note: 'All three triggers are Paciolus defaults. Cut-off is an assertion considered under ISA 315; the engine does not cite ISA 501.',
+        note: 'All three triggers are Paciolus defaults. Cut-off is an assertion considered under ISA 315.',
       },
     ],
   },
@@ -1306,14 +1332,14 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Account matching',
-        rule: 'Accounts are matched across periods by normalised name; rows sharing a normalised name are summed and reported as a duplicate warning.',
+        rule: 'Accounts are matched across periods by normalised name; rows sharing a normalised name are summed, in the budget too, and reported as a duplicate warning.',
         kind: 'convention',
         sources: [],
         configurable: false,
       },
       {
         test: 'Variance formula',
-        rule: 'Change % = (current - prior) / |prior| x 100. No percentage is shown when the prior balance is under half a cent.',
+        rule: 'Change % = (current - prior) / |prior| x 100. No percentage is shown when the prior balance is under half a cent. Each account is read on its own balance, so sales returns or accumulated depreciation that grew are an increase.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1323,7 +1349,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         test: 'Material movement',
         rule: 'A movement at or above the materiality amount you enter is classified Material.',
         kind: 'convention',
-        sources: ['ISA 320'],
+        sources: [],
         configurable: true,
         note: 'Materiality is your input.',
       },
@@ -1395,7 +1421,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'High-value stratum',
-        rule: 'Items at or above a stratification threshold you set are selected 100%; the remainder is sampled.',
+        rule: 'Items at or above a stratification threshold you set are selected 100%; the remainder is sampled. In the evaluation, misstatements of high-value items are added as found, and only those of the sampled items are projected, to the value of the remainder. A stratified sample needs the threshold and the high-value total; without them it is not evaluated.',
         kind: 'guidance',
         sources: ['ISA 530'],
         configurable: true,
@@ -1426,7 +1452,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'MUS evaluation (upper error limit)',
-        rule: 'Upper error limit = basic precision (reliability factor x interval) + projected misstatement (tainting x interval for each sampled error, largest first) + incremental allowance from the reliability-factor series. Errors in items at or above the interval are added at face value with no projection or allowance. Pass when the limit does not exceed tolerable misstatement.',
+        rule: 'Upper error limit = basic precision (reliability factor x interval) + projected misstatement (tainting x interval for each sampled error, largest first) + incremental allowance from the reliability-factor series. Errors in items of the high-value stratum, or at or above the interval, are added at face value with no projection or allowance. Pass when the limit does not exceed tolerable misstatement.',
         kind: 'published-method',
         sources: ['ISA 530', 'AS 2315', 'AICPA Audit Sampling Guide'],
         configurable: false,
@@ -1593,7 +1619,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Elimination entries',
-        rule: 'One elimination entry per reconciling pair, for the smaller of the two amounts, reversing each side\'s natural balance. Non-reconciling pairs get no entry and are listed for manual reconciliation.',
+        rule: 'One elimination entry per reconciling pair, for the smaller of the two amounts, reversing the balance each side carries. Non-reconciling pairs get no entry and are listed for manual reconciliation.',
         kind: 'convention',
         sources: ['ASC 810', 'IFRS 10'],
         configurable: false,
@@ -1607,7 +1633,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Statutory limits by tax year',
-        rule: 'Limits are applied for the tax year you select. Tax years 2025 and 2026 are tabulated from the IRS and SSA figures, and each runs only once a practitioner signs that year off; for any other year you must supply the figures, and the run is refused rather than using another year\'s limits.',
+        rule: 'Limits are applied for the tax year you select. Tax years 2025, 2026 and 2027 are tabulated from the IRS and SSA figures, and each runs only once a practitioner signs that year off; for any other year you must supply the figures, and the run is refused rather than using another year\'s limits.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1615,11 +1641,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Social Security wage base',
-        rule: 'Box 3 Social Security wages must not exceed the annual wage base ($176,100 for 2025, $184,500 for 2026). Payroll wages above the base are flagged HIGH when the draft is not capped.',
+        rule: 'Box 3 Social Security wages must not exceed the annual wage base ($176,100 for 2025, $184,500 for 2026, $192,300 for 2027). Payroll wages above the base are flagged HIGH when the draft is not capped.',
         kind: 'requirement',
         sources: ['IRC §3121', 'Form W-2'],
         configurable: false,
-        note: 'The wage base is set annually by the Social Security Administration.',
+        note: 'The wage base is set annually by the Social Security Administration. Each year\'s figure is cited to that year\'s IRS Publication 15, which restates it.',
       },
       {
         test: 'Social Security and Medicare tax',
@@ -1646,30 +1672,31 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: '401(k) elective deferral limit',
-        rule: 'Deferrals above the year\'s limit ($23,500 for 2025, $24,500 for 2026), plus the age-50 catch-up ($7,500; $8,000 for 2026) or the ages 60 to 63 catch-up ($11,250 both years), are flagged HIGH. Age must be supplied for catch-up to apply.',
+        rule: 'Deferrals above the year\'s limit ($23,500 for 2025, $24,500 for 2026, $25,500 for 2027), plus the age-50 catch-up ($7,500 for 2025, $8,000 for 2026, $8,500 for 2027) or the ages 60 to 63 catch-up ($11,250 for 2025 and 2026, $11,750 for 2027), are flagged HIGH. Age must be supplied for catch-up to apply.',
         kind: 'requirement',
         sources: ['IRC §402(g)', 'IRC §414(v)'],
         configurable: false,
-        note: 'Figures from IRS Notice 2024-80 (2025) and Notice 2025-67 (2026); each figure, its source and the quoted sentence are listed in the Sources panel on the tool page.',
+        note: 'Figures from IRS Notice 2024-80 (2025), Notice 2025-67 (2026) and Notice 2026-66 (2027); each figure, its source and the quoted sentence are listed in the Sources panel on the tool page.',
       },
       {
         test: 'SIMPLE IRA deferral limit',
-        rule: 'SIMPLE deferrals above the year\'s limit ($16,500 for 2025, $17,000 for 2026) are flagged HIGH. The age-50 and age-60-to-63 SIMPLE catch-up limits are optional inputs; when they are not supplied the catch-up check is reported as not run rather than assumed.',
+        rule: 'SIMPLE deferrals above the year\'s limit ($16,500 for 2025, $17,000 for 2026, $17,500 for 2027) are flagged HIGH. The age-50 and age-60-to-63 SIMPLE catch-up limits are optional inputs; when they are not supplied the catch-up check is reported as not run rather than assumed.',
         kind: 'requirement',
-        sources: ['IRC §414(v)'],
+        sources: ['IRC §408(p)', 'IRC §414(v)'],
         configurable: false,
+        note: 'Deferral limits under IRC §408(p)(2)(E), from IRS Notice 2024-80 (2025), Notice 2025-67 (2026) and Notice 2026-66 (2027). The higher limits for some small employers are not modelled; such a plan is checked against the standard figures.',
       },
       {
         test: 'HSA contribution limit',
-        rule: 'HSA contributions above the year\'s limit for the employee\'s coverage ($4,300 self-only and $8,550 family for 2025; $4,400 and $8,750 for 2026) are flagged HIGH. The age-55 catch-up is an optional input; when it is not supplied the catch-up check is reported as not run.',
+        rule: 'HSA contributions above the year\'s limit for the employee\'s coverage ($4,300 self-only and $8,550 family for 2025; $4,400 and $8,750 for 2026; $4,500 and $9,000 for 2027) are flagged HIGH. The age-55 catch-up is an optional input; when it is not supplied the catch-up check is reported as not run. Contributions of an employee with no coverage given are reported as not checked.',
         kind: 'requirement',
-        sources: ['IRC §223(b)(3)'],
+        sources: ['IRC §223', 'IRC §223(b)(3)'],
         configurable: false,
-        note: 'Base limits from Rev. Proc. 2024-25 (2025) and Rev. Proc. 2025-19 (2026); the age-55 catch-up is statutory (IRC §223(b)(3)(B), stated in IRS Publication 969).',
+        note: 'Base limits from Rev. Proc. 2024-25 (2025), Rev. Proc. 2025-19 (2026) and Rev. Proc. 2026-24 (2027); the age-55 catch-up is statutory (IRC §223(b)(3)(B), stated in IRS Publication 969).',
       },
       {
         test: 'Form 941 quarters versus payroll and the W-3',
-        rule: 'The sum of the four quarterly Forms 941 (federal wages, federal withholding, Social Security wages, Medicare wages) is compared with payroll year-to-date totals and, when draft W-2s are supplied, with their W-3 totals. It runs only with exactly one 941 per quarter (a missing or duplicated quarter is reported as a check not run), and only for figures every quarter supplies. MEDIUM beyond tolerance, HIGH beyond 100x tolerance.',
+        rule: 'The sum of the four quarterly Forms 941 (federal wages, federal withholding, Social Security wages, Medicare wages) is compared with payroll year-to-date totals (each employee\'s Social Security wages up to the wage base) and, when draft W-2s are supplied, with their W-3 totals. It runs only with exactly one 941 per quarter (a missing or duplicated quarter is reported as a check not run), and only for figures every quarter supplies. MEDIUM beyond tolerance, HIGH beyond 100x tolerance.',
         kind: 'convention',
         sources: ['Form 941', 'Form W-3'],
         configurable: true,
@@ -1683,15 +1710,15 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: '1099-NEC threshold',
-        rule: 'Nonemployee compensation (including attorney fees) per payee in the tax year at or above the threshold for the year produces a 1099-NEC candidate: $600 through tax year 2025, $2,000 for 2026. Payees between $600 and the threshold are listed separately as not required, for review.',
+        rule: 'Nonemployee compensation (including attorney fees) per payee in the tax year at or above the threshold for the year produces a 1099-NEC candidate: $600 through tax year 2025, $2,000 for 2026, $2,100 for 2027. A tax year can be run only once a practitioner has signed off its figures. Payees between $600 and the threshold are listed separately as not required, for review.',
         kind: 'requirement',
         sources: ['IRC §6041', 'IRC §6041A'],
         configurable: false,
-        note: 'The 2026 figure reflects 2025 legislation, as stated in the IRS Instructions for Forms 1099-MISC and 1099-NEC. From 2027 the threshold may be inflation-indexed; a year is offered once its figures are added and signed off.',
+        note: 'The 2026 figure reflects 2025 legislation, as stated in the IRS Instructions for Forms 1099-MISC and 1099-NEC. From 2027 the threshold is adjusted for inflation: $2,100 for payments made in 2027, per Rev. Proc. 2026-35, section 3.52, restated in IRS Publication 15 (2027).',
       },
       {
         test: '1099-MISC rents, medical, other income',
-        rule: 'A 1099-MISC is due when any one box reaches its own threshold: rents (box 1), other income (box 3), medical and health care payments (box 6) at $600 each through tax year 2025 and $2,000 each for 2026. Boxes are not added together.',
+        rule: 'A 1099-MISC is due when any one box reaches its own threshold: rents (box 1), other income (box 3), medical and health care payments (box 6) at $600 each through tax year 2025, $2,000 each for 2026 and $2,100 each for 2027. Boxes are not added together.',
         kind: 'requirement',
         sources: ['IRC §6041'],
         configurable: false,
@@ -1714,10 +1741,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: '1099-INT threshold',
-        rule: 'Interest of $10 or more per payee produces a 1099-INT.',
+        rule: 'Interest a business pays in the course of its trade produces a 1099-INT from the general threshold of the year: $600 through tax year 2025, $2,000 for 2026, $2,100 for 2027. Interest paid by a bank, broker, insurer or similar payer, or on publicly offered or registered debt, produces one from $10.',
         kind: 'requirement',
-        sources: ['IRC §6049'],
-        configurable: false,
+        sources: ['IRC §6041', 'IRC §6049'],
+        configurable: true,
+        note: 'You choose the kind of payer; the default is a business paying interest in the course of its trade. Figures from the IRS Instructions for Forms 1099-INT and 1099-OID and, for 2027, Rev. Proc. 2026-35, section 3.52.',
       },
       {
         test: 'Corporate payee exemption',
@@ -1754,7 +1782,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         test: 'Data quality and W-9 list',
         rule: 'Vendors with a missing TIN, a TIN that is not 9 digits, an incomplete address or unknown entity type are flagged; candidates missing or with invalid TINs go on a W-9 collection list.',
         kind: 'convention',
-        sources: ['Pub 1220'],
+        sources: [],
         configurable: false,
         note: 'Format check only; no IRS TIN matching is performed.',
       },
@@ -1778,11 +1806,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
         kind: 'requirement',
         sources: ['Form 1120 Schedule M-1', 'Form 1120 Schedule M-3'],
         configurable: true,
-        note: 'Simplified layout: the bridge starts from pretax book income with the federal-income-tax-per-books line left at zero for you to complete.',
+        note: 'Simplified layout: the bridge starts from pretax book income with the federal-income-tax-per-books line left at zero for you to complete. The dividends received deduction is a special deduction (Form 1120 line 29b), not an M-1 item; when you enter one, the provision notes give the M-1 line 10 amount before it.',
       },
       {
         test: 'Permanent versus temporary catalog',
-        rule: 'A built-in catalog classifies common items: permanent (50% meals disallowance, fines and penalties, officer life insurance, tax-exempt interest, political and lobbying costs, dividends received deduction) and temporary (depreciation, bad debt reserve, prepaids, accrued vacation, UNICAP, stock compensation, warranty reserve). A catalog-coded item cannot be entered with the opposite nature.',
+        rule: 'A built-in catalog classifies common items: permanent (50% meals disallowance, fines and penalties, officer life insurance, tax-exempt interest, political and lobbying costs, dividends received deduction) and temporary (depreciation, bad debt reserve, prepaids, accrued vacation, UNICAP, stock compensation, warranty reserve). A catalog-coded item cannot be entered with the opposite nature. Prepaid expenses have no preset direction: you choose add or subtract.',
         kind: 'convention',
         sources: ['ASC 740'],
         configurable: true,
@@ -1798,7 +1826,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Current tax and effective rate',
-        rule: 'Current tax = taxable income (floored at zero) x federal rate, plus x state rate; total tax expense = current + deferred; effective rate = total tax / book pretax income.',
+        rule: 'State tax = taxable income (floored at zero) x state rate. Federal tax = (taxable income - state tax) x federal rate. Total tax expense = current + deferred; effective rate = total tax / book pretax income.',
         kind: 'convention',
         sources: ['ASC 740'],
         configurable: true,
@@ -1841,7 +1869,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Recurring flows',
-        rule: 'Recurring inflows and outflows you enter are placed on their weekly, biweekly, monthly or quarterly dates; monthly and quarterly dates follow calendar months.',
+        rule: 'Recurring inflows and outflows you enter are placed on their weekly, biweekly, monthly or quarterly dates; monthly and quarterly dates follow calendar months. Horizon totals count every receipt as inflow and every payment as outflow.',
         kind: 'convention',
         sources: [],
         configurable: true,
@@ -1868,7 +1896,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
     rules: [
       {
         test: 'Base score',
-        rule: 'For Journal Entry, AP, Revenue, AR Aging, Fixed Asset and Inventory testing: each test\'s flag rate is weighted by the test\'s severity (HIGH 3, MEDIUM 2, LOW 1), summed, and divided by the sum of the weights, giving 0-100. Payroll instead divides the severity-weighted count of flags by the number of rows. The score is then multiplied by 1 + 0.25 x (share of rows flagged by 3 or more tests) and capped at 100.',
+        rule: 'Tests that did not run are left out of the score. For Journal Entry, AP, Revenue, AR Aging, Fixed Asset and Inventory testing: each test\'s flag rate is weighted by the test\'s severity (HIGH 3, MEDIUM 2, LOW 1), summed, and divided by the sum of the weights, giving 0-100. Payroll instead divides the severity-weighted count of flags by the number of rows. The score is then multiplied by 1 + 0.25 x (share of rows flagged by 3 or more tests) and capped at 100.',
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1876,7 +1904,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Risk tier bands',
-        rule: 'Score 0-10 Low, 11-25 Moderate, 26-50 Elevated, 51-100 High.',
+        rule: `${RISK_TIER_SCALE_TEXT}.`,
         kind: 'convention',
         sources: [],
         configurable: false,
@@ -1902,7 +1930,7 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
   },
 ]
 
-/** Rules listed on the Sources page — derived, never typed (Sprint 950: shared by the proof band and Sources). */
+/** Rules listed on the Sources page — derived, never typed (shared by the proof band and Sources). */
 export const METHODOLOGY_RULE_COUNT = METHODOLOGY_SOURCES.reduce((n, tool) => n + tool.rules.length, 0)
 
 /** How many rules rest on each kind of basis (Sources proportion bar). */

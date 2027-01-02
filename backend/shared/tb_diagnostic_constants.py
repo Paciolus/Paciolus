@@ -13,6 +13,7 @@ from classification_rules import (
     EXPENSE_CONCENTRATION_THRESHOLD,
     REVENUE_CONCENTRATION_THRESHOLD,
 )
+from shared.testing_enums import score_to_risk_tier
 
 # ─────────────────────────────────────────────────────────────────────
 # Change 1: Suggested Follow-Up Procedures (keyed by anomaly_type)
@@ -61,7 +62,7 @@ SUGGESTED_PROCEDURES: dict[str, str] = {
     ),
     "debit_balance_revenue": (
         "The auditor may consider investigating the debit balance in a revenue account, assessing "
-        "whether it reflects a returns and allowances contra-account, a revenue reversal, or a "
+        "whether it reflects a contra-revenue account, a revenue reversal, or a "
         "posting error, and obtaining detail of the transactions to check whether the "
         "presentation is proper."
     ),
@@ -86,7 +87,7 @@ SUGGESTED_PROCEDURES: dict[str, str] = {
         "establishing whether the prepaid has been fully expensed, reversed, or represents a "
         "posting error."
     ),
-    # Sprint 526: New detection category procedures (Fix 6)
+    # Detection category procedures
     "related_party": (
         "The auditor may consider checking whether the related party balance is properly "
         "disclosed under ASC 850 (Related Party Disclosures), establishing whether the "
@@ -175,7 +176,7 @@ MATERIAL_PROCEDURE_UPGRADES: dict[str, str] = {
         "expense recognition, and escalating to the engagement partner if further investigation "
         "is warranted."
     ),
-    # Sprint 526: New detection category escalated procedures
+    # Detection category escalated procedures
     "related_party": (
         "The auditor may consider expanded related party procedures for this material balance: "
         "obtaining the underlying agreement and checking for arm's-length pricing, and checking "
@@ -215,7 +216,7 @@ MATERIAL_PROCEDURE_UPGRADES: dict[str, str] = {
 }
 
 
-# BUG-001 fix: Alternate procedures for rotation across reports
+# Alternate procedures for rotation across reports
 SUGGESTED_PROCEDURES_ALT: dict[str, list[str]] = {
     "suspense": [
         "The auditor may consider obtaining the suspense account subledger detail and aging each "
@@ -295,7 +296,7 @@ def get_tb_suggested_procedure(anomaly: dict, *, is_material: bool = False, rota
     When is_material=True, returns escalated procedure language appropriate
     for findings above the materiality threshold.
 
-    BUG-001 fix: rotation_index selects among alternate procedure texts
+    rotation_index selects among alternate procedure texts
     so that procedures rotate across reports rather than repeating.
 
     Matching priority:
@@ -361,13 +362,13 @@ def get_tb_suggested_procedure(anomaly: dict, *, is_material: bool = False, rota
 
     primary = procedures.get(proc_key, DEFAULT_PROCEDURE)
 
-    # BUG-001: Apply rotation using alternate procedures (material procedures
+    # Apply rotation using alternate procedures (material procedures
     # don't rotate — they are already escalated language)
     if rotation_index == 0 or is_material:
         return primary
     alts = SUGGESTED_PROCEDURES_ALT.get(proc_key, [])
     if not alts:
-        # Sprint 887 (OUT-30): no prefix variation ("To further substantiate the
+        # No prefix variation ("To further substantiate the
         # finding, ..."); a test without alternates always reads the same.
         return primary
     all_procedures = [primary, *alts]
@@ -451,7 +452,7 @@ def _describe_material_factor(ab: dict) -> str:
         return f"{account}: abnormal balance"
     if anomaly_type == "rounding_anomaly":
         return f"{account}: round-dollar pattern"
-    # Sprint 526: New detection categories
+    # Further detection categories
     if anomaly_type == "related_party":
         return f"{account}: related party balance (ASC 850)"
     if anomaly_type == "intercompany_imbalance":
@@ -459,6 +460,23 @@ def _describe_material_factor(ab: dict) -> str:
     if anomaly_type == "equity_signal":
         return f"{account}: deficit with dividends declared"
     return f"{account}: material exception"
+
+
+# Points of the diagnostic score, named so the methodology record reads them.
+POINTS_OUT_OF_BALANCE = 60
+POINTS_MATERIAL = 8
+POINTS_MINOR = 2
+POINTS_INFORMATIONAL_MAX = 5  # one point each, up to this many
+COVERAGE_HIGH_PCT = 50
+POINTS_COVERAGE_HIGH = 10
+COVERAGE_MODERATE_PCT = 25
+POINTS_COVERAGE_MODERATE = 5
+POINTS_SUSPENSE = 5
+POINTS_CREDIT_BALANCE_ASSET = 3
+POINTS_RELATED_PARTY = 5
+POINTS_INTERCOMPANY = 5
+POINTS_EQUITY_SIGNAL = 5
+SCORE_MAX = 100
 
 
 def compute_tb_diagnostic_score(
@@ -479,10 +497,9 @@ def compute_tb_diagnostic_score(
     counts, concentration ratios, and classification quality.  It is NOT
     a risk assessment under ISA 315 and must not be presented as such.
 
-    Sprint 537: Added informational_count — each contributes +1, grouped into
-    a single summary line (not individually listed).
+    informational_count — each contributes +1, grouped into a single summary line (not individually listed).
 
-    Sprint 667 Issue 3: `tb_out_of_balance` is a dominant high-weight signal.
+    `tb_out_of_balance` is a dominant high-weight signal.
     When set it prepends a ``"Trial balance out of balance by $X"`` factor
     worth +60 points to the top of the factors list, guaranteeing the
     composite score lands in the High tier (≥51) regardless of other
@@ -499,22 +516,21 @@ def compute_tb_diagnostic_score(
     factors: list[tuple[str, int]] = []
     score = 0
 
-    # Sprint 667 Issue 3: Dominant out-of-balance signal. Prepended so it
-    # anchors the factor decomposition as P1.
+    # Dominant out-of-balance signal. Prepended so it anchors the factor decomposition as P1.
     if tb_out_of_balance:
         try:
             imbalance_abs = abs(Decimal(str(tb_imbalance_amount)))
         except (InvalidOperation, ValueError):
             imbalance_abs = Decimal(0)
-        factors.append((f"Trial balance out of balance by ${imbalance_abs:,.2f}", 60))
-        score += 60
+        factors.append((f"Trial balance out of balance by ${imbalance_abs:,.2f}", POINTS_OUT_OF_BALANCE))
+        score += POINTS_OUT_OF_BALANCE
 
-    # Sprint 530 Fix 9: Top-N named factors + summary remainder.
+    # Top-N named factors + summary remainder.
     # Show the 8 highest-amount material findings individually and collapse the
     # rest into a single summary line.  This keeps the decomposition to ~one page.
     _MAX_NAMED_MATERIAL = 8
 
-    material_pts = material_count * 8
+    material_pts = material_count * POINTS_MATERIAL
     if material_pts > 0:
         material_items = [ab for ab in (abnormal_balances or []) if ab.get("materiality") == "material"]
         if material_items:
@@ -525,11 +541,11 @@ def compute_tb_diagnostic_score(
 
             for ab in top_items:
                 label = _describe_material_factor(ab)
-                factors.append((label, 8))
+                factors.append((label, POINTS_MATERIAL))
 
             if remainder:
                 # Summarise the remaining material findings in one line
-                remainder_pts = len(remainder) * 8
+                remainder_pts = len(remainder) * POINTS_MATERIAL
                 # Describe the mix of anomaly types in the remainder
                 remainder_types: set[str] = set()
                 for ab in remainder:
@@ -553,30 +569,30 @@ def compute_tb_diagnostic_score(
     score += material_pts
 
     # Minor observations: aggregate (each contributes 2 pts, below named threshold)
-    minor_pts = minor_count * 2
+    minor_pts = minor_count * POINTS_MINOR
     if minor_pts > 0:
         factors.append((f"Minor observations ({minor_count} flagged)", minor_pts))
     score += minor_pts
 
-    # Sprint 537: Informational notes — +1 each, capped at 5 (Sprint 538 F-002)
+    # Informational notes — +1 each, capped at 5
     # Informational findings are definitionally low-signal; their aggregate
     # should not push scores into "elevated" tier on their own.
-    informational_pts = min(informational_count, 5)
+    informational_pts = min(informational_count, POINTS_INFORMATIONAL_MAX)
     if informational_pts > 0:
-        cap_note = " (capped)" if informational_count > 5 else ""
+        cap_note = " (capped)" if informational_count > POINTS_INFORMATIONAL_MAX else ""
         factors.append((f"{informational_count} informational notes{cap_note}", informational_pts))
     score += informational_pts
 
-    if coverage_pct >= 50:
-        factors.append(("Anomaly-weighted coverage exceeds 50%", 10))
-        score += 10
-    elif coverage_pct >= 25:
-        factors.append(("Anomaly-weighted coverage exceeds 25%", 5))
-        score += 5
+    if coverage_pct >= COVERAGE_HIGH_PCT:
+        factors.append((f"Anomaly-weighted coverage exceeds {COVERAGE_HIGH_PCT}%", POINTS_COVERAGE_HIGH))
+        score += POINTS_COVERAGE_HIGH
+    elif coverage_pct >= COVERAGE_MODERATE_PCT:
+        factors.append((f"Anomaly-weighted coverage exceeds {COVERAGE_MODERATE_PCT}%", POINTS_COVERAGE_MODERATE))
+        score += POINTS_COVERAGE_MODERATE
 
     if has_suspense:
-        factors.append(("Suspense balance at period end", 5))
-        score += 5
+        factors.append(("Suspense balance at period end", POINTS_SUSPENSE))
+        score += POINTS_SUSPENSE
 
     # Evaluation P2-14: a material credit-balance asset is already a named +8 line above
     # ("Owner's Investment: credit balance in asset account"); the unnamed +3 counted the
@@ -588,29 +604,28 @@ def compute_tb_diagnostic_score(
         for ab in (abnormal_balances or [])
     )
     if has_credit_balance_asset and not credit_asset_already_named:
-        factors.append(("Credit balance in asset account", 3))
-        score += 3
+        factors.append(("Credit balance in asset account", POINTS_CREDIT_BALANCE_ASSET))
+        score += POINTS_CREDIT_BALANCE_ASSET
 
-    # Sprint 526: Score new anomaly types from abnormal_balances data
+    # Score anomaly types from abnormal_balances data
     if abnormal_balances:
         has_related_party = any(ab.get("anomaly_type") == "related_party" for ab in abnormal_balances)
         has_intercompany_gap = any(ab.get("anomaly_type") == "intercompany_imbalance" for ab in abnormal_balances)
         has_equity_signal = any(ab.get("anomaly_type") == "equity_signal" for ab in abnormal_balances)
 
         if has_related_party:
-            factors.append(("Related party balances requiring disclosure", 5))
-            score += 5
+            factors.append(("Related party balances requiring disclosure", POINTS_RELATED_PARTY))
+            score += POINTS_RELATED_PARTY
         if has_intercompany_gap:
-            factors.append(("Intercompany elimination gap", 5))
-            score += 5
+            factors.append(("Intercompany elimination gap", POINTS_INTERCOMPANY))
+            score += POINTS_INTERCOMPANY
         if has_equity_signal:
-            factors.append(("Deficit with capital distributions", 5))
-            score += 5
+            factors.append(("Deficit with capital distributions", POINTS_EQUITY_SIGNAL))
+            score += POINTS_EQUITY_SIGNAL
 
-    # Sprint 535 P2-1: Reconcile factors to the capped score so the
-    # decomposition visually sums to the displayed total.
-    capped = min(score, 100)
-    if score > 100 and factors:
+    # Reconcile factors to the capped score so the decomposition visually sums to the displayed total.
+    capped = min(score, SCORE_MAX)
+    if score > SCORE_MAX and factors:
         # Walk backwards (lowest-priority factors last) and trim.
         reconciled: list[tuple[str, int]] = []
         # Accumulate from the top; once we've consumed the cap, zero the rest.
@@ -637,14 +652,8 @@ def compute_tb_diagnostic_score(
 
 
 def get_diagnostic_tier(score: int) -> str:
-    """Map a 0–100 diagnostic score to a tier label."""
-    if score <= 10:
-        return "low"
-    if score <= 25:
-        return "moderate"
-    if score <= 50:
-        return "elevated"
-    return "high"
+    """Map a 0–100 diagnostic score to a tier label (the shared bands)."""
+    return score_to_risk_tier(score).value
 
 
-# Backward-compatible aliases (internal callers may still use old names)
+# Aliases for internal callers

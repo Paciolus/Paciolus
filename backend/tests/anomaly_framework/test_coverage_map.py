@@ -95,7 +95,7 @@ def test_coverage_map_has_no_orphan_entries():
     )
 
 
-# --- Per-tool generator coverage (Sprint 823 item 3) -------------------------
+# --- Per-tool generator coverage -------------------------
 
 
 def _parse_tool_table() -> dict[str, dict[str, str]]:
@@ -120,8 +120,8 @@ def _parse_tool_table() -> dict[str, dict[str, str]]:
 def test_every_marketing_tool_has_a_generator_registry_and_a_map_row():
     """All eighteen tools — not only the trial balance — are registered and mapped.
 
-    Sprint 823 found six of the eighteen had never been exercised by the
-    framework, invisibly: nothing tied the framework to the catalog.
+    Without this check a tool can go unexercised by the framework invisibly: nothing else ties the framework
+    to the catalog.
     """
     from tests.anomaly_framework.registry import TOOL_GENERATOR_REGISTRY
     from tools_registry import marketing_audit_tools

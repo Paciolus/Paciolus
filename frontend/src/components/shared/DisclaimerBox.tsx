@@ -6,12 +6,12 @@ import { SOURCE_DATE_BODIES, type SourceTool } from '@/content/source-dates.gene
 interface DisclaimerBoxProps {
   children?: ReactNode
   className?: string
-  /** Sprint 843: add the standard tax-tool disclaimer (1099, W-2, book-to-tax, MACRS, loans). */
+  /** Add the standard tax-tool disclaimer (1099, W-2, book-to-tax, MACRS, loans). */
   tax?: boolean
-  /** Sprint 843: add the independence note (tools that prepare entries or statements). */
+  /** Add the independence note (tools that prepare entries or statements). */
   independence?: boolean
   /**
-   * Sprint 975: show the "Sources and dates" line for this tool, read from the source register
+   * Show the "Sources and dates" line for this tool, read from the source register
    * (backend/source_currency.py via content/source-dates.generated.ts). `'conventions'` for a page
    * that applies Paciolus conventions only. Left out on W-2 and 1099, which carry their own
    * tax-figure banner and Sources panel.
@@ -19,7 +19,7 @@ interface DisclaimerBoxProps {
   sourcesFor?: SourceTool | 'conventions'
 }
 
-/** The "Sources and dates" line (wording CEO-approved 2026-12-17). */
+/** The "Sources and dates" line (approved wording). */
 export function SourcesAndDatesLine({ tool }: { tool: SourceTool | 'conventions' }) {
   const body = tool === 'conventions' ? null : SOURCE_DATE_BODIES[tool]
   const sources = (
@@ -45,9 +45,8 @@ export function SourcesAndDatesLine({ tool }: { tool: SourceTool | 'conventions'
  *
  * Each tool page passes its own ISA/PCAOB-specific text as children.
  *
- * Sprint 239: Extracted from 11 duplicated inline blocks.
- * Sprint 843: every tool page now also carries the standard results
- * disclaimer above its own text (one source: `content/disclaimers.ts`).
+ * Every tool page also carries the standard results disclaimer above its own text (one source:
+ * `content/disclaimers.ts`).
  */
 export function DisclaimerBox({
   children,

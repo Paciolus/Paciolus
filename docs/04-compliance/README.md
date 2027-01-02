@@ -12,12 +12,12 @@ are authoritative; the files here point to them.
 
 | Document | Version | Effective | Classification |
 |----------|---------|-----------|----------------|
-| [Terms of Service](TERMS_OF_SERVICE.md) — pointer to paciolus.com/terms | — | 2026-10-24 | Legal |
-| [Privacy Policy](PRIVACY_POLICY.md) — pointer to paciolus.com/privacy | — | 2026-10-24 | Public |
-| [Security Policy](SECURITY_POLICY.md) | 3.1 | 2026-11-14 | Public |
-| [Data Handling Architecture](DATA_HANDLING_ARCHITECTURE.md) | 3.3 | 2026-12-07 | Public |
-| [Data Processing Addendum](DATA_PROCESSING_ADDENDUM.md) | 2.0-draft | not yet offered | Draft |
-| [Subprocessor List](SUBPROCESSOR_LIST.md) | 2.1 | 2026-11-14 | Public |
+| [Terms of Service](TERMS_OF_SERVICE.md) — pointer to paciolus.com/terms | — | 2026-12-24 | Legal |
+| [Privacy Policy](PRIVACY_POLICY.md) — pointer to paciolus.com/privacy | — | 2026-12-24 | Public |
+| [Security Policy](SECURITY_POLICY.md) | 3.3 | 2026-12-24 | Public |
+| [Data Handling Architecture](DATA_HANDLING_ARCHITECTURE.md) | 3.6 | 2026-12-31 | Public |
+| [Data Processing Addendum](DATA_PROCESSING_ADDENDUM.md) | 2.1-draft | not yet offered | Draft |
+| [Subprocessor List](SUBPROCESSOR_LIST.md) | 2.4 | 2026-12-31 | Public |
 | [Incident Response Plan](INCIDENT_RESPONSE_PLAN.md) | 2.0 | 2026-10-24 | Public |
 | [Business Continuity / Disaster Recovery](BUSINESS_CONTINUITY_DISASTER_RECOVERY.md) | 2.0 | 2026-10-24 | Public |
 | [Access Control Policy](ACCESS_CONTROL_POLICY.md) | 2.0 | 2026-10-24 | Public |
@@ -82,7 +82,7 @@ Examples:
 | Terms of Service | Semi-annual | 2026-08-26 |
 | Privacy Policy | Semi-annual | 2026-08-26 |
 | Security Policy | Quarterly | 2026-05-26 |
-| Zero-Storage Architecture | Quarterly | 2026-05-26 |
+| Data Handling Architecture | Quarterly | 2026-05-26 |
 | Data Processing Addendum | Semi-annual | 2026-08-26 |
 | Subprocessor List | Quarterly | 2026-05-26 |
 | Incident Response Plan | Quarterly | 2026-05-26 |

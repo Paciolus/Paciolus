@@ -25,7 +25,7 @@ export function MatchSummaryCard({ summary }: MatchSummaryCardProps) {
       <div className="flex items-center justify-between mb-6">
         <h2 className="font-serif text-lg text-content-primary">Match Summary</h2>
         <div className={`px-3 py-1 rounded-full border text-sm font-sans font-medium ${riskBg} ${riskColor}`}>
-          {/* Sprint 886 (OUT-11): the engine's classification, worded as in the memo and CSV */}
+          {/* The engine's classification, worded as in the memo and CSV */}
           Risk assessment: {summary.risk_assessment.toUpperCase()}
         </div>
       </div>
@@ -68,7 +68,7 @@ export function MatchSummaryCard({ summary }: MatchSummaryCardProps) {
         </div>
         <div className="text-center">
           <p className="font-sans text-xs text-content-tertiary mb-1">Total Receipt Amount</p>
-          <p className="font-mono text-sm text-content-primary">${fmt(summary.total_receipt_amount)}</p>
+          <p className="font-mono text-sm text-content-primary">{summary.total_receipt_amount == null ? 'Quantities only' : `$${fmt(summary.total_receipt_amount)}`}</p>
           <p className="font-sans text-xs text-content-tertiary">{summary.total_receipts} Receipts</p>
         </div>
       </div>

@@ -2,13 +2,14 @@
 Organization, Admin Dashboard, Branding, Bulk Upload, and Export Sharing
 response models.
 
-Sprint 576: AUDIT-11-F002/F003 — add Pydantic response_model to all
-previously untyped JSON routes.
+Response models for the organization's JSON routes.
 """
 
 from __future__ import annotations
 
 from pydantic import BaseModel, Field
+
+from shared.utc_time import UtcDatetime
 
 # ---------------------------------------------------------------------------
 # Organization
@@ -87,14 +88,20 @@ class AdminOverviewResponse(BaseModel):
     """GET /admin/overview — dashboard summary."""
 
     total_members: int
-    uploads_this_month: int
+    # The firm's metered count, the number the plan allowance is enforced on
+    # (shared.entitlement_checks.uploads_used_this_period), and that allowance (0 = unlimited).
+    uploads_this_period: int
+    uploads_limit: int
     active_members_30d: int
     tool_usage: dict[str, int] = Field(default_factory=dict)
     organization_name: str
 
 
 class TeamActivityEntryResponse(BaseModel):
-    """Single entry in the team-activity list."""
+    """Single entry in the team-activity list.
+
+    Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
+    """
 
     id: int
     organization_id: int
@@ -109,11 +116,19 @@ class TeamActivityEntryResponse(BaseModel):
 
 
 class UsageByMemberResponse(BaseModel):
-    """Single entry in the usage-by-member list."""
+    """Single entry in the usage-by-member list.
+
+    Computed from the member's ``ToolActivity`` rows in the firm's current allowance
+    window. Those rows include failed runs, so ``analyses_run`` is not the metered unit and does
+    not add up to ``AdminOverviewResponse.uploads_this_period``.
+    """
 
     user_id: int
     user_name: str
-    uploads: int
+    analyses_run: int
+    # The display label (routes.activity.TOOL_LABELS) of the tool the member ran most.
+    top_tool: str | None = None
+    last_active: UtcDatetime | None = None
 
 
 # ---------------------------------------------------------------------------

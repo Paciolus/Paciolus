@@ -1,5 +1,5 @@
 /**
- * Sprint 277: CollapsibleSection component tests
+ * CollapsibleSection component tests
  *
  * Tests the shared collapsible toggle component used across analytics sections.
  * Covers: rendering states, toggle behavior, item count, children visibility, className.

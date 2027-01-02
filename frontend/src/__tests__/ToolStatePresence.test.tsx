@@ -1,5 +1,5 @@
 /**
- * Sprint 405: ToolStatePresence component tests
+ * ToolStatePresence component tests
  *
  * Render snapshots at each of the 4 upload states.
  * framer-motion in jsdom doesn't animate — snapshots capture structure.

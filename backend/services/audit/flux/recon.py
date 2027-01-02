@@ -1,7 +1,7 @@
 """
-Paciolus Recon Engine — relocated to per-tool domain package (Sprint 753, ADR-018).
+Paciolus Recon Engine.
 
-Sprint 25: Account Reconciliation Readiness Scoring.
+Account Reconciliation Readiness Scoring.
 
 Estimates the "Reconciliation Risk" of accounts to help CFOs prioritize work.
 Scores accounts (0-100) based on:
@@ -14,9 +14,7 @@ Zero-Storage Compliance:
 - Stateless execution
 - Consumes FluxResult, produces ReconResult
 
-Sprint 753 (pilot): full implementation moved here from
-`backend/recon_engine.py`. The legacy module remains as a backward-compat
-shim re-exporting the public API. New code should import directly from
+`backend/recon_engine.py` is a shim re-exporting the public API. New code should import directly from
 `services.audit.flux.recon`.
 """
 
@@ -26,6 +24,7 @@ from typing import Any
 
 from security_utils import log_secure_operation
 from services.audit.flux.analysis import FluxResult
+from shared.keyword_match import any_word_in
 
 
 class RiskBand(str, Enum):
@@ -149,11 +148,11 @@ class ReconEngine:
 
             # --- FACTOR 4: Account Type Specifics (Max 10 pts) ---
             # e.g., "Suspense", "Clearing", "Intercompany" are risky
-            name_lower = item.account_name.lower()
-            if "suspense" in name_lower or "clearing" in name_lower or "ask" in name_lower:
+            # Whole words of the number and the name ("ask" is not in "Basket").
+            if any_word_in(item.label, ("suspense", "clearing", "ask")):
                 score += 10
                 factors.append("High Risk Keyword (Suspense/Clearing)")
-            elif "reconciliation" in name_lower or "diff" in name_lower:
+            elif any_word_in(item.label, ("reconciliation", "diff", "difference")):
                 score += 10
                 factors.append("Reconciliation Discrepancy Account")
 
@@ -175,7 +174,7 @@ class ReconEngine:
             action = "Standard Rec"
             if band == RiskBand.HIGH:
                 action = "Detailed Tie-Out & Evidence"
-            elif "suspense" in name_lower:
+            elif any_word_in(item.label, ("suspense",)):
                 action = "Investigate & Reclass"
             elif item.is_new_account:
                 action = "Verify Opening Balance"

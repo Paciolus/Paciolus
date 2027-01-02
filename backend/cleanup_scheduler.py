@@ -1,5 +1,5 @@
 """
-Recurring Cleanup Scheduler — Sprint 307
+Recurring Cleanup Scheduler
 
 In-process APScheduler BackgroundScheduler that runs cleanup jobs on fixed
 intervals.  Supplements the cold-start cleanup in main.py lifespan so that
@@ -10,18 +10,25 @@ Architecture:
 - coalesce=True + max_instances=1: missed triggers coalesce, no overlap
 - All cleanup functions are idempotent (DELETE WHERE ts < cutoff)
 - Each job creates its own SessionLocal() — not request-scoped
-- AUDIT-06 FIX 3: DB-backed execution lock prevents multi-worker duplication
+- DB-backed execution lock prevents multi-worker duplication
+- Each job has one scheduler_locks row, kept between runs. It holds the lock, the
+  earliest time the next run may start (so each interval has one run across all
+  workers) and how the last run ended
 
 Telemetry:
 - Structured logging only (aggregate counts, durations) — Zero-Storage compliant
 - No financial data, PII, or account details in any log entry
 
 Watchdog:
-- Runs every 5 minutes, warns if any job is overdue by >2x its interval
+- Runs every 5 minutes, warns if any job is overdue by >2x its interval, or
+  has not finished its first run after startup within FIRST_RUN_GRACE of it
+- It runs in this process, so it cannot report a dead scheduler. For the account
+  deletion job, GET /health/deletion-job answers that from the database
 """
 
 from __future__ import annotations
 
+import itertools
 import logging
 import os
 import time
@@ -46,9 +53,10 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 _scheduler = None
-_last_run_times: dict[str, datetime] = {}
+_scheduler_started_at: datetime | None = None
 
-# Expected intervals for watchdog checks (job_name → timedelta)
+# Every interval job's interval (job_name → timedelta): the watchdog's overdue
+# check and the minimum gap between two runs both come from it.
 _EXPECTED_INTERVALS: dict[str, timedelta] = {
     "refresh_tokens": timedelta(minutes=CLEANUP_REFRESH_TOKEN_INTERVAL_MINUTES),
     "verification_tokens": timedelta(minutes=CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES),
@@ -57,20 +65,47 @@ _EXPECTED_INTERVALS: dict[str, timedelta] = {
     "verify_database_tls": timedelta(hours=24),
     "expired_export_shares": timedelta(minutes=10),
     "reconcile_export_share_objects": timedelta(hours=1),
+    "account_deletion": timedelta(hours=1),
+    "reset_upload_quotas": timedelta(hours=1),
+    "team_activity_cleanup": timedelta(hours=24),
+    "expired_upload_dedup": timedelta(hours=1),
+    "dunning_grace_period": timedelta(hours=1),
 }
 
-# Sprint 880 (DH-08): a dead share link's file must be gone within one hour of
+# Every worker runs its own scheduler, so each interval has one trigger per
+# worker, seconds or minutes apart. A job may start again only once this share
+# of its interval has passed since its last start. Below 1 so that jitter and a
+# late start never make a worker skip its own next run.
+MIN_GAP_FRACTION = 0.8
+
+# A dead share link's file must be gone within one hour of
 # the link stopping. A 10-minute pass leaves 50 minutes for failed deletes to be
 # retried; past one hour the purge warns.
 EXPORT_SHARE_PURGE_INTERVAL_MINUTES = 10
 EXPORT_SHARE_DELETE_DEADLINE = timedelta(hours=1)
-# Sprint 880 (DH-09): a share row is committed "pending" before its upload. A
+# A share row is committed "pending" before its upload. A
 # pending row older than this belongs to a create that failed or died; the purge
 # removes its file and then the row. The reconciliation pass leaves bucket
 # objects younger than this alone, since their create may still be in flight.
 EXPORT_SHARE_PENDING_GRACE = timedelta(minutes=10)
 
 WATCHDOG_INTERVAL_MINUTES = 5
+
+# Every interval job first runs this long after startup, then once per interval. Render restarts the server
+# on every deploy, so waiting one whole interval first would mean that, with a deploy most days, the daily
+# jobs (team activity purge, database TLS evidence, scheduled retention) never run. The lock's minimum gap
+# still holds each job to one run per interval across restarts and workers, so a restart soon after a run
+# does not repeat it.
+FIRST_RUN_DELAY = timedelta(minutes=5)
+FIRST_RUN_STAGGER = timedelta(seconds=20)
+# A job that is due at its first run after startup and has not finished one this
+# long after that is overdue, whatever its interval.
+FIRST_RUN_GRACE = timedelta(minutes=30)
+
+
+def _min_gap(job_name: str) -> timedelta:
+    """The least time between two starts of a job, whichever workers run it."""
+    return _EXPECTED_INTERVALS.get(job_name, timedelta(0)) * MIN_GAP_FRACTION
 
 
 # ---------------------------------------------------------------------------
@@ -87,22 +122,16 @@ class CleanupTelemetry:
     duration_ms: float
     records_processed: int
     error: str | None = field(default=None)
-    # Sprint 732: fully-qualified exception type (e.g.
-    # ``sqlalchemy.exc.InternalError``) to disambiguate the bare class
-    # name in `error`. ``sanitize_exception`` strips the actual message
-    # to keep PII / secrets out of logs, so the class name alone was
-    # ambiguous — Python, SQLAlchemy, and psycopg2 all expose
-    # ``InternalError`` types. The FQN is module-path metadata, not a
-    # message, so it carries no PII risk.
+    # Fully-qualified exception type (e.g. ``sqlalchemy.exc.InternalError``) to disambiguate the bare class
+    # name in `error`. ``sanitize_exception`` strips the actual message to keep PII / secrets out of logs,
+    # so the class name alone is ambiguous — Python, SQLAlchemy, and psycopg2 all expose ``InternalError``
+    # types. The FQN is module-path metadata, not a message, so it carries no PII risk.
     error_type_fqn: str | None = field(default=None)
-    # Sprint 732 follow-up: ``error_type_fqn`` resolved the ambiguity to
-    # ``sqlalchemy.exc.InternalError`` but that's the SQLAlchemy wrapper.
-    # The actual leaf cause lives in ``caught_exc.__cause__`` (explicit
-    # ``raise X from Y`` chain) and ``caught_exc.orig`` (SQLAlchemy
-    # DBAPIError attribute holding the wrapped psycopg2 exception). For
-    # psycopg2 errors, ``orig.pgcode`` is the Postgres SQLSTATE
-    # (e.g. ``08006`` connection_failure, ``57P01`` admin_shutdown) —
-    # standardized error codes, no PII.
+    # ``error_type_fqn`` resolves the ambiguity to ``sqlalchemy.exc.InternalError`` but that's the
+    # SQLAlchemy wrapper. The actual leaf cause lives in ``caught_exc.__cause__`` (explicit ``raise X from
+    # Y`` chain) and ``caught_exc.orig`` (SQLAlchemy DBAPIError attribute holding the wrapped psycopg2
+    # exception). For psycopg2 errors, ``orig.pgcode`` is the Postgres SQLSTATE (e.g. ``08006``
+    # connection_failure, ``57P01`` admin_shutdown) — standardized error codes, no PII.
     error_cause_fqn: str | None = field(default=None)
     error_orig_fqn: str | None = field(default=None)
     error_orig_pgcode: str | None = field(default=None)
@@ -130,26 +159,47 @@ class CleanupTelemetry:
 
 
 # ---------------------------------------------------------------------------
-# AUDIT-06 FIX 3: DB-backed execution lock
+# DB-backed execution lock
 # ---------------------------------------------------------------------------
 
 _WORKER_ID = f"worker-{os.getpid()}"
+LOCK_TTL_SECONDS = 600
+
+
+def _utc_now() -> datetime:
+    """Naive UTC, which is what the scheduler_locks columns hold."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 @contextmanager
-def with_scheduler_lock(job_name: str, db: Any, ttl_seconds: int = 600) -> Generator[bool, None, None]:
-    """Acquire a DB-backed lock for a scheduled job.
+def with_scheduler_lock(
+    job_name: str,
+    db: Any,
+    ttl_seconds: float = LOCK_TTL_SECONDS,
+    *,
+    min_gap: timedelta = timedelta(0),
+    reported_failure: Callable[[], bool] | None = None,
+) -> Generator[bool, None, None]:
+    """Acquire a DB-backed lock for a scheduled job, and record how the run ended.
 
     Uses INSERT ... ON CONFLICT to atomically acquire the lock.
     If the lock is held and not expired, skips execution.
-    On completion, deletes the lock row.
+
+    On completion the row stays, with ``expires_at`` moved to ``min_gap`` after
+    this run's start: until then a second worker's trigger for the same interval
+    is skipped. A run that dies never gets that far, so its lock expires after
+    ``ttl_seconds`` as before.
+
+    The outcome is ``error`` when the body raised or ``reported_failure`` (read
+    once the body has finished) returns true, else ``ok``.
 
     Yields True if lock was acquired, False if skipped.
     """
-    from sqlalchemy import text
+    from sqlalchemy import DateTime, bindparam, text, update
 
-    now = datetime.now(UTC)
-    expires_at = now + timedelta(seconds=ttl_seconds)
+    from scheduler_lock_model import SchedulerLock
+
+    started = _utc_now()
 
     # Attempt upsert: acquire lock if not held or expired
     # Works on both PostgreSQL (ON CONFLICT) and SQLite (ON CONFLICT)
@@ -159,31 +209,47 @@ def with_scheduler_lock(job_name: str, db: Any, ttl_seconds: int = 600) -> Gener
             "VALUES (:job_name, :locked_at, :locked_by, :expires_at) "
             "ON CONFLICT (job_name) DO UPDATE "
             "SET locked_at = :locked_at, locked_by = :locked_by, expires_at = :expires_at "
-            "WHERE scheduler_locks.expires_at < :now"
-        ),
+            "WHERE scheduler_locks.expires_at <= :locked_at"
+        ).bindparams(bindparam("locked_at", type_=DateTime), bindparam("expires_at", type_=DateTime)),
         {
             "job_name": job_name,
-            "locked_at": now,
+            "locked_at": started,
             "locked_by": _WORKER_ID,
-            "expires_at": expires_at,
-            "now": now,
+            "expires_at": started + timedelta(seconds=ttl_seconds),
         },
     )
     db.commit()
 
     if result.rowcount == 0:
-        # Lock is held by another worker and not expired — skip
+        # Another worker is running it, or already ran it this interval — skip
         logger.debug("Scheduler lock held for '%s', skipping", job_name)
         yield False
         return
 
+    succeeded = False
     try:
         yield True
+        succeeded = not (reported_failure is not None and reported_failure())
     finally:
-        # Release lock on completion
+        finished = _utc_now()
+        values: dict[str, Any] = {
+            "expires_at": started + min_gap,
+            "last_finished_at": finished,
+            "last_outcome": "ok" if succeeded else "error",
+        }
+        if succeeded:
+            values["last_ok_at"] = finished
+        # locked_at as well as locked_by: two containers can share a process ID,
+        # and a run that outlived its lock must not release the next holder's.
         db.execute(
-            text("DELETE FROM scheduler_locks WHERE job_name = :job_name AND locked_by = :locked_by"),
-            {"job_name": job_name, "locked_by": _WORKER_ID},
+            update(SchedulerLock)
+            .where(
+                SchedulerLock.job_name == job_name,
+                SchedulerLock.locked_by == _WORKER_ID,
+                SchedulerLock.locked_at == started,
+            )
+            .values(**values)
+            .execution_options(synchronize_session=False)
         )
         db.commit()
 
@@ -198,17 +264,21 @@ def _run_cleanup_job(
     cleanup_func: Callable[..., object],
     *,
     is_retention: bool = False,
+    reported_failure: Callable[[], bool] | None = None,
 ) -> None:
     """Execute a cleanup function with telemetry, DB-backed lock, and its own DB session.
 
-    AUDIT-06 FIX 3: Acquires a DB lock before executing to prevent
-    multi-worker duplication under Gunicorn WEB_CONCURRENCY > 1.
+    Acquires a DB lock before executing to prevent
+    multi-worker duplication under Gunicorn WEB_CONCURRENCY > 1. The lock also
+    enforces the job's minimum gap, so each interval has one run.
 
     Args:
         job_name: Human-readable name for logging.
         cleanup_func: Callable(db) -> int  OR  Callable(db) -> dict[str, int]
             (retention returns a dict of {table: count}).
         is_retention: If True, sum dict values for records_deleted.
+        reported_failure: Read after cleanup_func returns; true records the run
+            as an error although nothing was raised.
     """
     from database import SessionLocal
 
@@ -218,11 +288,16 @@ def _run_cleanup_job(
     error_msg: str | None = None
     caught_exc: BaseException | None = None
     db = SessionLocal()
+    min_gap = _min_gap(job_name)
+    # A crashed run's lock must be gone before the next interval's trigger.
+    ttl_seconds = min(LOCK_TTL_SECONDS, min_gap.total_seconds()) if min_gap else LOCK_TTL_SECONDS
 
     try:
-        with with_scheduler_lock(job_name, db) as acquired:
+        with with_scheduler_lock(
+            job_name, db, ttl_seconds, min_gap=min_gap, reported_failure=reported_failure
+        ) as acquired:
             if not acquired:
-                return  # Another worker holds the lock
+                return  # Another worker is running it, or already ran it this interval
 
             try:
                 result = cleanup_func(db)
@@ -231,20 +306,13 @@ def _run_cleanup_job(
                 else:
                     records_processed = int(str(result))
             except Exception:
-                # Sprint 740: rollback BEFORE the with_scheduler_lock finally
-                # block executes its `DELETE FROM scheduler_locks`. If the
-                # cleanup_func body left the session in an aborted-transaction
-                # state (Postgres SQLSTATE 25P02, in_failed_sql_transaction),
-                # the lock-release DELETE on that same session fails too — and
-                # the 25P02 cascade propagates out, masking the original
-                # exception class in `caught_exc.orig` / `__cause__`.
+                # Roll back a failed cleanup before releasing the database lock. A failed transaction
+                # (Postgres SQLSTATE 25P02, in_failed_sql_transaction) cannot execute the lock-release
+                # statement, and its error would mask the original exception in `caught_exc.orig` /
+                # `__cause__`.
                 #
-                # Pre-Sprint-740 this masked all real cleanup failures behind
-                # the generic `psycopg2.errors.InFailedSqlTransaction` cascade
-                # symptom, defeating Sprint 732's leaf-class observability.
-                # The rollback here resets the session so the lock release
-                # runs cleanly and the original exception's class surfaces in
-                # `error_orig_fqn` for triage.
+                # With the session reset, the lock release runs cleanly and the original exception's class
+                # surfaces in `error_orig_fqn` for triage.
                 db.rollback()
                 raise
     except Exception as exc:
@@ -253,11 +321,9 @@ def _run_cleanup_job(
         error_msg = sanitize_exception(exc, context="scheduled cleanup")
         caught_exc = exc
 
-        # Sprint 711 Bug 2: capture exception explicitly while still inside the
-        # except block so the traceback survives. The deferred logger.error
-        # below loses sys.exc_info() context; Sentry's logging integration was
-        # only attaching the message, dropping the actual exception type +
-        # frames (104 events accumulated as untriageable "InternalError").
+        # Capture the exception while still inside the except block so the traceback survives. The deferred
+        # logger.error below has no sys.exc_info() context; without this, Sentry's logging integration
+        # attaches only the message and drops the exception type and frames.
         try:
             import sentry_sdk
 
@@ -277,7 +343,6 @@ def _run_cleanup_job(
         db.close()
 
     duration_ms = (time.perf_counter() - t0) * 1000
-    _last_run_times[job_name] = started_at
 
     error_type_fqn: str | None = None
     error_cause_fqn: str | None = None
@@ -344,7 +409,7 @@ def _job_tool_sessions() -> None:
 
 
 def _job_impersonation_revocations() -> None:
-    """Sprint 988: delete impersonation revocations whose token has expired."""
+    """Delete impersonation revocations whose token has expired."""
     from shared.impersonation_revocation import cleanup_expired_impersonation_revocations
 
     _run_cleanup_job("impersonation_revocations", cleanup_expired_impersonation_revocations)
@@ -361,21 +426,16 @@ def reset_upload_quotas(db: Any) -> int:
 
     Returns the number of rows updated.
 
-    AUDIT-06 FIX 3: a single atomic UPDATE rather than read-then-write, so a concurrent
+    A single atomic UPDATE rather than read-then-write, so a concurrent
     upload increment cannot be lost.
 
-    Sprint 741a: this was raw SQL filtering `WHERE status = 'active'`, and it failed in
-    production **every hour** with `22P02 InvalidTextRepresentation`.
-    `Subscription.status` is mapped as `Enum(SubscriptionStatus)` with no
-    `values_callable`, so SQLAlchemy persists the enum member *name*: the Postgres type's
-    labels are `ACTIVE`, `PAST_DUE`, … and the lowercase `.value` is not among them.
-    Binding the enum member through the ORM emits whatever representation the mapping
-    actually uses, so the comparison cannot drift from the mapping again.
+    The comparison goes through the ORM, not raw SQL. `Subscription.status` is mapped as `Enum(SubscriptionStatus)` with
+    no `values_callable`, so SQLAlchemy persists the enum member *name*: the Postgres type's labels are
+    `ACTIVE`, `PAST_DUE`, … and a lowercase `'active'` literal fails with `22P02 InvalidTextRepresentation`.
 
-    While this was failing, any subscriber reaching their monthly cap would have stayed
-    capped. (Sprint 790: it is no longer the only reset — `sync_subscription_from_stripe`
-    also zeroes the counter when a renewal advances the billing period, which this job
-    misses whenever the webhook lands before its next run.)
+    This is not the only reset: `sync_subscription_from_stripe` also zeroes the counter
+    when a renewal advances the billing period, which this job misses whenever the
+    webhook lands before its next run.
     """
     from sqlalchemy import String, cast, func, update
 
@@ -385,21 +445,15 @@ def reset_upload_quotas(db: Any) -> int:
 
     # Match the status by case-folded text rather than by bound enum member.
     #
-    # PR #177 review: binding SubscriptionStatus.ACTIVE serialises to the member name
-    # 'ACTIVE', which is what production's type contains (the 22P02 this sprint fixed
-    # proves production has no 'active' label, i.e. it was built by create_all). But the
-    # documented Alembic chain creates `subscriptionstatus` with LOWERCASE labels
-    # (d5e6f7a8b9c0:27, extended by f0a1b2c3d4e5), so a chain-built database — a restore,
-    # a fresh staging environment — would fail on the bound name exactly where the old
-    # lowercase literal worked.
+    # Binding SubscriptionStatus.ACTIVE serialises to the member name 'ACTIVE', which is
+    # what production's type contains. A database whose `subscriptionstatus` type was
+    # created with LOWERCASE labels would fail on the bound name, and one with member
+    # names would fail on a lowercase literal.
     #
     # lower(status::text) is 'active' under either convention, and on SQLite the VARCHAR
     # holds the member name and folds the same way. Not index-friendly, which does not
     # matter for an hourly maintenance UPDATE already narrowed by period end and a
     # non-zero upload count.
-    #
-    # The underlying disagreement between the models and the migration chain is Sprint
-    # 741c; it needs a read of the live schema before anything can be reconciled.
     result = db.execute(
         update(Subscription)
         .where(
@@ -408,7 +462,7 @@ def reset_upload_quotas(db: Any) -> int:
             Subscription.current_period_end <= now,
             Subscription.uploads_used_current_period > 0,
         )
-        # PR #227 review: assign updated_at to itself so the column's ORM
+        # Assign updated_at to itself so the column's ORM
         # onupdate does not fire. The webhook handler skips Stripe events
         # created at-or-before updated_at, so a maintenance reset bumping it
         # would silently drop a renewal/cancellation event still in flight.
@@ -428,16 +482,12 @@ def _job_reset_upload_quotas() -> None:
 def purge_expired_export_shares(db: Any) -> int:
     """Delete expired or revoked export-share rows and their R2 objects.
 
-    Sprint 611: rows whose bytes live in R2 also have the bucket object
+    Rows whose bytes live in R2 also have the bucket object
     deleted.
 
-    Sprint 840 (S8): a row is deleted only once R2 has confirmed its object
-    is gone. The first version deleted every row regardless and called the
-    R2 delete "best-effort", so one failed DELETE left the customer's report
-    in the bucket with nothing left that pointed at it — the "retry next
-    pass" its docstring promised could never happen. A row whose delete
-    fails now stays (already expired or revoked, so unservable) and is
-    retried on the next pass.
+    A row is deleted only once R2 has confirmed its object is gone. Deleting the row after a failed DELETE
+    would leave the customer's report in the bucket with nothing pointing at it. A row whose delete fails
+    stays (already expired or revoked, so unservable) and is retried on the next pass.
 
     Module-level (not nested) so the behaviour is directly testable
     without running the full APScheduler wrapper.
@@ -448,7 +498,7 @@ def purge_expired_export_shares(db: Any) -> int:
     now = datetime.now(UTC)
     expired = db.query(ExportShare).filter(ExportShare.expires_at <= now).all()
     revoked = db.query(ExportShare).filter(ExportShare.revoked_at.isnot(None)).all()
-    # Sprint 880 (DH-09): creates that committed their pending row and never
+    # Creates that committed their pending row and never
     # confirmed the upload.
     abandoned = (
         db.query(ExportShare)
@@ -489,7 +539,7 @@ def _dead_since(share: Any) -> datetime:
 
 
 def _record_overdue_share_files(now: datetime, kept: list[Any]) -> None:
-    """Sprint 880 (DH-08): measure how long the oldest dead link's file has outlived it.
+    """Measure how long the oldest dead link's file has outlived it.
 
     ``kept`` are the dead shares whose file this pass could not delete. Sets the
     gauge every pass (0 when none are left) and warns once the oldest passes the
@@ -516,7 +566,7 @@ def _job_expired_export_shares() -> None:
 def reconcile_export_share_objects(db: Any) -> int:
     """Delete stored share files that no share row (live or pending) points at.
 
-    Sprint 880 (DH-09): a backstop. Every create commits its row before the
+    A backstop. Every create commits its row before the
     upload and every delete removes the file before the row, so an untracked
     file means a bug or an out-of-band write; it is deleted and counted in a
     warning. The bucket is listed BEFORE the rows are read: any file in the
@@ -553,6 +603,519 @@ def _job_reconcile_export_share_objects() -> None:
     _run_cleanup_job("reconcile_export_share_objects", reconcile_export_share_objects)
 
 
+# ---------------------------------------------------------------------------
+# Scheduled deletion of terminated accounts
+# ---------------------------------------------------------------------------
+
+# Terms §12.3: a terminated account's stored data is deleted within 30 days.
+# The job erases an account once it is 29.5 days past termination; running
+# hourly, every account is erased by 29.5 days plus one interval.
+ACCOUNT_DELETION_DEADLINE = timedelta(days=30)
+ACCOUNT_DELETION_AFTER = timedelta(days=29, hours=12)
+# Accounts are read in small batches, oldest first. A run stops starting new
+# erasures after the time budget, well inside the scheduler lock's 600 s TTL;
+# what is left is next hour's work.
+ACCOUNT_DELETION_BATCH_SIZE = 20
+ACCOUNT_DELETION_TIME_BUDGET_SECONDS = 300.0
+# Sentry cron monitor: the job going silent for longer than the margin raises an
+# alarm, as the backup workflow's check-in does.
+ACCOUNT_DELETION_MONITOR_SLUG = "account-deletion-hourly"
+ACCOUNT_DELETION_MONITOR_CONFIG: dict[str, Any] = {
+    "schedule": {"type": "interval", "value": 1, "unit": "hour"},
+    "checkin_margin": 180,  # minutes
+    "max_runtime": 30,  # minutes
+    "timezone": "UTC",
+}
+
+
+@dataclass
+class AccountDeletionRun:
+    """Counts from one pass of :func:`purge_terminated_accounts`. No personal data."""
+
+    mode: str
+    due: int = 0
+    erased: int = 0
+    would_erase: int = 0
+    errors: dict[str, int] = field(default_factory=dict)
+    overdue: int = 0
+    oldest_seconds: float = 0.0
+    budget_exhausted: bool = False
+
+    @property
+    def failed(self) -> int:
+        return sum(self.errors.values())
+
+
+def _as_utc(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def purge_terminated_accounts(
+    db: Any,
+    *,
+    now: datetime | None = None,
+    mode: str | None = None,
+    batch_size: int = ACCOUNT_DELETION_BATCH_SIZE,
+    time_budget_seconds: float = ACCOUNT_DELETION_TIME_BUDGET_SECONDS,
+) -> AccountDeletionRun:
+    """Erase every account terminated at least 29.5 days ago, oldest first.
+
+    Every erasure goes through ``services.account_erasure.erase_account``; this
+    function only chooses the accounts. ``mode`` (default
+    ``config.ACCOUNT_DELETION_JOB_MODE``):
+
+    * ``off`` — does nothing.
+    * ``dry_run`` — runs ``check_erasable`` on each due account and counts what
+      it would erase. Deletes nothing; calls neither R2 nor Stripe.
+    * ``on`` — erases each due account.
+
+    A refusal (``ErasureBlocked``) or provider failure (``ErasureProviderError``)
+    is counted under its code and the run carries on. A partial R2 cleanup is
+    retried on the next run, which resumes where the last one stopped. Logs
+    counts and codes only. Sets the ``terminated_account_oldest_seconds`` gauge,
+    and logs at ERROR when an account is past 30 days or an erasure failed.
+    """
+    from sqlalchemy import and_, or_
+
+    from models import User
+    from services.account_erasure import ErasureBlocked, ErasureProviderError, check_erasable, erase_account
+
+    if mode is None:
+        from config import ACCOUNT_DELETION_JOB_MODE
+
+        mode = ACCOUNT_DELETION_JOB_MODE
+    run = AccountDeletionRun(mode=mode)
+    if mode == "off":
+        return run
+    if mode not in ("dry_run", "on"):
+        raise ValueError(f"unknown account deletion mode {mode!r}")
+
+    now = now or datetime.now(UTC)
+    cutoff = now - ACCOUNT_DELETION_AFTER
+    started = time.monotonic()
+    last: tuple[datetime, int] | None = None
+    while not run.budget_exhausted:
+        query = db.query(User.id, User.terminated_at).filter(
+            User.terminated_at.is_not(None), User.terminated_at <= cutoff
+        )
+        if last is not None:
+            query = query.filter(
+                or_(User.terminated_at > last[0], and_(User.terminated_at == last[0], User.id > last[1]))
+            )
+        batch = query.order_by(User.terminated_at.asc(), User.id.asc()).limit(batch_size).all()
+        if not batch:
+            break
+        for user_id, terminated_at in batch:
+            if time.monotonic() - started > time_budget_seconds:
+                run.budget_exhausted = True
+                break
+            last = (terminated_at, user_id)
+            # Re-apply the cutoff and lock the row, so an account an
+            # administrator reinstated (or terminated again) after the batch was read is skipped.
+            # erase_account re-checks under a lock held through the deletion, because its
+            # provider steps commit (and so release this lock) before the rows are deleted.
+            user = (
+                db.query(User)
+                .filter(User.id == user_id, User.terminated_at.is_not(None), User.terminated_at <= cutoff)
+                .with_for_update()
+                .populate_existing()
+                .first()
+            )
+            if user is None:  # erased, reinstated or terminated again since the batch was read
+                continue
+            run.due += 1
+            try:
+                if mode == "dry_run":
+                    check_erasable(db, user)
+                    run.would_erase += 1
+                else:
+                    erase_account(db, user, scheduled_termination_at=_as_utc(terminated_at))
+                    run.erased += 1
+            except (ErasureBlocked, ErasureProviderError) as exc:
+                run.errors[exc.code] = run.errors.get(exc.code, 0) + 1
+
+    _record_terminated_account_age(db, now, run)
+    _log_account_deletion(run)
+    return run
+
+
+def _record_terminated_account_age(db: Any, now: datetime, run: AccountDeletionRun) -> None:
+    """Set the gauge to the age of the oldest terminated account still present (0 when none)."""
+    from sqlalchemy import func
+
+    from models import User
+    from shared.parser_metrics import terminated_account_oldest_seconds
+
+    oldest = db.query(func.min(User.terminated_at)).filter(User.terminated_at.is_not(None)).scalar()
+    run.oldest_seconds = max((now - _as_utc(oldest)).total_seconds(), 0.0) if oldest is not None else 0.0
+    run.overdue = int(
+        db.query(func.count(User.id))
+        .filter(User.terminated_at.is_not(None), User.terminated_at <= now - ACCOUNT_DELETION_DEADLINE)
+        .scalar()
+        or 0
+    )
+    terminated_account_oldest_seconds.set(run.oldest_seconds)
+
+
+def _log_account_deletion(run: AccountDeletionRun) -> None:
+    """One line of counts and error codes. Never an email, name or user ID."""
+    codes = ",".join(f"{code}={n}" for code, n in sorted(run.errors.items())) or "-"
+    args = (
+        run.mode,
+        run.due,
+        run.erased,
+        run.would_erase,
+        run.failed,
+        codes,
+        run.overdue,
+        int(run.oldest_seconds),
+        int(run.budget_exhausted),
+    )
+    message = (
+        "account_deletion: mode=%s due=%d erased=%d would_erase=%d failed=%d errors=%s "
+        "overdue=%d oldest_seconds=%d budget_exhausted=%d"
+    )
+    if run.failed or run.overdue:
+        logger.error(message, *args)
+    elif run.due:
+        logger.info(message, *args)
+    else:
+        logger.debug(message, *args)
+
+
+# An account whose email is still unverified is reminded once, 23 days after sign-up, and erased at 30 days.
+UNVERIFIED_REMINDER_AFTER = timedelta(days=23)
+UNVERIFIED_DELETION_AFTER = timedelta(days=30)
+
+
+@dataclass
+class UnverifiedAccountRun:
+    """Counts from one pass of :func:`purge_unverified_accounts`. No personal data."""
+
+    mode: str
+    reminders_due: int = 0
+    reminded: int = 0
+    due: int = 0
+    erased: int = 0
+    would_erase: int = 0
+    errors: dict[str, int] = field(default_factory=dict)
+    budget_exhausted: bool = False
+
+    @property
+    def failed(self) -> int:
+        return sum(self.errors.values())
+
+    def count_error(self, code: str) -> None:
+        self.errors[code] = self.errors.get(code, 0) + 1
+
+
+def purge_unverified_accounts(
+    db: Any,
+    *,
+    now: datetime | None = None,
+    mode: str | None = None,
+    batch_size: int = ACCOUNT_DELETION_BATCH_SIZE,
+    time_budget_seconds: float = ACCOUNT_DELETION_TIME_BUDGET_SECONDS,
+) -> UnverifiedAccountRun:
+    """Erase accounts still unverified 30 days after sign-up; remind those past 23 days, once.
+
+    Follows the same ``mode`` as :func:`purge_terminated_accounts`. ``dry_run``
+    counts both groups, sends no email and changes nothing: the reminder says the
+    account will be deleted, which is only true when the mode is ``on``.
+
+    Each account is read again, and in ``on`` mode locked, just before it is
+    acted on, so one verified since the batch was read is left alone. Terminated
+    accounts follow their own clock and are never selected here.
+    """
+    from models import User
+    from services.account_erasure import ErasureBlocked, ErasureProviderError, check_erasable, erase_account
+
+    if mode is None:
+        from config import ACCOUNT_DELETION_JOB_MODE
+
+        mode = ACCOUNT_DELETION_JOB_MODE
+    run = UnverifiedAccountRun(mode=mode)
+    if mode == "off":
+        return run
+    if mode not in ("dry_run", "on"):
+        raise ValueError(f"unknown account deletion mode {mode!r}")
+
+    now = now or datetime.now(UTC)
+    started = time.monotonic()
+    waiting = (User.is_verified.is_(False), User.terminated_at.is_(None))
+    to_erase = (*waiting, User.created_at <= now - UNVERIFIED_DELETION_AFTER)
+    to_remind = (
+        *waiting,
+        User.unverified_reminder_sent_at.is_(None),
+        User.created_at <= now - UNVERIFIED_REMINDER_AFTER,
+        User.created_at > now - UNVERIFIED_DELETION_AFTER,
+    )
+
+    def _accounts(conditions: tuple[Any, ...]) -> Generator[Any, None, None]:
+        last_id = 0
+        while True:
+            ids = [
+                row[0]
+                for row in db.query(User.id)
+                .filter(*conditions, User.id > last_id)
+                .order_by(User.id.asc())
+                .limit(batch_size)
+            ]
+            if not ids:
+                return
+            for user_id in ids:
+                if time.monotonic() - started > time_budget_seconds:
+                    run.budget_exhausted = True
+                    return
+                last_id = user_id
+                query = db.query(User).populate_existing().filter(User.id == user_id, *conditions)
+                user = (query.with_for_update(of=User) if mode == "on" else query).first()
+                if user is not None:
+                    yield user
+
+    for user in _accounts(to_erase):
+        run.due += 1
+        try:
+            if mode == "dry_run":
+                check_erasable(db, user)
+                run.would_erase += 1
+            else:
+                erase_account(db, user, never_verified=True)
+                run.erased += 1
+        except (ErasureBlocked, ErasureProviderError) as exc:
+            db.rollback()  # releases the row lock
+            run.count_error(exc.code)
+
+    for user in _accounts(to_remind):
+        run.reminders_due += 1
+        try:
+            check_erasable(db, user)
+        except ErasureBlocked as exc:  # it would not be deleted, so don't say it will
+            db.rollback()
+            run.count_error(exc.code)
+            continue
+        if mode == "on":
+            _remind_unverified_account(db, user, now, run)
+
+    _record_unverified_accounts(run)
+    return run
+
+
+def _remind_unverified_account(db: Any, user: Any, now: datetime, run: UnverifiedAccountRun) -> None:
+    """Send the one reminder, with a fresh verification link.
+
+    The link comes from the same function as "Resend Verification": only the
+    token's hash is stored, so an earlier link can't be sent again. The reminder
+    is recorded in the same commit as the new token, before the send, so a crash
+    can't send it twice; a refused send clears the record and the next run retries.
+    """
+    from math import ceil
+
+    from email_service import is_email_service_configured, send_unverified_account_reminder_email
+    from services.auth.registration import VerificationCooldownError, resend_verification_email
+
+    if not is_email_service_configured():
+        db.rollback()
+        run.count_error("REMINDER_EMAIL_NOT_CONFIGURED")
+        return
+    deletion_at = _as_utc(user.created_at) + UNVERIFIED_DELETION_AFTER
+    user.unverified_reminder_sent_at = now
+    try:
+        resend = resend_verification_email(db, user)
+    except VerificationCooldownError:  # they asked for a link minutes ago; the next run reminds them
+        db.rollback()
+        return
+    result = send_unverified_account_reminder_email(
+        resend.target_email,
+        resend.token,
+        days_left=max(ceil((deletion_at - now) / timedelta(days=1)), 1),
+        deletion_date=deletion_at.date(),
+        user_name=user.name,
+    )
+    if result.success:
+        run.reminded += 1
+        return
+    user.unverified_reminder_sent_at = None
+    db.commit()
+    run.count_error("REMINDER_SEND_FAILED")
+
+
+def _record_unverified_accounts(run: UnverifiedAccountRun) -> None:
+    """Metrics, and one line of counts and error codes. Never an email, name or user ID."""
+    from shared.parser_metrics import unverified_accounts_total
+
+    unverified_accounts_total.labels(action="reminded").inc(run.reminded)
+    unverified_accounts_total.labels(action="erased").inc(run.erased)
+
+    codes = ",".join(f"{code}={n}" for code, n in sorted(run.errors.items())) or "-"
+    # A dry run always logs at INFO: the owner checks one in the production logs
+    # before switching the job on.
+    if run.failed:
+        level = logging.ERROR
+    elif run.due or run.reminders_due or run.mode == "dry_run":
+        level = logging.INFO
+    else:
+        level = logging.DEBUG
+    logger.log(
+        level,
+        "unverified_accounts: mode=%s reminders_due=%d reminded=%d due=%d erased=%d would_erase=%d "
+        "failed=%d errors=%s budget_exhausted=%d",
+        run.mode,
+        run.reminders_due,
+        run.reminded,
+        run.due,
+        run.erased,
+        run.would_erase,
+        run.failed,
+        codes,
+        int(run.budget_exhausted),
+    )
+
+
+def _account_deletion_checkin(status: str) -> None:
+    """Check in to the Sentry cron monitor when the SDK and a DSN are available."""
+    try:
+        from config import SENTRY_DSN
+
+        if not SENTRY_DSN:
+            return
+        from sentry_sdk.crons import capture_checkin
+
+        capture_checkin(
+            monitor_slug=ACCOUNT_DELETION_MONITOR_SLUG,
+            status=status,
+            monitor_config=ACCOUNT_DELETION_MONITOR_CONFIG,  # type: ignore[arg-type]
+        )
+    except Exception:  # noqa: BLE001 — telemetry must never fail the job
+        pass
+
+
+def _job_account_deletion() -> None:
+    """Hourly, under the job lock: erase terminated accounts, then never-verified ones.
+
+    Both passes share one time budget, so the run stays inside the lock's TTL.
+    """
+    from config import ACCOUNT_DELETION_JOB_MODE
+
+    if ACCOUNT_DELETION_JOB_MODE == "off":
+        return
+
+    failed = False
+
+    def _purge(db: Any) -> int:
+        nonlocal failed
+        started = time.monotonic()
+        try:
+            run = purge_terminated_accounts(db, mode=ACCOUNT_DELETION_JOB_MODE)
+            unverified = purge_unverified_accounts(
+                db,
+                mode=ACCOUNT_DELETION_JOB_MODE,
+                time_budget_seconds=ACCOUNT_DELETION_TIME_BUDGET_SECONDS - (time.monotonic() - started),
+            )
+        except Exception:
+            _account_deletion_checkin("error")
+            raise
+        failed = bool(run.failed or run.overdue or unverified.failed)
+        _account_deletion_checkin("error" if failed else "ok")
+        return run.erased + unverified.erased
+
+    _run_cleanup_job("account_deletion", _purge, reported_failure=lambda: failed)
+
+
+# ---------------------------------------------------------------------------
+# Outside alarm for the account deletion job
+# ---------------------------------------------------------------------------
+
+# How long the job may go without a successful run before it reads as stale.
+# Three hours: one missed hourly run does not alarm.
+ACCOUNT_DELETION_FRESH_WINDOW = timedelta(hours=3)
+
+
+@dataclass(frozen=True)
+class AccountDeletionHealth:
+    """Whether the deletion job is running. Freshness only: no counts, no account data."""
+
+    status: str  # off | waiting | ok | error | stale
+    mode: str
+    age_minutes: int | None  # since the last successful run; None when there is none
+
+
+def account_deletion_health(db: Any, *, now: datetime | None = None, mode: str | None = None) -> AccountDeletionHealth:
+    """Read the deletion job's state from its scheduler_locks row.
+
+    * ``off`` — the mode is off.
+    * ``error`` — the last run finished inside the window and ended in error.
+    * ``ok`` — a run succeeded inside the window (``dry_run`` included).
+    * ``waiting`` — no success yet, but the job was switched on inside the window.
+    * ``stale`` — none of these, a missing row included.
+    """
+    from scheduler_lock_model import SchedulerLock
+
+    if mode is None:
+        from config import ACCOUNT_DELETION_JOB_MODE
+
+        mode = ACCOUNT_DELETION_JOB_MODE
+    if mode == "off":
+        return AccountDeletionHealth(status="off", mode=mode, age_minutes=None)
+
+    now = _as_utc(now or datetime.now(UTC))
+
+    row = (
+        db.query(
+            SchedulerLock.last_finished_at,
+            SchedulerLock.last_outcome,
+            SchedulerLock.last_ok_at,
+            SchedulerLock.watched_since,
+        )
+        .filter(SchedulerLock.job_name == "account_deletion")
+        .first()
+    )
+    if row is None:
+        return AccountDeletionHealth(status="stale", mode=mode, age_minutes=None)
+
+    def _fresh(moment: datetime | None) -> bool:
+        return moment is not None and now - _as_utc(moment) <= ACCOUNT_DELETION_FRESH_WINDOW
+
+    age = max(int((now - _as_utc(row.last_ok_at)).total_seconds() // 60), 0) if row.last_ok_at else None
+    if row.last_outcome == "error" and _fresh(row.last_finished_at):
+        status = "error"
+    elif _fresh(row.last_ok_at):
+        status = "ok"
+    elif _fresh(row.watched_since):
+        status = "waiting"
+    else:
+        status = "stale"
+    return AccountDeletionHealth(status=status, mode=mode, age_minutes=age)
+
+
+def _watch_account_deletion(db: Any) -> None:
+    """Record at startup since when the job has been switched on.
+
+    The first run comes FIRST_RUN_DELAY after startup; without this mark a first
+    deploy, or a switch from ``off``, would read as stale until then. A restart
+    keeps the existing mark, so restarting never hides a job that stopped.
+    """
+    from sqlalchemy import DateTime, bindparam, text, update
+
+    from config import ACCOUNT_DELETION_JOB_MODE
+    from scheduler_lock_model import SchedulerLock
+
+    row = SchedulerLock.job_name == "account_deletion"
+    now = _utc_now()
+    if ACCOUNT_DELETION_JOB_MODE == "off":
+        db.execute(update(SchedulerLock).where(row).values(watched_since=None))
+    else:
+        db.execute(
+            text(
+                "INSERT INTO scheduler_locks (job_name, locked_at, locked_by, expires_at) "
+                "VALUES ('account_deletion', :now, :locked_by, :now) ON CONFLICT (job_name) DO NOTHING"
+            ).bindparams(bindparam("now", type_=DateTime)),
+            {"now": now, "locked_by": _WORKER_ID},
+        )
+        db.execute(update(SchedulerLock).where(row, SchedulerLock.watched_since.is_(None)).values(watched_since=now))
+    db.commit()
+
+
 def _job_team_activity_cleanup() -> None:
     """Purge team activity logs older than 90 days."""
 
@@ -573,7 +1136,7 @@ def _job_team_activity_cleanup() -> None:
 def _job_expired_upload_dedup() -> None:
     """Purge expired upload dedup rows (5-minute TTL).
 
-    AUDIT-06 FIX 4: Piggybacks on the scheduler to keep the dedup table lean.
+    Piggybacks on the scheduler to keep the dedup table lean.
     """
 
     def _purge(db: Any) -> int:
@@ -593,7 +1156,7 @@ def _job_expired_upload_dedup() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Dunning grace period expiration (Sprint 591)
+# Dunning grace period expiration
 # ---------------------------------------------------------------------------
 
 
@@ -619,10 +1182,8 @@ def _job_verify_database_tls() -> None:
     Queries pg_stat_ssl to confirm the database connection is encrypted,
     then emits a signed structured security event as continuous audit evidence.
 
-    Sprint 859: on a transparent pooler (Neon's ``-pooler`` hosts) pg_stat_ssl
-    describes the pooler-to-backend hop, not ours, and reads ssl=false. The
-    job used to sign ``tls=INACTIVE — database connection is unencrypted``
-    into its evidence every day on production. It now applies the startup
+    On a transparent pooler (Neon's ``-pooler`` hosts) pg_stat_ssl
+    describes the pooler-to-backend hop, not ours, and reads ssl=false. So the job applies the startup
     check's rule (``database._is_pooled_hostname``): on a pooled host it
     records ``pooler-skip`` with the ``sslmode`` DATABASE_URL enforces, or
     ``pooler-skip-UNENFORCED`` at WARNING when that sslmode is not a secure
@@ -643,8 +1204,7 @@ def _job_verify_database_tls() -> None:
     pooled = _is_pooled_hostname(DATABASE_URL)
     sslmode = _database_sslmode(DATABASE_URL)
 
-    db = SessionLocal()
-    try:
+    def _check(db: Any) -> None:
         if pooled:
             status = "pooler-skip" if sslmode in SECURE_SSL_MODES else "pooler-skip-UNENFORCED"
             secure = sslmode in SECURE_SSL_MODES
@@ -682,6 +1242,17 @@ def _job_verify_database_tls() -> None:
                 "Daily DB TLS check: tls=INACTIVE — database connection is unencrypted. sig=%s",
                 signature,
             )
+
+    db = SessionLocal()
+    try:
+        with with_scheduler_lock("verify_database_tls", db, min_gap=_min_gap("verify_database_tls")) as acquired:
+            if not acquired:
+                return
+            try:
+                _check(db)
+            except Exception:
+                db.rollback()  # so the lock release runs on a clean session
+                raise
     except Exception:
         logger.warning("Daily DB TLS verification check failed", exc_info=True)
     finally:
@@ -693,32 +1264,63 @@ def _job_verify_database_tls() -> None:
 # ---------------------------------------------------------------------------
 
 
+def _overdue_after(last_run: datetime | None, interval: timedelta, started_at: datetime | None) -> datetime | None:
+    """When a job with this last finish becomes overdue; None when it cannot be.
+
+    ``started_at`` is when this scheduler started, or None when it has not (the
+    old rule then applies, and a job that never ran is not judged).
+    """
+    if started_at is None:
+        return last_run + interval * 2 if last_run is not None else None
+    if last_run is not None and last_run >= started_at:
+        return last_run + interval * 2
+    first_run = started_at + FIRST_RUN_DELAY
+    if last_run is None or last_run + interval <= first_run:
+        return first_run + FIRST_RUN_GRACE
+    return last_run + interval * 2
+
+
 def _watchdog() -> None:
     """Check if any cleanup job is overdue by more than 2x its expected interval.
 
-    AUDIT-06 FIX 3: DB-locked to prevent multi-worker duplication.
-    """
-    from database import SessionLocal
+    Reads the last finish by any worker from the database: with one run per
+    interval, a worker may rarely or never run a given job itself.
 
+    A restart does not reset the clock. A job that has not
+    finished a run since this scheduler started is due at its first run
+    (FIRST_RUN_DELAY after startup) or one interval after its last finish,
+    whichever is later. Due at the first run, it is overdue FIRST_RUN_GRACE
+    later; otherwise one more interval later. A job that has never finished a
+    run counts too, so a job that never runs is reported.
+
+    DB-locked to prevent multi-worker duplication.
+    """
+    from config import ACCOUNT_DELETION_JOB_MODE
+    from database import SessionLocal, engine
+    from scheduler_lock_model import SchedulerLock
+
+    gap = timedelta(minutes=WATCHDOG_INTERVAL_MINUTES) * MIN_GAP_FRACTION
     db = SessionLocal()
     try:
-        with with_scheduler_lock("cleanup_watchdog", db, ttl_seconds=60) as acquired:
+        with with_scheduler_lock("cleanup_watchdog", db, ttl_seconds=60, min_gap=gap) as acquired:
             if not acquired:
                 return
 
             now = datetime.now(UTC)
+            finished = dict(db.query(SchedulerLock.job_name, SchedulerLock.last_finished_at).all())
             for job_name, expected_interval in _EXPECTED_INTERVALS.items():
-                last_run = _last_run_times.get(job_name)
-                if last_run is None:
-                    # Job hasn't run yet — skip (startup grace period)
+                if job_name == "account_deletion" and ACCOUNT_DELETION_JOB_MODE == "off":
                     continue
-                overdue_threshold = expected_interval * 2
-                elapsed = now - last_run
-                if elapsed > overdue_threshold:
+                if job_name == "verify_database_tls" and engine.dialect.name != "postgresql":
+                    continue  # The job checks only PostgreSQL and records no run elsewhere
+                raw = finished.get(job_name)
+                last_run = _as_utc(raw) if raw is not None else None
+                deadline = _overdue_after(last_run, expected_interval, _scheduler_started_at)
+                if deadline is not None and now > deadline:
                     logger.warning(
-                        "Cleanup job '%s' is overdue: last ran %s ago (expected every %s)",
+                        "Cleanup job '%s' is overdue: last ran %s (expected every %s)",
                         job_name,
-                        elapsed,
+                        f"{now - last_run} ago" if last_run is not None else "never",
                         expected_interval,
                     )
     finally:
@@ -736,7 +1338,7 @@ def init_scheduler() -> None:
     No-op if CLEANUP_SCHEDULER_ENABLED is False.
     Called from main.py lifespan after startup cleanup.
     """
-    global _scheduler
+    global _scheduler, _scheduler_started_at
 
     if not CLEANUP_SCHEDULER_ENABLED:
         logger.info("Cleanup scheduler disabled (CLEANUP_SCHEDULER_ENABLED=false)")
@@ -747,14 +1349,23 @@ def init_scheduler() -> None:
 
     _scheduler = BackgroundScheduler(
         executors={"default": ThreadPoolExecutor(max_workers=1)},
-        job_defaults={"coalesce": True, "max_instances": 1},
+        # misfire_grace_time=None: a job queued behind others on the one worker
+        # thread runs however late it starts. APScheduler 3 otherwise skips a run
+        # that starts over 1 s late, which would push a daily job back a whole day.
+        job_defaults={"coalesce": True, "max_instances": 1, "misfire_grace_time": None},
     )
+
+    # First runs come FIRST_RUN_DELAY after startup (see the constant),
+    # FIRST_RUN_STAGGER apart so they do not all queue at once.
+    first_run = datetime.now(UTC) + FIRST_RUN_DELAY
+    first_runs = (first_run + FIRST_RUN_STAGGER * i for i in itertools.count())
 
     _scheduler.add_job(
         _job_refresh_tokens,
         "interval",
         minutes=CLEANUP_REFRESH_TOKEN_INTERVAL_MINUTES,
         id="cleanup_refresh_tokens",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -762,6 +1373,7 @@ def init_scheduler() -> None:
         "interval",
         minutes=CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES,
         id="cleanup_verification_tokens",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -769,6 +1381,7 @@ def init_scheduler() -> None:
         "interval",
         minutes=CLEANUP_TOOL_SESSION_INTERVAL_MINUTES,
         id="cleanup_tool_sessions",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -783,6 +1396,7 @@ def init_scheduler() -> None:
         "interval",
         hours=CLEANUP_RETENTION_INTERVAL_HOURS,
         id="cleanup_retention",
+        next_run_time=next(first_runs),
         jitter=60,
     )
     _scheduler.add_job(
@@ -790,6 +1404,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="reset_upload_quotas",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -797,6 +1412,7 @@ def init_scheduler() -> None:
         "interval",
         minutes=EXPORT_SHARE_PURGE_INTERVAL_MINUTES,
         id="expired_export_shares",
+        next_run_time=next(first_runs),
         jitter=30,
     )
     _scheduler.add_job(
@@ -804,6 +1420,7 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="reconcile_export_share_objects",
+        next_run_time=next(first_runs),
         jitter=60,
     )
     _scheduler.add_job(
@@ -811,6 +1428,7 @@ def init_scheduler() -> None:
         "interval",
         hours=24,
         id="team_activity_cleanup",
+        next_run_time=next(first_runs),
         jitter=120,
     )
     _scheduler.add_job(
@@ -818,14 +1436,27 @@ def init_scheduler() -> None:
         "interval",
         hours=1,
         id="expired_upload_dedup",
+        next_run_time=next(first_runs),
         jitter=30,
     )
-    # Sprint 591: Dunning grace period expiration — runs hourly
+    # Dunning grace period expiration — runs hourly
     _scheduler.add_job(
         _job_dunning_grace_period,
         "interval",
         hours=1,
         id="dunning_grace_period",
+        next_run_time=next(first_runs),
+        jitter=60,
+    )
+    # Erase terminated accounts before day 30, and
+    # accounts never verified 30 days after sign-up — runs hourly
+    # (ACCOUNT_DELETION_JOB_MODE: off / dry_run / on)
+    _scheduler.add_job(
+        _job_account_deletion,
+        "interval",
+        hours=1,
+        id="account_deletion",
+        next_run_time=next(first_runs),
         jitter=60,
     )
     # Daily DB TLS verification — continuous evidence for audit
@@ -834,6 +1465,7 @@ def init_scheduler() -> None:
         "interval",
         hours=24,
         id="verify_database_tls",
+        next_run_time=next(first_runs),
         jitter=120,
     )
 
@@ -844,6 +1476,18 @@ def init_scheduler() -> None:
         id="cleanup_watchdog",
     )
 
+    from database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        _watch_account_deletion(db)
+    except Exception as exc:  # noqa: BLE001 — bookkeeping must not stop the jobs from being scheduled
+        db.rollback()
+        logger.warning("Could not record the account deletion job's start: %s", type(exc).__name__)
+    finally:
+        db.close()
+
+    _scheduler_started_at = datetime.now(UTC)
     _scheduler.start()
     logger.info(
         "Cleanup scheduler started: refresh=%dmin, verification=%dmin, "

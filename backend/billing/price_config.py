@@ -1,5 +1,5 @@
 """
-Price configuration — Phase LXIX Pricing v3.
+Price configuration.
 
 Maps (tier, interval) → price in cents.
 Stripe Price IDs loaded from env vars at runtime (lazy-loaded to avoid circular imports).
@@ -20,7 +20,7 @@ from shared.entitlements import PLANS
 
 # Price table: {tier: {interval: price_cents}}
 # Annual prices embed ~17% discount vs 12x monthly.
-# Sprint 891 (16B): read from shared/plans.json, the one plan file.
+# Read from shared/plans.json, the one plan file.
 PRICE_TABLE: dict[str, dict[str, int]] = {tier: dict(plan["price_cents"]) for tier, plan in PLANS["tiers"].items()}
 
 # Stripe Price IDs — loaded from env vars at runtime.
@@ -45,7 +45,7 @@ def _load_stripe_price_ids() -> dict[str, dict[str, str]]:
 
 
 # ---------------------------------------------------------------------------
-# Add-on seat pricing (Phase LXIX — per-tier flat pricing)
+# Add-on seat pricing (per-tier flat pricing)
 # ---------------------------------------------------------------------------
 
 # Professional tier: $65/mo, $650/yr per additional seat
@@ -69,7 +69,7 @@ def get_max_self_serve_seats(tier: str) -> int:
 def max_additional_seats(tier: str) -> int:
     """Add-on seats a tier may buy self-serve: its maximum minus the seats the plan includes.
 
-    Sprint 881: request validation and messages derive from this instead of
+    Request validation and messages derive from this instead of
     hard-coded counts. Professional 20 - 7 = 13; Enterprise 100 - 20 = 80; else 0.
     """
     if tier not in ("professional", "enterprise"):
@@ -145,16 +145,13 @@ TRIAL_ELIGIBLE_TIERS: frozenset[str] = frozenset({"solo", "professional", "enter
 
 
 # ---------------------------------------------------------------------------
-# Self-serve purchase gate (Sprint 858)
+# Self-serve purchase gate
 # ---------------------------------------------------------------------------
 
-# Launch sells Solo only. Professional and Enterprise are multi-seat firm plans,
-# and until Sprint 853 makes clients firm-owned (not user-owned) they cannot be
-# sold self-serve. Sprint 853 flips this to True. While False, every
-# self-serve path that would put a user on — or buy more of — these tiers is
-# refused: checkout-session creation (new or upgrade) and seat add-ons.
-# Mirrored by `SELF_SERVE_TEAM_TIERS_ENABLED` in frontend/src/domain/pricing.ts
-# (pinned by tests/test_pricing_copy_consistency.py).
+# Launch sells Solo only. Professional and Enterprise are multi-seat firm plans, sold by arrangement. While
+# False, every self-serve path that would put a user on — or buy more of — these tiers is refused:
+# checkout-session creation (new or upgrade) and seat add-ons. Mirrored by `SELF_SERVE_TEAM_TIERS_ENABLED`
+# in frontend/src/domain/pricing.ts (pinned by tests/test_pricing_copy_consistency.py).
 SELF_SERVE_TEAM_TIERS_ENABLED = False
 
 # Tiers that are sold by arrangement only while the flag is off.
@@ -290,7 +287,7 @@ def get_stripe_price_id(tier: str, interval: str) -> str | None:
 
 
 def required_price_tiers() -> tuple[str, ...]:
-    """Paid tiers whose Stripe Price IDs must be set: the self-serve ones (Sprint 903)."""
+    """Paid tiers whose Stripe Price IDs must be set: the self-serve ones."""
     return tuple(t for t in _PAID_TIERS if is_self_serve_purchasable(t))
 
 
@@ -305,7 +302,7 @@ def reset_billing_mode_cache() -> None:
     _billing_mode_future = None
 
 
-# PR #365 review: the Stripe lookup runs on one worker thread and the readiness
+# The Stripe lookup runs on one worker thread and the readiness
 # probe waits at most this long, so a slow Stripe cannot hold /health/ready open.
 BILLING_MODE_PROBE_TIMEOUT_S = 2.0
 _billing_mode_executor: Any = None
@@ -313,7 +310,7 @@ _billing_mode_future: Any = None
 
 
 def check_billing_mode(timeout: float | None = None) -> dict:
-    """Compare the Solo price's ``livemode`` with the secret key's mode (Sprint 903, A5).
+    """Compare the Solo price's ``livemode`` with the secret key's mode.
 
     A live key with test-mode price IDs (or the reverse) boots fine and fails at
     the first checkout. This retrieves the Solo monthly price once per process and
@@ -395,9 +392,9 @@ def validate_billing_config() -> list[str]:
     issues: list[str] = []
     price_ids = _load_stripe_price_ids()
 
-    # Sprint 903 (A5): only tiers that can be bought self-serve need price IDs.
-    # Launch sells Solo only; requiring Professional/Enterprise prices made a
-    # Solo-only live cutover exit at boot (and Render kept the old image).
+    # Only tiers that can be bought self-serve need price IDs. Launch sells Solo only; requiring
+    # Professional/Enterprise prices would make a Solo-only deployment exit at boot (and Render would keep
+    # the old image).
     for tier in required_price_tiers():
         for interval in ("monthly", "annual"):
             env_var = f"STRIPE_PRICE_{tier.upper()}_{interval.upper()}"

@@ -1,4 +1,4 @@
-"""Exact amounts in Excel workbooks — Sprint 884 (TQ-12 / OUT-19).
+"""Exact amounts in Excel workbooks.
 
 Two things lost money digits on the way into a workbook:
 

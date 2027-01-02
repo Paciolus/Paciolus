@@ -3,7 +3,7 @@ import type { PeriodBalance } from '@/hooks'
 import { formatCurrency } from '@/utils/formatting'
 
 /**
- * Sprint 917 (MP-8): a period whose trial balance does not balance is compared
+ * A period whose trial balance does not balance is compared
  * as uploaded — say so above the results, with the difference.
  */
 export const PeriodBalanceBanner = memo(function PeriodBalanceBanner({ periods }: { periods: PeriodBalance[] | undefined }) {

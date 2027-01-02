@@ -1,10 +1,8 @@
 """
-Book-to-Tax Adjustment Routes (Sprint 635).
+Book-to-Tax Adjustment Routes.
 
 Form-input only — zero-storage. M-1 / M-3 reconciliation, deferred tax
-rollforward, and a provision summary. CSV export is shipped in this
-sprint; PDF section rendering is deferred to the downstream section
-framework follow-up.
+rollforward, and a provision summary. CSV is the only export format.
 """
 
 from __future__ import annotations
@@ -33,6 +31,8 @@ from database import get_db
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import MEDIA_CSV, attachment_response
 from shared.filenames import number_cell, safe_csv_writer
+from shared.methodology_render import write_methodology_csv
+from shared.methodology_schemas import MethodologyCarrier
 from shared.promoted_tool_response_schemas import BookToTaxResponse
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.request_decimal import parse_request_decimal as _to_decimal
@@ -68,8 +68,12 @@ class BookToTaxRequest(BaseModel):
     state_tax_rate: str = Field(default="0", max_length=12)
     adjustments: list[AdjustmentRequest] = Field(default_factory=list, max_length=500)
     rollforward: RollforwardRequest = Field(default_factory=RollforwardRequest)
-    # Sprint 787b: optional engagement link so a run lands in the workpaper trail.
+    # Optional engagement link so a run lands in the workpaper trail.
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
+
+
+class BookToTaxExportRequest(BookToTaxRequest, MethodologyCarrier):
+    """The analysis inputs, and the methodology record the analysis returned."""
 
 
 def _build_config(payload: BookToTaxRequest) -> BookToTaxConfig:
@@ -115,7 +119,8 @@ def list_standard_adjustments(
                 "code": s.code,
                 "description": s.description,
                 "difference_type": s.difference_type.value,
-                "typical_direction": s.typical_direction.value,
+                "typical_direction": s.typical_direction.value if s.typical_direction else None,
+                "direction_note": s.direction_note,
             }
             for s in STANDARD_ADJUSTMENTS
         ]
@@ -130,9 +135,9 @@ def calculate(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> BookToTaxResponse:
-    # Sprint 689f: gate promoted tool at tier + upload-limit level;
-    # Sprint 787b: run recorded on the engagement workpaper trail (success
-    # synchronously, before the response). Sprint 819: the sequence lives in
+    # Gate promoted tool at tier + upload-limit level;
+    # the run is recorded on the engagement workpaper trail (success
+    # synchronously, before the response). The sequence lives in
     # shared/testing_route.py::run_json_tool.
     result = run_json_tool(
         db=db,
@@ -152,11 +157,11 @@ def calculate(
 @limiter.limit(RATE_LIMIT_AUDIT)
 def export_book_to_tax_csv(
     request: Request,
-    payload: BookToTaxRequest,
+    payload: BookToTaxExportRequest,
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    # Sprint 689f: gate promoted tool (export mirrors analyze-route gating).
+    # Gate promoted tool (export mirrors analyze-route gating).
     enforce_tool_access(current_user, "book_to_tax", db)
 
     try:
@@ -164,13 +169,15 @@ def export_book_to_tax_csv(
     except BookToTaxInputError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except ArithmeticError:
-        # Sprint 827: a huge-but-finite amount ("1e400") passes parsing, then
+        # A huge-but-finite amount ("1e400") passes parsing, then
         # quantize() raises InvalidOperation — an input problem, not a 500.
         raise HTTPException(status_code=400, detail="An amount is too large to process.")
 
     buffer = io.StringIO()
     writer = safe_csv_writer(buffer)
 
+    writer.writerow([f"Tax year {result.tax_year}"])
+    writer.writerow([])
     writer.writerow(["Schedule M-1"])
     writer.writerow(["Line", "Description", "Amount"])
     writer.writerow(["1", "Book pretax income (lines 1 + 2)", number_cell(result.schedule_m1.net_income_per_books)])
@@ -212,17 +219,20 @@ def export_book_to_tax_csv(
     writer.writerow(["Tax Provision"])
     p = result.tax_provision
     writer.writerow(["", "Taxable Income", number_cell(p.taxable_income)])
-    writer.writerow(["", "Current Federal Tax", number_cell(p.current_federal_tax)])
     writer.writerow(["", "Current State Tax", number_cell(p.current_state_tax)])
+    writer.writerow(["", "Taxable Income Less State Tax (federal base)", number_cell(p.federal_taxable_income)])
+    writer.writerow(["", "Current Federal Tax", number_cell(p.current_federal_tax)])
     writer.writerow(["", "Deferred Tax Expense", number_cell(p.deferred_tax_expense)])
     writer.writerow(["", "Total Tax Expense", number_cell(p.total_tax_expense)])
     writer.writerow(["", "Effective Rate", number_cell(p.effective_rate)])
 
-    # Sprint 889 (14F): the limitations travel with every copy of the provision.
+    # The limitations travel with every copy of the provision.
     writer.writerow([])
     writer.writerow(["Limitations"])
     for note in p.limitations:
         writer.writerow(["", note])
+
+    write_methodology_csv(writer, payload.record_for(result.methodology))
 
     buffer.seek(0)
     return attachment_response(buffer.getvalue(), f"book_to_tax_{result.tax_year}.csv", MEDIA_CSV, quote_filename=False)

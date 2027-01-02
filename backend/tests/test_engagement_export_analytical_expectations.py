@@ -1,5 +1,5 @@
 """
-Sprint 728a — Export-route test for the ISA 520 analytical-expectations PDF.
+Export-route test for the ISA 520 analytical-expectations PDF.
 """
 
 import sys

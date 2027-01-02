@@ -1,7 +1,6 @@
 """
 Tests for population_profile_engine.py
-Sprint 287: Phase XXXIX — TB Population Profile Report
-Sprint 511: Enrichment — Benford, stratification, exceptions, procedures, data quality
+TB Population Profile Report — Benford, stratification, exceptions, procedures, data quality
 """
 
 import pytest
@@ -54,7 +53,7 @@ class TestComputeGini:
 
 
 class TestInterpretGini:
-    """Tests for Gini interpretation labels (Sprint 511 thresholds)."""
+    """Tests for Gini interpretation labels."""
 
     def test_low(self):
         assert _interpret_gini(0.1) == "Low"
@@ -266,7 +265,7 @@ class TestComputePopulationProfile:
         assert 0.0 <= result.data_quality.overall_score <= 100.0
 
     def test_data_quality_varies_by_input(self):
-        """BUG-006 meridian: data_quality scores must differ for different input quality.
+        """data_quality scores must differ for different input quality.
 
         High-quality input (no missing fields, no zero balances) should score
         higher than degraded input (missing names/balances, zero balances).
@@ -568,3 +567,16 @@ class TestRouteRegistration:
 
         paths = [r.path for r in all_routes(app) if hasattr(r, "path")]
         assert "/export/csv/population-profile" in paths
+
+
+@pytest.mark.parametrize(
+    ("amounts", "quartiles"),
+    [
+        ((0, 100), (25, 75)),  # a quarter and three quarters of the way from 0 to 100
+        ((10, 20, 60), (10, 60)),  # positions (n + 1) / 4 = 1 and 3(n + 1) / 4 = 3 of the sorted values
+    ],
+)
+def test_quartiles_of_a_very_small_population_stay_within_its_values(amounts, quartiles):
+    balances = {f"A{i}": {"debit": float(a), "credit": 0.0} for i, a in enumerate(amounts)}
+    report = compute_population_profile(balances)
+    assert (report.p25, report.p75) == quartiles

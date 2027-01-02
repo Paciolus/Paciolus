@@ -1,5 +1,5 @@
 /**
- * Proof Architecture — Barrel export (Sprint 390-391)
+ * Proof Architecture — Barrel export
  */
 
 export { ProofSummaryBar } from './ProofSummaryBar'

@@ -1,4 +1,4 @@
-"""Sprint 840 (claims review S4): every CSV export escapes formula triggers.
+"""Every CSV export escapes formula triggers.
 
 Six exports wrote customer-supplied names (account, user, vendor, entity,
 lease, adjustment labels) into CSV unescaped. The fix is structural — one
@@ -20,11 +20,12 @@ from shared.filenames import number_cell, safe_csv_writer
 
 BACKEND = Path(__file__).resolve().parent.parent
 
-# Not export code: a developer fixture generator and an operator script whose
+# Not export code: developer generators of input files and an operator script whose
 # output never reaches a customer.
 _EXEMPT = {
     "shared/filenames.py",  # SafeCsvWriter wraps the one raw writer
     "generate_large_tb.py",
+    "sample_report_data.py",  # builds the synthetic files the sample script uploads
     "scripts/invalidate_legacy_passcode_shares.py",
 }
 _SKIP_DIRS = {"tests", "venv", ".venv", "migrations", "alembic", "__pycache__"}
@@ -94,8 +95,7 @@ def test_text_cells_with_formula_triggers_are_escaped(payload):
 
 @pytest.mark.parametrize("number", ["-1,234.56", "-500", "+12", "-0.5%", "1000.00"])
 def test_numbers_formatted_by_the_caller_stay_numeric(number):
-    # Sprint 885 (OUT-33): a numeric column says so with number_cell; the
-    # writer no longer guesses from what a str looks like.
+    # A numeric column says so with number_cell; the writer does not guess from what a str looks like.
     (parsed,) = csv.reader(_rows([number_cell(number)]))
     assert parsed == [number]
 

@@ -1,34 +1,29 @@
-# Uptime + Deploy-Drift Check — Sprint 775 (2026-10-19)
+# Uptime + Deploy-Drift Check
 #
 # WHY THIS EXISTS
-# Production returned HTTP 500 on every endpoint from roughly 2026-05 until
-# 2026-10-19 and nothing alerted. Render showed the service healthy and
-# unsuspended the whole time, because the process was alive — it was the
-# rate-limit storage that had died, and every rate-limited route (which is
-# essentially the whole API, health probes included) raised a 500. Nothing
-# external was watching, so the outage was indistinguishable from a quiet
-# period.
+# Render can show the service healthy and unsuspended while every endpoint returns HTTP 500, because it only
+# sees that the process is alive. If the rate-limit storage dies, every rate-limited route (which is
+# essentially the whole API, health probes included) can raise a 500. Without an external check, such an
+# outage is indistinguishable from a quiet period.
 #
 # WHAT IT CHECKS
-#   1. GET /health/ready returns 200 AND body.status == "healthy".
-#      Checking the BODY matters: Sprint 774 made a degraded rate-limit
-#      backend report status="degraded" while still returning 200, precisely
-#      so a healthy instance is not evicted from the load balancer over a
-#      cache outage. A status-code-only monitor would sail straight past it.
+#   1. GET /health/ready returns 200 AND body.status == "healthy". Checking the BODY matters: a degraded
+#      rate-limit backend reports status="degraded" while still returning 200, precisely so a healthy
+#      instance is not evicted from the load balancer over a cache outage. A status-code-only monitor would
+#      sail straight past it.
 #   2. The marketing site returns 200. Vercel is a separate failure domain
 #      from the Render API — paciolus.com stayed up through the entire
 #      backend outage, which is part of why the outage looked like nothing.
-#   3. Deploy drift: the deployed commit's backend/ tree matches main's.
-#      This catches "merged but not deployed" — the Sprint 768 security
-#      fixes sat undeployed for ~5.5 months because that deploy exited 1 at
-#      startup, Render kept serving the previous image, and from outside
-#      nothing had changed. Requires the RENDER_API_KEY secret; SKIPPED (not
-#      failed) when absent, so a missing credential never raises a false
-#      alarm.
-#      It compares TREES rather than SHAs on purpose: Render's rootDir is
-#      `backend`, so commits touching only tasks/, scripts/, reports/ or
-#      docs never deploy, and a SHA comparison would report permanent false
-#      drift after every such merge.
+#   3. Deploy drift: the deployed commit's backend/ tree matches main's. This catches "merged but not
+#      deployed": when a deploy exits 1 at startup, Render keeps serving the previous image, and from
+#      outside nothing changes. Requires the RENDER_API_KEY secret; SKIPPED (not failed) when absent, so a
+#      missing credential never raises a false alarm. It compares TREES rather than SHAs on purpose:
+#      Render's rootDir is `backend`, so commits touching only tasks/, scripts/, reports/ or docs never
+#      deploy, and a SHA comparison would report permanent false drift after every such merge.
+#   4. The account deletion job: GET /health/deletion-job says whether the
+#      hourly job that erases closed and never-verified accounts has succeeded
+#      in the last 3 hours. It is separate from /health/ready because a job
+#      problem must not make Render replace a healthy API.
 #
 # ⚠️ LIMITATION — READ THIS
 # GitHub disables scheduled workflows after ~60 days with no repo activity.
@@ -40,6 +35,10 @@
 # /health/ready — Better Stack, Healthchecks.io and UptimeRobot all have
 # free tiers sufficient at this scale — configured to alert on
 # status != "healthy", not merely on a non-200.
+#
+# Second trigger: the Render cron job that starts the backup
+# (scripts/dispatch_backup.py) also starts this workflow, four times a day, so
+# a late or missing GitHub schedule leaves at most about six hours between runs.
 #
 # Cost: the repo is public, so Actions minutes are free.
 
@@ -109,8 +108,7 @@ jobs:
             echo "- **Verdict:** PASS" >> report.md
           elif [ "$STATUS" = "degraded" ]; then
             # "degraded" is a real signal, not a blip: a dependency is down
-            # while the service keeps serving. Sprint 852 (security review
-            # L10): when it is the rate-limit store, every worker falls back
+            # while the service keeps serving. When it is the rate-limit store, every worker falls back
             # to its own in-memory counters, so the effective limits loosen
             # by the worker count until Redis returns. Alert on it.
             echo "result=FAIL" >> "$GITHUB_OUTPUT"
@@ -139,6 +137,50 @@ jobs:
           else
             echo "result=FAIL" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Probe the account deletion job
+        id: deletion
+        run: |
+          set -uo pipefail
+          RESP=$(curl -sS --max-time 60 -w '\n%{http_code}' "$API_BASE/health/deletion-job" || printf '\n000')
+          CODE="${RESP##*$'\n'}"
+          JSON="${RESP%$'\n'*}"
+          field() {
+            printf '%s' "$JSON" | python3 -c 'import sys,json;v=json.load(sys.stdin).get(sys.argv[1]);print("none" if v is None else v)' "$1" 2>/dev/null | tr -d '\r' || true
+          }
+          STATUS=$(field status)
+          MODE=$(field mode)
+          AGE=$(field age_minutes)
+          WINDOW=$(field window_minutes)
+          {
+            echo ""
+            echo "## Account deletion job"
+            echo ""
+            echo "- **Endpoint:** \`$API_BASE/health/deletion-job\`"
+            echo "- **HTTP:** $CODE"
+            echo "- **Status:** \`${STATUS:-<unreadable>}\`, mode \`${MODE:-<unreadable>}\`, minutes since the last successful run: ${AGE:-<unreadable>}"
+          } >> report.md
+
+          LOGS="In the Render logs of \`paciolus-api\`, look for"
+          case "$CODE:$STATUS" in
+            200:ok|200:waiting|200:off)
+              echo "result=PASS" >> "$GITHUB_OUTPUT"
+              echo "- **Verdict:** PASS" >> report.md
+              ;;
+            *:stale)
+              echo "result=FAIL" >> "$GITHUB_OUTPUT"
+              echo "- **Verdict:** FAIL — the job is STALE: no successful run in the last $WINDOW minutes. Closed accounts may not be erased on time. $LOGS \`Cleanup scheduler started\` (is the scheduler on?), \`Cleanup job failed\` with \`account_deletion\`, and worker restarts." >> report.md
+              ;;
+            *:error)
+              echo "result=FAIL" >> "$GITHUB_OUTPUT"
+              echo "- **Verdict:** FAIL — the job runs, but its last run ended in ERROR. $LOGS \`account_deletion:\` and \`unverified_accounts:\` (\`failed=\`, \`errors=\`, \`overdue=\`), and \`Cleanup job failed\` with \`account_deletion\`." >> report.md
+              ;;
+            *)
+              echo "result=FAIL" >> "$GITHUB_OUTPUT"
+              echo "- **Verdict:** FAIL — the job's state could not be read (API down, database unreadable, or a release without this endpoint). $LOGS \`Deletion job probe\`." >> report.md
+              ;;
+          esac
+          echo "- **Runbook:** docs/runbooks/account-deletion.md, section 5" >> report.md
 
       - name: Deploy-drift check (live SHA vs origin/main)
         id: drift
@@ -190,14 +232,11 @@ jobs:
           # deliberately ignores commits that touch nothing under backend/ --
           # `tasks/`, `scripts/`, `reports/` and docs-only merges never
           # deploy. A plain SHA comparison therefore reports permanent false
-          # drift after any such merge (observed immediately: PR #145 touched
-          # only scripts/ and tasks/, so main moved to 615cab71 while the
-          # live deploy correctly stayed at 54f1963d).
+          # drift after any such merge.
           #
-          # Diffing backend/ between the deployed commit and main asks the
-          # question that actually matters -- is the running backend code
-          # what main says it should be -- and still catches the Sprint 768
-          # case, where a failed deploy left real backend changes unshipped.
+          # Diffing backend/ between the deployed commit and main asks the question that actually matters --
+          # is the running backend code what main says it should be -- and still catches a failed deploy
+          # that leaves real backend changes unshipped.
           if git diff --quiet "$LIVE" "$MAIN" -- backend/; then
             echo "result=PASS" >> "$GITHUB_OUTPUT"
             echo "- **Verdict:** PASS — the deployed \`backend/\` tree matches main." >> report.md
@@ -219,8 +258,9 @@ jobs:
           API="${{ steps.api.outputs.result }}"
           SITE="${{ steps.site.outputs.result }}"
           DRIFT="${{ steps.drift.outputs.result }}"
-          echo "api=$API site=$SITE drift=$DRIFT"
-          if [ "$API" = "FAIL" ] || [ "$SITE" = "FAIL" ] || [ "$DRIFT" = "FAIL" ]; then
+          DELETION="${{ steps.deletion.outputs.result }}"
+          echo "api=$API site=$SITE drift=$DRIFT deletion=$DELETION"
+          if [ "$API" = "FAIL" ] || [ "$SITE" = "FAIL" ] || [ "$DRIFT" = "FAIL" ] || [ "$DELETION" = "FAIL" ]; then
             echo "overall=FAIL" >> "$GITHUB_OUTPUT"
           else
             echo "overall=PASS" >> "$GITHUB_OUTPUT"

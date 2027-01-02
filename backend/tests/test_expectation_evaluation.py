@@ -1,7 +1,7 @@
 """
-Sprint 728c — expectation_evaluation helper + tool extractors.
+expectation_evaluation helper + tool extractors.
 
-Sprint 879b (DH-04): the helper proposes actuals and saves nothing.
+The helper proposes actuals and saves nothing.
 """
 
 import sys
@@ -140,7 +140,7 @@ class TestProposeExpectationActuals:
         assert out[0]["status"] == "within_threshold"
         assert out[0]["expectation_id"] == exp.id
         assert out[0]["capture_token"]
-        # Proposed, not persisted (Sprint 879b)
+        # Proposed, not persisted
         db_session.refresh(exp)
         assert exp.result_status == ExpectationResultStatus.NOT_EVALUATED
         assert exp.result_actual_value is None

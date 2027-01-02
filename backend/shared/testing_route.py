@@ -3,14 +3,13 @@ Shared single-file testing route factory.
 
 Encapsulates the boilerplate shared by 6 single-file testing endpoints:
   validate_file_size → parse_uploaded_file → run_engine → cleanup →
-  score extraction → maybe_record_tool_run → to_dict
+  score extraction → record_run_on_delivery → to_dict
 
 Used by: AP, Payroll, JE (main), Revenue, Fixed Asset, Inventory routes.
 NOT used by: Three-Way Match (3-file), AR Aging (dual-file + config).
 
-Also ``run_json_tool`` (Sprint 819 item 6): the enforce -> quota -> run ->
-record sequence the six promoted JSON-body tools (SoD, intercompany, W-2,
-Form 1099, book-to-tax, cash-flow projector) each repeated.
+Also ``run_json_tool``: the enforce -> quota -> run -> record sequence the six promoted JSON-body tools
+(SoD, intercompany, W-2, Form 1099, book-to-tax, cash-flow projector) share.
 """
 
 import asyncio
@@ -20,21 +19,24 @@ from typing import Any, Optional, TypeVar
 
 logger = logging.getLogger(__name__)
 
-from fastapi import BackgroundTasks, HTTPException, UploadFile
-from pydantic import ValidationError
+from fastapi import BackgroundTasks, HTTPException, Response, UploadFile
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from database import SessionScope
 from models import User, UserTier
 from security_utils import log_secure_operation
+from shared.engagement_lock import ensure_run_can_link
 from shared.entitlement_checks import check_upload_limit, get_effective_entitlements
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
+from shared.json_response_builder import prebuilt_json_response
+from shared.metered_delivery import record_run_on_delivery, session_factory_for
 from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
-    validate_file_size,
+    read_upload,
 )
 
 
@@ -42,7 +44,7 @@ def enforce_tool_access(current_user: User, tool_name: str, db: object = None) -
     """Check entitlement for tool access. Raises HTTPException(403) in hard mode.
 
     Shared by the factory function and individual non-factory routes.
-    AUDIT-06 FIX 2: subscription-status-aware when db is provided.
+    Subscription-status-aware when db is provided.
     """
     if db is not None:
         entitlements = get_effective_entitlements(current_user, db)
@@ -90,9 +92,10 @@ def run_json_tool(
     failure_log: str = "",
     reraise_errors: tuple[type[Exception], ...] = (),
 ) -> _R:
-    """Gate, run and record one JSON-body tool run (Sprint 819 item 6).
+    """Gate, run and record one JSON-body tool run.
 
-    1. ``enforce_tool_access`` then ``check_upload_limit`` (tier + quota).
+    1. ``enforce_tool_access`` then ``check_upload_limit`` (tier + quota), then
+       ``ensure_run_can_link`` (a completed or archived engagement takes no new runs).
     2. ``compute()`` — builds the engine config from the request and runs it.
     3. On failure, a FAILED ToolRun is recorded against ``engagement_id`` and:
        - ``input_errors`` (the engine's own input-error type) -> 400, ``str(e)``;
@@ -102,18 +105,19 @@ def run_json_tool(
          request validation, and KeyError/TypeError propagate as before).
        Anything else — including the ``HTTPException`` a request-decimal parse
        raises — propagates without recording, as it always has.
-    4. On success, a COMPLETED ToolRun is recorded **synchronously**, before the
-       response is sent (PR #183 review: a background task runs after the body
-       is sent, so the Sprint 791 hooks' immediate refresh missed the row).
-       ``composite_score`` and ``flagged_accounts`` are None by design: none of
-       these engines produces a composite score, and their findings are not
-       GL-account-level, so ``shared/account_extractors.py`` has no extractor.
+    4. On success, a COMPLETED ToolRun is recorded as the response starts, before the browser receives it (a
+       background task runs after the body is sent, so the dashboard hooks' immediate refresh would miss the
+       row). It is queued with ``record_run_on_delivery``, so a run whose response fails or whose client has
+       gone records nothing. ``composite_score`` and ``flagged_accounts`` are None by design: none of these
+       engines produces a composite score, and their findings are not GL-account-level, so
+       ``shared/account_extractors.py`` has no extractor.
 
     Each ``except`` is checked in the order above, so an engine input error that
     subclasses ``ValueError`` still gets its own message.
     """
     enforce_tool_access(current_user, tool_name, db)
     check_upload_limit(current_user, db)
+    ensure_run_can_link(db, current_user.id, engagement_id)
 
     try:
         result = compute()
@@ -128,7 +132,7 @@ def run_json_tool(
         maybe_record_tool_run(db, engagement_id, current_user.id, tool_name, False)
         raise
 
-    maybe_record_tool_run(db, engagement_id, current_user.id, tool_name, True, None, None, consumes_upload=True)
+    record_run_on_delivery(session_factory_for(db), engagement_id, current_user.id, tool_name)
     return result
 
 
@@ -145,12 +149,13 @@ async def run_single_file_testing(
     log_label: str,
     error_key: str,
     run_engine: Callable,
+    response_model: type[BaseModel],
     extract_accounts: Optional[Callable[[dict], list[str]]] = None,
     result_extras: Optional[dict[str, Any]] = None,
-) -> dict:
+) -> Response:
     """Run a single-file testing endpoint with standard boilerplate.
 
-    Sprint 890 (15E step 4): only reading the upload awaits on the event loop. The tier and quota
+    Only reading the upload awaits on the event loop. The tier and quota
     checks, the parse + engine + ``to_dict()`` serialization, and the run recording are explicit
     synchronous units run through the thread pool, each with a session it opens and closes.
 
@@ -166,14 +171,16 @@ async def run_single_file_testing(
         log_label: Label for secure operation log (e.g. "AP", "Payroll").
         error_key: Key for error sanitization context.
         run_engine: Callback(rows, column_names, column_mapping_dict, filename) -> result.
+        response_model: The route's response model. The response is validated and
+            encoded against it in the worker thread (``prebuilt_json_response``), not on the loop.
         extract_accounts: Optional callback to extract flagged account names from result dict.
-        result_extras: Optional fields merged into the returned result (Sprint 836:
+        result_extras: Optional fields merged into the returned result (
             ``settings_applied`` / ``settings_ignored``).
     """
     user_id = current_user.id
 
     def _gate() -> None:
-        # Sprint 367: tool access; Sprint 678: every testing-tool upload counts against the quota.
+        # Tool access; every testing-tool upload counts against the quota.
         with session_scope() as db:
             enforce_tool_access(current_user, tool_name, db)
             check_upload_limit(current_user, db)
@@ -190,48 +197,45 @@ async def run_single_file_testing(
 
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, current_user, session_scope)
             filename = file.filename or ""
 
             def _process_and_record() -> dict:
-                column_names, rows = parse_uploaded_file(file_bytes, filename)
+                column_names, rows = parse_uploaded_file(file_bytes, filename, tool=tool_name)
                 result = run_engine(rows, column_names, column_mapping_dict, filename)
-                result_dict = result.to_dict()
+                # The parsed rows, then the engine's objects, are released before
+                # the response is built.
+                del rows, column_names
+                result_dict: dict[str, Any] = result.to_dict()
                 score = (
                     result.composite_score.score
                     if hasattr(result, "composite_score") and result.composite_score
                     else None
                 )
+                del result
                 flagged = extract_accounts(result_dict) if extract_accounts else None
-                with session_scope() as db:
-                    maybe_record_tool_run(
-                        db,
-                        engagement_id,
-                        user_id,
-                        tool_name,
-                        True,
-                        score,
-                        flagged,
-                        filename,
-                        result_dict.get("record_count"),
-                        consumes_upload=True,
-                        # Sprint 887 (OUT-20): distinct items the run flagged.
-                        flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
-                    )
+                # Recorded when the response is sent, not here (shared/metered_delivery.py).
+                record_run_on_delivery(
+                    session_scope,
+                    engagement_id,
+                    user_id,
+                    tool_name,
+                    score,
+                    flagged,
+                    filename,
+                    result_dict.get("record_count"),
+                    # Distinct items the run flagged.
+                    flag_count=(result_dict.get("composite_score") or {}).get("total_flagged"),
+                )
+                if result_extras:
+                    result_dict.update(result_extras)
                 return result_dict
 
-            result_dict = await asyncio.to_thread(_process_and_record)
-
-            response = dict(result_dict)
-            if result_extras:
-                response.update(result_extras)
-            return response
+            return await asyncio.to_thread(prebuilt_json_response, response_model, _process_and_record)
 
         except (ValueError, KeyError, TypeError, ArithmeticError) as e:
-            # Sprint 814: the Sprint 713 treatment, which only ever reached
-            # file_tool_scaffold. ArithmeticError covers decimal.InvalidOperation
-            # from a malformed amount cell — a user-facing 400, so WARNING, not
-            # a Sentry-paging ERROR.
-            logger.warning("%s rejected [%s]", tool_name, type(e).__name__)  # Sprint 840 (S6): type only
+            # ArithmeticError covers decimal.InvalidOperation from a malformed amount cell — a user-facing
+            # 400, so WARNING, not a Sentry-paging ERROR.
+            logger.warning("%s rejected [%s]", tool_name, type(e).__name__)  # Type only
             await asyncio.to_thread(_record_failure)
             raise HTTPException(status_code=400, detail=sanitize_error(e, "analysis", error_key))

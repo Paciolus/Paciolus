@@ -1,4 +1,4 @@
-"""One constructor for every error response (Sprint 872, AZ-14).
+"""One constructor for every error response.
 
 Every error the API returns — from a route, an exception handler, a
 middleware, or the raw ASGI body-size guard — has the same body::

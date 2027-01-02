@@ -1,19 +1,20 @@
 """
-Sprint 294: Interperiod Reclassification Detection + L2 Rename
+Interperiod Reclassification Detection + L2 Rename
 
 Tests:
-- F4: Reclassification detection (type changed between periods)
-- F4: Reclassification escalates to MEDIUM minimum risk
-- F4: No false positive when types match or Unknown
-- F4: reclassification_count in FluxResult summary
-- L2: variance_indicators field exists and aliases risk_reasons in to_dict
+- Reclassification detection (type changed between periods)
+- Reclassification escalates to MEDIUM minimum risk
+- No false positive when types match or Unknown
+- Reclassification_count in FluxResult summary
+- Variance_indicators field exists and aliases risk_reasons in to_dict
 """
 
 from flux_engine import FluxEngine, FluxItem, FluxRisk
 
 # ═══════════════════════════════════════════════════════════════
-# F4: Reclassification Detection
+# Reclassification Detection
 # ═══════════════════════════════════════════════════════════════
+
 
 class TestReclassificationDetection:
     """Verify interperiod account type reclassification detection."""
@@ -40,10 +41,7 @@ class TestReclassificationDetection:
         result = engine.compare(current, prior)
         item = next(i for i in result.items if i.account_name == "Lease Obligation")
 
-        reclass_indicators = [
-            ind for ind in item.variance_indicators
-            if "Reclassification" in ind
-        ]
+        reclass_indicators = [ind for ind in item.variance_indicators if "Reclassification" in ind]
         assert len(reclass_indicators) == 1
         assert "Expense" in reclass_indicators[0]
         assert "Liability" in reclass_indicators[0]
@@ -105,8 +103,8 @@ class TestReclassificationDetection:
         }
         prior = {
             "Acct A": {"net": 100, "type": "Liability"},  # reclassified
-            "Acct B": {"net": 200, "type": "Liability"},    # same
-            "Acct C": {"net": 300, "type": "Expense"},      # reclassified
+            "Acct B": {"net": 200, "type": "Liability"},  # same
+            "Acct C": {"net": 300, "type": "Expense"},  # reclassified
         }
 
         result = engine.compare(current, prior)
@@ -137,8 +135,9 @@ class TestReclassificationDetection:
 
 
 # ═══════════════════════════════════════════════════════════════
-# L2: variance_indicators Rename
+# Variance_indicators Rename
 # ═══════════════════════════════════════════════════════════════
+
 
 class TestVarianceIndicatorsRename:
     """Verify L2 rename: risk_reasons → variance_indicators."""
@@ -157,7 +156,7 @@ class TestVarianceIndicatorsRename:
         assert item.variance_indicators == ["Large % Variance"]
 
     def test_to_dict_emits_variance_indicators_only(self):
-        """to_dict should emit variance_indicators (risk_reasons alias removed in Sprint 298)."""
+        """to_dict should emit variance_indicators."""
         engine = FluxEngine(materiality_threshold=0)
         current = {"Cash": {"net": 1000, "type": "Asset"}}
         prior = {"Cash": {"net": 500, "type": "Asset"}}

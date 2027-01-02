@@ -1,17 +1,15 @@
 'use client'
 
 /**
- * Segregation of Duties Checker — Sprint 689b.
+ * Segregation of Duties Checker.
  *
  * Standalone tool page. Accepts a dual CSV upload (user-to-role +
  * role-to-permission matrices), parses client-side, and posts JSON to
  * /audit/sod/analyze. Results render inline with an optional CSV export.
  *
- * Tier gating (Sprint 789): the standard UpgradeGate, same as every other
- * paid tool. This page previously layered FeatureGate(feature="sod_checker")
- * on top to block Solo and Professional as well, mirroring a backend 403 that
- * contradicted the Terms of Service tier table, the pricing page and the
- * entitlements table — all three of which sell this tool to both.
+ * Tier gating: the standard UpgradeGate, same as every other paid tool. No FeatureGate on top: the
+ * Terms of Service tier table, the pricing page and the entitlements table all sell this tool to
+ * every paid tier.
  */
 
 import { useEffect } from 'react'
@@ -29,7 +27,7 @@ import { SODResults } from '@/components/sod/SODResults'
 import { SODRulesReference } from '@/components/sod/SODRulesReference'
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { useSOD } from '@/hooks/useSOD'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function SODPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
@@ -45,8 +43,8 @@ export default function SODPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* CSV export only — no PDF memo for this tool yet. */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="sod_checker"
           eyebrow={<>COSO 2013 Principle 10</>}
@@ -54,7 +52,7 @@ export default function SODPage() {
           subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Upload your user-to-role and role-to-permission matrices to detect incompatible access combinations across AP, revenue, payroll, journal entry, inventory, and system administration. Per-user risk ranking with mitigating control suggestions.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="sod_checker" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
@@ -114,13 +112,13 @@ export default function SODPage() {
               <DisclaimerBox sourcesFor="sod_checker">
                 The SoD Checker evaluates permission combinations against a Paciolus rule library informed by
                 general segregation-of-incompatible-duties guidance and <Citation code="COSO 2013" /> Principle 10
-                (selects and develops control activities). The analysis can support <Citation code="SOC 1" /> or
-                SOX 404 work; it is not a procedure those frameworks require.
+                (selects and develops control activities). The analysis can support the auditor&apos;s understanding
+                of control activities (<Citation code="ISA 315" />); it is not a test of controls.
                 Detected conflicts are candidates for auditor review; suitability of compensating controls
                 and the classification of any deficiency remain a judgment call per
-                ISA 265 / AU-C 265.
+                <Citation code="ISA 265" /> / <Citation code="AU-C 265" />.
               </DisclaimerBox>
-              <CitationFooter standards={['SOC 1', 'COSO 2013']} />
+              <CitationFooter standards={registryStandards('sod_checker')} />
             </div>
           </UpgradeGate>
         )}

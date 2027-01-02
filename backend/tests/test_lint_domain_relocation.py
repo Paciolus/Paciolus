@@ -1,4 +1,4 @@
-"""Sprint 756 — domain relocation lint script tests.
+"""Domain relocation lint script tests.
 
 Covers the shim-detection AST logic, the candidate filter (includes the right
 files, excludes the blocklist), and the CLI flow (warning-only by default,
@@ -77,7 +77,7 @@ TABLE = {"a": 1}
         assert not _is_shim(source)
 
     def test_recon_engine_in_repo_is_a_shim(self):
-        """The Sprint 753 pilot — `recon_engine.py` should now register as a shim."""
+        """`recon_engine.py` should register as a shim."""
         recon = REPO_ROOT / "backend" / "recon_engine.py"
         assert recon.exists()
         assert _is_shim(recon.read_text(encoding="utf-8"))
@@ -134,7 +134,7 @@ class TestFindUnrelocatedEngines:
         assert all(isinstance(p, Path) for p in findings)
 
     def test_recon_engine_not_in_findings_post_pilot(self):
-        """The Sprint 753 pilot relocated recon — it should not appear."""
+        """recon is relocated — it should not appear."""
         findings = find_unrelocated_engines()
         names = {p.name for p in findings}
         assert "recon_engine.py" not in names
@@ -154,7 +154,7 @@ class TestFindUnrelocatedEngines:
 class TestCli:
     def test_default_exit_zero_even_with_findings(self, capsys):
         rc = main([])
-        # Sprint 756 ships in advisory mode — exit 0 regardless.
+        # Advisory mode — exit 0 regardless.
         assert rc == 0
 
     def test_strict_exit_one_when_findings(self, capsys):

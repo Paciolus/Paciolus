@@ -1,7 +1,6 @@
 """
 Paciolus — Data Quality Pre-Flight Engine
-Sprint 283: Phase XXXVIII
-Sprint 510: Balance check, score breakdown, affected items, tests_affected
+Balance check, score breakdown, affected items, tests_affected
 
 Lightweight data quality assessment that runs on a Trial Balance file
 BEFORE the full TB diagnostic. Gives users immediate feedback on column
@@ -21,6 +20,7 @@ from column_detector import (
     account_display_name,
     detect_columns,
 )
+from shared.file_reading import reading_notes
 from shared.intake_utils import (
     IntakeSummary,
     detect_subtotal_rows,
@@ -28,7 +28,8 @@ from shared.intake_utils import (
     subtotal_id_columns,
     subtotal_row_label,
 )
-from shared.parsing_helpers import parse_amount, safe_decimal
+from shared.parsing_helpers import is_unreadable_amount, parse_amount, safe_decimal
+from shared.plurals import counted, pick
 
 # ═══════════════════════════════════════════════════════════════
 # Dataclasses
@@ -39,19 +40,17 @@ from shared.parsing_helpers import parse_amount, safe_decimal
 class ColumnQuality:
     """Detection confidence for a single column role.
 
-    Sprint 668 Issue 6: ``status`` now distinguishes ``inferred`` (the
-    role was filled by content-based fallback, not a header match) from
-    ``found`` (matched a recognised header) and ``missing`` (no candidate
-    at all). The legacy "low_confidence" value remains for moderate
-    matches between the two extremes. Sprint 668 Issue 8: ``downstream_use``
-    is the user-facing description of how the column is consumed.
+    ``status`` distinguishes ``inferred`` (the role was filled by content-based fallback, not a header
+    match) from ``found`` (matched a recognised header) and ``missing`` (no candidate at all).
+    "low_confidence" is for moderate matches between the two extremes. ``downstream_use`` is the user-facing
+    description of how the column is consumed.
     """
 
     role: str  # "account", "debit", "credit", or auxiliary role hint
     detected_name: str | None
     confidence: float
     status: str  # "found" | "inferred" | "low_confidence" | "missing"
-    downstream_use: str = ""  # Sprint 668 Issue 8: stated downstream use
+    downstream_use: str = ""  # Stated downstream use
 
 
 @dataclass
@@ -89,7 +88,7 @@ class BalanceCheck:
     difference: float
     balanced: bool
     tolerance: float = 0.01
-    skipped: bool = False  # Sprint 667: True when balance check was skipped (e.g. multi-column TB)
+    skipped: bool = False  # True when balance check was skipped (e.g. multi-column TB)
 
 
 @dataclass
@@ -104,7 +103,7 @@ class ScoreComponent:
 
 @dataclass
 class CategoryCompleteness:
-    """Sprint 631: Balance-sheet-assertion completeness for the 5 GAAP categories.
+    """Balance-sheet-assertion completeness for the 5 GAAP categories.
 
     A TB that is missing any of the five categories will produce incomplete
     financial statement output downstream (a Balance Sheet with no equity
@@ -130,7 +129,7 @@ class CategoryCompleteness:
 class PreFlightIssue:
     """A single pre-flight quality issue."""
 
-    category: str  # column_detection, null_values, duplicates, encoding, mixed_signs, zero_balance
+    category: str  # a key of DOWNSTREAM_IMPACT
     severity: str  # "high", "medium", "low"
     message: str
     affected_count: int
@@ -158,8 +157,9 @@ class PreFlightReport:
     null_counts: dict[str, int] = field(default_factory=dict)
     balance_check: BalanceCheck | None = None
     score_breakdown: list[ScoreComponent] = field(default_factory=list)
-    intake: IntakeSummary | None = None  # Sprint 666: row reconciliation + totals-row disposition
-    category_completeness: CategoryCompleteness | None = None  # Sprint 631
+    intake: IntakeSummary | None = None  # Row reconciliation + totals-row disposition
+    category_completeness: CategoryCompleteness | None = None
+    reading_notes: list[str] = field(default_factory=list)  # How the file was read (shared.file_reading)
 
     def to_dict(self) -> dict:
         """Convert to dictionary for API response."""
@@ -169,6 +169,7 @@ class PreFlightReport:
             "column_count": self.column_count,
             "readiness_score": round(self.readiness_score, 1),
             "readiness_label": self.readiness_label,
+            "reading_notes": self.reading_notes,
             "columns": [
                 {
                     "role": c.role,
@@ -251,6 +252,7 @@ class PreFlightReport:
 DOWNSTREAM_IMPACT: dict[str, str] = {
     "column_detection": "All diagnostic tools depend on correct column mapping. Incorrect detection causes miscalculated balances, failed ratio analysis, and unreliable anomaly detection across every downstream report.",
     "null_values": "Missing values in critical columns produce incomplete trial balance totals, skewed ratio calculations, and may cause accounts to be silently excluded from testing tools.",
+    "unreadable_amounts": "An amount that cannot be read counts as zero, so the totals, the balance check and every figure built on the account are wrong until it is corrected.",
     "duplicates": "Duplicate account codes inflate balance totals, distort ratio analysis, and may trigger false anomaly flags in JE Testing, AP Testing, and classification validators.",
     "encoding": "Non-ASCII characters can cause account matching failures in lead sheet mapping, classification rules, and cross-period comparisons (Multi-Period TB analysis).",
     "mixed_signs": "Inconsistent sign conventions produce incorrect debit/credit separation, unreliable balance sheet classification, and distorted abnormal balance detection.",
@@ -263,6 +265,7 @@ DOWNSTREAM_IMPACT: dict[str, str] = {
 TESTS_AFFECTED_BY_CATEGORY: dict[str, int] = {
     "column_detection": 12,  # All tools depend on column mapping
     "null_values": 11,  # All amount-based tests
+    "unreadable_amounts": 11,  # All amount-based tests
     "duplicates": 8,  # Ratio, Benford, JE, AP, classification, lead sheet, anomaly, sampling
     "encoding": 3,  # Lead sheet matching, classification, multi-period comparison
     "mixed_signs": 7,  # Balance sheet classification, abnormal balance, ratios, JE, AP, sampling, cash flow
@@ -284,8 +287,11 @@ _CHECK_WEIGHTS = {
     "encoding": 4,
     "mixed_signs": 13,
     "zero_balance": 7,
-    "category_completeness": 10,  # Sprint 631
+    "category_completeness": 10,
 }
+
+# Issues scored under another check's weight.
+_SCORED_UNDER = {"unreadable_amounts": "null_values"}
 
 # Severity deduction multipliers (fraction of weight)
 _SEVERITY_MULTIPLIER = {
@@ -319,7 +325,7 @@ def run_preflight(
         column_names: Column headers from the parsed file.
         rows: List of row dicts from parse_uploaded_file().
         filename: Original filename for the report.
-        rows_submitted: Raw file row count for reconciliation (Sprint 666).
+        rows_submitted: Raw file row count for reconciliation.
             When the caller can determine the raw line count (e.g. for CSV,
             TSV, TXT), it should pass it so the Data Intake Summary can
             reconcile submitted vs accepted and surface any rows silently
@@ -332,13 +338,13 @@ def run_preflight(
         PreFlightReport with all quality checks completed and an
         ``intake`` summary reconciling every raw row against its disposition.
 
-    Sprint 666 behavior change:
+    Totals rows and reconciliation:
         The totals row (summary row at the end of the TB with a blank
-        account name and non-zero debit AND credit values) is now detected
-        and excluded from every downstream check. Before this sprint the
-        totals row contributed to the balance calculation, doubling the
-        reported variance on out-of-balance TBs and producing a false
-        null-value warning on clean TBs.
+        account name and non-zero debit AND credit values) is detected
+        and excluded from every downstream check. Left in, it would
+        contribute to the balance calculation, doubling the reported
+        variance on out-of-balance TBs and producing a false null-value
+        warning on clean TBs.
     """
     parsed_row_count = len(rows)
     col_count = len(column_names)
@@ -349,19 +355,21 @@ def run_preflight(
     detection = detect_columns(column_names)
     _check_column_detection(detection, columns_quality, issues)
 
+    file_notes = reading_notes(rows)
+
     # Resolve column names for subsequent checks
     account_col = detection.account_column
     debit_col = detection.debit_column
     credit_col = detection.credit_column
 
-    # ── Sprint 666 Issue 2: Totals row detection + exclusion ──
-    # Applied before any data-dependent check so every downstream count
-    # works against the real account rows only.
+    # ── Totals row detection + exclusion ──
+    # Applied before any data-dependent check so every downstream count works against the real account rows
+    # only.
     intake_notes: list[str] = []
     excluded_count = 0
     original_positions: list[int] | None = None
-    # Sprint 943 (evaluation c21): subtotal rows equal to the detail rows above them are
-    # left out first (the streaming analysis applies the same rule), then the totals row.
+    # Subtotal rows equal to the detail rows above them are left out first (the streaming analysis applies
+    # the same rule), then the totals row.
     number_col = (
         account_col
         if account_col and detection.account_name_column and detection.account_name_column != account_col
@@ -399,10 +407,10 @@ def run_preflight(
     row_count = len(rows)  # post-exclusion; drives all downstream denominators
 
     # ── Check 0: TB Balance Check (weight 25%) ──
-    # Sprint 667 Issue 12: pass the full column list so the balance check
+    # Pass the full column list so the balance check
     # can detect unmapped balance-like columns (multi-column adjusted TBs)
     # and skip rather than report a spurious variance.
-    # Sprint 669: pass the detected layout so the multi-column path can
+    # Pass the detected layout so the multi-column path can
     # treat Beginning/Adjustments columns as INTENTIONAL supplementary
     # data instead of "unmapped balance columns" — they are part of the
     # layout, not a mapping error. Net-balance layouts also short-circuit
@@ -420,12 +428,16 @@ def run_preflight(
 
     # ── Check 2: Null/empty values (weight 15%) ──
     null_counts = _check_null_values(rows, column_names, account_col, debit_col, credit_col, issues)
+    _check_blank_account_names(rows, account_col, detection.account_name_column, issues)
+    # In a net-balance layout the credit column holds "Dr"/"Cr", not amounts.
+    amount_cols = [debit_col] if detection.layout == "net_balance_with_indicator" else [debit_col, credit_col]
+    _check_unreadable_amounts(rows, account_col, [c for c in amount_cols if c], issues)
 
     # ── Check 3: Duplicate account codes (weight 10%) ──
     duplicates = _check_duplicates(rows, account_col, row_count, issues)
 
     # ── Check 4: Encoding anomalies (weight 5%) ──
-    # Sprint 916: with a code column and a name column, account_col is the
+    # With a code column and a name column, account_col is the
     # code; the encoding check and the GAAP-category classifier need the name.
     account_name_col = detection.account_name_column
     encoding_anomalies = _check_encoding(rows, account_col, row_count, issues, account_name_col)
@@ -436,7 +448,7 @@ def run_preflight(
     # ── Check 6: Zero-balance rows (weight 10%) ──
     zero_count = _check_zero_balances(rows, debit_col, credit_col, row_count, issues)
 
-    # ── Check 7: GAAP category completeness (Sprint 631) ──
+    # ── Check 7: GAAP category completeness ──
     category_completeness = _check_category_completeness(
         rows, account_col, debit_col, credit_col, issues, account_name_col
     )
@@ -446,14 +458,15 @@ def run_preflight(
 
     # ── Calculate readiness score with breakdown ──
     readiness_score, score_breakdown = _calculate_readiness(issues)
-    if readiness_score >= 80:
+    # A file with a high-severity issue is never "Ready", whatever its score.
+    if readiness_score >= 80 and not any(i.severity == "high" for i in issues):
         readiness_label = "Ready"
     elif readiness_score >= 50:
         readiness_label = "Review Recommended"
     else:
         readiness_label = "Issues Found"
 
-    # ── Sprint 666 Issue 7: Row reconciliation ──
+    # ── Row reconciliation ──
     # The raw count supplied by the caller (count_raw_data_rows) is the
     # *total* non-empty line count — header-inclusive. That accounting
     # choice matters for header-less files like tb_no_headers.csv where
@@ -486,7 +499,7 @@ def run_preflight(
         rejected = max(0, effective_submitted - row_count - excluded_count)
         if rejected > 0:
             intake_notes.append(
-                f"{rejected} row(s) from the source file are not present in the "
+                f"{counted(rejected, 'row')} from the source file {pick(rejected, 'is', 'are')} not present in the "
                 f"parsed dataset. This usually means the first data row was "
                 f"consumed as the header row because no recognizable header was "
                 f"detected. Re-upload with explicit column headers to recover "
@@ -503,6 +516,7 @@ def run_preflight(
 
     return PreFlightReport(
         filename=filename,
+        reading_notes=file_notes,
         row_count=row_count,
         column_count=col_count,
         readiness_score=readiness_score,
@@ -557,8 +571,7 @@ def _has_unmapped_balance_columns(
     This helper identifies unmapped columns whose names contain
     `debit`, `credit`, `balance`, or standalone `dr`/`cr` tokens, so
     the caller can caveat or skip the balance check when a multi-
-    column layout is detected. The full multi-column layout fix is
-    Sprint 669; Sprint 667 only stops reporting the false variance.
+    column layout is detected.
     """
     mapped_lower = {c.lower().strip() for c in (mapped_debit, mapped_credit) if c is not None}
     suspicious: list[str] = []
@@ -590,18 +603,16 @@ def _check_tb_balance(
     one-sided trial balances where each row has a value in either
     the debit or credit column, not both.
 
-    Sprint 667 Issue 12: When the layout contains unmapped columns
-    whose names look like balance columns (multi-column adjusted TBs
-    with Beginning/Adjustments/Ending triples), the single mapped
-    pair is only a partial view of the data. We skip the balance
-    calculation entirely in that case and emit a caveat issue instead
-    of a spurious variance.
+    When the layout contains unmapped columns whose names look like balance columns (multi-column adjusted
+    TBs with Beginning/Adjustments/Ending triples), the single mapped pair is only a partial view of the
+    data. We skip the balance calculation entirely in that case and emit a caveat issue instead of a
+    spurious variance.
 
-    Sprint 669: When the layout detector identifies a recognised
+    When the layout detector identifies a recognised
     multi-column or net-balance layout, the "extra" balance columns
     are intentional, not a mapping error. The balance check then runs
     against the layout-selected primary pair (Ending Balance for
-    multi-column TBs) without emitting the Sprint 667 caveat. For
+    multi-column TBs) without emitting the partial-view caveat. For
     net-balance layouts the credit column is a Dr/Cr text indicator —
     coercing it to a numeric will always produce zero, so the check
     is skipped with a layout-specific note instead of reporting "out
@@ -610,7 +621,7 @@ def _check_tb_balance(
     if not debit_col or not credit_col or not rows:
         return None
 
-    # Sprint 669: net_balance_with_indicator — credit column is a
+    # net_balance_with_indicator — credit column is a
     # text indicator, not a numeric. Skip the balance check rather
     # than coerce-to-zero and report a phantom variance.
     if layout == "net_balance_with_indicator":
@@ -643,9 +654,9 @@ def _check_tb_balance(
 
     if all_columns:
         extra_balance_cols = _has_unmapped_balance_columns(all_columns, debit_col, credit_col)
-        # Sprint 669: in a recognised multi-column adjusted layout the
+        # In a recognised multi-column adjusted layout the
         # supplementary Beginning / Adjustments columns ARE expected and
-        # should not trip the Sprint 667 skip. Filter them out before
+        # should not trip the partial-view skip. Filter them out before
         # deciding whether to caveat.
         if layout == "multi_column_adjusted" and supplementary_balance_pairs:
             supplementary_set = {col for pair in supplementary_balance_pairs for col in pair if col is not None}
@@ -685,7 +696,7 @@ def _check_tb_balance(
     total_debits = Decimal("0")
     total_credits = Decimal("0")
     for row in rows:
-        # Sprint 883: the shared amount policy — the same reading the
+        # The shared amount policy — the same reading the
         # trial balance analysis and the testing tools use.
         total_debits += parse_amount(row.get(debit_col))
         total_credits += parse_amount(row.get(credit_col))
@@ -741,7 +752,7 @@ _DOWNSTREAM_USE_BY_ROLE: dict[str, str] = {
 def _downstream_use_for_role(role: str) -> str:
     """Return the user-facing description for a column role.
 
-    Sprint 668 Issue 8: every column in the detection table now carries an
+    Every column in the detection table carries an
     explicit downstream-use description. Unknown auxiliary roles fall back
     to the explicit "Not used in current analysis" message rather than a
     blank cell.
@@ -760,14 +771,10 @@ def _check_column_detection(
     Unmapped columns are shown with role "unmapped" so users can verify
     the engine saw them.
 
-    Sprint 668 Issue 6: The status field now distinguishes between a
-    real header match (``found``) and a content-based fallback
-    (``inferred``). The legacy ``account_column`` fallback path in
-    ``column_detector.py`` reaches for the first unassigned column when
-    no header pattern matches — that case used to surface as ``found``
-    at 30% confidence, which is misleading. It now surfaces as
-    ``inferred``. Sprint 668 Issue 8: every column carries a
-    ``downstream_use`` description.
+    The status field distinguishes between a real header match (``found``) and a content-based fallback
+    (``inferred``). The ``account_column`` fallback path in ``column_detector.py`` reaches for the first
+    unassigned column when no header pattern matches; reporting that case as ``found`` at 30% confidence
+    would be misleading. Every column carries a ``downstream_use`` description.
     """
     # Core role mappings
     core_mappings: dict[str, tuple[str | None, float]] = {
@@ -776,18 +783,16 @@ def _check_column_detection(
         "credit": (detection.credit_column, detection.credit_confidence),
     }
 
-    # Sprint 668 Issue 6: detect the fallback path. column_detector emits a
+    # Detect the fallback path. column_detector emits a
     # detection note containing "fallback" when it reached for the first
     # unassigned column to fill the account role. Treat that as inferred.
     _account_inferred = any("fallback" in note.lower() for note in detection.detection_notes)
 
-    # Sprint 668 Issue 6: When NO core role matched at exact-pattern
-    # confidence (≥ 0.85), the file probably has no header row — every
-    # match was via a loose partial regex against data content. Demote
-    # any matched role to ``inferred`` so the caller knows downstream
-    # results are derived from content inference, not column semantics.
-    # 0.85 cleanly separates exact patterns (0.90–1.0) from partials
-    # (0.30–0.80) in column_detector.py.
+    # When NO core role matched at exact-pattern confidence (≥ 0.85), the file probably has no header row —
+    # every match was via a loose partial regex against data content. Demote any matched role to
+    # ``inferred`` so the caller knows downstream results are derived from content inference, not column
+    # semantics. 0.85 cleanly separates exact patterns (0.90–1.0) from partials (0.30–0.80) in
+    # column_detector.py.
     _max_core_conf = max(
         detection.account_confidence,
         detection.debit_confidence,
@@ -813,11 +818,9 @@ def _check_column_detection(
             columns_quality.append(ColumnQuality(role, col_name, conf, "found", downstream_use))
             mapped_cols.add(col_name.lower().strip())
 
-    # Add unmapped columns so the user can see the full file structure.
-    # Sprint 668 Issue 8: account-code-style columns get the explicit
-    # "Account Code" role rather than being lumped under "unmapped" — they
-    # carry a stated downstream use even though they are not used as the
-    # primary balance-verification key.
+    # Add unmapped columns so the user can see the full file structure. Account-code-style columns get the
+    # explicit "Account Code" role rather than being lumped under "unmapped" — they carry a stated
+    # downstream use even though they are not used as the primary balance-verification key.
     _AUXILIARY_ROLE_HINTS = {
         "account_name": "Account Name",
         "account_type": "Account Type",
@@ -864,7 +867,7 @@ def _check_column_detection(
     low_conf = [c for c in columns_quality if c.status == "low_confidence"]
     inferred = [c for c in columns_quality if c.status == "inferred"]
 
-    # Sprint 668 Issue 6: When NO core role found a real header match (every
+    # When NO core role found a real header match (every
     # core role is missing or inferred), the file probably has no header
     # row. Surface a dedicated warning so the user knows downstream
     # results are derived from content inference, not column semantics.
@@ -1035,17 +1038,11 @@ def _check_null_values(
         if count == 0:
             continue
         pct = count / row_count
-        if pct > 0.05:
-            severity = "high"
-        elif pct > 0.01:
-            severity = "medium"
-        else:
-            severity = "low"
         issues.append(
             PreFlightIssue(
                 category="null_values",
-                severity=severity,
-                message=f"Column '{col}' has {count} rows with missing data ({pct:.1%} of rows)",
+                severity=_missing_severity(pct),
+                message=f"Column '{col}' has {counted(count, 'row')} with missing data ({pct:.1%} of rows)",
                 affected_count=count,
                 remediation=f"Review rows with missing '{col}' values. "
                 "Fill in missing data or remove incomplete rows before analysis.",
@@ -1054,6 +1051,75 @@ def _check_null_values(
         )
 
     return null_counts
+
+
+def _missing_severity(share: float) -> str:
+    """Severity of missing cells by their share of the rows."""
+    return "high" if share > 0.05 else "medium" if share > 0.01 else "low"
+
+
+def _check_blank_account_names(
+    rows: list[dict],
+    account_col: str | None,
+    name_col: str | None,
+    issues: list[PreFlightIssue],
+) -> None:
+    """Blank names in a file whose accounts are identified by number.
+
+    ``_check_null_values`` covers the account column itself.
+    """
+    if not name_col or name_col == account_col or not rows:
+        return
+    affected = [_row_identifier(row, account_col, i) for i, row in enumerate(rows) if _is_cell_empty(row.get(name_col))]
+    if not affected:
+        return
+    share = len(affected) / len(rows)
+    issues.append(
+        PreFlightIssue(
+            category="null_values",
+            severity=_missing_severity(share),
+            message=f"Column '{name_col}' is blank in {len(affected)} {'row' if len(affected) == 1 else 'rows'} "
+            f"({share:.1%} of rows)",
+            affected_count=len(affected),
+            remediation="Fill in the account names. Classification and lead sheet mapping read the name.",
+            affected_items=affected,
+        )
+    )
+
+
+def _row_identifier(row: dict, account_col: str | None, index: int) -> str:
+    """The account a row is about, or its position among the analysed rows."""
+    account = row.get(account_col) if account_col else None
+    return f"Row {index + 1}" if _is_cell_empty(account) else str(account).strip()
+
+
+def _check_unreadable_amounts(
+    rows: list[dict],
+    account_col: str | None,
+    amount_cols: list[str],
+    issues: list[PreFlightIssue],
+) -> None:
+    """Amount cells that hold text the amount policy cannot read; every analysis counts them as zero."""
+    affected: list[str] = []
+    for i, row in enumerate(rows):
+        for col in amount_cols:
+            if is_unreadable_amount(row.get(col)):
+                affected.append(f"{_row_identifier(row, account_col, i)} ({col}: {str(row.get(col)).strip()[:40]})")
+    if not affected:
+        return
+    one = len(affected) == 1
+    issues.append(
+        PreFlightIssue(
+            category="unreadable_amounts",
+            severity="high",
+            message=f"{len(affected)} {'amount' if one else 'amounts'} could not be read as a number and "
+            f"{'counts' if one else 'count'} as zero",
+            affected_count=len(affected),
+            remediation="Re-enter each amount as a plain number, without letters such as CR or DR, "
+            "and put it in the debit or credit column it belongs to.",
+            affected_items=affected,
+        )
+    )
 
 
 def _check_duplicates(
@@ -1138,7 +1204,7 @@ def _check_encoding(
 ) -> list[EncodingAnomaly]:
     """Check 4: Encoding anomalies (non-ASCII in account names).
 
-    Sprint 916: when the file has a separate name column (account_col is then
+    When the file has a separate name column (account_col is then
     the code), the name is checked first; at most one anomaly per row.
     """
     if not account_col or row_count == 0:
@@ -1234,7 +1300,7 @@ def _check_mixed_signs(
         PreFlightIssue(
             category="mixed_signs",
             severity=severity,
-            message=f"{len(mixed)} accounts have both positive and negative debit values ({pct:.0%} of accounts)",
+            message=f"{counted(len(mixed), 'account')} {pick(len(mixed), 'has', 'have')} both positive and negative debit values ({pct:.0%} of accounts)",
             affected_count=len(mixed),
             remediation="Mixed signs in the debit column may indicate sign convention inconsistency. "
             "Verify that debits are consistently positive (or consistently negative).",
@@ -1294,7 +1360,8 @@ def _check_zero_balances(
         PreFlightIssue(
             category="zero_balance",
             severity=severity,
-            message=f"{zero_count} rows have zero balance in both debit and credit columns ({pct:.0%} of rows)",
+            message=f"{zero_count} {'row has' if zero_count == 1 else 'rows have'} zero balance in both debit "
+            f"and credit columns ({pct:.0%} of rows)",
             affected_count=zero_count,
             remediation="Zero-balance rows add noise to the analysis. Consider filtering them "
             "out if they represent closed or inactive accounts.",
@@ -1306,7 +1373,7 @@ def _check_zero_balances(
 
 
 # ═══════════════════════════════════════════════════════════════
-# Sprint 631: GAAP category completeness
+# GAAP category completeness
 # ═══════════════════════════════════════════════════════════════
 
 _COGS_PATTERNS = (
@@ -1331,14 +1398,14 @@ def _check_category_completeness(
     issues: list[PreFlightIssue],
     account_name_col: str | None = None,
 ) -> CategoryCompleteness | None:
-    """Sprint 631: Verify all 5 GAAP categories have ≥1 classified account.
+    """Verify all 5 GAAP categories have ≥1 classified account.
 
     Classifies every account in the TB with the default classifier, counts
     per category, and flags:
       - Any GAAP category with zero accounts (high severity)
       - Revenue > 0 but COGS = 0 (medium severity; likely classification gap)
 
-    Sprint 916: when the file has a separate name column (account_col is then
+    When the file has a separate name column (account_col is then
     the code), each row is classified on "{code} — {name}", as the TB path
     classifies it, not on the bare code.
 
@@ -1423,8 +1490,7 @@ def _check_category_completeness(
                 ),
                 affected_count=1,
                 remediation=(
-                    "Review expense accounts for COGS-like activity "
-                    "(Cost of Goods Sold / Cost of Sales / Cost of Revenue) "
+                    "Review expense accounts for cost of goods sold activity "
                     "and reclassify so the Income Statement gross margin "
                     "calculation is meaningful."
                 ),
@@ -1476,7 +1542,7 @@ def _calculate_readiness(issues: list[PreFlightIssue]) -> tuple[float, list[Scor
     severity_order = {"high": 3, "medium": 2, "low": 1}
 
     for issue in issues:
-        cat = issue.category
+        cat = _SCORED_UNDER.get(issue.category, issue.category)
         current_worst = worst_by_category.get(cat)
         if current_worst is None or severity_order.get(issue.severity, 0) > severity_order.get(current_worst, 0):
             worst_by_category[cat] = issue.severity

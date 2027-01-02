@@ -1,5 +1,5 @@
 /**
- * Sprint 689e: Form1099Page gating + happy-path render tests.
+ * Form1099Page gating + happy-path render tests.
  */
 import Form1099Page from '@/app/tools/form-1099/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -16,7 +16,23 @@ jest.mock('@/hooks/useForm1099', () => ({
   useForm1099: jest.fn(),
 }))
 
-// Sprint 860: the Sources panel reads its own endpoint.
+// The tax years come from the backend; the page tests set them.
+jest.mock('@/hooks/useTaxYear', () => ({
+  useBuiltInTaxYear: jest.fn(() => ({
+    status: 'ready',
+    options: [
+      { year: 2027, label: '2027 (awaiting sign-off)', disabled: true },
+      { year: 2026, label: '2026', disabled: false },
+      { year: 2025, label: '2025', disabled: false },
+    ],
+    year: 2025,
+    setYear: jest.fn(),
+    note: 'Each year needs a sign-off.',
+    retry: jest.fn(),
+  })),
+}))
+
+// The Sources panel reads its own endpoint.
 jest.mock('@/hooks/useTaxFigureSources', () => ({
   useTaxFigureSources: jest.fn(() => ({ sources: null, error: '', loading: true })),
 }))
@@ -76,14 +92,14 @@ describe('Form1099Page', () => {
     expect(screen.getByText('Upload Vendors and Payments')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Prepare 1099 Candidates/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Download CSV/i })).toBeInTheDocument()
-    // Sprint 837: card renamed — thresholds are now selected by tax year.
+    // Thresholds are selected by tax year.
     expect(screen.getByText('Thresholds by Tax Year')).toBeInTheDocument()
     expect(screen.getByText('Processor Safe-Harbor')).toBeInTheDocument()
     expect(screen.getByText('Your Data')).toBeInTheDocument()
     expect(screen.getByText(/corporate \/ processor safe-harbors/i)).toBeInTheDocument()
   })
 
-  // Sprint 856 (793b): the tax-figures banner is shown and cannot be dismissed.
+  // The tax-figures banner is shown and cannot be dismissed.
   it('shows the non-dismissible tax-figures banner for paid tiers', () => {
     mockUseAuthSession.mockReturnValue({
       user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
@@ -94,13 +110,13 @@ describe('Form1099Page', () => {
     expect(banner.querySelector('button')).toBeNull()
   })
 
-  // Sprint 860: each figure's source is on the page, for the selected tax year.
+  // Each figure's source is on the page, for the selected tax year.
   it('shows the Sources panel for paid tiers', () => {
     mockUseAuthSession.mockReturnValue({
       user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
     })
     render(<Form1099Page />)
     expect(screen.getByText('Sources of the statutory figures')).toBeInTheDocument()
-    expect(useTaxFigureSources).toHaveBeenCalledWith('form_1099', null)
+    expect(useTaxFigureSources).toHaveBeenCalledWith('form_1099', 2025)
   })
 })

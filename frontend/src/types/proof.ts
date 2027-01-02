@@ -1,5 +1,5 @@
 /**
- * Proof Architecture — Type System (Sprint 390)
+ * Proof Architecture — Type System
  *
  * Domain-agnostic evidence synthesis types.
  * ProofSummary answers: "How well-evidenced are these results?"

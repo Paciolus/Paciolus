@@ -59,7 +59,7 @@ describe('FeatureGate', () => {
     expect(screen.getByText(/requires a Professional plan/)).toBeInTheDocument()
   })
 
-  // Sprint 858: every gated feature needs Professional or Enterprise, which are
+  // Every gated feature needs Professional or Enterprise, which are
   // sales-only while SELF_SERVE_TEAM_TIERS_ENABLED is off.
   it.each(['admin_dashboard', 'export_sharing', 'custom_branding'] as const)(
     'shows a Contact us link (not View Plans) for %s while team tiers are sales-only',

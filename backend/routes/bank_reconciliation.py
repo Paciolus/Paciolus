@@ -5,6 +5,7 @@ Paciolus API — Bank Reconciliation Routes
 import asyncio
 import logging
 import math
+from io import StringIO
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -13,7 +14,6 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
-from sqlalchemy.orm import Session
 
 from auth import require_verified_user
 from bank_reconciliation import (
@@ -27,28 +27,36 @@ from bank_reconciliation import (
     export_reconciliation_results_csv,
     reconcile_bank_statement,
 )
-from database import get_db
+from database import SessionScope, get_session_scope
 from models import User
 from security_utils import log_secure_operation
+from shared.engagement_lock import require_linkable_engagement
 from shared.entitlement_checks import check_export_access
 from shared.error_messages import sanitize_error
+from shared.export_compact import CompactExportInput
 from shared.export_helpers import csv_response
 from shared.export_schemas import BankRecExportResult
-from shared.filenames import safe_download_filename
+from shared.file_notes import write_file_notes_csv
+from shared.filenames import safe_csv_writer, safe_download_filename
 from shared.helpers import parse_json_mapping
+from shared.json_response_builder import prebuilt_json_response
+from shared.metered_delivery import record_run_on_delivery
+from shared.methodology_render import write_methodology_csv
 from shared.rate_limits import RATE_LIMIT_AUDIT, RATE_LIMIT_EXPORT, limiter
 from shared.testing_response_schemas import BankRecResponse
-from shared.tool_run_recorder import maybe_record_tool_run
+from shared.tool_run_recorder import record_failed_run
 from shared.upload_pipeline import (
     memory_cleanup,
     parse_uploaded_file,
-    validate_file_size,
+    read_upload,
 )
 
 router = APIRouter(tags=["bank_reconciliation"])
 
 
-@router.post("/audit/bank-reconciliation", response_model=BankRecResponse)
+@router.post(
+    "/audit/bank-reconciliation", response_model=BankRecResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_bank_reconciliation(
     request: Request,
@@ -60,19 +68,26 @@ async def audit_bank_reconciliation(
     performance_materiality: Optional[float] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
-) -> dict[str, Any]:
+    session_scope: SessionScope = Depends(get_session_scope),
+) -> Response:
     """Reconcile bank statement against general ledger."""
+    # The tier/quota gate and the run recording run in the thread
+    # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
 
-    enforce_tool_access(current_user, "bank_reconciliation", db)
-    # Sprint 678: count bank rec uploads toward the monthly quota.
-    check_upload_limit(current_user, db)
+    user_id = current_user.id
 
-    # Sprint 839: the app now sends these. Refuse unusable values with a clear
-    # message instead of letting BankRecConfig's ValueError reach the generic
-    # sanitised 400 inside the analysis block.
+    def _gate() -> None:
+        with session_scope() as db:
+            enforce_tool_access(current_user, "bank_reconciliation", db)
+            # Count bank rec uploads toward the monthly quota.
+            check_upload_limit(current_user, db)
+
+    await asyncio.to_thread(_gate)
+
+    # Refuse unusable values with a clear message instead of letting BankRecConfig's ValueError reach the
+    # generic sanitised 400 inside the analysis block.
     for label, value in (("Materiality", materiality), ("Performance materiality", performance_materiality)):
         if value is not None and (not math.isfinite(value) or value < 0):
             raise HTTPException(status_code=400, detail=f"{label} must be a dollar amount of zero or more.")
@@ -92,8 +107,8 @@ async def audit_bank_reconciliation(
     with memory_cleanup():
         try:
             # Read file bytes (async I/O)
-            bank_bytes = await validate_file_size(bank_file)
-            ledger_bytes = await validate_file_size(ledger_file)
+            bank_bytes = await read_upload(bank_file, current_user, session_scope)
+            ledger_bytes = await read_upload(ledger_file, current_user, session_scope)
             bank_filename = bank_file.filename or ""
             ledger_filename = ledger_file.filename or ""
 
@@ -103,16 +118,17 @@ async def audit_bank_reconciliation(
             if performance_materiality is not None:
                 config_kwargs["performance_materiality"] = performance_materiality
             rec_config = BankRecConfig(**config_kwargs) if config_kwargs else None
-            # Sprint 763 (RPT-10 finish): tag the materiality source so
-            # ``BankRecResult.active_thresholds`` discloses whether the
-            # request supplied thresholds or fell back to documented
-            # defaults.  Memos / PDFs render this in the workpaper.
+            # Tag the materiality source so ``BankRecResult.active_thresholds`` discloses whether the
+            # request supplied thresholds or fell back to documented defaults.  Memos / PDFs render this in
+            # the workpaper.
             materiality_source = "caller" if config_kwargs else "default"
 
-            def _analyze() -> Any:
-                bank_columns, bank_rows = parse_uploaded_file(bank_bytes, bank_filename)
-                ledger_columns, ledger_rows = parse_uploaded_file(ledger_bytes, ledger_filename)
-                return reconcile_bank_statement(
+            def _analyze() -> dict[str, Any]:
+                bank_columns, bank_rows = parse_uploaded_file(bank_bytes, bank_filename, tool="bank_reconciliation")
+                ledger_columns, ledger_rows = parse_uploaded_file(
+                    ledger_bytes, ledger_filename, tool="bank_reconciliation"
+                )
+                result = reconcile_bank_statement(
                     bank_rows=bank_rows,
                     ledger_rows=ledger_rows,
                     bank_columns=bank_columns,
@@ -122,42 +138,48 @@ async def audit_bank_reconciliation(
                     ledger_mapping=ledger_mapping_dict,
                     materiality_source=materiality_source,
                 )
+                # The parsed rows are released before the response is built.
+                del bank_rows, ledger_rows
+                # ``materiality_source`` is "caller" when either value
+                # was supplied; say per threshold which one this run supplied, so a
+                # run that set only one does not present the other as entered.
+                if result.active_thresholds is not None:
+                    result.active_thresholds["threshold_sources"] = {
+                        "materiality": "caller" if materiality is not None else "default",
+                        "performance_materiality": "caller" if performance_materiality is not None else "default",
+                    }
 
-            result = await asyncio.to_thread(_analyze)
-            # Sprint 839: ``materiality_source`` is "caller" when either value
-            # was supplied; say per threshold which one this run supplied, so a
-            # run that set only one does not present the other as entered.
-            if result.active_thresholds is not None:
-                result.active_thresholds["threshold_sources"] = {
-                    "materiality": "caller" if materiality is not None else "default",
-                    "performance_materiality": "caller" if performance_materiality is not None else "default",
-                }
+                # The run's flagged-item count, for the anomaly summary.
+                bank_flags = (result.composite_score or {}).get("total_flagged")
+                # Recorded when the response is sent (shared/metered_delivery.py).
+                record_run_on_delivery(
+                    session_scope,
+                    engagement_id,
+                    user_id,
+                    "bank_reconciliation",
+                    flag_count=bank_flags if isinstance(bank_flags, int) else None,
+                )
 
-            # Sprint 887 (OUT-20): the run's flagged-item count, for the anomaly summary.
-            bank_flags = (result.composite_score or {}).get("total_flagged")
-            maybe_record_tool_run(
-                db,
-                engagement_id,
-                current_user.id,
-                "bank_reconciliation",
-                True,
-                consumes_upload=True,
-                flag_count=bank_flags if isinstance(bank_flags, int) else None,
-            )
+                response: dict[str, Any] = result.to_dict()
+                return response
 
-            return result.to_dict()  # type: ignore[no-any-return]
+            # Validated and encoded in the worker thread, not on the event loop. See
+            # shared/json_response_builder.py.
+            return await asyncio.to_thread(prebuilt_json_response, BankRecResponse, _analyze)
 
         except (ValueError, KeyError, TypeError) as e:
             logger.exception("Bank reconciliation failed")
-            maybe_record_tool_run(db, engagement_id, current_user.id, "bank_reconciliation", False)
+            await asyncio.to_thread(record_failed_run, session_scope, engagement_id, user_id, "bank_reconciliation")
             raise HTTPException(status_code=400, detail=sanitize_error(e, "analysis", "bank_rec_error"))
 
 
-class BankRecExportInput(BankRecExportResult):
+class BankRecExportInput(CompactExportInput, BankRecExportResult):
     """Input model for bank reconciliation CSV export.
 
-    Sprint 886 (OUT-10): the same result model as the memo, plus the match list.
+    The same result model as the memo, plus the match list.
     """
+
+    compact_routes = ("/export/csv/bank-rec",)
 
     matches: list
     filename: str = "bank_reconciliation"
@@ -195,9 +217,8 @@ def export_csv_bank_rec(
                     reference=lt.get("reference"),
                     row_number=lt.get("row_number", 0),
                 )
-            # Sprint 838: split matches carry their ledger pieces in
-            # ``ledger_txns`` and open bank items carry ``split_search_limited``;
-            # both were dropped here, so the CSV could not show either.
+            # Split matches carry their ledger pieces in ``ledger_txns`` and open bank items carry
+            # ``split_search_limited``; both are passed on so the CSV can show them.
             ledger_txns = [
                 LedgerTransaction(
                     date=lt.get("date"),
@@ -235,7 +256,7 @@ def export_csv_bank_rec(
         )
 
         csv_content = export_reconciliation_csv(summary)
-        # Sprint 886 (OUT-10): the tests, aging, score and thresholds of the run.
+        # The tests, aging, score and thresholds of the run.
         csv_content += export_reconciliation_results_csv(
             rec_tests=[t.model_dump() for t in export_input.rec_tests] if export_input.rec_tests is not None else None,
             outstanding_aging=(
@@ -246,6 +267,14 @@ def export_csv_bank_rec(
             composite_score=export_input.composite_score.model_dump() if export_input.composite_score else None,
             active_thresholds=export_input.active_thresholds.model_dump() if export_input.active_thresholds else None,
         )
+        output = StringIO()
+        write_file_notes_csv(safe_csv_writer(output), export_input.model_dump())
+        csv_content += output.getvalue()
+        # What the run applied.
+        if export_input.methodology is not None:
+            output = StringIO()
+            write_methodology_csv(safe_csv_writer(output), export_input.methodology.model_dump())
+            csv_content += output.getvalue()
         csv_bytes = csv_content.encode("utf-8-sig")
 
         download_filename = safe_download_filename(export_input.filename, "BankRec", "csv")

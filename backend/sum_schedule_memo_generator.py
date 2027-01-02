@@ -1,5 +1,5 @@
 """
-SUM Schedule memo generator — Sprint 729a (ISA 450).
+SUM Schedule memo generator (ISA 450).
 
 Produces the Summary of Uncorrected Misstatements workpaper PDF.
 Reads from the persisted ``UncorrectedMisstatement`` rows; aggregates
@@ -30,12 +30,14 @@ from models import Client
 from pdf import ClassicalColors, LedgerRule, generate_reference_number
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import MemoContext, SignoffRequest, render_memo
+from shared.plurals import counted, pick
 from shared.report_chrome import (
     ReportMetadata,
     build_cover_page,
     find_logo,
 )
 from shared.safe_paragraph import Paragraph, user_text
+from shared.scope_methodology import reference
 from uncorrected_misstatements_model import (
     MisstatementClassification,
     MisstatementDisposition,
@@ -51,13 +53,7 @@ DISCLAIMER_TEXT = (
     "to require correction are matters of auditor judgment and engagement scope."
 )
 
-AUTHORITATIVE_REFERENCES = [
-    ("AICPA", "AU-C § 450", "Evaluation of Misstatements Identified During the Audit"),
-    ("IAASB", "ISA 450", "Evaluation of Misstatements Identified During the Audit"),
-    ("AICPA", "AU-C § 320", "Materiality in Planning and Performing an Audit"),
-    ("IAASB", "ISA 320", "Materiality in Planning and Performing an Audit"),
-    ("PCAOB", "AS 2810", "Evaluating Audit Results"),
-]
+AUTHORITATIVE_REFERENCES = [reference(code) for code in ("ISA 450", "AU-C 450", "ISA 320", "AU-C 320", "AS 2810")]
 
 _CLASSIFICATION_LABEL = {
     MisstatementClassification.FACTUAL: "Factual",
@@ -163,7 +159,7 @@ class SumScheduleMemoGenerator:
         except ValueError:
             schedule = None
 
-        # Sprint 813: the disclaimer banner precedes the cover, so the story
+        # The disclaimer banner precedes the cover, so the story
         # builds its own cover; render_memo owns page setup and page chrome.
         def _body(memo: MemoContext) -> None:
             memo.story.extend(
@@ -472,9 +468,9 @@ class SumScheduleMemoGenerator:
                 story.append(
                     Paragraph(
                         "<b>NOTE:</b> Aggregate misstatement exceeds overall materiality. "
-                        "Per ISA 450 §11, the auditor should communicate uncorrected "
-                        "misstatements to those charged with governance and consider whether "
-                        "the financial statements as a whole are free from material misstatement.",
+                        "ISA 450 requires the auditor to determine whether uncorrected misstatements "
+                        "are material, individually or in aggregate (paragraph 11), and to communicate "
+                        "them to those charged with governance (paragraph 12).",
                         styles["MemoBodySmall"],
                     )
                 )
@@ -484,12 +480,12 @@ class SumScheduleMemoGenerator:
         story.append(LedgerRule(doc_width))
 
         ref_data = [["Body", "Reference", "Topic"]]
-        for body, ref_id, topic in AUTHORITATIVE_REFERENCES:
+        for ref in AUTHORITATIVE_REFERENCES:
             ref_data.append(
                 [
-                    Paragraph(body, styles["MemoTableCell"]),
-                    Paragraph(ref_id, styles["MemoTableCell"]),
-                    Paragraph(topic, styles["MemoTableCell"]),
+                    Paragraph(ref.body, styles["MemoTableCell"]),
+                    Paragraph(ref.reference, styles["MemoTableCell"]),
+                    Paragraph(ref.topic, styles["MemoTableCell"]),
                 ]
             )
         ref_table = Table(ref_data, colWidths=[0.8 * inch, 1.4 * inch, 4.2 * inch])
@@ -522,10 +518,10 @@ class SumScheduleMemoGenerator:
         if unreviewed_count > 0:
             story.append(
                 Paragraph(
-                    f"<b>DRAFT — INCOMPLETE:</b> {user_text(unreviewed_count)} item(s) remain "
-                    f"unreviewed. ISA 450 requires the auditor to reach a documented "
-                    f"disposition for each uncorrected misstatement before this "
-                    f"workpaper is included in the engagement file.",
+                    f"<b>DRAFT — INCOMPLETE:</b> {user_text(counted(unreviewed_count, 'item'))} {pick(unreviewed_count, 'remains', 'remain')} "
+                    f"unreviewed. Record a disposition for each one before this workpaper is "
+                    f"included in the engagement file; ISA 450 (paragraph 15) requires the auditor "
+                    f"to document the conclusion on uncorrected misstatements and its basis.",
                     ParagraphStyle(
                         "_DraftNote",
                         fontName="Times-Bold",
@@ -543,8 +539,8 @@ class SumScheduleMemoGenerator:
                 )
             )
 
-        # Sprint 887 (OUT-29): a signature line only when the firm asks for one, with the
-        # name and date it supplied (it printed "Auditor: ____ Date: ____" on every export).
+        # A signature line only when the firm asks for one, with the
+        # name and date it supplied.
         if signoff is not None and signoff.include and signoff.lines():
             story.append(Spacer(1, 12))
             for line in signoff.lines():

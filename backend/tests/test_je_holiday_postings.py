@@ -1,7 +1,7 @@
 """
 Tests for Journal Entry Testing Engine — Holiday Posting Detection (T19)
 
-Sprint 356: ISA 240 — entries posted on public holidays as fraud risk indicator.
+ISA 240 — entries posted on public holidays as fraud risk indicator.
 Complements T7 (Weekend Postings).
 
 Covers:

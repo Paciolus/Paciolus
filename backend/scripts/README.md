@@ -110,6 +110,24 @@ Run manually only when:
 
 ---
 
+## `purge_terminated_accounts.py` — run the terminated-account deletion once
+
+Runs `cleanup_scheduler.purge_terminated_accounts`, the function the hourly
+`account_deletion` job runs (Sprint 1062): every account terminated 29.5+ days
+ago is erased through `services.account_erasure.erase_account`.
+
+```bash
+python scripts/purge_terminated_accounts.py                 # dry run (default): checks, deletes nothing
+python scripts/purge_terminated_accounts.py --apply         # erase the due accounts (asks first)
+python scripts/purge_terminated_accounts.py --apply --yes   # no prompt
+```
+
+Prints counts and error codes only. Exit code 3 means an account was refused
+or failed, or one is past its 30-day deadline. See
+`docs/runbooks/account-deletion.md`.
+
+---
+
 ## `set_superadmin.py` — mark a user as superadmin
 
 Grants `is_superadmin = true` on a user record. Used for bootstrapping the

@@ -1,9 +1,7 @@
 """
 Paciolus Email Service
-Sprint 57: Verified-Account-Only Model
 
-Transactional email through Resend's HTTP API (Sprint 915 — replaced SendGrid,
-whose trial ended on 2026-12-04 and left the production key returning 401).
+Transactional email through Resend's HTTP API.
 Covers verification, password reset, contact form, email-change notices,
 dunning and trial-ending notices.
 
@@ -19,13 +17,14 @@ import secrets
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
 from config import FRONTEND_URL
 from secrets_manager import get_secret
 from security_utils import log_secure_operation
+from shared.email_change_token import EMAIL_CHANGE_CANCEL_DAYS
 from shared.log_sanitizer import mask_email, sanitize_exception, token_fingerprint
 
 logger = logging.getLogger(__name__)
@@ -34,10 +33,9 @@ logger = logging.getLogger(__name__)
 # CONFIGURATION
 # =============================================================================
 
-# Sprint 819: resolved through the same chain config.py validates with
-# (environment, then Docker secrets, then the cloud provider). Reading
-# os.getenv here meant a key supplied as a secrets file passed the production
-# startup check in config.py and then sent no email at all.
+# Resolved through the same chain config.py validates with (environment, then Docker secrets, then the cloud
+# provider). With os.getenv here, a key supplied as a secrets file would pass the production startup check
+# in config.py and then send no email at all.
 RESEND_API_KEY = get_secret("RESEND_API_KEY")
 EMAIL_FROM_ADDRESS: str = get_secret("EMAIL_FROM_ADDRESS") or "noreply@paciolus.com"
 EMAIL_FROM_NAME: str = get_secret("EMAIL_FROM_NAME") or "Paciolus"
@@ -257,15 +255,58 @@ def send_verification_email(to_email: str, token: str, user_name: Optional[str] 
         return EmailResult(success=True, message="Verification email sent", message_id=message_id)
 
     except EmailProviderError as e:
-        # Sprint 713: provider 4xx/5xx (bad key, unverified sending domain,
+        # Provider 4xx/5xx (bad key, unverified sending domain,
         # rate limit). Surface as success=False; safe_background_email logs it
-        # at ERROR (Sprint 905, A7: a signup whose verification email never
+        # at ERROR (a signup whose verification email never
         # leaves must reach Sentry).
         log_secure_operation("email_error", f"Resend HTTP error status={e.status_code}")
         return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
     except (OSError, ValueError, RuntimeError) as e:
         logger.exception("Verification email send failed")
         log_secure_operation("email_error", sanitize_exception(e, context="email delivery"))
+        return EmailResult(success=False, message="Email delivery failed. Please try again later.")
+
+
+# =============================================================================
+# UNVERIFIED ACCOUNT REMINDER
+# =============================================================================
+
+
+def send_unverified_account_reminder_email(
+    to_email: str, token: str, *, days_left: int, deletion_date: date, user_name: Optional[str] = None
+) -> EmailResult:
+    """Tell a never-verified account it will be deleted in ``days_left`` days unless it verifies."""
+    import html as html_mod
+
+    if not RESEND_API_KEY:
+        log_secure_operation("email_skipped", "Resend API key not configured")
+        return EmailResult(success=False, message="Email service is not configured.")
+
+    values = {
+        "verification_url": f"{FRONTEND_URL}/verify-email?token={token}",
+        "days_left": f"{days_left} day" if days_left == 1 else f"{days_left} days",
+        "deletion_date": f"{deletion_date.day} {deletion_date:%B %Y}",
+        "frontend_url": FRONTEND_URL.rstrip("/"),
+        "year": datetime.now(UTC).year,
+    }
+    text = _load_template("unverified_reminder_email.txt").format(
+        greeting=f"Hello {user_name}," if user_name else "Hello,", **values
+    )
+    html = _load_template("unverified_reminder_email.html").format(
+        greeting=f"Hello {html_mod.escape(user_name)}," if user_name else "Hello,", **values
+    )
+    subject = f"Your Paciolus account will be deleted in {values['days_left']} unless you verify your email"
+
+    try:
+        message_id = _send_email(to_email, subject, text, html=html)
+        log_secure_operation("email_sent", "Unverified account reminder sent")
+        return EmailResult(success=True, message="Unverified account reminder sent", message_id=message_id)
+    except EmailProviderError as e:
+        log_secure_operation("email_error", f"Resend HTTP error (unverified reminder) status={e.status_code}")
+        return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
+    except (OSError, ValueError, RuntimeError) as e:
+        logger.exception("Unverified account reminder send failed")
+        log_secure_operation("email_error", sanitize_exception(e, context="unverified account reminder"))
         return EmailResult(success=False, message="Email delivery failed. Please try again later.")
 
 
@@ -319,7 +360,7 @@ def send_password_reset_email(to_email: str, token: str, user_name: Optional[str
         return EmailResult(success=True, message="Password reset email sent", message_id=message_id)
 
     except EmailProviderError as e:
-        # Sprint 713: see send_verification_email for rationale.
+        # See send_verification_email for rationale.
         log_secure_operation("email_error", f"Resend HTTP error (password reset) status={e.status_code}")
         return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
     except (OSError, ValueError, RuntimeError) as e:
@@ -380,7 +421,7 @@ def send_contact_form_email(
         return EmailResult(success=True, message="Contact form email sent", message_id=message_id)
 
     except EmailProviderError as e:
-        # Sprint 713: see send_verification_email for rationale.
+        # See send_verification_email for rationale.
         log_secure_operation("contact_email_error", f"Resend HTTP error (contact) status={e.status_code}")
         return EmailResult(success=False, message=f"Email delivery failed (Resend {e.status_code}).")
     except (OSError, ValueError, RuntimeError) as e:
@@ -389,7 +430,7 @@ def send_contact_form_email(
         return EmailResult(success=False, message="Email delivery failed. Please try again later.")
 
 
-# Sprint 939: the only inquiry types the acknowledgment will name. The route's
+# The only inquiry types the acknowledgment will name. The route's
 # Literal already restricts them; this keeps the email from ever echoing
 # visitor-typed text if a caller passes something else.
 _ACK_INQUIRY_TYPES = frozenset({"General", "Walkthrough Request", "Support", "Enterprise"})
@@ -397,7 +438,7 @@ CONTACT_ACK_SUBJECT = "We received your message"
 
 
 def send_contact_acknowledgment_email(to_email: str, inquiry_type: str) -> EmailResult:
-    """Tell a contact-form visitor their message arrived (Sprint 939).
+    """Tell a contact-form visitor their message arrived.
 
     Fixed wording only: anyone can type any address into the public form, so
     nothing the visitor typed (name, company, message) is echoed back. That
@@ -454,7 +495,7 @@ def send_contact_form_and_acknowledgment(
 
 
 # =============================================================================
-# EMAIL CHANGE NOTIFICATION (Sprint 203)
+# EMAIL CHANGE NOTIFICATION
 # =============================================================================
 
 
@@ -462,6 +503,8 @@ def send_email_change_notification(
     to_email: str,
     new_email: str,
     user_name: Optional[str] = None,
+    *,
+    cancel_token: str,
 ) -> EmailResult:
     """
     Send a security notification to the OLD email address when an email change
@@ -471,6 +514,7 @@ def send_email_change_notification(
         to_email: The user's current (old) email address
         new_email: The new email address (masked in the notification)
         user_name: Optional user name for personalization
+        cancel_token: Signed token for the link that cancels this change (shared.email_change_token)
 
     Returns:
         EmailResult indicating success/failure
@@ -489,7 +533,10 @@ def send_email_change_notification(
         f"New email: {masked}\n\n"
         f"A verification email has been sent to the new address. "
         f"Your current email will remain active until the new one is verified.\n\n"
-        f"If you did not request this change, please change your password immediately.\n\n"
+        f"If you did not request this change, cancel it here:\n"
+        f"{FRONTEND_URL}/cancel-email-change?token={cancel_token}\n\n"
+        f"Then change your password immediately.\n\n"
+        f"The cancel link works for {EMAIL_CHANGE_CANCEL_DAYS} days, while the change is waiting to be verified.\n\n"
         f"— The Paciolus Team\n"
     )
 
@@ -506,7 +553,7 @@ def send_email_change_notification(
         return EmailResult(success=True, message="Email change notification sent", message_id=message_id)
 
     except EmailProviderError as e:
-        # Sprint 713: see send_verification_email for rationale.
+        # See send_verification_email for rationale.
         log_secure_operation("email_change_notification_error", f"Resend HTTP error status={e.status_code}")
         return EmailResult(
             success=False,
@@ -534,7 +581,7 @@ def is_email_service_configured() -> bool:
 
 
 # =============================================================================
-# DUNNING EMAILS (Sprint 591)
+# DUNNING EMAILS
 # =============================================================================
 
 
@@ -593,15 +640,20 @@ _P = '<p style="color:#212121;font-size:15px;line-height:1.6">'
 _RECORDS_READABLE = "Your client list, analysis summaries and engagement entries remain readable."
 
 
-def send_dunning_first_failure(to_email: str, amount: str, plan_name: str, portal_url: str) -> EmailResult:
-    """First payment failure. QP-1 (2026-12-01): paid features stay on while the card is retried."""
+def send_dunning_first_failure(to_email: str, amount: str | None, plan_name: str, portal_url: str) -> EmailResult:
+    """First payment failure. Paid features stay on while the card is retried.
+
+    ``amount`` is the failed invoice's amount; None leaves it out.
+    """
+    amount_html = f" of <strong>{amount}</strong>" if amount else ""
+    amount_plain = f" of {amount}" if amount else ""
     body = (
-        f"{_P}Your payment of <strong>{amount}</strong> for <strong>{plan_name}</strong> didn't go through. "
+        f"{_P}Your payment{amount_html} for <strong>{plan_name}</strong> didn't go through. "
         f"Your paid features stay on while we retry the card. {_RECORDS_READABLE}</p>"
         f"{_P}We'll try the card again in a few days. To update your payment method now, click below:</p>"
     )
     plain = (
-        f"Your payment of {amount} for {plan_name} didn't go through. Your paid features stay on while we "
+        f"Your payment{amount_plain} for {plan_name} didn't go through. Your paid features stay on while we "
         f"retry the card. {_RECORDS_READABLE} We'll try the card again in a few days. "
         f"Update your payment method: {portal_url}"
     )
@@ -613,15 +665,17 @@ def send_dunning_first_failure(to_email: str, amount: str, plan_name: str, porta
     )
 
 
-def send_dunning_second_failure(to_email: str, amount: str, portal_url: str) -> EmailResult:
-    """Second failure. Paid features stay on (QP-1)."""
+def send_dunning_second_failure(to_email: str, amount: str | None, portal_url: str) -> EmailResult:
+    """Second failure. Paid features stay on (QP-1). ``amount`` None leaves it out."""
+    amount_html = f"<strong>{amount}</strong> " if amount else ""
+    amount_plain = f"{amount} " if amount else ""
     body = (
-        f"{_P}We've tried twice to process your <strong>{amount}</strong> payment. Your paid features are "
+        f"{_P}We've tried twice to process your {amount_html}payment. Your paid features are "
         f"still on while we retry. {_RECORDS_READABLE}</p>"
         f"{_P}Update your payment method to keep them:</p>"
     )
     plain = (
-        f"We've tried twice to process your {amount} payment. Your paid features are still on while we "
+        f"We've tried twice to process your {amount_plain}payment. Your paid features are still on while we "
         f"retry. {_RECORDS_READABLE} Update your payment method: {portal_url}"
     )
     return _send_dunning_email(
@@ -673,14 +727,16 @@ def send_dunning_suspended(to_email: str, reactivation_url: str) -> EmailResult:
     )
 
 
-def send_dunning_recovered(to_email: str, amount: str) -> EmailResult:
-    """Payment recovered."""
+def send_dunning_recovered(to_email: str, amount: str | None) -> EmailResult:
+    """Payment recovered. ``amount`` is the paid invoice's amount; None leaves it out."""
+    amount_html = f" of <strong>{amount}</strong>" if amount else ""
+    amount_plain = f" of {amount}" if amount else ""
     body = (
-        f"{_P}Your payment of <strong>{amount}</strong> has been processed successfully. "
+        f"{_P}Your payment{amount_html} has been processed successfully. "
         "Your subscription is up to date.</p>"
         '<p style="color:#4A7C59;font-size:15px;line-height:1.6;font-weight:600">No action needed.</p>'
     )
-    plain = f"Your payment of {amount} has been processed. Your subscription is up to date. No action needed."
+    plain = f"Your payment{amount_plain} has been processed. Your subscription is up to date. No action needed."
     return _send_dunning_email(
         to_email,
         "Payment received — you're all set!",
@@ -695,7 +751,7 @@ def send_trial_ending_email(
     plan_name: str,
     portal_url: str,
 ) -> EmailResult:
-    """Sprint 690: 3-day trial-ending notice.
+    """3-day trial-ending notice.
 
     Fired by the ``customer.subscription.trial_will_end`` Stripe webhook
     (which delivers 3 days before the trial converts). Reuses the dunning
@@ -728,7 +784,7 @@ def send_trial_ending_email(
     )
 
 
-# Sprint 926 (QP-9): wording taken from the Terms (§8.2, §8.3) and the checkout page's trial,
+# Wording taken from the Terms (§8.2, §8.3) and the checkout page's trial,
 # renewal and refund disclosure; it adds no promise those pages do not make.
 SUBSCRIPTION_REFUND_LINE = (
     "First-time paid subscribers are covered by a 30-day money-back guarantee — email support@paciolus.com."
@@ -746,7 +802,7 @@ def send_subscription_confirmation_email(
     billing_url: str,
     terms_url: str,
 ) -> EmailResult:
-    """Sprint 926 (QP-9): confirmation after checkout — plan, price, trial end and first charge,
+    """Confirmation after checkout — plan, price, trial end and first charge,
     renewal, how to cancel and the 30-day money-back guarantee as the Terms state it.
 
     Sent once per subscription from the ``checkout.session.completed`` webhook, after the
@@ -766,7 +822,7 @@ def send_subscription_confirmation_email(
     else:
         rows.append(("First charge", f"{price}{less_promo}, at checkout"))
         if renewal_date:
-            # Codex #416 (P2): a promo can last past the first charge (MONTHLY20 is three months),
+            # A promo can last past the first charge (MONTHLY20 is three months),
             # so the next charge is qualified rather than shown as the list price.
             promo_note = " less your promo discount while it applies," if discounted else ""
             rows.append(("Next charge", f"{price}{promo_note} on {renewal_date}"))
@@ -800,15 +856,3 @@ def send_subscription_confirmation_email(
         _dunning_html("Subscription Confirmed", body, billing_url, "Manage Subscription"),
         plain,
     )
-
-
-def get_service_status() -> dict:
-    """Get email service configuration status (for admin/debug)."""
-    return {
-        "configured": is_email_service_configured(),
-        "provider": "resend",
-        "from_email": EMAIL_FROM_ADDRESS,
-        "from_name": EMAIL_FROM_NAME,
-        "token_expiry_hours": VERIFICATION_TOKEN_EXPIRY_HOURS,
-        "resend_cooldown_minutes": RESEND_COOLDOWN_MINUTES,
-    }

@@ -1,5 +1,5 @@
 /**
- * Sprint 689c: IntercompanyEliminationPage gating + happy-path render tests.
+ * IntercompanyEliminationPage gating + happy-path render tests.
  */
 import IntercompanyEliminationPage from '@/app/tools/intercompany/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

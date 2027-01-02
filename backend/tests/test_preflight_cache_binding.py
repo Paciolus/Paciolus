@@ -1,4 +1,4 @@
-"""Sprint 840: preflight tokens are single-use and bound to the uploading user."""
+"""Preflight tokens are single-use and bound to the uploading user."""
 
 import threading
 

@@ -1,6 +1,5 @@
 """
-Engagement ZIP Export — Sprint 101
-Phase X: Engagement Layer
+Engagement ZIP Export
 
 Generates a diagnostic package ZIP containing:
   - anomaly_summary.pdf — Anomaly summary report

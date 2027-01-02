@@ -1,5 +1,5 @@
 /**
- * Sprint 277: useBatchUpload hook tests
+ * useBatchUpload hook tests
  *
  * Tests the useBatchUpload hook that wraps BatchUploadContext
  * with computed stats, derived state, and helper functions.

@@ -14,11 +14,8 @@ SQLAlchemy 2.0 style, which is what every model in this codebase now uses::
 
     total_assets: Mapped[float] = mapped_column(Float, nullable=True)
 
-Until the 2026-10-22 review this checker recognised only ``Column(...)``.
-The models had already migrated wholesale to ``mapped_column``, so the rule
-matched **0 of 87** declarations inside its own four protected classes and
-printed a confident pass over an empty scan. A ``Float`` monetary column
-injected directly into ``DiagnosticSummary`` did not trip it.
+The models use ``mapped_column``. A checker that recognised only ``Column(...)`` would match none of their
+declarations and print a confident pass over an empty scan.
 
 Its unit tests passed throughout, because they were written against synthetic
 ``Column(Float, ...)`` sources — a syntax the repository does not contain.
@@ -33,12 +30,10 @@ about what the declarations *contain* — only that none were invisible. A
 parser that silently narrows produces no other signal, because the cases it
 stops seeing simply stop being asserted.
 
-**The oracle must not share the parser's blind spot.** An earlier draft of
-this very function counted candidates with :func:`_call_factory_name` — the
-same helper the parser uses — so removing ``mapped_column`` from
-:data:`COLUMN_FACTORIES` would have dropped both counts to zero and the
-coverage check would have passed on a scan of nothing. That is Sprint 786c's
-defect reproduced inside the fix for it.
+**The oracle must not share the parser's blind spot.** If it counted candidates with
+:func:`_call_factory_name`, the helper the parser uses, removing ``mapped_column`` from
+:data:`COLUMN_FACTORIES` would drop both counts to zero and the coverage check would pass on a scan of
+nothing.
 
 The independent oracle is the **SQLAlchemy 2.0 type annotation**: in this
 codebase every mapped attribute is written ``name: Mapped[T] = <factory>(...)``,
@@ -61,8 +56,7 @@ from ..accounting_policy_guard import Violation
 RULE = "no_float_monetary"
 
 # Both column-declaration constructors. ``mapped_column`` is the 2.0 form and
-# the only one this codebase actually uses; ``Column`` is kept for legacy
-# models and for any module that has not migrated.
+# the one this codebase uses; ``Column`` covers any model written the older way.
 COLUMN_FACTORIES = frozenset({"Column", "mapped_column"})
 
 # Monetary types that are acceptable. Present for the error message only —

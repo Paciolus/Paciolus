@@ -66,7 +66,7 @@ const eslintConfig = [
           message: 'Direct innerHTML assignment is an XSS sink. Use textContent or DOM APIs.',
         },
         {
-          // Sprint 744: ban direct fetch() outside the canonical transport allowlist.
+          // Ban direct fetch() outside the canonical transport allowlist.
           // Use apiClient (apiGet/apiPost/apiPut/apiDelete), apiDownload, or uploadFetch.
           // Allowlist: utils/transport.ts, utils/authMiddleware.ts, utils/downloadAdapter.ts,
           // utils/uploadTransport.ts, contexts/AuthSessionContext.tsx, app/shared/[token]/page.tsx.
@@ -197,7 +197,7 @@ const eslintConfig = [
     },
   },
   {
-    // Sprint 744: allowlist for direct fetch() — low-level transport / auth / public share modules.
+    // Allowlist for direct fetch() — low-level transport / auth / public share modules.
     files: [
       'src/utils/transport.ts',
       'src/utils/authMiddleware.ts',

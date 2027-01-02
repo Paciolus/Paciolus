@@ -1,4 +1,4 @@
-# Design-token lint allowlist — Sprint 782a
+# Design-token lint allowlist
 #
 # Exceptions to the Oat & Obsidian palette mandate in CLAUDE.md, checked by
 # scripts/lint_design_tokens.py.

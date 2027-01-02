@@ -52,6 +52,16 @@ integrity check flags it. Override with `BACKUP_KEEP_DAILY` /
 `BACKUP_KEEP_MONTHLY` or the manual-run inputs; `dry_run_retention` lists what
 would go without deleting.
 
+**How long a deleted record stays in R2** (Sprint 1064): with the defaults and
+one healthy backup a day, at most **63 days** after the deletion. The worst case
+is a deletion just after the last backup of a 30-day month (30 June, 30
+November): that backup is the month's monthly copy until the first backup three
+months on (1 September, 1 February). `tests/test_backup_scripts.py` simulates two
+years of daily backups and fails if a retention change moves the figure.
+Retention runs only after a successful backup and counts days that have one, so
+while backups fail nothing ages out and the figure grows by the length of the
+outage. Neon's own history window (7 days, read 2026-12-24) is separate.
+
 ### Verdicts
 
 Every script and workflow uses the same three outcomes, and the job status
@@ -101,7 +111,7 @@ cron job → **Trigger Run**; the log ends `PASS — dispatched …`, and a `wor
 to R2 (Daily)* appears in Actions within a minute (it skips if a backup under 20 h old exists).
 
 Optional repository **variables** are not used; the defaults (26 h freshness,
-1-day PITR floor, 30/12 retention) live in the scripts and can be overridden
+1-day PITR floor, retention of 30 daily + 3 monthly copies) live in the scripts and can be overridden
 with env vars `BACKUP_MAX_AGE_HOURS`, `PITR_MIN_DAYS`, `BACKUP_KEEP_DAILY`,
 `BACKUP_KEEP_MONTHLY`.
 
@@ -252,7 +262,7 @@ Pick the mechanism by what was lost.
    DATABASE_URL=… alembic -c alembic_legacy.ini upgrade d881b3c5e7f9
    DATABASE_URL=… alembic upgrade head
    ```
-   (Rehearsed in `tests/test_migration_baseline_sprint_901.py`. Never run
+   (Rehearsed in `tests/test_migration_baseline_matches_orm.py`. Never run
    `alembic_legacy.ini` past `d881b3c5e7f9` or on a newer database.)
 5. Render `paciolus-api` → Environment → set `DATABASE_URL` to the new
    **pooled** URL → deploy. Confirm the live deploy SHA matches `main`
@@ -294,6 +304,9 @@ would fail. See the finding in `tasks/todo.md`.
 
 ### Render cron job `paciolus-backup-trigger` (Sprint 913)
 
+Each run also starts `uptime-check.yml` (the outside alarm for the account deletion job) and, on its days,
+`tax-tables-fetch.yml`, with the same token.
+
 | Variable | What it protects | Issuer / where created | Expires |
 |---|---|---|---|
 | `GITHUB_DISPATCH_TOKEN` | Can start (and read) Actions runs on `Paciolus/Paciolus`, nothing else | GitHub fine-grained token (§2) | **2027-12-04** (created 2026-12-04; CEO read it off GitHub 2026-12-05). Renew by 2027-11-27 — a calendar reminder is set |
@@ -315,7 +328,6 @@ Values live only in Render → `paciolus-api` → Environment. Expiries are **un
 | `R2_EXPORTS_ACCESS_KEY_ID` / `R2_EXPORTS_SECRET_ACCESS_KEY` (+ `_BUCKET`, `_ENDPOINT`) | Export-share bytes in `paciolus-exports` | Cloudflare R2 token, scoped to that bucket | unknown — all four confirmed set on Render 2026-12-05 (names only, via the Render API) |
 | `R2_BACKUPS_*` (four) | Same names as the GitHub secrets; on Render since 2026-04-23 | Cloudflare R2 | unknown |
 | `LOKI_URL` / `LOKI_USER` / `LOKI_TOKEN` | Optional log shipping (off by default) | Grafana Cloud | Only if enabled |
-| `ANALYTICS_WRITE_KEY` | Optional analytics | — | Only if set |
 
 ### Yearly rotation and sign-off — **November 1**
 

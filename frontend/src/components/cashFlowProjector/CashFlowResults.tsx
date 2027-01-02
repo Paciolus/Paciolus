@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Cash Flow Projector results — Sprint 689g.
+ * Cash Flow Projector results.
  *
  * Renders a per-scenario summary grid (base / stress / best) with
  * 30 / 60 / 90 horizon summaries. Daily detail lives in the CSV export.
@@ -75,7 +75,7 @@ function ScenarioCard({ name, scenario }: { name: string; scenario: ScenarioResu
       : 'border-oatmeal-300 bg-oatmeal-50'
 
   return (
-    <div className={`ledger-panel p-5 border ${tone}`}>
+    <div className={`rounded-xs p-5 border ${tone}`}>
       <div className="font-serif text-content-primary capitalize mb-2">{name}</div>
       <dl className="text-xs font-sans space-y-1">
         <dt className="text-content-tertiary">Goes negative</dt>

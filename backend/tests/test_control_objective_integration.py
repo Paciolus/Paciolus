@@ -1,5 +1,5 @@
 """
-Control-Objective Integration Tests — Sprint 379
+Control-Objective Integration Tests
 
 Maps 5 control objectives to deterministic integration scenarios:
 
@@ -265,9 +265,8 @@ class TestRevenueContractRecognitionTiming:
         self.by_key = {r.test_key: r for r in self.results}
 
     def test_battery_returns_18_results(self):
-        """14 core + 4 contract = 18 total results. Sprint 683 split RT-09 into
-        RT-09 (cut-off) + RT-09b (prior-period) and added RT-17 (Contract Validity),
-        growing the core count 12 -> 14."""
+        """14 core + 4 contract = 18 total results. RT-09 (cut-off) and RT-09b (prior-period) are separate
+        tests; RT-17 is Contract Validity."""
         assert len(self.results) == 18
 
     def test_no_contract_tests_skipped(self):
@@ -328,9 +327,17 @@ class TestRevenueContractRecognitionTiming:
         from revenue_testing_engine import calculate_revenue_composite_score
 
         score = calculate_revenue_composite_score(self.results, len(self.entries))
-        # With full evidence, all 18 tests run — tests_run should be 18
-        # (Sprint 683: 12 core -> 14 core after RT-09 split + RT-17 add)
-        assert score.tests_run == 18
+        # With full evidence all 18 tests are listed (14 core + 4 contract). tests_run counts the ones that
+        # ran — trend variance (no prior-period total) and Benford (10 entries, minimum 50) are listed as
+        # not run.
+        assert len(self.results) == 18
+        skipped = {r.test_key for r in self.results if r.skipped}
+        assert skipped == {"trend_variance", "benford_law"}
+        assert score.tests_run == 18 - len(skipped) == 16
+        # And the score leaves them out — it equals the score of
+        # the 16 tests that ran alone.
+        ran = [r for r in self.results if not r.skipped]
+        assert score.score == calculate_revenue_composite_score(ran, len(self.entries)).score
 
     def test_no_evidence_skips_all_contract_tests(self):
         """When evidence.level == 'none', all 4 contract tests are skipped."""
@@ -785,9 +792,8 @@ class TestIFRSBenchmarkComparability:
     """
 
     def test_benchmark_source_is_disclosed_without_unverified_attribution(self):
-        """Sprint 837: the old test pinned "SEC EDGAR" as a source, but the figures'
-        provenance is unverified, so the attribution was removed. The source is
-        still disclosed, as Paciolus reference values."""
+        """The figures' provenance is unverified, so no primary source ("SEC EDGAR") is named. The source is
+        disclosed as Paciolus reference values."""
         from benchmark_engine import get_benchmark_sources
 
         sources = get_benchmark_sources()

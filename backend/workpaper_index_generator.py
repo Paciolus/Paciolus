@@ -1,6 +1,6 @@
 """
-Workpaper Index Generator — Sprint 100
-Phase X: Engagement Layer
+Workpaper Index Generator
+Engagement Layer
 
 Generates a document register, file manifest, and cross-reference matrix
 for an engagement. Auditor sign-off fields are BLANK by design.
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from engagement_model import Engagement, ToolName, ToolRun
 from follow_up_items_model import FollowUpItem
 from models import Client
+from shared.utc_time import utc_iso
 
 # ---------------------------------------------------------------------------
 # Display maps
@@ -36,7 +37,7 @@ TOOL_LABELS = {
     ToolName.INVENTORY_TESTING: "Inventory Testing",
     ToolName.STATISTICAL_SAMPLING: "Statistical Sampling",
     ToolName.FLUX_ANALYSIS: "Flux Analysis",
-    # Sprint 787 — the Sprint 689 tools
+    # Access-control, consolidation, tax-form and forecast tools
     ToolName.SOD_CHECKER: "Segregation of Duties",
     ToolName.INTERCOMPANY_ELIMINATION: "Intercompany Elimination",
     ToolName.W2_RECONCILIATION: "W-2 / W-3 Reconciliation",
@@ -59,7 +60,7 @@ TOOL_LEAD_SHEET_REFS = {
     ToolName.INVENTORY_TESTING: ["IN-1 through IN-10", "C (Inventory)"],
     ToolName.STATISTICAL_SAMPLING: ["SSM (Sampling Design & Evaluation)"],
     ToolName.FLUX_ANALYSIS: ["Flux (Period-over-Period)", "A-Z (all lead sheets)"],
-    # Sprint 787 — the Sprint 689 tools
+    # Access-control, consolidation, tax-form and forecast tools
     ToolName.SOD_CHECKER: ["SOD (Role/Permission Matrix)", "A-Z (access-control scope)"],
     ToolName.INTERCOMPANY_ELIMINATION: ["ICE (Elimination Worksheet)", "A-Z (consolidation scope)"],
     ToolName.W2_RECONCILIATION: ["W23 (Payroll YTD to W-2/W-3)", "N (Payroll Expenses)"],
@@ -81,7 +82,7 @@ class WorkpaperIndexGenerator:
         self.db = db
 
     def _verify_engagement_access(self, user_id: int, engagement_id: int) -> Optional[Engagement]:
-        """Same rule as every engagement route (Sprint 853): the firm's members
+        """Same rule as every engagement route: the firm's members
         reach a firm engagement, the creator reaches a personal one."""
         from engagement_manager import EngagementManager
 
@@ -133,7 +134,7 @@ class WorkpaperIndexGenerator:
                     "tool_name": tool_name.value,
                     "tool_label": TOOL_LABELS.get(tool_name, tool_name.value),
                     "run_count": len(runs),
-                    "last_run_date": latest.run_at.isoformat() if latest and latest.run_at else None,
+                    "last_run_date": utc_iso(latest.run_at) if latest else None,
                     "status": "completed" if runs else "not_started",
                     "lead_sheet_refs": TOOL_LEAD_SHEET_REFS.get(tool_name, []),
                 }

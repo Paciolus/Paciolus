@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Consolidation worksheet — Sprint 689c.
+ * Consolidation worksheet.
  *
  * Renders the standard consolidation layout: per-entity debit/credit
  * totals, then the eliminations row, then the consolidated total.

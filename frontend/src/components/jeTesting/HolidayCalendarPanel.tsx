@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * HolidayCalendarPanel — Sprint 831
+ * HolidayCalendarPanel
  *
  * The auditor's holiday calendar for this client, sent with the next JE run.
  * The default list is the US federal holidays (5 U.S.C. 6103). The auditor

@@ -1,6 +1,5 @@
 """
 Paciolus — Accrual Completeness Estimator PDF Memo Generator
-Sprint 290 / Sprint 513
 
 Custom memo using memo_base.py primitives. Pattern B (custom sections).
 Sections: Cover → Header → I. Scope → II. Accrual Accounts & Reasonableness →
@@ -24,6 +23,7 @@ from pdf import (
     create_leader_dots,
     format_classical_date,
 )
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     RISK_TIER_DISPLAY,
@@ -36,6 +36,8 @@ from shared.memo_base import (
     standard_table_style,
     wrap_table_strings,
 )
+from shared.methodology_record import standard_citation
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.monetary import quantize_monetary
 from shared.safe_paragraph import Paragraph, escape_markup, user_text
 from shared.scope_methodology import (
@@ -44,7 +46,7 @@ from shared.scope_methodology import (
     build_scope_statement,
 )
 
-# _standard_table_style consolidated into shared.memo_base.standard_table_style (Sprint 527)
+# _standard_table_style is shared.memo_base.standard_table_style
 _standard_table_style = standard_table_style
 
 
@@ -54,7 +56,7 @@ def _money(value: object) -> str:
     return f"${amount:,.2f}"
 
 
-# Sprint 887 (OUT-08): the threshold's origin as the memo states it.
+# The threshold's origin as the memo states it.
 _THRESHOLD_SOURCE_TEXT = {
     "default": "Paciolus default (a software setting, not a professional standard)",
     "entered": "entered for this run",
@@ -114,9 +116,9 @@ def generate_accrual_completeness_memo(
         ratio = report_result.get("accrual_to_run_rate_pct")
         threshold = report_result.get("threshold_pct", 50)
         meets_threshold = report_result.get("meets_threshold", False)
-        # Sprint 887 (OUT-08): where the threshold came from, said wherever it is shown.
+        # Where the threshold came from, said wherever it is shown.
         threshold_source = _THRESHOLD_SOURCE_TEXT.get(report_result.get("threshold_source") or "", "Not available")
-        at_or_above_label = f"At or Above Threshold (\u2265{threshold:.0f}%)"
+        at_or_above_label = f"At or Above Threshold (\u2265{threshold:g}%)"
         prior_available = report_result.get("prior_available", False)
         prior_opex = report_result.get("prior_operating_expenses")
         deferred_revenue_accounts = report_result.get("deferred_revenue_accounts", [])
@@ -127,7 +129,7 @@ def generate_accrual_completeness_memo(
         findings = report_result.get("findings", [])
         procedures = report_result.get("suggested_procedures", [])
 
-        # Sprint 884 (OUT-05): every amount is shown half-up to the cent, and
+        # Every amount is shown half-up to the cent, and
         # the total is the sum of the account rows as shown — not a separately
         # rounded figure from the payload, which a client can send unaligned.
         account_rows = [a for a in accrual_accounts if isinstance(a, dict)]
@@ -156,7 +158,7 @@ def generate_accrual_completeness_memo(
         scope_lines.extend(
             [
                 create_leader_dots("Prior Period Data", "Included" if prior_available else "Not provided"),
-                create_leader_dots("Threshold", f"{threshold:.0f}%"),
+                create_leader_dots("Threshold", f"{threshold:g}%"),
                 create_leader_dots("Threshold Source", threshold_source),
             ]
         )
@@ -186,6 +188,7 @@ def generate_accrual_completeness_memo(
             framework=resolved_framework,
             domain_label="accrual completeness estimation",
         )
+        build_file_notes(story, styles, report_result)
 
         # ── II. ACCRUAL ACCOUNTS & REASONABLENESS ──
         if accrual_accounts:
@@ -335,7 +338,7 @@ def generate_accrual_completeness_memo(
             analysis_data.append(["Monthly Run-Rate", f"${monthly_run_rate:,.2f}"])
             analysis_data.append(["Total Accrued Balance (excl. Deferred Revenue)", _money(total_accrued)])
             analysis_data.append(["Accrual-to-Run-Rate Ratio", f"{ratio:.1f}%" if ratio is not None else "N/A"])
-            analysis_data.append(["Threshold", f"{threshold:.0f}%"])
+            analysis_data.append(["Threshold", f"{threshold:g}%"])
             analysis_data.append(
                 [
                     at_or_above_label,
@@ -349,13 +352,13 @@ def generate_accrual_completeness_memo(
             story.append(analysis_table)
             story.append(Spacer(1, 8))
 
-            # Sprint 887 (OUT-08): the comparison and the threshold's origin only. The ratio
+            # The comparison and the threshold's origin only. The ratio
             # compares the accrued balance with one month of prior-period operating expenses;
             # whether balances are reasonable or complete is for the auditor to evaluate.
             if ratio is not None:
                 position = "at or above" if meets_threshold else "below"
                 conclusion = (
-                    f"The accrual-to-run-rate ratio is {ratio:.1f}%, {position} the {threshold:.0f}% threshold. "
+                    f"The accrual-to-run-rate ratio is {ratio:.1f}%, {position} the {threshold:g}% threshold. "
                     f"Threshold source: {threshold_source}."
                 )
                 if not meets_threshold:
@@ -568,6 +571,7 @@ def generate_accrual_completeness_memo(
             framework=resolved_framework,
             domain_label="accrual completeness estimation",
         )
+        build_methodology_identity(story, styles, report_result.get("methodology"))
         build_authoritative_reference_block(
             story,
             styles,
@@ -591,8 +595,9 @@ def generate_accrual_completeness_memo(
             styles,
             sources_tool=None,
             domain="accrual completeness estimation",
-            isa_reference="ISA 520 (Analytical Procedures)",
+            isa_reference=standard_citation("ISA 520"),
         )
+        build_methodology_appendix(story, styles, doc_width, report_result.get("methodology"))
 
     return render_memo(
         "Accrual Completeness Estimator",
@@ -605,6 +610,9 @@ def generate_accrual_completeness_memo(
             "source_document_title": source_document_title or "",
             "source_context_note": source_context_note or "",
             "fiscal_year_end": fiscal_year_end or "",
+            # Printed on the cover, as the testing memos do.
+            "prepared_by": prepared_by or "",
+            "reviewed_by": reviewed_by or "",
         },
         running_header="Accrual Completeness Estimator",
     )

@@ -1,9 +1,11 @@
 /**
- * Segregation of Duties — Sprint 689b.
+ * Segregation of Duties.
  *
  * Shapes mirror backend/routes/sod.py Pydantic schemas and
  * backend/sod_engine.py dataclasses.
  */
+
+import type { MethodologyRecord } from './testingShared'
 
 export type SODSeverity = 'high' | 'medium' | 'low'
 export type SODRiskTier = 'high' | 'moderate' | 'low'
@@ -57,7 +59,7 @@ export interface SODUserSummary {
   risk_score: number
   risk_tier: SODRiskTier
   /**
-   * Why the tier differs from the score band (Sprint 833) — e.g. a single
+   * Why the tier differs from the score band — e.g. a single
    * HIGH-severity conflict tiers the user high regardless of score. Null when
    * the tier is simply the score band.
    */
@@ -71,8 +73,10 @@ export interface SODAnalysisResponse {
   users_evaluated: number
   users_with_conflicts: number
   high_risk_users: number
-  /** Permissions in the uploaded matrix that no rule references (Sprint 827). */
+  /** Permissions in the uploaded matrix that no rule references. */
   unmatched_permissions?: string[]
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 export interface SODRule {

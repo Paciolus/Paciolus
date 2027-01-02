@@ -1,5 +1,5 @@
 /**
- * Regression test for the 2026-04-09 verify-email 422 incident.
+ * The verification token is sent in the request body, not the URL query string.
  *
  * The bug: `VerificationContext.verifyEmail` was POSTing the token as a
  * URL query parameter with an empty body, but the backend's
@@ -37,7 +37,7 @@ function wrapper({ children }: { children: ReactNode }) {
   return <VerificationProvider>{children}</VerificationProvider>
 }
 
-describe('VerificationContext.verifyEmail — 2026-04-09 regression guard', () => {
+describe('VerificationContext.verifyEmail', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockApiPost.mockResolvedValue({

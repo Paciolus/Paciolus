@@ -14,9 +14,9 @@ This document records the configuration of all monitoring and alerting systems. 
 |---------|-------|
 | **Project** | Paciolus |
 | **DSN** | `[REDACTED — stored in SENTRY_DSN env var]` |
-| **SDK** | `sentry-sdk 2.53.0` (backend), `@sentry/nextjs 10.40.0` (frontend) |
+| **SDK** | `sentry-sdk 3.1.0` (backend), `@sentry/nextjs 10.40.0` (frontend) |
 | **Traces Sample Rate** | 0.1 (10% of requests) |
-| **PII Scrubbing** | `before_send` hook strips request bodies (Zero-Storage compliance) |
+| **PII Scrubbing** | `data_collection` collects no user, IP, cookies, bodies or query strings; `before_send` / `before_send_span` strip again (`backend/shared/sentry_scrubber.py`) |
 | **Environment** | `production` / `staging` |
 
 ### Alert Rules

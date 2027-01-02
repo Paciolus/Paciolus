@@ -1,5 +1,5 @@
 /**
- * Sprint 924 (QA-8): the dashboard greets a brand-new account with "Welcome", not
+ * The dashboard greets a brand-new account with "Welcome", not
  * "Welcome back", and says the activity rows are summaries. Kept apart from
  * DashboardPage.test.tsx (same mocks) so the two change independently.
  */
@@ -70,14 +70,14 @@ const emptyStats = {
 
 function serve(stats: object, activity: object[]) {
   mockApiGet.mockImplementation((endpoint: string) => {
-    if (endpoint === '/dashboard/stats') return Promise.resolve({ ok: true, status: 200, data: stats })
+    if (endpoint.startsWith('/dashboard/stats')) return Promise.resolve({ ok: true, status: 200, data: stats })
     if (endpoint.startsWith('/activity/tool-feed')) return Promise.resolve({ ok: true, status: 200, data: activity })
     if (endpoint === '/settings/preferences') return Promise.resolve({ ok: true, status: 200, data: { favorite_tools: [] } })
     return Promise.resolve({ ok: false, status: 404 })
   })
 }
 
-describe('DashboardPage greeting and activity note (Sprint 924)', () => {
+describe('DashboardPage greeting and activity note', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockApiPut.mockResolvedValue({ ok: true, status: 200, data: { favorite_tools: [] } })
@@ -86,7 +86,7 @@ describe('DashboardPage greeting and activity note (Sprint 924)', () => {
   it('says "Welcome", not "Welcome back", to a brand-new account', async () => {
     serve(emptyStats, [])
     render(<DashboardPage />)
-    await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/dashboard/stats', 'test-token'))
+    await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith(expect.stringMatching(/^\/dashboard\/stats\?day_start=/), 'test-token'))
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Welcome, Test User/))
     expect(screen.queryByText(/Welcome back/)).toBeNull()
     expect(screen.queryByTestId('activity-summary-note')).toBeNull()

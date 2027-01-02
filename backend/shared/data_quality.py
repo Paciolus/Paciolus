@@ -1,5 +1,5 @@
 """
-Shared Data Quality Assessment — Sprint 152
+Shared Data Quality Assessment
 
 Config-driven field quality assessment used by JE, AP, Revenue, FA,
 Inventory, and Payroll testing engines. Each engine defines domain-specific
@@ -13,6 +13,8 @@ NOT used by:
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
+
+from shared.plurals import agree
 
 
 @dataclass
@@ -61,7 +63,7 @@ def assess_data_quality(
 ) -> DataQualityResult:
     """Assess data quality using config-driven field definitions.
 
-    Algorithm (extracted from the identical pattern in 6 engines):
+    Algorithm:
     1. Calculate fill rate for each field config
     2. Generate issues for fields below their issue_threshold
     3. Required fields use explicit weights from config
@@ -95,10 +97,12 @@ def assess_data_quality(
         if cfg.issue_threshold is not None and rate < cfg.issue_threshold and cfg.issue_template:
             unfilled = total - filled
             issues.append(
-                cfg.issue_template.format(
-                    fill_pct=f"{rate:.0%}",
-                    unfilled=unfilled,
-                    total=total,
+                agree(
+                    cfg.issue_template.format(
+                        fill_pct=f"{rate:.0%}",
+                        unfilled=unfilled,
+                        total=total,
+                    )
                 )
             )
 

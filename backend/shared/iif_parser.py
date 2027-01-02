@@ -27,6 +27,8 @@ from dataclasses import dataclass, field
 import pandas as pd
 from fastapi import HTTPException
 
+from shared.row_limits import refuse_rows_over
+
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────
@@ -141,7 +143,9 @@ def _parse_iif_date(date_str: str) -> str:
 # ─────────────────────────────────────────────────────────────────────
 
 
-def _parse_sections(lines: list[str]) -> tuple[list[dict], IifMetadata]:
+def _parse_sections(
+    lines: list[str], max_rows: int | None = None, tool: str | None = None
+) -> tuple[list[dict], IifMetadata]:
     """Parse IIF lines into transaction records and metadata.
 
     Tracks !TRNS and !SPL headers separately, maps data rows against
@@ -193,6 +197,8 @@ def _parse_sections(lines: list[str]) -> tuple[list[dict], IifMetadata]:
                 continue
             block_id += 1
             in_block = True
+            # Refused one row past the limit, before more rows are built.
+            refuse_rows_over(len(transactions) + 1, max_rows, tool)
             row = dict(zip(trns_headers, parts))
             row["_LINE_TYPE"] = "TRNS"
             row["_BLOCK_ID"] = block_id
@@ -206,6 +212,7 @@ def _parse_sections(lines: list[str]) -> tuple[list[dict], IifMetadata]:
             if len(parts) != len(spl_headers):
                 malformed_count += 1
                 continue
+            refuse_rows_over(len(transactions) + 1, max_rows, tool)
             row = dict(zip(spl_headers, parts))
             row["_LINE_TYPE"] = "SPL"
             row["_BLOCK_ID"] = block_id if in_block else 0
@@ -296,7 +303,7 @@ def _project_transactions(raw_transactions: list[dict]) -> list[dict]:
 # ─────────────────────────────────────────────────────────────────────
 
 
-def parse_iif(file_bytes: bytes, filename: str) -> pd.DataFrame:
+def parse_iif(file_bytes: bytes, filename: str, max_rows: int | None = None, tool: str | None = None) -> pd.DataFrame:
     """Parse IIF file bytes into a transaction-projection DataFrame.
 
     Returns DataFrame with columns:
@@ -316,7 +323,7 @@ def parse_iif(file_bytes: bytes, filename: str) -> pd.DataFrame:
 
     # Parse sections
     lines = text.splitlines()
-    raw_transactions, metadata = _parse_sections(lines)
+    raw_transactions, metadata = _parse_sections(lines, max_rows, tool)
 
     if not raw_transactions:
         raise HTTPException(
@@ -341,7 +348,7 @@ def parse_iif(file_bytes: bytes, filename: str) -> pd.DataFrame:
         encoding=encoding,
     )
 
-    # Log metadata. Sprint 888: no date range — it comes from the file, and logs
+    # Log metadata. No date range — it comes from the file, and logs
     # carry nothing from the upload.
     logger.info(
         "IIF parsed: sections=%s, blocks=%d, rows=%d, accounts=%d, duplicates=%d, malformed=%d, encoding=%s",

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write frontend/src/__tests__/fixtures/csv-input-templates.json from backend/shared/input_templates.py.
 
-Sprint 942: SoD, Intercompany, W-2/W-3 and 1099 parse their uploads in the browser
+SoD, Intercompany, W-2/W-3 and 1099 parse their uploads in the browser
 with CSV-only parsers (``frontend/src/components/*/parseCsv.ts``). Their input
 templates are defined once, in the backend; this fixture carries each template's
 headers, required columns and example rows (as the CSV a user would upload) to the

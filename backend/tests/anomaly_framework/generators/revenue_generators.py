@@ -326,19 +326,17 @@ class RevenueDuplicateEntryGenerator(RevenueGeneratorBase):
 class RevenueContraAnomalyGenerator(RevenueGeneratorBase):
     """RT-12: Inject entries with contra-revenue keywords (returns, refunds).
 
-    Sprint 701: the engine's RT-12 threshold is contra > 15% of gross
+    The engine's RT-12 threshold is contra > 15% of gross
     revenue (RevenueTestingConfig.contra_threshold_pct). Base factory
     gross revenue is ~$200K, so injected contras must exceed ~$30K for
-    the threshold to fire. The prior injection totalled $6.4K (3%) —
-    below the threshold, which is why the test was xfailed. We now
-    inject ~$60K so the test exercises a genuine contra concentration,
+    the threshold to fire. We inject ~$60K so the test exercises a genuine contra concentration,
     not a near-miss.
     """
 
     name = "revenue_contra_anomaly"
     target_test_key = "contra_revenue_anomalies"
 
-    # Sprint 700: contract evidence — meta-test verifies this satisfies
+    # Contract evidence — meta-test verifies this satisfies
     # the revenue engine's contra_revenue_anomalies precondition.
     from shared.engine_contract import GeneratorEvidence as _GE
 

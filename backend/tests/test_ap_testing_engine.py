@@ -1,10 +1,12 @@
 """
-AP Testing Engine Tests — Sprint 491 (Council Remediation)
+AP Testing Engine Tests
 
 Stub tests verifying core public API contract for run_ap_testing().
 Exercises: instantiation with valid/empty data, result structure,
 and basic duplicate payment detection.
 """
+
+import pytest
 
 from ap_testing_engine import (
     APTestingResult,
@@ -46,9 +48,8 @@ class TestAPTestingPipeline:
         rows, columns = _make_ap_rows()
         result = run_ap_testing(rows, columns)
         assert isinstance(result.test_results, list)
-        # Sprint 682: AP-T14 Invoice Without PO added. 14 total slots; the
-        # new test emits a skipped result when no PO column is detected
-        # so the count is stable across PO/non-PO fixtures.
+        # 14 total slots, AP-T14 Invoice Without PO included; it emits a skipped result when no PO column is
+        # detected so the count is stable across PO/non-PO fixtures.
         assert len(result.test_results) == 14  # AP-T1 through AP-T14
         for tr in result.test_results:
             assert isinstance(tr, APTestResult)
@@ -59,7 +60,8 @@ class TestAPTestingPipeline:
         cs = result.composite_score
         assert 0 <= cs.score <= 100
         assert isinstance(cs.risk_tier, RiskTier)
-        assert cs.tests_run == 14  # Sprint 682: AP-T14 added
+        assert len(result.test_results) == 14  # includes AP-T14
+        assert cs.tests_run == sum(1 for t in result.test_results if not t.skipped)  # Only tests that ran
         assert cs.total_entries > 0
         assert isinstance(cs.flags_by_severity, dict)
 
@@ -83,12 +85,12 @@ class TestAPTestingPipeline:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 643: Duplicate Payment Recovery Summary
+# Duplicate Payment Recovery Summary
 # ---------------------------------------------------------------------------
 
 
 class TestDuplicatePaymentSummary:
-    """Sprint 643: recovery value, vendor-level duplicate rate, monthly trend."""
+    """Recovery value, vendor-level duplicate rate, monthly trend."""
 
     def _rows_with_fuzzy_and_exact(self) -> tuple[list[dict], list[str]]:
         columns = ["Vendor Name", "Amount", "Payment Date", "Invoice Number"]
@@ -129,6 +131,27 @@ class TestDuplicatePaymentSummary:
         # Exact dup recovery = 1 excess * $1,500. Fuzzy pair adds $900.
         assert summary["recovery_value_total"] == 2400.00
         assert summary["distinct_flagged_payments"] == 4
+
+    @pytest.mark.parametrize(
+        ("dates", "recovery"),
+        [
+            # One invoice for 1,234.56 paid three times: two payments are excess, 2 x 1,234.56.
+            (["2025-03-10", "2025-03-10", "2025-03-15"], 2469.12),
+            (["2025-03-10", "2025-03-12", "2025-03-15"], 2469.12),
+            (["2025-03-10", "2025-03-10", "2025-03-10"], 2469.12),
+            # Paid four times, on two dates: three are excess, 3 x 1,234.56.
+            (["2025-03-10", "2025-03-10", "2025-03-15", "2025-03-15"], 3703.68),
+        ],
+    )
+    def test_recovery_value_counts_every_payment_after_the_first_once(self, dates, recovery):
+        columns = ["Vendor Name", "Amount", "Payment Date", "Invoice Number"]
+        rows = [
+            {"Vendor Name": "Acme", "Amount": "1234.56", "Payment Date": day, "Invoice Number": "INV-1"}
+            for day in dates
+        ]
+        summary = run_ap_testing(rows, columns).duplicate_payment_summary
+        assert summary["recovery_value_total"] == recovery
+        assert summary["distinct_flagged_payments"] == len(dates)
 
     def test_vendor_rates_sorted_and_top_vendor_acme(self):
         rows, columns = self._rows_with_fuzzy_and_exact()

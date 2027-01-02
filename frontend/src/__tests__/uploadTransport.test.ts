@@ -1,5 +1,5 @@
 /**
- * Sprint 527 F-005: Unit tests for uploadTransport.ts
+ * Unit tests for uploadTransport.ts
  *
  * Covers: successful upload, 401/403/500 error paths, network failure,
  * and header injection (Authorization + X-CSRF-Token).
@@ -105,6 +105,18 @@ describe('uploadFetch', () => {
     expect(result.ok).toBe(false)
     expect(result.status).toBe(500)
     expect(result.error).toBe('Internal server error')
+  })
+
+  it("returns the refusal's own code from detail, so a closed engagement is not read as any 409", async () => {
+    const message = 'This engagement is completed. Reopen the engagement to make changes.'
+    ;(global.fetch as jest.Mock).mockResolvedValue({
+      ok: false,
+      status: 409,
+      json: async () => ({ code: 'CONFLICT', message, detail: { code: 'ENGAGEMENT_COMPLETED', message } }),
+    })
+    expect(await uploadFetch('/audit/trial-balance', formData, token)).toEqual({
+      ok: false, status: 409, error: message, errorCode: 'ENGAGEMENT_COMPLETED',
+    })
   })
 
   it('returns network error when fetch throws', async () => {

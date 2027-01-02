@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Capture the marketing product frames from a LOCAL build (Sprint 967).
+ * Capture the marketing product frames from a LOCAL build.
  *
  * Every image in `src/content/marketing-images.ts` that shows the app is a real
  * frame of the Trial Balance Diagnostics tool run on the synthetic sample trial

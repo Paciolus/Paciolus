@@ -1,12 +1,10 @@
 """
-Paciolus API — Testing CSV Export Routes (JE, AP, Payroll, TWM, Revenue, AR, FA, Inventory).
-Sprint 155: Extracted from routes/export.py.
-Sprint 539: Schema-driven CSV serializer refactor — shared csv_export_handler.
-Sprint 725: csv_export_handler promoted to backend/shared/csv_export.py for cross-module reuse.
+Paciolus API — Testing CSV Export Routes (JE, AP, Payroll, TWM, Revenue, AR, FA, Inventory). Schema-driven,
+on csv_export_handler from backend/shared/csv_export.py.
 """
 
 import logging
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
@@ -15,12 +13,16 @@ from auth import require_verified_user
 from models import User
 from shared.csv_export import ColumnSpec, csv_export_handler, diagnostic_csv_export
 from shared.entitlement_checks import check_export_access
+from shared.export_helpers import write_testing_csv_summary
+from shared.file_notes import write_file_notes_csv
 from shared.filenames import number_cell, sanitize_csv_value
+from shared.flag_listing import cut_listings
 from shared.rate_limits import RATE_LIMIT_EXPORT, limiter
 
 logger = logging.getLogger(__name__)
 from shared.export_schemas import (
     APTestingExportInput,
+    ARAgingBucketInput,
     ARAgingExportInput,
     FixedAssetExportInput,
     InventoryExportInput,
@@ -90,7 +92,80 @@ JE_COLUMNS: list[ColumnSpec] = _build_schema(
         ("Credit", lambda _fe, e: number_cell(e.get("credit", 0), ".2f") if e.get("credit") else ""),
     ],
     _FLAG_SUFFIX,
+    [
+        # A reciprocal row's partner count and pair group (blank on other tests).
+        ("Row", lambda _fe, e: e.get("row_number", "")),
+        ("Partners", lambda fe, _e: (fe.get("details") or {}).get("partner_count", "")),
+        ("Pair Group", lambda fe, _e: sanitize_csv_value((fe.get("details") or {}).get("pair_group", "") or "")),
+    ],
 )
+
+
+def _je_pair_groups(test_results: list[dict]) -> list[dict]:
+    groups: list[dict] = []
+    for tr in test_results:
+        groups.extend(tr.get("pair_groups") or [])
+    return groups
+
+
+def write_je_pair_groups(writer: Any, test_results: list[dict]) -> None:
+    """Each reciprocal pair group once, then its rows, so every pair can be rebuilt."""
+    groups = _je_pair_groups(test_results)
+    if not groups:
+        return
+    writer.writerow([])
+    writer.writerow(["RECIPROCAL PAIR GROUPS"])
+    writer.writerow(["Rule", sanitize_csv_value(groups[0].get("rule", ""))])
+    writer.writerow(["Group", "Amount", "Window (days)", "First Date", "Last Date", "Rows", "Pairs"])
+    for g in groups:
+        dates = g.get("dates") or [""]
+        writer.writerow(
+            [
+                sanitize_csv_value(g.get("group_id", "")),
+                number_cell(g.get("amount", 0), ".2f"),
+                g.get("window_days", ""),
+                dates[0],
+                dates[-1],
+                len(g.get("members") or []),
+                g.get("pair_count", 0),
+            ]
+        )
+    writer.writerow([])
+    writer.writerow(["RECIPROCAL PAIR GROUP ROWS"])
+    writer.writerow(["Group", "Row", "Side", "Date", "Entry ID", "Account"])
+    for g in groups:
+        for m in g.get("members") or []:
+            writer.writerow(
+                [
+                    sanitize_csv_value(g.get("group_id", "")),
+                    m.get("row_number", ""),
+                    m.get("side", ""),
+                    m.get("date", ""),
+                    sanitize_csv_value(m.get("entry_id") or ""),
+                    sanitize_csv_value(m.get("account", "")),
+                ]
+            )
+
+
+def _je_summary_writer(test_results: list[dict]) -> Any:
+    """The standard summary; the flag count names what a reciprocal row stands for."""
+    if not _je_pair_groups(test_results):
+        return None
+
+    listing_cut = bool(cut_listings(test_results))
+
+    def write(writer: Any, composite_score: dict) -> None:
+        flags_label = "Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in)"
+        if listing_cut:
+            # A list cut at its cap has flags with no row above.
+            flags_label = (
+                "Flags Raised (one per flag; a reciprocal row above counts one flag per pair it is in; "
+                "a list cut at its cap lists only the flags shown above)"
+            )
+        write_testing_csv_summary(writer, composite_score, "GL Lines", flags_label=flags_label)
+
+    return write
+
 
 AP_COLUMNS: list[ColumnSpec] = _build_schema(
     _FLAG_PREFIX,
@@ -197,13 +272,15 @@ INVENTORY_COLUMNS: list[ColumnSpec] = _build_schema(
 # ---------------------------------------------------------------------------
 
 
-def _ar_aging_summary_writer(writer: Any, composite_score: dict[str, Any]) -> None:
-    """AR Aging has a custom summary layout including has_subledger."""
+def _ar_aging_summary_writer(
+    writer: Any, composite_score: dict[str, Any], aging_schedule: Optional[list[ARAgingBucketInput]] = None
+) -> None:
+    """AR Aging has a custom summary layout including has_subledger and, with a sub-ledger, the schedule."""
     writer.writerow([])
     writer.writerow(["SUMMARY"])
     writer.writerow(["Composite Score", number_cell(composite_score.get("score", 0), ".1f")])
     writer.writerow(["Diagnostic Tier", composite_score.get("risk_tier", "")])
-    # Sprint 886: each count names its unit (distinct items vs one row above per flag).
+    # Each count names its unit (distinct items vs one row above per flag).
     writer.writerow(["AR Items Flagged (distinct items)", composite_score.get("total_flagged", 0)])
     writer.writerow(
         ["Flags Raised (one row above per flag)", sum((composite_score.get("flags_by_severity") or {}).values())]
@@ -211,6 +288,19 @@ def _ar_aging_summary_writer(writer: Any, composite_score: dict[str, Any]) -> No
     writer.writerow(["Tests Run", composite_score.get("tests_run", 0)])
     writer.writerow(["Tests Skipped", composite_score.get("tests_skipped", 0)])
     writer.writerow(["Has Sub-Ledger", composite_score.get("has_subledger", False)])
+    if aging_schedule:
+        writer.writerow([])
+        writer.writerow(["AGING SCHEDULE"])
+        writer.writerow(["Aging Bucket", "Count", "Amount", "% of Total"])
+        for row in aging_schedule:
+            writer.writerow(
+                [
+                    sanitize_csv_value(row.bucket),
+                    row.count,
+                    number_cell(row.amount, ".2f"),
+                    number_cell(row.percentage, ".1f"),
+                ]
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -228,13 +318,17 @@ def export_csv_je_testing(
     """Export flagged journal entries as CSV."""
     return csv_export_handler(
         test_results=je_input.test_results,
+        data_quality=je_input.data_quality,
         schema=JE_COLUMNS,
         composite_score=je_input.composite_score,
         filename_raw=je_input.filename,
         filename_suffix="JETesting_Flagged",
-        entry_label="GL Lines",  # Sprint 869: total_entries counts lines, not journal entries
+        entry_label="GL Lines",  # total_entries counts lines, not journal entries
         error_log_prefix="JE",
         error_code="je_csv_export_error",
+        summary_writer=_je_summary_writer(je_input.test_results),
+        section_writer=write_je_pair_groups,
+        methodology=je_input.methodology,
     )
 
 
@@ -248,6 +342,7 @@ def export_csv_ap_testing(
     """Export flagged AP payments as CSV."""
     return csv_export_handler(
         test_results=ap_input.test_results,
+        data_quality=ap_input.data_quality,
         schema=AP_COLUMNS,
         composite_score=ap_input.composite_score,
         filename_raw=ap_input.filename,
@@ -255,6 +350,7 @@ def export_csv_ap_testing(
         entry_label="Payments",
         error_log_prefix="AP",
         error_code="ap_csv_export_error",
+        methodology=ap_input.methodology,
     )
 
 
@@ -268,6 +364,7 @@ def export_csv_payroll_testing(
     """Export flagged payroll entries as CSV."""
     return csv_export_handler(
         test_results=payroll_input.test_results,
+        data_quality=payroll_input.data_quality,
         schema=PAYROLL_COLUMNS,
         composite_score=payroll_input.composite_score,
         filename_raw=payroll_input.filename,
@@ -275,6 +372,7 @@ def export_csv_payroll_testing(
         entry_label="Entries",
         error_log_prefix="Payroll",
         error_code="payroll_csv_export_error",
+        methodology=payroll_input.methodology,
     )
 
 
@@ -288,6 +386,7 @@ def export_csv_revenue_testing(
     """Export flagged revenue entries as CSV."""
     return csv_export_handler(
         test_results=revenue_input.test_results,
+        data_quality=revenue_input.data_quality,
         schema=REVENUE_COLUMNS,
         composite_score=revenue_input.composite_score,
         filename_raw=revenue_input.filename,
@@ -295,6 +394,7 @@ def export_csv_revenue_testing(
         entry_label="Revenue Entries",
         error_log_prefix="Revenue",
         error_code="revenue_csv_export_error",
+        methodology=revenue_input.methodology,
     )
 
 
@@ -308,6 +408,7 @@ def export_csv_ar_aging(
     """Export flagged AR aging items as CSV."""
     return csv_export_handler(
         test_results=ar_input.test_results,
+        data_quality=ar_input.data_quality,
         schema=AR_COLUMNS,
         composite_score=ar_input.composite_score,
         filename_raw=ar_input.filename,
@@ -315,7 +416,8 @@ def export_csv_ar_aging(
         entry_label="Items",
         error_log_prefix="AR Aging",
         error_code="ar_aging_csv_export_error",
-        summary_writer=_ar_aging_summary_writer,
+        methodology=ar_input.methodology,
+        summary_writer=lambda writer, score: _ar_aging_summary_writer(writer, score, ar_input.aging_schedule),
     )
 
 
@@ -329,6 +431,7 @@ def export_csv_fixed_assets(
     """Export flagged fixed assets as CSV."""
     return csv_export_handler(
         test_results=fa_input.test_results,
+        data_quality=fa_input.data_quality,
         schema=FA_COLUMNS,
         composite_score=fa_input.composite_score,
         filename_raw=fa_input.filename,
@@ -336,6 +439,7 @@ def export_csv_fixed_assets(
         entry_label="Assets",
         error_log_prefix="Fixed Asset",
         error_code="fa_csv_export_error",
+        methodology=fa_input.methodology,
     )
 
 
@@ -349,6 +453,7 @@ def export_csv_inventory(
     """Export flagged inventory items as CSV."""
     return csv_export_handler(
         test_results=inv_input.test_results,
+        data_quality=inv_input.data_quality,
         schema=INVENTORY_COLUMNS,
         composite_score=inv_input.composite_score,
         filename_raw=inv_input.filename,
@@ -356,6 +461,7 @@ def export_csv_inventory(
         entry_label="Items",
         error_log_prefix="Inventory",
         error_code="inv_csv_export_error",
+        methodology=inv_input.methodology,
     )
 
 
@@ -425,9 +531,10 @@ def export_csv_three_way_match(
         writer.writerow(["Partial Matches", s.get("partial_match_count", 0)])
         writer.writerow(["Full Match Rate", number_cell(s.get("full_match_rate", 0), ".1%")])
         writer.writerow(["Net Variance", f"${s.get('net_variance', 0):,.2f}"])
-        # Sprint 886 (OUT-11): the engine's classification, worded as on screen and in the memo.
+        # The engine's classification, worded as on screen and in the memo.
         risk = s.get("risk_assessment")
         writer.writerow(["Risk Assessment", str(risk).upper() if risk else "Not available"])
+        write_file_notes_csv(writer, {"data_quality": twm_input.data_quality})
 
     return diagnostic_csv_export(
         body_writer=_body,
@@ -435,6 +542,7 @@ def export_csv_three_way_match(
         filename_suffix="TWM_Results",
         error_log_prefix="TWM",
         error_code="twm_csv_export_error",
+        methodology=twm_input.methodology,
     )
 
 
@@ -480,7 +588,13 @@ def export_csv_sampling_selection(
         writer.writerow(["Sampling Method", sampling_input.method.upper()])
         writer.writerow(["Population Size", f"{sampling_input.population_size:,}"])
         writer.writerow(["Population Value", f"${sampling_input.population_value:,.2f}"])
+        if sampling_input.sampling_interval:
+            writer.writerow(["Sampling Interval", f"${sampling_input.sampling_interval:,.2f}"])
+        if sampling_input.stratification_threshold:
+            writer.writerow(["Stratification Threshold", f"${sampling_input.stratification_threshold:,.2f}"])
+            writer.writerow(["High-Value Total", f"${sampling_input.high_value_total or 0:,.2f}"])
         writer.writerow(["Items Selected", len(sampling_input.selected_items)])
+        write_file_notes_csv(writer, {"reading_notes": sampling_input.reading_notes})
 
     return diagnostic_csv_export(
         body_writer=_body,
@@ -488,4 +602,5 @@ def export_csv_sampling_selection(
         filename_suffix="SamplingSelection",
         error_log_prefix="Sampling selection",
         error_code="sampling_csv_export_error",
+        methodology=sampling_input.methodology,
     )

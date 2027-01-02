@@ -1,5 +1,5 @@
 """
-Sprint 8: PDF Regression Suite.
+PDF Regression Suite.
 
 Tests for 3 representative report categories:
   1. Primary Diagnostic (pdf_generator.generate_audit_report)
@@ -320,7 +320,7 @@ class TestSharedTemplateMemoRegression:
         """memo_template.py should include cover page."""
         source = Path(__file__).parent.parent / "shared" / "memo_template.py"
         content = source.read_text(encoding="utf-8")
-        # Sprint 813: the cover is built by shared.memo_base.render_memo(cover=...)
+        # The cover is built by shared.memo_base.render_memo(cover=...)
         assert "build_cover_page" in content or "render_memo(" in content, "memo_template.py must include cover page"
 
 
@@ -463,7 +463,7 @@ class TestMultiPeriodMemoRegression:
 
 
 # =============================================================================
-# 4. Cross-cutting: All generators comply with Sprint 0-7 standards
+# 4. Cross-cutting: All generators comply with the report standards
 # =============================================================================
 
 

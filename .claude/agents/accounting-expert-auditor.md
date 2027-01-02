@@ -46,7 +46,7 @@ For each:
 - Logic (plain language)
 - Output Artifacts
 - Customer Value
-- Zero-Storage Compatibility: [Confirmed/Rejected + reason]
+- Data-handling compatibility, including fields stored and retention: [Confirmed/Rejected + reason]
 
 **4. Language & Positioning Risks**
 Areas drifting toward "assurance" territory.

@@ -1,5 +1,5 @@
 /**
- * Dashboard stats hook (Sprint 751).
+ * Dashboard stats hook.
  *
  * Fetches `/dashboard/stats` once on mount, exposes a `retry` action,
  * and surfaces explicit `loading` / `error` flags so the dashboard's
@@ -51,7 +51,10 @@ export function useDashboardStats(
     if (!token) return
     setError(false)
     setLoading(true)
-    apiGet<DashboardStats>('/dashboard/stats', token)
+    // "Today" is the reader's own day, which the server cannot know.
+    const dayStart = new Date()
+    dayStart.setHours(0, 0, 0, 0)
+    apiGet<DashboardStats>(`/dashboard/stats?day_start=${encodeURIComponent(dayStart.toISOString())}`, token)
       .then(res => {
         if (res.data) setStats(res.data)
       })

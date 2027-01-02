@@ -1,5 +1,5 @@
 /**
- * Sprint 276: useMultiPeriodComparison hook tests
+ * useMultiPeriodComparison hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useMultiPeriodComparison } from '@/hooks/useMultiPeriodComparison'
@@ -201,48 +201,66 @@ describe('useMultiPeriodComparison', () => {
     expect(result.current.comparison).toBeNull()
   })
 
-  it('exportCsv calls apiDownload and downloadBlob', async () => {
+  it('exportCsv sends exactly what produced the comparison on screen', async () => {
     const mockBlob = new Blob(['csv-data'], { type: 'text/csv' })
+    const methodology = { revision: 3 }
+    mockApiPost.mockResolvedValue({ ok: true, data: { ...mockComparisonResponse, methodology } })
     mockApiDownload.mockResolvedValue({
       ok: true,
       blob: mockBlob,
       filename: 'Movement_Comparison.csv',
     })
+    const budget = makePriorResult([{ account: 'Cash', debit: 12000, credit: 0, type: 'asset' }])
 
-    const { result } = renderHook(() => useMultiPeriodComparison())
-
+    // Compared inside engagement 42; the user then leaves the engagement and exports.
+    const { result, rerender } = renderHook(({ id }) => useMultiPeriodComparison(id), {
+      initialProps: { id: 42 as number | null },
+    })
     await act(async () => {
-      await result.current.exportCsv(
-        mockPriorResult,
-        mockCurrentResult,
-        'FY2024',
-        'FY2025',
-        5000,
-        'test-token'
+      await result.current.compareResults(
+        mockPriorResult, mockCurrentResult, 'FY2024', 'FY2025', 5000, 'test-token', budget, 'Plan',
       )
     })
+    rerender({ id: null })
+    await act(async () => { await result.current.exportCsv('test-token') })
 
-    expect(mockApiDownload).toHaveBeenCalledWith(
-      '/export/csv/movements',
-      'test-token',
-      expect.objectContaining({
-        method: 'POST',
-        body: expect.objectContaining({
-          prior_accounts: mockAccounts,
-          current_accounts: mockAccounts,
-          prior_label: 'FY2024',
-          current_label: 'FY2025',
-          materiality_threshold: 5000,
-        }),
-      })
-    )
-    expect(mockDownloadBlob).toHaveBeenCalledWith(
-      mockBlob,
-      'Movement_Comparison.csv'
-    )
+    expect(mockApiDownload).toHaveBeenCalledWith('/export/csv/movements', 'test-token', {
+      method: 'POST',
+      body: {
+        prior_accounts: mockAccounts,
+        current_accounts: mockAccounts,
+        prior_label: 'FY2024',
+        current_label: 'FY2025',
+        materiality_threshold: 5000,
+        engagement_id: 42,
+        budget_accounts: [{ account: 'Cash', debit: 12000, credit: 0, type: 'asset' }],
+        budget_label: 'Plan',
+        methodology,
+      },
+    })
+    expect(mockDownloadBlob).toHaveBeenCalledWith(mockBlob, 'Movement_Comparison.csv')
+  })
+
+  it('a clear during a comparison keeps the page empty when the answer arrives', async () => {
+    let answer: (value: unknown) => void = () => {}
+    mockApiPost.mockReturnValue(new Promise(resolve => { answer = resolve }))
+    const { result } = renderHook(() => useMultiPeriodComparison())
+    let compared: Promise<boolean> = Promise.resolve(true)
+    act(() => {
+      compared = result.current.compareResults(mockPriorResult, mockCurrentResult, 'A', 'B', 500, 'test-token')
+    })
+    act(() => result.current.clear())
+    expect(result.current.isComparing).toBe(false)
+    await act(async () => { answer({ ok: true, data: mockComparisonResponse }) })
+    expect(await compared).toBe(false)
+    expect(result.current.comparison).toBeNull()
+
+    await act(async () => { await result.current.exportCsv('test-token') })
+    expect(mockApiDownload).not.toHaveBeenCalled()
   })
 
   it('exportCsv handles error', async () => {
+    mockApiPost.mockResolvedValue({ ok: true, data: mockComparisonResponse })
     mockApiDownload.mockResolvedValue({
       ok: false,
       error: 'Export failed',
@@ -252,15 +270,9 @@ describe('useMultiPeriodComparison', () => {
     const { result } = renderHook(() => useMultiPeriodComparison())
 
     await act(async () => {
-      await result.current.exportCsv(
-        mockPriorResult,
-        mockCurrentResult,
-        'FY2024',
-        'FY2025',
-        5000,
-        'test-token'
-      )
+      await result.current.compareResults(mockPriorResult, mockCurrentResult, 'FY2024', 'FY2025', 5000, 'test-token')
     })
+    await act(async () => { await result.current.exportCsv('test-token') })
 
     expect(result.current.error).toBe('Export failed')
     expect(mockDownloadBlob).not.toHaveBeenCalled()
@@ -323,7 +335,7 @@ describe('useMultiPeriodComparison', () => {
     expect(result.current.isComparing).toBe(false)
   })
 
-  // Sprint 945: the file's subtype decides current / non-current, as on the statements.
+  // The file's subtype decides current / non-current, as on the statements.
   it('extractAccounts sends each account subtype the file supplied', async () => {
     mockApiPost.mockResolvedValue({ ok: true, data: mockComparisonResponse })
     const withSubtypes = {

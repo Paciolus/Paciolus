@@ -1,5 +1,5 @@
 """
-Sprint 6: Source Document Transparency Tests
+Source Document Transparency Tests
 
 Validates:
 - ReportMetadata with source_document_title and source_context_note
@@ -63,7 +63,7 @@ def _extract_text(story):
 
 
 # =============================================================================
-# ReportMetadata — New Fields
+# ReportMetadata — source document fields
 # =============================================================================
 
 
@@ -262,7 +262,7 @@ class TestScopeSectionSourceLine:
     def test_backwards_compat_no_source_params(self, styles, dummy_composite, dummy_data_quality):
         """Legacy calls without source params still work."""
         story = []
-        # Old-style call with no source params
+        # A call with no source params
         build_scope_section(
             story,
             styles,
@@ -294,7 +294,7 @@ class TestScopeSectionSourceLine:
 
 
 # =============================================================================
-# WorkpaperMetadata Schema — New Fields
+# WorkpaperMetadata Schema — source document fields
 # =============================================================================
 
 

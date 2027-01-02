@@ -1,0 +1,40 @@
+TASK: Carry out the owner's three answers from order 37. Record that the erasure approval covers terminations the user didn't ask for, so the scheduled job can be switched on after deploy. Erase accounts that are still unverified 30 days after sign-up, with a reminder at day 23. Keep the refusal to terminate a firm owner whose firm still has members.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. Order 37 (tasks/prelaunch/reports/37-p36-closed-account-data-deleted-on-schedule.md, "Needs the owner" 1–3) built the termination record (users.terminated_at, termination_reason), the superadmin terminate/list/reinstate routes and the scheduled erasure job in cleanup_scheduler.py, shipped with ACCOUNT_DELETION_JOB_MODE defaulting to dry_run. It erases through services.account_erasure.erase_account. The owner answered on 2026-12-24:
+1. Yes, the 2026-10-24 approval to hard-delete activity_logs, diagnostic_summaries, tool_runs, follow_up_items and their comments extends to erasure after a termination the user didn't ask for (Terms violation, nonpayment). The Terms promise deletion within 30 days of any termination.
+2. Yes, erase an account still unverified 30 days after sign-up, through the same job and erase_account, with a reminder email at day 23.
+3. No automatic cascade: terminating a firm owner keeps answering 409 ERASURE_ORG_HAS_MEMBERS while the firm has other members.
+Read order 37's report and its commits before you start.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, confirm the current behaviour with a test before changing anything. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). Keep test runs within RUNNER.md's machine limits.
+
+ITEM 41A: the approval names terminations
+Where: the guard that protects the tamper-evident tables (its justification text, which order 37 names), the docstring of services.account_erasure.erase_account, docs/runbooks/account-deletion.md, and tasks/ceo-actions.md item 6b.
+Change: state in each that erasure covers both the user's own request and a recorded termination, approved by the owner 2026-12-23/24, with the reason (the Terms promise deletion within 30 days of any termination; the HMAC chain is per user, so one user's erasure doesn't break another's). Update ceo-actions 6b to say the job may be switched on (ACCOUNT_DELETION_JOB_MODE=on on Render) once this branch is deployed and one dry run has been checked in the logs. Don't change the default; it stays dry_run until the owner flips it.
+Tests: none needed beyond the existing guard tests passing; if a test pins the old justification text, update it.
+
+ITEM 41B: unverified accounts erased after 30 days
+Where: cleanup_scheduler.py (the job order 37 added), services/account_erasure.py, the email service (backend email templates and the Resend sender the verification email uses), the users table (created_at, email verification fields).
+Change:
+- An account whose email is still unverified 23 days after sign-up gets one reminder email: it will be deleted in 7 days unless verified, with the verification link (a fresh token if the old one expired). Record that the reminder was sent so it's sent once.
+- An account still unverified 30 days after sign-up is erased through erase_account, by the same job and the same mode setting (off / dry_run / on), logged without personal data, counted in the job's metrics.
+- An account that verifies at any point is never touched. A terminated account follows order 37's clock, not this one.
+- If a column is needed to record the reminder, add it with an additive Alembic migration that revises the current head; check there is exactly one head afterwards.
+Keep exactly as now: verification itself, the token lifetime rules, and everything order 37 built for terminations.
+Tests: unverified at 22 days → nothing; at 23 days → one reminder, not repeated on the next run; verified at day 25 → never erased; unverified at 30 days → erased in "on", listed but untouched in dry_run, ignored in "off"; the reminder email's content and link.
+
+ITEM 41C: no cascade, pinned
+Where: the terminate route order 37 added (ERASURE_ORG_HAS_MEMBERS).
+Change: none to behaviour. Add a test that pins the 409 for an owner whose firm has another member, and a one-line comment naming the owner's decision (2026-12-24: members are separate customers; transfer ownership or remove members first).
+
+DECISIONS ALREADY MADE
+- 1–3 in BACKGROUND, as answered by the owner.
+- The Privacy Policy wording for the unverified-account rule goes with order 26's legal wording, which the owner is reviewing. Don't edit the Terms, Privacy Policy or DPA. Put the sentence you'd propose in the report.
+
+FINISH WITH
+A table: item, outcome, files changed, tests added. Then the proposed Privacy Policy sentence for 41B, the exact Render step for switching the job on, and anything that needs my decision.

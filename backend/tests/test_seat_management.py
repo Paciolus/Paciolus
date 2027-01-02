@@ -1,5 +1,5 @@
 """
-Seat management tests — Phase LIX Sprint E.
+Seat management tests.
 
 Covers:
 1. Route registration for add-seats / remove-seats
@@ -169,7 +169,7 @@ class TestCheckoutSeatCount:
             CheckoutRequest(
                 tier="professional",
                 interval="monthly",
-                seat_count=MAX_ADD_ON_SEATS + 1,  # Sprint 881: derived from the configured maximums
+                seat_count=MAX_ADD_ON_SEATS + 1,  # Derived from the configured maximums
             )
 
 
@@ -283,7 +283,7 @@ class TestAddSeatsManager:
     @patch("billing.subscription_manager.get_stripe")
     @patch("billing.price_config.get_stripe_seat_price_id", return_value="price_seat_mo")
     def test_add_seats_success(self, _seat_price, mock_get_stripe, db_session, make_user):
-        """Sprint 881 (AZ-07): with no seat item yet, one is created; the plan item is left alone."""
+        """With no seat item yet, one is created; the plan item is left alone."""
         from billing.subscription_manager import add_seats
 
         mock_stripe = MagicMock()
@@ -419,7 +419,7 @@ class TestRemoveSeatsManager:
     @patch("billing.subscription_manager.get_stripe")
     @patch("billing.price_config.get_all_seat_price_ids", return_value={"price_seat_mo"})
     def test_remove_all_additional_seats(self, _ids, mock_get_stripe, db_session, make_user):
-        """Sprint 881 (AZ-07): removing every add-on deletes the seat item; the plan item is untouched."""
+        """Removing every add-on deletes the seat item; the plan item is untouched."""
         from billing.subscription_manager import remove_seats
 
         mock_stripe = MagicMock()
@@ -502,7 +502,7 @@ class TestCheckoutSeatQuantity:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_with_additional_seats(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -511,13 +511,13 @@ class TestCheckoutSeatQuantity:
         mock_session.url = "https://checkout.stripe.com/test"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        url = create_checkout_session(
+        url = open_checkout_session(
             customer_id="cus_test",
             plan_price_id="price_test",
             user_id=1,
             seat_price_id="price_seat",
             additional_seats=5,
-        )
+        ).url
 
         assert url == "https://checkout.stripe.com/test"
         call_kwargs = mock_stripe.checkout.Session.create.call_args[1]
@@ -528,7 +528,7 @@ class TestCheckoutSeatQuantity:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_default_is_base_plan_only(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -537,7 +537,7 @@ class TestCheckoutSeatQuantity:
         mock_session.url = "https://checkout.stripe.com/test"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_test",
             plan_price_id="price_test",
             user_id=1,
@@ -548,7 +548,7 @@ class TestCheckoutSeatQuantity:
 
     @patch("billing.checkout.get_stripe")
     def test_checkout_zero_additional_seats_omits_addon(self, mock_get_stripe):
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
         mock_stripe = MagicMock()
         mock_get_stripe.return_value = mock_stripe
@@ -557,7 +557,7 @@ class TestCheckoutSeatQuantity:
         mock_session.url = "https://checkout.stripe.com/test"
         mock_stripe.checkout.Session.create.return_value = mock_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_test",
             plan_price_id="price_test",
             user_id=1,

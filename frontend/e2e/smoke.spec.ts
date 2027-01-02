@@ -1,5 +1,5 @@
 /**
- * Sprint 548/551: Minimal Playwright E2E smoke suite.
+ * Minimal Playwright E2E smoke suite.
  *
  * Requires SMOKE_USER and SMOKE_PASS environment variables.
  * Runs against a local dev server (http://localhost:3000).

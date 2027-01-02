@@ -1,4 +1,4 @@
-"""Segregation of Duties generators (Sprint 823 item 3) — 5 generators."""
+"""Segregation of Duties generators — 5 generators."""
 
 from sod_engine import RolePermission, UserRoleAssignment, analyze_segregation_of_duties
 from tests.anomaly_framework.fixtures.base_config_tools import sod_baseline
@@ -64,9 +64,9 @@ class SodAdminWithTransactionalAccessGenerator(ConfigGenerator):
 
 
 class SodLongFormatRoleRowsGenerator(ConfigGenerator):
-    """D1 (Sprint 827): a role whose two conflicting permissions sit on two rows.
+    """D1: a role whose two conflicting permissions sit on two rows.
 
-    The second row used to overwrite the first, hiding the conflict.
+    If the second row overwrote the first, the conflict would be hidden.
     """
 
     name = "sod_long_format_role_rows"
@@ -82,7 +82,7 @@ class SodLongFormatRoleRowsGenerator(ConfigGenerator):
 
 
 class SodUnrecognisedPermissionGenerator(ConfigGenerator):
-    """D2 (Sprint 827): a permission spelled so no rule can match it.
+    """D2: a permission spelled so no rule can match it.
 
     A matrix written ``ap.invoice.create`` produced a clean result
     indistinguishable from a genuinely clean one; it must be surfaced.

@@ -1,7 +1,9 @@
-# Ruff configuration — Sprint 210, expanded Sprint 280
+# Ruff configuration
 # Pyflakes + pyupgrade typing modernization + import ordering.
 
-target-version = "py311"
+# The oldest supported Python (weekly CI job), not production's 3.15: a newer target would
+# let ruff ask for syntax the minimum cannot run.
+target-version = "py312"
 line-length = 120
 
 [lint]

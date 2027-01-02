@@ -1,0 +1,49 @@
+TASK: Fix four places where a failure can go unseen: the Sentry setup for the current Next.js build system, a Docker install step that can hide a failed install, a setup script that can report success after failure, and an expired exception in the dependency audit.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (22 December 2026, commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, confirm the problem exists before changing anything. If the code doesn't match the description, say so and skip that item.
+- For library setup, read the installed package's own documentation and the vendor's current setup guide. Don't rely on memory for file names or option names.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 26A: Sentry initialization under Turbopack
+Where: frontend/sentry.client.config.ts and frontend/sentry.server.config.ts, one Sentry.init() each. frontend/next.config.js, around lines 75-82.
+What was found: the installed @sentry/nextjs (11.27.0 at review) warns that the old client configuration file no longer works with Turbopack, which the build uses. The review found no instrumentation-client.ts and no instrumentation.ts, and two obsolete webpack plugin options around next.config.js 80-81. It suspects browser and server events aren't initialized consistently in production but couldn't prove it from the repository.
+Change: move client initialization to the instrumentation file the installed version documents, register server initialization the same way, and use the current source-map upload options.
+Keep exactly as now: every privacy setting, the scrubbing and redaction hooks, and the sampling rates.
+Verify: a production build shows no Sentry deprecation warning. With a mock transport, a thrown browser error and a thrown server error each produce an event, and the redaction hooks run on both. I'll send a real test event after deployment.
+
+ITEM 26B: a Docker step that can hide a failed install
+Where: backend/Dockerfile, around lines 25-29.
+    RUN pip install ... \
+        && cp /install/bin/alembic /install/bin/alembic 2>/dev/null || true
+The copy is a file copied onto itself, and the trailing fallback lets the step succeed when pip fails.
+Change: remove the self-copy and the fallback so a failed install fails the build. Build the image to confirm it still builds, and confirm a deliberately broken requirement now fails it.
+
+ITEM 26C: a setup script that reports success after failure
+Where: scripts/init.sh, around lines 16, 49-72 and 149-180.
+    python3 -m pip install ... 2>&1 | tail -1
+The script sets -e without pipeline failure propagation, so a failed install is hidden by a successful tail. It also prints the detected Python and Node versions without checking them against the documented minimums.
+Change: make install failures stop the script, and either enforce the documented minimum versions or say plainly that the check is presence-only.
+
+ITEM 26D: an expired exception in the dependency audit
+Where: .github/workflows/dependency-compliance.yml, around lines 30-39.
+    --ignore-vuln CVE-2026-3219
+What was found: the comment says pip 26.0.1 had an archive-handling vulnerability with no fix available, names an owner and sets a review date of 22 May 2026. The review reports the advisory (also GHSA-58qw-9mgm-455v) fixed in pip 26.1. Check the advisory's current status yourself.
+Change: remove the exception and its comment, and make the audit environment use a patched pip. Add a small check that fails when any audit exception lacks an advisory identifier, an owner, a reason or an unexpired review date.
+Verify:
+    python -m pip --version
+    python -m pytest backend/tests/test_pip_audit_gate.py -q
+    bash scripts/pip_audit_gate.sh --mode blocking
+    git grep -n -- '--ignore-vuln'
+Existing tests: backend/tests/test_pip_audit_gate.py, backend/tests/test_npm_audit_gate.py.
+
+OUT OF SCOPE
+A pinned constraints file for the backend build, declaring dependencies that are imported but only installed transitively, and any version upgrade. List what you notice.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added, and anything that needs my decision. For 26A, tell me exactly how to trigger a test event from the deployed frontend and backend.

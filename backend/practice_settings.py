@@ -1,7 +1,7 @@
 """
 Practice-level configuration including materiality formulas and client settings.
 
-Sprint 32: Materiality Sophistication
+Materiality Sophistication
 - Added weighted materiality by account type
 - Balance Sheet vs Income Statement weights
 - Per-account-category multipliers for nuanced thresholds
@@ -26,7 +26,7 @@ class AccountCategory(str, Enum):
     UNKNOWN = "unknown"
 
 
-# Sprint 32: Default account type weights
+# Default account type weights
 # Values > 1.0 = more scrutiny (lower effective threshold)
 # Values < 1.0 = less scrutiny (higher effective threshold)
 DEFAULT_ACCOUNT_WEIGHTS: dict[str, float] = {
@@ -38,7 +38,7 @@ DEFAULT_ACCOUNT_WEIGHTS: dict[str, float] = {
     "unknown": 1.0,  # Default weight for unclassified
 }
 
-# Sprint 32: Balance Sheet vs Income Statement weights
+# Balance Sheet vs Income Statement weights
 DEFAULT_STATEMENT_WEIGHTS = {
     "balance_sheet": 1.0,  # Balance sheet items (persist)
     "income_statement": 0.9,  # Income statement items (periodic)
@@ -112,7 +112,9 @@ class MaterialityFormula(BaseModel):
 
 class WeightedMaterialityConfig(BaseModel):
     """
-    Sprint 32: Weighted materiality configuration.
+    Parked, not offered at launch: no analysis applies these weights yet. Kept on purpose; don't delete as unused.
+
+    Weighted materiality configuration.
 
     Allows practitioners to apply different materiality thresholds
     to different account categories. Higher weights mean more scrutiny
@@ -262,27 +264,27 @@ class PracticeSettings(BaseModel):
     # Auto-save diagnostic summaries for variance tracking
     auto_save_summaries: bool = Field(default=True, description="Automatically save diagnostic summaries for clients")
 
-    # Sprint 32: Weighted materiality configuration
+    # Weighted materiality configuration
     weighted_materiality: WeightedMaterialityConfig = Field(
         default_factory=WeightedMaterialityConfig, description="Account-type-specific materiality weights"
     )
 
-    # Sprint 68: JE Testing thresholds (optional, defaults applied in engine)
+    # JE Testing thresholds (optional, defaults applied in engine)
     je_testing_config: Optional[dict] = Field(
         default=None, description="JE Testing threshold configuration (passed to JETestingConfig)"
     )
 
-    # Sprint 76: AP Testing thresholds (optional, defaults applied in engine)
+    # AP Testing thresholds (optional, defaults applied in engine)
     ap_testing_config: Optional[dict] = Field(
         default=None, description="AP Testing threshold configuration (passed to APTestingConfig)"
     )
 
-    # Sprint 88: Payroll Testing thresholds (optional, defaults applied in engine)
+    # Payroll Testing thresholds (optional, defaults applied in engine)
     payroll_testing_config: Optional[dict] = Field(
         default=None, description="Payroll Testing threshold configuration (passed to PayrollTestingConfig)"
     )
 
-    # Sprint 94: Three-Way Match thresholds (optional, defaults applied in engine)
+    # Three-Way Match thresholds (optional, defaults applied in engine)
     three_way_match_config: Optional[dict] = Field(
         default=None, description="Three-Way Match threshold configuration (passed to ThreeWayMatchConfig)"
     )
@@ -301,7 +303,7 @@ class PracticeSettings(BaseModel):
             # Handle nested MaterialityFormula
             if "default_materiality" in data and isinstance(data["default_materiality"], dict):
                 data["default_materiality"] = MaterialityFormula.from_dict(data["default_materiality"])
-            # Sprint 32: Handle nested WeightedMaterialityConfig
+            # Handle nested WeightedMaterialityConfig
             if "weighted_materiality" in data and isinstance(data["weighted_materiality"], dict):
                 data["weighted_materiality"] = WeightedMaterialityConfig.from_dict(data["weighted_materiality"])
             return cls(**data)
@@ -355,7 +357,7 @@ class MaterialityConfig:
 
     formula: MaterialityFormula = field(default_factory=MaterialityFormula)
     session_override: Optional[float] = None  # Direct threshold from UI
-    # Sprint 32: Weighted materiality configuration
+    # Weighted materiality configuration
     weighted_config: Optional[WeightedMaterialityConfig] = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -453,7 +455,7 @@ class MaterialityCalculator:
         total_equity: float = 0.0,
     ) -> float:
         """
-        Sprint 32: Calculate weighted materiality threshold for a specific account.
+        Calculate weighted materiality threshold for a specific account.
 
         Args:
             config: The materiality configuration
@@ -479,7 +481,7 @@ class MaterialityCalculator:
         config: MaterialityConfig, total_revenue: float = 0.0, total_assets: float = 0.0, total_equity: float = 0.0
     ) -> dict[str, Any]:
         """
-        Sprint 32: Preview weighted materiality thresholds for all categories.
+        Preview weighted materiality thresholds for all categories.
 
         Returns effective thresholds for each account type.
         """
@@ -518,7 +520,7 @@ def resolve_materiality_config(
     if practice_settings:
         if practice_settings.default_materiality:
             formula = practice_settings.default_materiality
-        # Sprint 32: Include weighted materiality config
+        # Include weighted materiality config
         if practice_settings.weighted_materiality:
             weighted_config = practice_settings.weighted_materiality
 

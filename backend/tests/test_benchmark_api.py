@@ -1,7 +1,7 @@
 """
 Tests for Benchmark API Endpoints.
 
-Sprint 45: Benchmark Comparison Engine
+Benchmark Comparison Engine
 
 Tests cover:
 - GET /benchmarks/industries - List available industries
@@ -34,14 +34,6 @@ def mock_user():
     user.id = 1
     user.email = "test@example.com"
     return user
-
-
-@pytest.fixture
-def override_auth(mock_user):
-    """Override authentication for protected endpoints."""
-    app.dependency_overrides[require_verified_user] = lambda: mock_user
-    yield
-    app.dependency_overrides.clear()
 
 
 # =============================================================================
@@ -524,3 +516,29 @@ class TestIndustrySpecificBenchmarks:
             data = response.json()
 
             assert "asset_turnover" in data["benchmarks"]
+
+
+@pytest.mark.usefixtures("bypass_csrf")
+class TestRatiosThatAreNotCompared:
+    @staticmethod
+    async def _compare(mock_user, ratios):
+        app.dependency_overrides[require_verified_user] = lambda: mock_user
+        try:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+                return await client.post("/benchmarks/compare", json={"ratios": ratios, "industry": "retail"})
+        finally:
+            app.dependency_overrides.clear()
+
+    @pytest.mark.asyncio
+    async def test_they_are_listed_with_the_reason(self, mock_user):
+        response = await self._compare(mock_user, {"current_ratio": 1.65, "debt_to_equity": -1.38})
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert [c["ratio_name"] for c in data["comparisons"]] == ["current_ratio"]
+        assert [r["ratio_name"] for r in data["not_compared"]] == ["debt_to_equity"]
+
+    @pytest.mark.asyncio
+    async def test_nothing_comparable_is_an_error_that_says_why(self, mock_user):
+        response = await self._compare(mock_user, {"debt_to_equity": -1.38})
+        assert response.status_code == 400
+        assert "Equity is negative" in response.text

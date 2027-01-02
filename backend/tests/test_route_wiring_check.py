@@ -1,22 +1,16 @@
-"""Run the dead-route guardrail, which until Sprint 802 ran nowhere.
+"""Run the dead-route guardrail.
 
-``scripts/check_route_wiring.py`` was written in Sprint 677 to catch a route
-module that exists but is registered by nothing. It passes — 60 modules
-scanned, 50 imported directly by ``routes/__init__.py`` and 10 through the
-``audit`` / ``engagements`` / ``export`` aggregators — and it has never run in
-CI or in a hook. Every ``scripts/*.py`` guard was traced against the
-workflows, the Husky hooks and the test suite; it was the only one with no
-caller at all.
+``scripts/check_route_wiring.py`` catches a route module that exists but is registered by nothing: neither
+imported directly by ``routes/__init__.py`` nor through the ``audit`` / ``engagements`` / ``export``
+aggregators. This test is its only caller.
 
 It is wired here rather than as a new CI job on purpose. A new job would be
 advisory (see the gate manifest in ``ci.yml``), whereas ``backend-tests`` is a
 required status check, so a test is the stronger placement and costs no extra
 runner time.
 
-The script is worth keeping for a second reason: it is one of the few checks
-in this repository built knowing its answer has **three** states — exit 2 for
-"cannot locate backend/routes", distinct from 0 and 1. That is the shape
-Sprint 794's lesson asks for, and the test below pins it.
+The script's answer has **three** states — exit 2 for "cannot locate backend/routes", distinct from 0 and 1.
+The test below pins it.
 """
 
 from __future__ import annotations
@@ -56,7 +50,7 @@ def test_every_route_module_is_wired():
 def test_the_check_actually_scanned_the_routes():
     """A scan of zero modules exits 0 just as happily as a clean scan.
 
-    Sprint 792: "the gate is green" and "the gate scanned something" are
+    "the gate is green" and "the gate scanned something" are
     different claims.
     """
     result = _run(_REPO_ROOT)

@@ -1,5 +1,5 @@
 """
-Tests for parser Prometheus metrics — Sprint 435.
+Tests for parser Prometheus metrics.
 
 Verifies:
 - Metric definitions exist in PARSER_REGISTRY

@@ -5,28 +5,13 @@ import io
 import logging
 import re
 from collections.abc import Callable, Generator
-from functools import wraps
 from types import TracebackType
 from typing import Any
 
 import pandas as pd
+from fastapi import HTTPException
 
 DEFAULT_CHUNK_SIZE = 10000
-
-
-class ZeroStorageViolation(Exception):
-    pass
-
-
-def enforce_zero_storage(func: Callable) -> Callable:
-    """Decorator ensuring no disk writes occur during execution."""
-
-    @wraps(func)
-    async def wrapper(*args: Any, **kwargs: Any) -> Any:
-        result = await func(*args, **kwargs)
-        return result
-
-    return wrapper
 
 
 class SecureBuffer:
@@ -55,131 +40,237 @@ class SecureBuffer:
         return self._buffer
 
 
-def read_csv_secure(file_bytes: bytes, dtype: dict | str | None = None) -> pd.DataFrame:
+def read_csv_secure(file_bytes: bytes, dtype: type | None = None) -> pd.DataFrame:
     """Read CSV from bytes into DataFrame without disk writes."""
-    with SecureBuffer(file_bytes) as buffer:
-        df = pd.read_csv(buffer, dtype=dtype)
-    return df
+    from shared.delimited_text import read_delimited
+
+    return read_delimited(file_bytes, as_text=dtype is str)
+
+
+def excel_engine_for(file_bytes: bytes, filename: str = "") -> str | None:
+    """The pandas engine to name for a workbook: the .xls reader for a legacy BIFF file.
+
+    ``None`` for everything else, which leaves the .xlsx path exactly as it was (pandas reads
+    a ZIP workbook with openpyxl). A .xls is recognised by its extension or, when the name
+    says nothing, by its OLE signature, so no .xls read relies on pandas' automatic choice.
+    """
+    from shared.xls_reader import XLS_ENGINE
+
+    if filename.lower().endswith(".xls") or file_bytes[:8] == _OLE_MAGIC:
+        return XLS_ENGINE
+    return None
+
+
+_OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 
 
 def read_excel_secure(
-    file_bytes: bytes, sheet_name: int | str = 0, dtype: dict[str, Any] | type | None = None
+    file_bytes: bytes,
+    sheet_name: int | str = 0,
+    dtype: dict[str, Any] | type | None = None,
+    engine: str | None = None,
 ) -> pd.DataFrame:
     """Read Excel from bytes into DataFrame without disk writes."""
+    if engine is None:
+        engine = excel_engine_for(file_bytes)
     with SecureBuffer(file_bytes) as buffer:
-        df = pd.read_excel(buffer, sheet_name=sheet_name, dtype=dtype)
+        df = pd.read_excel(buffer, sheet_name=sheet_name, dtype=dtype, engine=engine)
+    return df
+
+
+def _yield_frame_in_chunks(full_df: pd.DataFrame, chunk_size: int) -> Generator[tuple[pd.DataFrame, int], None, None]:
+    total_rows = len(full_df)
+    for start_idx in range(0, total_rows, chunk_size):
+        end_idx = min(start_idx + chunk_size, total_rows)
+        chunk = full_df.iloc[start_idx:end_idx].copy()
+        yield chunk, end_idx
+        del chunk
+        gc.collect()
+
+
+def _prepare_tb_frame(df: pd.DataFrame, amount_columns: tuple[str, str] | None = None) -> pd.DataFrame:
+    """The reading rules every trial balance shares (``shared.file_reading``), with their notes on the frame."""
+    from shared.file_reading import NOTES_ATTR, clean_headers, read_negative_credits, split_marked_balances
+
+    notes = [*df.attrs.pop(NOTES_ATTR, []), *clean_headers(df)]
+    df, mark_notes = split_marked_balances(df, required=True)
+    df.attrs[NOTES_ATTR] = notes + mark_notes + read_negative_credits(df, amount_columns)
     return df
 
 
 def read_csv_chunked(
     file_bytes: bytes,
     chunk_size: int = DEFAULT_CHUNK_SIZE,
-    dtype: dict | type | None = None,
+    dtype: type | None = None,
+    max_rows: int | None = None,
+    refuse_rows: Callable[[int], None] | None = None,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int], None, None]:
-    """Yield CSV chunks as (DataFrame, rows_processed) tuples."""
+    """Yield CSV chunks as (DataFrame, rows_processed) tuples.
+
+    With ``max_rows``, at most ``max_rows + 1`` records are read
+    and their count is passed to ``refuse_rows`` before the first chunk is yielded, so a file
+    over the limit is refused before any row is processed.
+    """
+    from shared.delimited_text import read_delimited
+
     log_secure_operation("read_csv_chunked", f"Starting chunked read (chunk_size={chunk_size})")
-
-    buffer = io.BytesIO(file_bytes)
-    rows_processed = 0
-
-    try:
-        for chunk in pd.read_csv(buffer, chunksize=chunk_size, dtype=dtype):
-            rows_processed += len(chunk)
-            yield chunk, rows_processed
-
-            # Explicit memory cleanup after yielding
-            del chunk
-            gc.collect()
-
-    finally:
-        buffer.close()
-        del buffer
-        gc.collect()
-
-    log_secure_operation("read_csv_chunked_done", f"Completed. Total rows: {rows_processed}")
+    full_df = read_delimited(file_bytes, max_rows=None if max_rows is None else max_rows + 1, as_text=dtype is str)
+    if refuse_rows is not None:
+        refuse_rows(len(full_df))
+    yield from _yield_frame_in_chunks(_prepare_tb_frame(full_df, amount_columns), chunk_size)
 
 
 def read_excel_chunked(
     file_bytes: bytes,
     chunk_size: int = DEFAULT_CHUNK_SIZE,
-    sheet_name: int | str = 0,
-    dtype: dict | type | None = None,
+    sheet_name: str | None = None,
+    dtype: type | None = None,
+    max_rows: int | None = None,
+    refuse_rows: Callable[[int], None] | None = None,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int], None, None]:
-    """Yield Excel chunks as (DataFrame, rows_processed) tuples. Reads entire file first."""
-    log_secure_operation("read_excel_chunked", f"Starting chunked read (chunk_size={chunk_size}, sheet={sheet_name})")
+    """Yield .xlsx chunks as (DataFrame, rows_processed) tuples. Reads the sheet first.
 
-    buffer = io.BytesIO(file_bytes)
-    rows_processed = 0
+    Without ``sheet_name`` the sheet is ``shared.xlsx_reader.sheet_to_read``'s choice, as in every
+    other reader. With ``max_rows``, at most ``max_rows + 1`` data rows are read and their count is
+    passed to ``refuse_rows`` before the first chunk is yielded.
+    """
+    sheets = None if sheet_name is None else [sheet_name]
+    for chunk, rows_processed, _sheet in _read_xlsx_sheets(
+        file_bytes,
+        sheets,
+        chunk_size,
+        dtype=dtype,
+        max_rows=max_rows,
+        refuse_rows=refuse_rows,
+        amount_columns=amount_columns,
+    ):
+        yield chunk, rows_processed
 
+
+def _read_xlsx_sheets(
+    file_bytes: bytes,
+    sheet_names: list[str] | None,
+    chunk_size: int,
+    *,
+    dtype: type | None,
+    max_rows: int | None,
+    refuse_rows: Callable[[int], None] | None,
+    amount_columns: tuple[str, str] | None = None,
+) -> Generator[tuple[pd.DataFrame, int, str], None, None]:
+    """The named sheets (or the one sheet to read) from one open of the workbook."""
+    from shared.file_reading import NOTES_ATTR
+    from shared.xlsx_reader import open_workbook, read_sheet, sheet_to_read
+
+    workbook = open_workbook(file_bytes)
     try:
-        # Read Excel file (unfortunately must load entirely due to format limitations)
-        full_df = pd.read_excel(buffer, sheet_name=sheet_name, dtype=dtype)
-        total_rows = len(full_df)
-
-        # Yield in chunks
-        for start_idx in range(0, total_rows, chunk_size):
-            end_idx = min(start_idx + chunk_size, total_rows)
-            chunk = full_df.iloc[start_idx:end_idx].copy()
-            rows_processed = end_idx
-
-            yield chunk, rows_processed
-
-            # Explicit memory cleanup
-            del chunk
+        note = None
+        if sheet_names is None:
+            sheet, note = sheet_to_read(workbook)
+            sheets = [sheet]
+        else:
+            for name in sheet_names:
+                if name not in workbook.sheetnames:
+                    raise ValueError(f"Worksheet named '{name}' not found")
+            sheets = [workbook[name] for name in sheet_names]
+        for sheet in sheets:
+            full_df = read_sheet(sheet, max_rows=None if max_rows is None else max_rows + 1, as_text=dtype is str)
+            if refuse_rows is not None:
+                refuse_rows(len(full_df))
+            full_df.attrs[NOTES_ATTR] = [note] if note else []
+            for chunk, rows_processed in _yield_frame_in_chunks(_prepare_tb_frame(full_df, amount_columns), chunk_size):
+                yield chunk, rows_processed, str(sheet.title)
+            del full_df
             gc.collect()
-
-        # Clear the full dataframe
-        del full_df
-        gc.collect()
-
     finally:
-        buffer.close()
-        del buffer
-        gc.collect()
+        workbook.close()
 
-    log_secure_operation("read_excel_chunked_done", f"Completed. Total rows: {rows_processed}")
+
+def read_xls_chunked(
+    file_bytes: bytes,
+    sheet_names: list[str] | list[int] | list[str | int],
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    dtype: type | None = None,
+    max_rows: int | None = None,
+    refuse_rows: Callable[[int], None] | None = None,
+    amount_columns: tuple[str, str] | None = None,
+) -> Generator[tuple[pd.DataFrame, int, str | int], None, None]:
+    """Bounded chunked read of a legacy .xls.
+
+    Before any row becomes a DataFrame, the data rows of every sheet in ``sheet_names`` are
+    counted from the reader's sheet dimensions (one sheet loaded at a time) and their total
+    is passed to ``refuse_rows``, which raises when it is over the limit. Only the named
+    sheets are then read, each with at most ``max_rows + 1`` rows, one after the other.
+    """
+    from shared import xls_reader
+    from shared.file_reading import NOTES_ATTR, first_sheet_note
+    from shared.xlsx_reader import NO_HEADER_ROW_MESSAGE
+
+    book = xls_reader.open_book(file_bytes)
+    try:
+        if refuse_rows is not None:
+            # One sheet: keep it loaded for the read. Several: hold one at a time while counting.
+            keep = len(sheet_names) == 1
+            refuse_rows(sum(xls_reader.sheet_data_rows(book, sheet, keep_loaded=keep) for sheet in sheet_names))
+        for sheet in sheet_names:
+            full_df = xls_reader.read_sheet(book, sheet, nrows=None if max_rows is None else max_rows + 1, dtype=dtype)
+            if not len(full_df.columns):
+                raise HTTPException(status_code=400, detail=NO_HEADER_ROW_MESSAGE)
+            if len(sheet_names) == 1 and sheet == 0 and len(xls_reader.sheet_names(book)) > 1:
+                full_df.attrs[NOTES_ATTR] = [first_sheet_note(xls_reader.sheet_names(book))]
+            for chunk, end_idx in _yield_frame_in_chunks(_prepare_tb_frame(full_df, amount_columns), chunk_size):
+                yield chunk, end_idx, sheet
+            del full_df
+            gc.collect()
+    finally:
+        book.release_resources()
 
 
 def read_excel_multi_sheet_chunked(
     file_bytes: bytes,
     sheet_names: list[str],
     chunk_size: int = DEFAULT_CHUNK_SIZE,
-    dtype: dict | type | None = None,
+    dtype: type | None = None,
+    engine: str | None = None,
+    max_rows: int | None = None,
+    refuse_rows: Callable[[int], None] | None = None,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int, str], None, None]:
-    """Yield chunks from multiple sheets as (DataFrame, rows_processed, sheet_name) tuples."""
+    """Yield chunks from multiple sheets as (DataFrame, rows_processed, sheet_name) tuples.
+
+    ``max_rows`` bounds each sheet's read (at most ``max_rows + 1`` data rows). For a legacy
+    .xls the caller checks the total across the selected sheets from their dimensions first.
+    For .xlsx each sheet's bounded row count is passed to
+    ``refuse_rows`` before any of that sheet's chunks is yielded.
+    """
+    if engine is None:
+        engine = excel_engine_for(file_bytes)
+    from shared.xls_reader import XLS_ENGINE
+
+    if engine == XLS_ENGINE:
+        for chunk, rows_processed, sheet in read_xls_chunked(
+            file_bytes,
+            list(sheet_names),
+            chunk_size,
+            dtype=dtype,
+            max_rows=max_rows,
+            refuse_rows=refuse_rows,
+            amount_columns=amount_columns,
+        ):
+            yield chunk, rows_processed, str(sheet)
+        return
     log_secure_operation("read_excel_multi_sheet", f"Reading {len(sheet_names)} sheets: {sheet_names}")
 
-    # Sprint 892 (17A): one open of the workbook for every selected sheet (it was re-opened and
-    # re-parsed per sheet). ExcelFile.parse takes the same arguments as read_excel, so the frames
-    # are identical; chunks are still copied because callers modify them.
-    buffer = io.BytesIO(file_bytes)
-    try:
-        with pd.ExcelFile(buffer) as workbook:
-            for sheet_name in sheet_names:
-                log_secure_operation("read_sheet_start", f"Processing sheet: {sheet_name}")
-                rows_processed = 0
-
-                full_df = workbook.parse(sheet_name=sheet_name, dtype=dtype)
-                total_rows = len(full_df)
-
-                for start_idx in range(0, total_rows, chunk_size):
-                    end_idx = min(start_idx + chunk_size, total_rows)
-                    chunk = full_df.iloc[start_idx:end_idx].copy()
-                    rows_processed = end_idx
-
-                    yield chunk, rows_processed, sheet_name
-
-                    del chunk
-                    gc.collect()
-
-                del full_df
-                gc.collect()
-
-                log_secure_operation("read_sheet_done", f"Sheet '{sheet_name}': {rows_processed} rows")
-    finally:
-        buffer.close()
-        del buffer
-        gc.collect()
+    yield from _read_xlsx_sheets(
+        file_bytes,
+        list(sheet_names),
+        chunk_size,
+        dtype=dtype,
+        max_rows=max_rows,
+        refuse_rows=refuse_rows,
+        amount_columns=amount_columns,
+    )
 
 
 _CURRENCY_NUMERIC_RE = re.compile(r"^\s*[\$£€]?\s*\(?\s*[\d,]+(?:\.\d+)?\s*\)?\s*$")
@@ -188,9 +279,8 @@ _CURRENCY_NUMERIC_RE = re.compile(r"^\s*[\$£€]?\s*\(?\s*[\d,]+(?:\.\d+)?\s*\)
 def _strip_currency_formatting(value: object) -> object:
     """Strip currency formatting from a numeric-looking string cell.
 
-    Returns the value unchanged if it does not look numeric. Used by
-    the Sprint 671 PDF/DOCX dispatch path to make currency-formatted
-    values consumable by ``pd.to_numeric`` downstream. Examples:
+    Returns the value unchanged if it does not look numeric. Used by the PDF/DOCX dispatch path to make
+    currency-formatted values consumable by ``pd.to_numeric`` downstream. Examples:
 
     * ``"$284,500.00"``  → ``"284500.00"``
     * ``"(1,234.56)"``   → ``"-1234.56"``
@@ -216,60 +306,83 @@ def _strip_currency_formatting(value: object) -> object:
 
 
 def process_tb_chunked(
-    file_bytes: bytes, filename: str = "", chunk_size: int = DEFAULT_CHUNK_SIZE
+    file_bytes: bytes,
+    filename: str = "",
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    amount_columns: tuple[str, str] | None = None,
 ) -> Generator[tuple[pd.DataFrame, int], None, None]:
     """Process trial balance in chunks, auto-detecting format. Yields (chunk, rows_processed).
+
+    ``amount_columns``: the (debit, credit) headers when the user mapped them.
 
     All columns are read as ``str`` to preserve account identifiers (e.g.
     leading-zero codes like ``"0010"``).  Numeric conversion for debit/credit
     columns happens downstream via ``pd.to_numeric(errors='coerce')``.
 
-    Sprint 671 Issue 14: This dispatcher historically only routed CSV and
-    Excel. Every other supported format (PDF, DOCX, ODS, OFX, QBO, IIF,
-    TSV, TXT) failed at the diagnostic ingestion layer with a generic
-    "Excel file format cannot be determined" / "OptionError" message,
-    even though preflight handled the same files via
-    ``parse_uploaded_file_by_format`` in ``shared/helpers.py``. The fix
-    is to route those formats through the same parser dispatch the
-    preflight uses, then convert the resulting list-of-dicts to a
-    DataFrame chunk so the streaming auditor consumes it unchanged.
+    Formats other than CSV and Excel (PDF, DOCX, ODS, OFX, QBO, IIF, TSV, TXT) go through the same parser
+    dispatch the preflight uses (``parse_uploaded_file_by_format`` in ``shared/helpers.py``); the resulting
+    list-of-dicts is converted to a DataFrame chunk so the streaming auditor consumes it unchanged.
     """
     log_secure_operation("process_tb_chunked", f"Processing trial balance in chunks (file: {filename})")
 
+    # Every format is read bounded to the trial-balance limit
+    # + 1 rows and refused on that count, with the preflight's message, before any chunk is
+    # yielded. Flux reads its two trial balances through here too.
+    from shared.row_limits import TRIAL_BALANCE, max_rows_for
+    from shared.upload_pipeline import enforce_tb_row_cap
+
+    tb_max_rows = max_rows_for(TRIAL_BALANCE)
     filename_lower = filename.lower()
 
-    if filename_lower.endswith((".xlsx", ".xls")):
-        # Sprint 941: a Paciolus input template is read from its data sheet, never
-        # from its Instructions or Example tab (None for every other workbook).
-        template_sheet: str | None = None
-        if filename_lower.endswith(".xlsx"):
-            from shared.template_marker import template_data_sheet
-
-            template_sheet = template_data_sheet(file_bytes)
+    if filename_lower.endswith(".xls"):
+        # Refused from the sheet's dimensions before any row is
+        # read, then read with at most the trial-balance limit + 1 rows.
+        for chunk, rows_processed, _sheet in read_xls_chunked(
+            file_bytes,
+            [0],
+            chunk_size,
+            dtype=str,
+            max_rows=tb_max_rows,
+            refuse_rows=enforce_tb_row_cap,
+            amount_columns=amount_columns,
+        ):
+            yield chunk, rows_processed
+        return
+    if filename_lower.endswith(".xlsx"):
         yield from read_excel_chunked(
-            file_bytes, chunk_size, sheet_name=template_sheet if template_sheet is not None else 0, dtype=str
+            file_bytes,
+            chunk_size,
+            dtype=str,
+            max_rows=tb_max_rows,
+            refuse_rows=enforce_tb_row_cap,
+            amount_columns=amount_columns,
         )
         return
     if filename_lower.endswith(".csv"):
-        yield from read_csv_chunked(file_bytes, chunk_size, dtype=str)
+        yield from read_csv_chunked(
+            file_bytes,
+            chunk_size,
+            dtype=str,
+            max_rows=tb_max_rows,
+            refuse_rows=enforce_tb_row_cap,
+            amount_columns=amount_columns,
+        )
         return
 
-    # Sprint 671 Issue 14: Non-CSV/Excel formats route through the
-    # preflight parser dispatch. The result is a (columns, rows) tuple
-    # of plain Python dicts which we materialise into a DataFrame in
-    # one shot — these formats are bounded in size by upstream
-    # validation (parse_uploaded_file_by_format enforces MAX_ROW_COUNT)
-    # so a single-chunk yield is acceptable. The streaming chunk loop
-    # in audit_trial_balance_streaming still iterates correctly even
-    # when the generator only produces one item.
+    # Non-CSV/Excel formats route through the preflight parser dispatch. The result is a (columns, rows) tuple
+    # of plain Python dicts which we materialise into a DataFrame in one shot — parse_uploaded_file_by_format
+    # refuses them past the trial-balance limit, so a single-chunk yield is acceptable. The streaming chunk loop
+    # in audit_trial_balance_streaming iterates correctly even when the generator only produces one item.
     _NON_TABULAR_EXTS = (".pdf", ".docx", ".ods", ".ofx", ".qbo", ".iif", ".tsv", ".txt")
     if filename_lower.endswith(_NON_TABULAR_EXTS):
         # Lazy import to avoid a circular dependency between
         # security_utils and shared.helpers.
+        from shared.file_reading import NOTES_ATTR, read_negative_credits
         from shared.upload_pipeline import parse_uploaded_file_by_format
 
         try:
-            columns, rows = parse_uploaded_file_by_format(file_bytes, filename)
+            columns, rows = parse_uploaded_file_by_format(file_bytes, filename, tool=TRIAL_BALANCE)
+            notes = rows.notes
         except Exception as exc:
             log_secure_operation(
                 "process_tb_chunked_format_error",
@@ -282,7 +395,7 @@ def process_tb_chunked(
         # null detection still fires correctly.
         df = df.replace({"nan": "", "None": ""})
 
-        # Sprint 671: PDF / DOCX / ODS parsers preserve currency formatting
+        # PDF / DOCX / ODS parsers preserve currency formatting
         # (commas, leading $, parenthesised negatives). The downstream
         # streaming auditor uses ``pd.to_numeric(errors='coerce')`` which
         # does NOT understand any of these formats — every formatted
@@ -294,16 +407,32 @@ def process_tb_chunked(
         # pandas 2.x deprecates DataFrame.applymap → DataFrame.map.
         for col in df.columns:
             df[col] = df[col].map(_strip_currency_formatting)
+        df.attrs[NOTES_ATTR] = [*notes, *read_negative_credits(df, amount_columns)]
         yield df, len(df)
         return
 
-    # Unknown extension — fall back to the legacy try-CSV-then-Excel
-    # path so we don't regress on extension-less uploads. Broad catch
-    # is intentional (format detection).
-    try:
-        yield from read_csv_chunked(file_bytes, chunk_size, dtype=str)
-    except Exception:
-        yield from read_excel_chunked(file_bytes, chunk_size, dtype=str)
+    # No known extension: the file's signature says whether it is a workbook; anything else is read as CSV.
+    if file_bytes[:8] == _OLE_MAGIC:
+        for chunk, rows_processed, _sheet in read_xls_chunked(
+            file_bytes,
+            [0],
+            chunk_size,
+            dtype=str,
+            max_rows=tb_max_rows,
+            refuse_rows=enforce_tb_row_cap,
+            amount_columns=amount_columns,
+        ):
+            yield chunk, rows_processed
+        return
+    read_chunked = read_excel_chunked if file_bytes[:4] == b"PK\x03\x04" else read_csv_chunked
+    yield from read_chunked(
+        file_bytes,
+        chunk_size,
+        dtype=str,
+        max_rows=tb_max_rows,
+        refuse_rows=enforce_tb_row_cap,
+        amount_columns=amount_columns,
+    )
 
 
 def clear_memory() -> None:
@@ -319,7 +448,7 @@ def dataframe_to_bytes(df: pd.DataFrame, format: str = "csv") -> bytes:
     if format == "csv":
         df.to_csv(buffer, index=False)
     elif format == "excel":
-        # Sprint 879e (DH-06): pandas' openpyxl writer saves through openpyxl's
+        # pandas' openpyxl writer saves through openpyxl's
         # temp files; build the workbook and serialize it in memory instead.
         from openpyxl import Workbook
 
@@ -342,12 +471,11 @@ def dataframe_to_bytes(df: pd.DataFrame, format: str = "csv") -> bytes:
 
 
 # =============================================================================
-# Security event logging (Sprint 840 — claims review S5)
+# Security event logging
 # =============================================================================
 #
-# This used to append to a 1,000-entry in-memory list per worker that nothing
-# ever read, so failed logins, lockouts, CSRF blocks, upload-bomb detections
-# and refresh-token reuse alerts were discarded. Now:
+# Failed logins, lockouts, CSRF blocks, upload-bomb detections and refresh-token reuse alerts must reach
+# somewhere they can be read:
 #
 # * SECURITY_EVENTS go to the ``paciolus.security`` logger at WARNING — stdout,
 #   so Render's log stream and Loki (when enabled) keep them. Details pass
@@ -432,9 +560,8 @@ PERSISTED_EVENTS: frozenset[str] = frozenset(
     }
 )
 
-# PR #232 review: quote-stripping alone was not enough — some call sites put
-# the filename unquoted ("... for file: {file.filename}"). Details are now
-# written only for events whose call sites build them from IDs, counts and
+# Quote-stripping alone is not enough — some call sites put the filename unquoted ("... for file:
+# {file.filename}"). Details are written only for events whose call sites build them from IDs, counts and
 # masked emails; every other security event is logged by name alone.
 DETAIL_SAFE_EVENTS: frozenset[str] = frozenset(
     {
@@ -527,7 +654,7 @@ def process_tb_in_memory(file_bytes: bytes, filename: str = "") -> pd.DataFrame:
     filename_lower = filename.lower()
 
     if filename_lower.endswith((".xlsx", ".xls")):
-        return read_excel_secure(file_bytes, dtype=str)
+        return read_excel_secure(file_bytes, dtype=str, engine=excel_engine_for(file_bytes, filename))
     elif filename_lower.endswith(".csv"):
         return read_csv_secure(file_bytes, dtype=str)
     else:
@@ -535,4 +662,4 @@ def process_tb_in_memory(file_bytes: bytes, filename: str = "") -> pd.DataFrame:
         try:
             return read_csv_secure(file_bytes, dtype=str)
         except Exception:
-            return read_excel_secure(file_bytes, dtype=str)
+            return read_excel_secure(file_bytes, dtype=str, engine=excel_engine_for(file_bytes, filename))

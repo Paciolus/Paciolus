@@ -1,9 +1,9 @@
 """
-Tests for Currency Conversion Memo Generator — Sprint 259 / Sprint 509
+Tests for Currency Conversion Memo Generator
 
 Validates PDF generation, section structure, export endpoint, and edge cases.
-Sprint 509: section headers, conclusion, reference prefix, conversion output,
-non-monetary note, CTA note, suggested rate sources, unconverted count fix.
+Section headers, conclusion, reference prefix, conversion output,
+non-monetary note, CTA note, suggested rate sources, unconverted count.
 """
 
 from currency_memo_generator import generate_currency_conversion_memo
@@ -125,7 +125,7 @@ class TestCurrencyMemoGeneration:
         assert len(pdf_bytes) > 100
 
 
-# ── Sprint 509: Section structure tests ──
+# ── Section structure tests ──
 
 
 class TestSectionHeaders:
@@ -184,7 +184,7 @@ class TestSectionHeaders:
 
 
 class TestUnconvertedCountConsistency:
-    """BUG-01: Unconverted count must match table rows."""
+    """Unconverted count must match table rows."""
 
     def test_count_derived_from_items_not_field(self):
         """When unconverted_count disagrees with len(items), items win."""
@@ -270,7 +270,7 @@ class TestUnconvertedCountConsistency:
 
 
 class TestReferenceNumber:
-    """BUG-04: Reference prefix must be MCY-, not PAC-."""
+    """Reference prefix must be MCY-, not PAC-."""
 
     def test_reference_uses_mcy_prefix(self):
         """Verify the memo generator produces MCY- prefix (not PAC-)."""
@@ -284,7 +284,7 @@ class TestReferenceNumber:
 
 
 class TestConversionOutputTable:
-    """IMP-01: Section III Conversion Output table."""
+    """Section III Conversion Output table."""
 
     def test_with_currency_exposure(self):
         """Conversion output renders when currency_exposure is provided."""
@@ -336,7 +336,7 @@ class TestConversionOutputTable:
 
 
 class TestNonMonetaryNote:
-    """IMP-02: Non-monetary account identification note."""
+    """Non-monetary account identification note."""
 
     def test_renders_without_crash(self):
         """Non-monetary note renders in Section V."""
@@ -355,7 +355,7 @@ class TestNonMonetaryNote:
 
 
 class TestCTANote:
-    """IMP-03: CTA note in Section V."""
+    """CTA note in Section V."""
 
     def test_renders_without_crash(self):
         """CTA note renders in methodology section."""
@@ -374,7 +374,7 @@ class TestCTANote:
 
 
 class TestSuggestedRateSources:
-    """IMP-04: Suggested rate sources for unconverted items."""
+    """Suggested rate sources for unconverted items."""
 
     def test_renders_with_unconverted_items(self):
         """Rate source suggestions render alongside unconverted items."""
@@ -408,7 +408,7 @@ class TestSuggestedRateSources:
 
 
 class TestIntercompanyHighSeverityNote:
-    """IMP-04: HIGH severity intercompany note below unconverted table."""
+    """HIGH severity intercompany note below unconverted table."""
 
     def test_intercompany_note_with_high_severity(self):
         """Intercompany HIGH severity items trigger consolidation warning."""
@@ -465,7 +465,7 @@ class TestIntercompanyHighSeverityNote:
 
 
 class TestConclusionSection:
-    """BUG-03: Conclusion section must be present."""
+    """Conclusion section must be present."""
 
     def test_conclusion_with_unconverted(self):
         """Conclusion mentions unconverted accounts when present."""
@@ -533,7 +533,7 @@ class TestCurrencyMemoExportRegistration:
         assert schema.presentation_currency == "EUR"
 
     def test_export_schema_has_currency_exposure(self):
-        """Schema includes currency_exposure field (Sprint 509)."""
+        """Schema includes currency_exposure field."""
         from shared.export_schemas import CurrencyConversionMemoInput
 
         schema = CurrencyConversionMemoInput(

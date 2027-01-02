@@ -1,5 +1,5 @@
 """
-Tests for Fixed Asset Testing Engine — Sprint 114
+Tests for Fixed Asset Testing Engine
 
 Covers: column detection, parsing, helpers, data quality,
 4 tier 1 tests, 3 tier 2 tests, 2 tier 3 tests,
@@ -1049,7 +1049,7 @@ class TestBattery:
     def test_runs_all_11_tests(self):
         entries = make_entries(sample_fa_rows())
         results = run_fa_test_battery(entries)
-        assert len(results) == 11  # Sprint 682: FA-T11 depreciation recalc added
+        assert len(results) == 11  # includes FA-T11 depreciation recalc
 
     def test_all_tiers_represented(self):
         entries = make_entries(sample_fa_rows())
@@ -1062,7 +1062,7 @@ class TestBattery:
     def test_default_config(self):
         entries = make_entries(sample_fa_rows())
         results = run_fa_test_battery(entries, config=None)
-        assert len(results) == 11  # Sprint 682: FA-T11 depreciation recalc added
+        assert len(results) == 11  # includes FA-T11 depreciation recalc
 
     def test_all_test_keys_unique(self):
         entries = make_entries(sample_fa_rows())
@@ -1078,7 +1078,7 @@ class TestCompositeScoring:
         entries = make_entries(sample_fa_rows())
         results = run_fa_test_battery(entries)
         score = calculate_fa_composite_score(results, len(entries))
-        # Sprint 682: FA-T11 depreciation_recalc flags fixtures whose
+        # FA-T11 depreciation_recalc flags fixtures whose
         # (cost, useful_life, acquisition_date, accum_depr) don't
         # reconcile precisely — typical for synthetic test data that
         # didn't pre-compute the math. MODERATE is an acceptable
@@ -1155,7 +1155,7 @@ class TestFullPipeline:
         assert result.composite_score is not None
         assert result.data_quality is not None
         assert result.column_detection is not None
-        assert len(result.test_results) == 11  # Sprint 682: FA-T11 depreciation recalc added
+        assert len(result.test_results) == 11  # includes FA-T11 depreciation recalc
 
     def test_pipeline_with_column_mapping(self):
         rows = [{"col_a": "FA-001", "col_b": 50000, "col_c": "Machine"}]
@@ -1252,7 +1252,7 @@ class TestSerialization:
         assert "data_quality" in d
         assert "column_detection" in d
         assert isinstance(d["test_results"], list)
-        assert len(d["test_results"]) == 11  # Sprint 682: FA-T11 depreciation recalc added
+        assert len(d["test_results"]) == 11  # includes FA-T11 depreciation recalc
 
 
 # =============================================================================
@@ -1278,10 +1278,8 @@ class TestFixedAssetTestingRoute:
     def test_tool_name_count(self):
         """Every catalog tool must be trackable on an engagement.
 
-        Previously `assert len(ToolName) == 13`. Sprint 689 took the catalog to 18 and
-        this assertion would have failed the correct enum expansion — the fourth copy
-        of the same stale literal in the suite. Derived from the registry now; the
-        exhaustive checks live in tests/test_toolname_catalog_parity.py.
+        Derived from the registry: a literal count would fail a correct enum expansion. The exhaustive
+        checks live in tests/test_toolname_catalog_parity.py.
         """
         import tools_registry
         from engagement_model import ToolName

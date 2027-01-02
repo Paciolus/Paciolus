@@ -1,12 +1,9 @@
 """Base for generators of the tools whose input is a config, not rows.
 
-Sprint 823 item 3. The six tools Sprint 689 added after the framework was
-built (SoD, intercompany, W-2/W-3, Form 1099, book-to-tax, cash flow
-projector) take engine dataclasses — role matrices, entity trial balances,
-W-2 drafts, vendor payments, adjustment lists, aging buckets — not the
-uploaded rows the twelve row-shaped tools take. The pattern is the same:
-a clean baseline, a deterministic injection, and an assertion about the
-engine's own output. Only the input and the check change shape:
+Six tools (SoD, intercompany, W-2/W-3, Form 1099, book-to-tax, cash flow projector) take engine dataclasses
+— role matrices, entity trial balances, W-2 drafts, vendor payments, adjustment lists, aging buckets — not
+the uploaded rows the row-shaped tools take. The pattern is the same: a clean baseline, a deterministic
+injection, and an assertion about the engine's own output. Only the input and the check change shape:
 
 * ``ToolHarness.baseline()`` builds the clean config (a fresh object per call);
 * ``ConfigGenerator.inject(config)`` returns a mutated copy plus the

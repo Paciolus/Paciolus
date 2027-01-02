@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Currency Rate Panel — Sprint 258
+ * Currency Rate Panel
  *
  * Collapsible panel for managing exchange rates before TB upload.
  * Supports CSV upload and manual single-rate entry.
@@ -15,7 +15,7 @@ import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY']
 
 interface CurrencyRatePanelProps {
-  /** Render the panel expanded on mount. Sprint 689a — standalone
+  /** Render the panel expanded on mount. Standalone
    *  /tools/multi-currency page wants the controls visible immediately;
    *  TB-upload sidebar keeps the default (collapsed). */
   defaultOpen?: boolean
@@ -283,7 +283,7 @@ export function CurrencyRatePanel({ defaultOpen = false }: CurrencyRatePanelProp
           {/* Help Text */}
           <p className="text-xs text-content-tertiary leading-relaxed">
             Upload exchange rates before your trial balance to enable automatic
-            multi-currency conversion. Rates are kept for up to 2 hours, then deleted.
+            multi-currency conversion. Rates can be used for 2 hours, then are deleted within 30 minutes.
           </p>
         </div>
       )}

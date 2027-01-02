@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Engagements Redirect — Sprint 580
+ * Engagements Redirect
  *
  * Workspaces merged into Portfolio. This page redirects:
  * - /engagements?engagement=X → /portfolio (workspace detail accessed from portfolio)

@@ -1,6 +1,5 @@
 """
 Paciolus — ISA 520 Flux Expectations Memo Generator
-Sprint 297: Phase XL | Sprint 514: Report Enrichment
 
 Renders a PDF documenting auditor-authored expectations alongside observed
 flux variances. Pattern B (custom body on shared.memo_base.render_memo) following population_profile_memo.py.
@@ -27,6 +26,8 @@ from pdf import (
     create_leader_dots,
     format_classical_date,
 )
+from shared.drill_down import ECONOMIC_BASIS_NOTE, format_balance
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -35,6 +36,7 @@ from shared.memo_base import (
     render_memo,
     source_line,
 )
+from shared.methodology_record import standard_citation
 from shared.safe_paragraph import Paragraph, escape_markup, user_text
 from shared.scope_methodology import (
     build_authoritative_reference_block,
@@ -42,8 +44,24 @@ from shared.scope_methodology import (
     build_scope_statement,
 )
 
+
+def _label(item: dict) -> str:
+    """The account number with its name, when the payload carries it."""
+    return str(item.get("account_label") or item.get("account", "Unknown"))
+
+
+def _change(item: dict) -> str:
+    """The change and its % on the economic basis (the raw figures when the payload has no other)."""
+    amount = item.get("display_change_amount")
+    if amount is None:
+        amount, pct = item.get("delta_amount", 0), item.get("display_percent") or "N/m"
+    else:
+        value = item.get("display_change_percent")
+        pct = "N/m" if value is None else f"{value:.1f}%"
+    return f"{'-' if amount < 0 else ''}${abs(amount):,.2f} ({pct})"
+
+
 # Badge colors
-_AMBER = HexColor("#B8860B")
 _AMBER_BG = HexColor("#FFF8DC")
 
 
@@ -161,10 +179,7 @@ def generate_flux_expectations_memo(
         highest_risk_item = flagged_items[0] if flagged_items else None
         highest_risk_label = ""
         if highest_risk_item:
-            pct = highest_risk_item.get("display_percent", "N/A")
-            delta = highest_risk_item.get("delta_amount", 0)
-            acct = highest_risk_item.get("account", "Unknown")
-            highest_risk_label = f"{acct} ({pct} / ${abs(delta):,.0f})"
+            highest_risk_label = f"{_label(highest_risk_item)}: {_change(highest_risk_item)}"
 
         # Total unexplained variance (sum of abs(delta) for pending items)
         total_unexplained = sum(
@@ -194,8 +209,9 @@ def generate_flux_expectations_memo(
             "The expectation narratives in this workpaper are authored entirely by the practitioner. "
             "Paciolus does not generate, suggest, or pre-populate expectation text. "
             "The observed variances are computed from uploaded trial balance data. "
-            "ISA 520 requires the auditor to develop an expectation of recorded amounts "
-            "before comparing to actual results. This memo documents that process. "
+            "When analytical procedures are used as substantive procedures, ISA 520 (paragraph 5(c)) "
+            "requires the auditor to develop an expectation of recorded amounts or ratios. This memo "
+            "documents that expectation. "
             "Items marked \u26a0 PENDING require practitioner input before this workpaper "
             "may be considered complete for engagement file purposes."
         )
@@ -233,6 +249,7 @@ def generate_flux_expectations_memo(
 
         for line in scope_lines:
             story.append(Paragraph(line, styles["MemoBody"]))
+        build_file_notes(story, styles, flux_result)
         story.append(Spacer(1, 12))
 
         build_scope_statement(
@@ -304,6 +321,7 @@ def generate_flux_expectations_memo(
                 )
             )
         else:
+            story.append(Paragraph(ECONOMIC_BASIS_NOTE, styles["MemoBodySmall"]))
             for item in flagged_items:
                 account = item.get("account", "Unknown")
                 account_note = item.get("account_note", "")
@@ -312,14 +330,12 @@ def generate_flux_expectations_memo(
                 expectation_text = exp_data.get("auditor_expectation", "").strip() if has_expectation else ""
                 explanation_text = exp_data.get("auditor_explanation", "").strip() if has_expectation else ""
 
-                delta = item.get("delta_amount", 0)
-                pct = item.get("display_percent", "N/A")
                 risk = item.get("risk_level", "low")
                 indicators = item.get("variance_indicators", [])
 
                 # Account header with optional note
                 story.append(Spacer(1, 6))
-                label = f"<b>{user_text(account)}</b>"
+                label = f"<b>{user_text(_label(item))}</b>"
                 if account_note:
                     label += f" &nbsp;<i>{user_text(account_note)}</i>"
                 label += f" &nbsp;({user_text(item.get('type', 'Unknown'))})"
@@ -331,9 +347,9 @@ def generate_flux_expectations_memo(
 
                 # Observed variance table
                 obs_data = [
-                    ["Prior", f"${item.get('prior', 0):,.2f}"],
-                    ["Current", f"${item.get('current', 0):,.2f}"],
-                    ["Variance", f"${delta:,.2f} ({pct})"],
+                    ["Prior", format_balance(item.get("prior", 0))],
+                    ["Current", format_balance(item.get("current", 0))],
+                    ["Change", _change(item)],
                     ["Risk Level", risk.upper()],
                     ["Indicators", ", ".join(indicators) if indicators else "None"],
                 ]
@@ -361,7 +377,7 @@ def generate_flux_expectations_memo(
                     story.append(
                         Paragraph(
                             "<i>[PRACTITIONER TO COMPLETE: Document your expectation of the recorded amount "
-                            "prior to comparing to actual results, per ISA 520.5(a).]</i>",
+                            "(ISA 520, paragraph 5(c)) before comparing it to actual results.]</i>",
                             styles["MemoBody"],
                         )
                     )
@@ -436,8 +452,8 @@ def generate_flux_expectations_memo(
             )
             story.append(Spacer(1, 6))
 
-        # Sprint 887 (OUT-29): the signature table only when the firm asks for it, with only the
-        # names (and the date) it supplied. It printed always, with a Partner row and blank dates.
+        # The signature table only when the firm asks for it, with only the
+        # names (and the date) it supplied.
         if include_signoff and (prepared_by or reviewed_by):
             signoff_data = [["Role", "Name", "Signature", "Date"]]
             if prepared_by:
@@ -478,7 +494,7 @@ def generate_flux_expectations_memo(
             styles,
             sources_tool=None,
             domain="Flux & Variance Intelligence",
-            isa_reference="ISA 520 (Analytical Procedures) and ISA 330 (Auditor's Responses to Assessed Risks)",
+            isa_reference="; ".join(standard_citation(code) for code in ("ISA 520", "AU-C 520", "AS 2305")),
         )
 
     return render_memo(

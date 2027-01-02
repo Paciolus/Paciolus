@@ -1,13 +1,12 @@
 /**
- * useARAging Hook (Sprint 109, factory Sprint 161; Sprint 961 run options)
+ * useARAging Hook
  *
  * Dual-file upload for AR Aging Analysis. TB file required, sub-ledger file optional.
  * data-handling: files processed on backend, results ephemeral.
  *
- * Sprint 961: the route refuses a sub-ledger run without `as_of_date` (RPT-07: aging
- * must be measured to a fixed, re-performable date), and the page never sent one, so
- * every sub-ledger run failed with a 400. The run now carries the as-of date and the
- * optional prior-period figures the DSO trend (AR-09) and roll-forward (AR-10) use.
+ * The route refuses a sub-ledger run without `as_of_date` (aging must be measured to a fixed,
+ * re-performable date). The run carries the as-of date and the optional prior-period figures the
+ * DSO trend and roll-forward use.
  */
 
 import { useCallback, useMemo, useRef } from 'react'

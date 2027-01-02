@@ -3,17 +3,18 @@
 import { APScoreCard, APTestResultGrid, APDataQualityBadge, FlaggedPaymentTable } from '@/components/apTesting'
 import { DisclaimerBox, CitationFooter, SavedSettingsNotice } from '@/components/shared'
 import { ProofSummaryBar, ProofPanel, extractAPProof } from '@/components/shared/proof'
+import { BatteryInfoCards } from '@/components/shared/testing/BatteryInfoCards'
 import { SingleFileTestingPage } from '@/components/shared/testing/SingleFileTestingPage'
 import { useAPTesting } from '@/hooks/useAPTesting'
-import { testCountFor } from '@/content/tool-ledger'
+import { registryStandards, testCountFor } from '@/content/tool-ledger'
 
 /**
- * AP Payment Testing — Full Tool (Sprint 75)
+ * AP Payment Testing — Full Tool
  *
  * Standalone tool for automated AP payment analysis.
- * Upload → Process → Results with 13-test battery.
+ * Upload → Process → Results. The test count and list come from the registry.
  *
- * Sprint 893 (17C): the page shell is shared (SingleFileTestingPage); this file holds what is
+ * The page shell is shared (SingleFileTestingPage); this file holds what is
  * specific to the tool.
  */
 export default function APTestingPage() {
@@ -25,7 +26,7 @@ export default function APTestingPage() {
       tool={tool}
       settingsToolKey="ap"
       hero={{
-        badge: <>References ISA 240 · ISA 500</>,
+        badge: <>References ISA 240 · AS 2401 · ISA 500</>,
         title: <>AP Payment Testing</>,
         subtitle: (
           <>
@@ -51,15 +52,17 @@ export default function APTestingPage() {
         defaultStem: 'ap_testing',
       }}
       extraExportFields={result => ({
-        // Sprint 836: the memo states which thresholds differed from the defaults.
+        // The memo states which thresholds differed from the defaults.
         settings_applied: result.settings_applied ?? null,
         settings_ignored: result.settings_ignored ?? null,
-        // Sprint 886 (OUT-12): the memo's Duplicate Payment Recovery Summary.
+        // The run's methodology record, printed by the memo and the CSV.
+        methodology: result.methodology ?? null,
+        // The memo's Duplicate Payment Recovery Summary.
         duplicate_payment_summary: result.duplicate_payment_summary ?? null,
       })}
       renderResult={result => (
         <>
-          {/* Sprint 836: saved settings that changed a threshold, or were not applied */}
+          {/* Saved settings that changed a threshold, or were not applied */}
           <SavedSettingsNotice tool="ap" applied={result.settings_applied} ignored={result.settings_ignored} />
 
           {/* Evidence Summary */}
@@ -91,34 +94,10 @@ export default function APTestingPage() {
             detection and fraud indicator tests use standard thresholds that may require adjustment for specific
             industries or entity sizes.
           </DisclaimerBox>
-          <CitationFooter standards={['ISA 240', 'ISA 500']} />
+          <CitationFooter standards={registryStandards('ap_testing')} />
         </>
       )}
-      infoCards={
-        <>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">5 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Structural Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Exact duplicates, near-duplicates, missing fields, round amounts, unusual payment amounts
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">5 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Statistical Tests</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Vendor concentration, payment timing, amount clustering, invoice sequence gaps, payment splitting
-            </p>
-          </div>
-          <div className="ledger-panel p-6">
-            <div className="text-2xl mb-3">3 Tests</div>
-            <h3 className="font-serif text-content-primary text-sm mb-2">Fraud Indicators</h3>
-            <p className="font-sans text-content-secondary text-xs">
-              Ghost vendor patterns, rush payments, approval threshold circumvention
-            </p>
-          </div>
-        </>
-      }
+      infoCards={<BatteryInfoCards toolId="ap_testing" tierLabels={{ advanced: 'Fraud Indicators' }} />}
     />
   )
 }

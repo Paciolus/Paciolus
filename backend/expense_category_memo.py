@@ -1,6 +1,5 @@
 """
 Paciolus — Expense Category Analytical Procedures PDF Memo Generator
-Sprint 289: Phase XXXIX / Sprint 512: Enrichment
 
 Custom memo using memo_base.py primitives. Pattern B (custom sections).
 Sections: Header → Scope → Category Breakdown → Period-over-Period →
@@ -26,6 +25,7 @@ from pdf import (
     create_leader_dots,
     format_classical_date,
 )
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -37,6 +37,8 @@ from shared.memo_base import (
     standard_table_style,
     wrap_table_strings,
 )
+from shared.methodology_record import standard_citation
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
 from shared.monetary import quantize_monetary
 from shared.safe_paragraph import Paragraph, escape_markup, user_text
 from shared.scope_methodology import (
@@ -51,15 +53,6 @@ from shared.scope_methodology import (
 
 NEAR_ZERO = 1e-10
 
-# Benchmark ranges for expense ratios (professional services / capital management)
-_RATIO_BENCHMARKS = {
-    "COGS Ratio": (30, 55),
-    "Payroll Ratio": (15, 35),
-    "D&A Ratio": (2, 8),
-    "Interest & Tax Ratio": (3, 10),
-    "Other Operating Ratio": (5, 12),
-}
-
 _RATIO_KEYS = {
     "Cost of Goods Sold": "COGS Ratio",
     "Payroll & Benefits": "Payroll Ratio",
@@ -70,7 +63,7 @@ _RATIO_KEYS = {
 }
 
 
-# _standard_table_style consolidated into shared.memo_base.standard_table_style (Sprint 527)
+# _standard_table_style is shared.memo_base.standard_table_style
 _standard_table_style = standard_table_style
 
 
@@ -92,24 +85,11 @@ def _pct_change(current: float, prior: float) -> Optional[float]:
 
 
 def _pct_change_str(pct: Optional[float]) -> str:
-    """Format the engine's percentage change, signed (Sprint 887: as the screen shows it)."""
+    """Format the engine's percentage change, signed (as the screen shows it)."""
     if pct is None:
         return "N/A"
     # Two decimals, as the engine and CSV carry it: 9.987% must not read "+10.0%" beside "< 10%".
     return f"{pct:+.2f}%"
-
-
-def _benchmark_flag(ratio_name: str, value: float) -> str:
-    """Check if a ratio is within, below, or above benchmark range."""
-    bounds = _RATIO_BENCHMARKS.get(ratio_name)
-    if bounds is None:
-        return "N/A"
-    low, high = bounds
-    if value < low:
-        return "Below Range"
-    if value > high:
-        return "Above Range"
-    return "Within Range"
 
 
 def _generate_variance_commentary(
@@ -170,7 +150,7 @@ def _generate_procedures(findings: list[dict], categories: list[dict]) -> list[d
         change = cat.get("dollar_change", 0)
         pct = cat.get("_pct_change")
         abs_change = abs(change) if change else 0
-        pct_str = f"{abs(pct):.1f}%" if pct is not None else "N/A"
+        pct_str = f"{abs(pct):.1f}%" if pct is not None else "no percentage: the prior amount is zero"
 
         label_lower = label.lower()
 
@@ -248,36 +228,6 @@ def _generate_procedures(findings: list[dict], categories: list[dict]) -> list[d
                 }
             )
 
-    # Add benchmark-driven procedures
-    for cat in categories:
-        if not isinstance(cat, dict):
-            continue
-        label = cat.get("label", "")
-        pct_rev = cat.get("pct_of_revenue")
-        if pct_rev is None:
-            continue
-        ratio_name = _RATIO_KEYS.get(label)
-        if ratio_name is None:
-            continue
-        flag = _benchmark_flag(ratio_name, pct_rev)
-        if flag == "Above Range":
-            bounds = _RATIO_BENCHMARKS[ratio_name]
-            # Only add if not already covered by a variance finding
-            existing_areas = {p["area"] for p in procedures}
-            area_name = f"{ratio_name} Benchmark"
-            if area_name not in existing_areas:
-                procedures.append(
-                    {
-                        "priority": "moderate",
-                        "area": area_name,
-                        "procedure": (
-                            f"{label} at {pct_rev:.1f}% of revenue exceeds the benchmark range "
-                            f"of {bounds[0]}%\u2013{bounds[1]}%. Evaluate whether industry or "
-                            "entity-specific factors justify the elevated ratio."
-                        ),
-                    }
-                )
-
     # Sort: high → elevated → moderate → low (keys from shared RISK_TIER_DISPLAY)
     _tier_severity = {"high": 0, "elevated": 1, "moderate": 2, "low": 3}
     procedures.sort(key=lambda p: _tier_severity.get(p.get("priority", "low"), 3))
@@ -339,14 +289,14 @@ def generate_expense_category_memo(
         category_count = report_result.get("category_count", 0)
         prior_revenue = report_result.get("prior_revenue")
 
-        # Sprint 884 (OUT-05): Total Expenses is the sum of the category rows as
+        # Total Expenses is the sum of the category rows as
         # shown, wherever it appears, not the payload's own figure.
         category_rows = [c for c in categories if isinstance(c, dict)]
         if category_rows:
             total_expenses = float(sum((quantize_monetary(c.get("amount")) for c in category_rows), Decimal("0")))
 
-        # Sprint 887: % change and change band are the engine's (screen and CSV show the same);
-        # the memo no longer computes its own.
+        # % change and change band are the engine's (screen and CSV show the same); the memo does not
+        # compute its own.
         for c in categories:
             if isinstance(c, dict):
                 c["_pct_change"] = c.get("pct_change")
@@ -384,6 +334,7 @@ def generate_expense_category_memo(
             framework=resolved_framework,
             domain_label="expense category analytical",
         )
+        build_file_notes(story, styles, report_result)
 
         # ── II. CATEGORY BREAKDOWN ──
         story.append(Paragraph("II. Category Breakdown", styles["MemoSection"]))
@@ -409,7 +360,7 @@ def generate_expense_category_memo(
                 cat_headers = ["Category", "Amount", "% of Revenue"]
                 col_widths = [3.0 * inch, 2.0 * inch, 1.5 * inch]
 
-            # Sprint 884 (OUT-05): amounts and percentages are shown half-up, and
+            # Amounts and percentages are shown half-up, and
             # the TOTAL row is the sum of the rows as shown.
             cat_data = [cat_headers]
             shown_total = quantize_monetary(0)
@@ -432,8 +383,8 @@ def generate_expense_category_memo(
                         pct_chg = c.get("_pct_change")
                         pct_chg_str = _pct_change_str(pct_chg)
 
-                        # Sprint 887: no PDF-only marker (it flagged changes over 15%, a threshold
-                        # the screen and CSV never showed).
+                        # No PDF-only marker: a flag at a threshold the screen and CSV do not show would
+                        # contradict them.
                         pct_chg_display = pct_chg_str
                         exceeds_display = "Yes" if exceeds else "No"
 
@@ -494,10 +445,17 @@ def generate_expense_category_memo(
         findings: list[dict] = []
         finding_num = 0
 
-        if has_prior_data:
-            story.append(Paragraph("III. Period-Over-Period Comparison", styles["MemoSection"]))
-            story.append(LedgerRule(doc_width))
-
+        story.append(Paragraph("III. Period-Over-Period Comparison", styles["MemoSection"]))
+        story.append(LedgerRule(doc_width))
+        if not has_prior_data:
+            story.append(
+                Paragraph(
+                    "No prior period was provided, so no change is calculated and no category is flagged for one.",
+                    styles["MemoBody"],
+                )
+            )
+            story.append(Spacer(1, 8))
+        else:
             story.append(
                 Paragraph(
                     "The following analysis presents period-over-period changes for each expense "
@@ -630,23 +588,20 @@ def generate_expense_category_memo(
 
         # ── IV. EXPENSE RATIO ANALYSIS ──
         if revenue_available:
-            section_iv = "IV" if has_prior_data else "III"
-            story.append(Paragraph(f"{user_text(section_iv)}. Expense Ratio Analysis", styles["MemoSection"]))
+            story.append(Paragraph("IV. Expense Ratio Analysis", styles["MemoSection"]))
             story.append(LedgerRule(doc_width))
 
             story.append(
                 Paragraph(
-                    "The following table presents expense-to-revenue ratios for each category, "
-                    "compared against indicative benchmark ranges for professional services "
-                    "and capital management firms. Benchmarks are illustrative and the auditor "
-                    "should apply engagement-specific context.",
+                    "The following table presents expense-to-revenue ratios for each category. "
+                    "No industry comparison was made.",
                     styles["MemoBody"],
                 )
             )
             story.append(Spacer(1, 6))
 
-            ratio_headers = ["Metric", "Current", "Prior", "Change", "Benchmark Flag"]
-            ratio_widths = [2.0 * inch, 0.9 * inch, 0.9 * inch, 0.9 * inch, 1.3 * inch]
+            ratio_headers = ["Metric", "Current", "Prior", "Change"]
+            ratio_widths = [2.6 * inch, 1.1 * inch, 1.1 * inch, 1.1 * inch]
             ratio_data = [ratio_headers]
 
             # Total expense ratio
@@ -663,7 +618,7 @@ def generate_expense_category_memo(
                 total_change = total_ratio - prior_total_ratio
             total_change_str = f"{total_change:+.2f}pp" if total_change is not None else "\u2014"
 
-            ratio_data.append(["Total Expense Ratio", total_ratio_str, prior_total_str, total_change_str, "\u2014"])
+            ratio_data.append(["Total Expense Ratio", total_ratio_str, prior_total_str, total_change_str])
 
             # Per-category ratios
             for c in categories:
@@ -687,54 +642,22 @@ def generate_expense_category_memo(
                     change_val = pct_rev - prior_pct_rev
                 change_str = f"{change_val:+.2f}pp" if change_val is not None else "\u2014"
 
-                flag = _benchmark_flag(metric_name, pct_rev) if pct_rev is not None else "N/A"
-
-                ratio_data.append([metric_name, current_str, prior_str, change_str, flag])
-
-                # Collect benchmark findings for Section V
-                if flag == "Above Range" and ratio_name:
-                    bounds = _RATIO_BENCHMARKS[ratio_name]
-                    finding_num += 1
-                    findings.append(
-                        {
-                            "num": finding_num,
-                            "category": label,
-                            "finding": (
-                                f"{ratio_name} at {pct_rev:.1f}% exceeds benchmark range ({bounds[0]}%\u2013{bounds[1]}%)"
-                            ),
-                            "risk": "moderate",
-                            "priority": "moderate",
-                            "basis": "Ratio above indicative range",
-                            "source": section_iv,
-                        }
-                    )
+                ratio_data.append([metric_name, current_str, prior_str, change_str])
 
             ratio_data = wrap_table_strings(ratio_data, styles)
             ratio_table = Table(ratio_data, colWidths=ratio_widths, repeatRows=1)
             ratio_table.setStyle(_standard_table_style(courier_cols=[1, 2]))
             story.append(ratio_table)
-            story.append(Spacer(1, 6))
-
-            story.append(
-                Paragraph(
-                    "<i>Benchmark ranges are indicative for professional services / capital management "
-                    "contexts and may not be applicable to all entities. The auditor should apply "
-                    "engagement-specific and industry-specific context when evaluating ratios.</i>",
-                    styles["MemoBodySmall"],
-                )
-            )
             story.append(Spacer(1, 10))
 
         # ── V. FINDINGS ──
         if findings:
-            section_v = "V" if has_prior_data else "IV"
-            story.append(Paragraph(f"{user_text(section_v)}. Items Flagged", styles["MemoSection"]))
+            story.append(Paragraph("V. Items Flagged", styles["MemoSection"]))
             story.append(LedgerRule(doc_width))
 
             story.append(
                 Paragraph(
-                    "The following items were flagged by the change bands and ratio benchmarks "
-                    "in the preceding sections. The auditor evaluates these results.",
+                    "The following items were flagged by the change bands in Section III. The auditor evaluates these results.",
                     styles["MemoBody"],
                 )
             )
@@ -766,8 +689,7 @@ def generate_expense_category_memo(
         # ── VI. SUGGESTED AUDIT PROCEDURES ──
         procedures = _generate_procedures(findings if findings else [], categories)
         if procedures:
-            section_vi = "VI" if has_prior_data else "V"
-            story.append(Paragraph(f"{user_text(section_vi)}. Suggested Audit Procedures", styles["MemoSection"]))
+            story.append(Paragraph("VI. Suggested Audit Procedures", styles["MemoSection"]))
             story.append(LedgerRule(doc_width))
 
             story.append(
@@ -806,6 +728,7 @@ def generate_expense_category_memo(
             framework=resolved_framework,
             domain_label="expense category analytical",
         )
+        build_methodology_identity(story, styles, report_result.get("methodology"))
         build_authoritative_reference_block(
             story,
             styles,
@@ -829,8 +752,9 @@ def generate_expense_category_memo(
             styles,
             sources_tool=None,
             domain="expense category analytical procedures",
-            isa_reference="AU-C § 520 (Analytical Procedures) / AS 2305 (Substantive Analytical Procedures)",
+            isa_reference=f"{standard_citation('AU-C 520')} / {standard_citation('AS 2305')}",
         )
+        build_methodology_appendix(story, styles, doc_width, report_result.get("methodology"))
 
     return render_memo(
         "Expense Category Analytical Procedures",
@@ -843,5 +767,8 @@ def generate_expense_category_memo(
             "source_document_title": source_document_title or "",
             "source_context_note": source_context_note or "",
             "fiscal_year_end": fiscal_year_end or "",
+            # Printed on the cover, as the testing memos do.
+            "prepared_by": prepared_by or "",
+            "reviewed_by": reviewed_by or "",
         },
     )

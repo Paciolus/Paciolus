@@ -2,7 +2,6 @@
 
 /**
  * ExportPreferencesSection — Display preferences + export format + FYE
- * Sprint 519 Phase 4: Extracted from practice settings page.
  */
 
 import { Reveal } from '@/components/ui/Reveal'

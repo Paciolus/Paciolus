@@ -1,5 +1,5 @@
 /**
- * Sprint 702: Auth layout pins the wordmark + autofill contract.
+ * Auth layout pins the wordmark + autofill contract.
  *
  * The autofill CSS lives in globals.css (not imported by the test
  * renderer), so these tests cover what we can verify at render time:

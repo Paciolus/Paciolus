@@ -2,7 +2,6 @@
 
 /**
  * Internal Admin — Audit Log Page
- * Sprint 590: Superadmin CRM
  *
  * Paginated admin action audit trail.
  */

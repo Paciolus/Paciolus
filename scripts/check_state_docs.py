@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sprint 857 — state-doc drift check (two deterministic checks, nothing fuzzy).
+"""State-doc drift check (two deterministic checks, nothing fuzzy).
 
 1. ``SESSION_STATE.md`` names the current ``main`` SHA on exactly one line of the form
 
@@ -9,7 +9,7 @@
    (the doc may lag ``main``); a SHA from an abandoned branch or a typo fails.
 
 2. No sprint id appears in two ``### Sprint <id>:`` headings with different titles across
-   ``tasks/todo.md`` and ``tasks/archive/*.md`` (the Sprint 846 collision). Sub-sprint ids
+   ``tasks/todo.md`` and ``tasks/archive/*.md``. Sub-sprint ids
    (``689a``, ``793b``) are distinct from their parents. Historical collisions that predate
    this check are listed in ``HISTORICAL_DUPLICATES`` and ignored; any *new* id must be unique.
 
@@ -43,8 +43,7 @@ _STATUS_SUFFIX_RE = re.compile(
     r"[\s—\-:(]*\b(complete|completed|done|pending)\b\)?\s*$", re.IGNORECASE
 )
 
-# Historical collisions measured when this check landed (2026-10-28). Each id here was
-# reused for a different sprint before the guard existed; renumbering archived history
+# Historical collisions. Each id here was reused for a different sprint; renumbering archived history
 # would break every commit message and cross-reference that cites it. Do not add to this
 # list — give a new sprint a fresh number instead.
 HISTORICAL_DUPLICATES: frozenset[str] = frozenset(
@@ -54,7 +53,7 @@ HISTORICAL_DUPLICATES: frozenset[str] = frozenset(
         "2",
         "3",
         "4",
-        # Same sprint, two wordings of its title (DEC 2026-03-10 P2 remediation).
+        # Same sprint, two wordings of its title.
         "527",
         # Two unrelated sprints shared the number.
         "677",

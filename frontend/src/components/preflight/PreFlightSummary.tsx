@@ -2,13 +2,19 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
+import type { ShareFormat } from '@/types/exportSharing'
 import type { PreFlightReport, PreFlightIssue, PreFlightColumnQuality } from '@/types/preflight'
+import type { ApiDownloadResult } from '@/utils/downloadAdapter'
 
 interface PreFlightSummaryProps {
   report: PreFlightReport
   onProceed: () => void
   onExportPDF: () => void
   onExportCSV: () => void
+  /** Runs this section's export for the Share link control (Professional+). */
+  shareExport?: (format: ShareFormat) => Promise<ApiDownloadResult>
 }
 
 function scoreColor(score: number): string {
@@ -60,7 +66,7 @@ function sortBySeverity(issues: PreFlightIssue[]): PreFlightIssue[] {
   )
 }
 
-export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }: PreFlightSummaryProps) {
+export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV, shareExport }: PreFlightSummaryProps) {
   const [expandedIssue, setExpandedIssue] = useState<number | null>(null)
   const sortedIssues = sortBySeverity(report.issues)
 
@@ -99,6 +105,8 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }
           </span>
         </div>
       </div>
+
+      <FileReadingNotes notes={report.reading_notes} />
 
       {/* Column Detection Grid */}
       {report.columns.length > 0 && (
@@ -194,6 +202,17 @@ export function PreFlightSummary({ report, onProceed, onExportPDF, onExportCSV }
             >
               Export CSV
             </button>
+            {shareExport && (
+              <ShareLinkControl
+                toolName="preflight"
+                size="sm"
+                options={[
+                  { format: 'pdf', label: 'Pre-flight memo (PDF)' },
+                  { format: 'csv', label: 'Pre-flight issues (CSV)' },
+                ]}
+                runExport={shareExport}
+              />
+            )}
           </div>
           <p className="text-[11px] font-sans text-content-tertiary">
             PDF — pre-flight summary memo &nbsp;•&nbsp; CSV — raw issue list

@@ -1,7 +1,7 @@
 /**
  * ChartSkeleton — fallback placeholder for lazy-loaded chart components.
  *
- * Sprint 772a: shows while next/dynamic resolves recharts (~90 kB gzipped).
+ * Shows while next/dynamic resolves recharts (~90 kB gzipped).
  * The default 200px height matches BenfordChart and TrendSparkline render
  * footprints closely enough that there's no visible layout shift when the
  * real component swaps in.

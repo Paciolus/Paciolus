@@ -6,6 +6,7 @@ income statement, plus the OCF/NI cash-conversion quality indicator when
 cash-flow data is present.
 """
 
+from decimal import Decimal
 from typing import Any, Optional
 
 from reportlab.lib.units import inch
@@ -37,7 +38,7 @@ def render_ratios(story: list, styles: dict, statements: Any) -> bool:
     # Extract balance sheet components for ratio computation
     _current_assets = 0.0
     _current_liabilities = 0.0
-    _total_cash = 0.0
+    _total_inventory = 0.0
     _total_ar = 0.0
     _found_ca = False
     _found_cl = False
@@ -48,10 +49,10 @@ def render_ratios(story: list, styles: dict, statements: Any) -> bool:
         elif item.label == "Total Current Liabilities" and item.is_subtotal:
             _current_liabilities = item.amount
             _found_cl = True
-        elif item.lead_sheet_ref == "A" and item.indent_level == 1:
-            _total_cash = item.amount
         elif item.lead_sheet_ref == "B" and item.indent_level == 1:
             _total_ar = item.amount
+        elif item.lead_sheet_ref == "C" and item.indent_level == 1:
+            _total_inventory = item.amount
 
     # Build ratio list in specified order (12 ratios)
     # Each entry: (label, current_value_str, prior_value_str_or_None)
@@ -92,37 +93,32 @@ def render_ratios(story: list, styles: dict, statements: Any) -> bool:
         ebitda_margin = ebitda / statements.total_revenue
         ratio_lines.append(("EBITDA Margin", f"{ebitda_margin:.1%}", None))
 
-    # 6. Debt-to-Equity Ratio
-    # Sprint 832: on effective equity — the equity accounts (lead sheet K) plus
-    # current-period net income not yet closed to retained earnings — using
-    # the ratio engine's own rule, so this PDF and the diagnostic ratios agree.
-    # Closing entries move net income into retained earnings; a balance sheet
-    # presents equity including the period's result (ASC 505 / IAS 1).
-    _unclosed = float(
-        unclosed_earnings_adjustment(
-            statements.total_assets or 0.0,
-            statements.total_liabilities or 0.0,
-            statements.total_equity or 0.0,
-            statements.net_income or 0.0,
-        )
+    # 6. Debt-to-Equity Ratio. On effective equity — the equity accounts (lead sheet K) plus current-period
+    # net income not yet closed to retained earnings — using the ratio engine's own rule, so this PDF and
+    # the diagnostic ratios agree. Closing entries move net income into retained earnings; a balance sheet
+    # presents equity including the period's result (ASC 505 / IAS 1). The adjusted equity is an amount (the
+    # note below prints the adjustment), so it stays Decimal; only the ratio is a float.
+    _unclosed = unclosed_earnings_adjustment(
+        statements.total_assets or 0,
+        statements.total_liabilities or 0,
+        statements.total_equity or 0,
+        statements.net_income or 0,
     )
-    # A ratio is not an amount: compute it in float from the (Decimal) totals.
-    _equity = float(statements.total_equity or 0.0) + _unclosed
+    _equity = Decimal(str(statements.total_equity or 0)) + _unclosed
     if _equity != 0:
-        de_ratio = float(statements.total_liabilities or 0.0) / _equity
         prior_de_str = None
         if _has_prior:
-            _prior_equity = float(statements.prior_total_equity or 0.0) + float(
-                unclosed_earnings_adjustment(
-                    statements.prior_total_assets or 0.0,
-                    statements.prior_total_liabilities or 0.0,
-                    statements.prior_total_equity or 0.0,
-                    statements.prior_net_income or 0.0,
-                )
+            _prior_equity = Decimal(str(statements.prior_total_equity or 0)) + unclosed_earnings_adjustment(
+                statements.prior_total_assets or 0,
+                statements.prior_total_liabilities or 0,
+                statements.prior_total_equity or 0,
+                statements.prior_net_income or 0,
             )
             if _prior_equity != 0:
-                prior_de_str = f"{float(statements.prior_total_liabilities or 0.0) / _prior_equity:.2f}x"
-        ratio_lines.append(("Debt-to-Equity Ratio", f"{de_ratio:.2f}x", prior_de_str))
+                prior_de_str = _debt_to_equity(statements.prior_total_liabilities, _prior_equity)
+        ratio_lines.append(
+            ("Debt-to-Equity Ratio", _debt_to_equity(statements.total_liabilities, _equity), prior_de_str)
+        )
 
     # 7. Interest Coverage
     _interest_exp = statements.interest_expense
@@ -144,9 +140,9 @@ def render_ratios(story: list, styles: dict, statements: Any) -> bool:
             current_ratio = _current_assets / _current_liabilities
             ratio_lines.append(("Current Ratio", f"{current_ratio:.2f}x", None))
 
-        # 10. Quick Ratio
+        # 10. Quick Ratio: current assets less inventory, as the diagnostic ratios compute it
         if _current_liabilities != 0:
-            quick_ratio = (_total_cash + _total_ar) / _current_liabilities
+            quick_ratio = (_current_assets - _total_inventory) / _current_liabilities
             ratio_lines.append(("Quick Ratio", f"{quick_ratio:.2f}x", None))
 
         # 11. Working Capital
@@ -198,6 +194,37 @@ def render_quality_of_earnings(story: list, styles: dict, statements: Any, has_r
     story.append(LedgerRule(color=ClassicalColors.OBSIDIAN_DEEP, thickness=0.5))
     story.append(Spacer(1, 4))
 
+    # Without a prior period the working capital changes are missing, so net income
+    # plus depreciation is not operating cash flow and the ratio would always look favourable.
+    if not statements.cash_flow_statement.has_prior_period:
+        line = create_leader_dots("      Cash Conversion Ratio (OCF / Net Income)", "Not computed")
+        story.append(Paragraph(line, styles["LeaderLine"]))
+        story.append(Spacer(1, 4))
+        story.append(
+            Paragraph(
+                "The ratio needs operating cash flow, which needs the changes in working capital between two "
+                "periods. No prior-period trial balance was provided.",
+                styles["DocumentRef"],
+            )
+        )
+        story.append(Spacer(1, 8))
+        return
+
+    # Over a net loss the sign turns round: an operating outflow twice the loss would read 2.00x.
+    if statements.net_income < 0:
+        line = create_leader_dots("      Cash Conversion Ratio (OCF / Net Income)", "Not meaningful")
+        story.append(Paragraph(line, styles["LeaderLine"]))
+        story.append(Spacer(1, 4))
+        story.append(
+            Paragraph(
+                f"The ratio compares operating cash flow (${operating_cf:,.2f}) with net income "
+                f"(${statements.net_income:,.2f}). It is not meaningful when the period shows a net loss.",
+                styles["DocumentRef"],
+            )
+        )
+        story.append(Spacer(1, 8))
+        return
+
     ocf_ni_ratio = operating_cf / statements.net_income
 
     # Interpretation
@@ -228,7 +255,7 @@ def render_quality_of_earnings(story: list, styles: dict, statements: Any, has_r
     story.append(Paragraph(interpretation, styles["DocumentRef"]))
     story.append(Spacer(1, 4))
 
-    # Benchmark context (Sprint 488)
+    # Benchmark context
     benchmark_text = (
         "A Cash Conversion Ratio consistently above 1.0x over multiple periods is generally considered "
         "a positive indicator of earnings quality. Ratios below 0.8x may indicate aggressive accrual "
@@ -248,6 +275,13 @@ def render_quality_of_earnings(story: list, styles: dict, statements: Any, has_r
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
+
+
+def _debt_to_equity(total_liabilities: Any, equity: Decimal) -> str:
+    """A negative ratio would read as low leverage, so negative equity is stated instead."""
+    if equity < 0:
+        return "n/m (negative equity)"
+    return f"{float(total_liabilities or 0) / float(equity):.2f}x"
 
 
 def _render_comparative_table(story: list, styles: dict, ratio_lines: list) -> None:

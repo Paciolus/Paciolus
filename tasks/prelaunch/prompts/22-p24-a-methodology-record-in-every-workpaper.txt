@@ -1,0 +1,42 @@
+TASK: Make every exported workpaper carry a complete record of the methodology that produced it: every effective threshold and setting including defaults, the tests that ran, were skipped or were unavailable, the standards cited with their editions, and a version identifier. No result, score or flag changes.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved, and earlier fix prompts have changed nearby code. Paciolus's customers are CPA firms, and these exports go into audit files.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Confirm what each output carries today before changing anything, and show me a table of it.
+- Do journal entry testing first, end to end. Then stop and show me the rendered PDF section, the CSV layout and your proposal for the version identifier. Roll out to the other tools only after I approve, one commit per tool.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+WHAT WAS FOUND
+- Journal entry, AP and payroll PDFs: test descriptions, counts, score, tiers and the settings that differ from defaults. Missing: the complete effective defaults, a configuration version, consistent treatment of skipped tests.
+- Three-way match PDF: applied tolerances and overrides. Missing: a versioned methodology.
+- Bank reconciliation PDF: materiality, matching tolerances and threshold origins. Missing: the remaining classification and scoring thresholds.
+- Sampling PDF: confidence level, method, population, tolerable and expected misstatement. Missing: a calculation-version identity.
+- Testing CSVs: flagged rows, composite figures, counts and rates. Missing: any methodology settings and the standards edition.
+- Trial balance Excel: materiality threshold, basis and diagnostic sheets. Missing: a complete methodology record.
+Where: backend/shared/export_schemas.py, around lines 165-169, 242-305 and 384-435. backend/shared/memo_template.py, around 246-254. backend/shared/memo_base.py, around 477-575. backend/shared/csv_export.py, around 47-95. backend/shared/export_helpers.py, around 82-100. backend/excel_generator.py, around 235-250 and 423. backend/bank_reconciliation.py, around 1886-1893. backend/sampling_memo_generator.py. backend/standards_registry.py and backend/tools_registry.py.
+
+CHANGE
+1. Build one immutable methodology record when an analysis runs, from the values the engine actually applied. Don't re-read defaults at export time.
+2. The record holds: the tool; a methodology version identifier; every effective parameter with its name, value, unit and whether it is the default or user-set; every test in the battery with its status (ran, skipped, unavailable) and the reason; each standard cited, with edition and applicability note, taken from the registry; the application version; the run time in UTC.
+3. Return it in the analysis response and carry it to the exports the same way the rest of the result travels. If the repository signs result provenance, include the record in what is signed.
+4. Render it from that one record in every output: a methodology section in the PDF listing all effective parameters, the same values in the CSV following its existing layout conventions, and a methodology sheet in the Excel workbook.
+5. The version identifier must change whenever a default threshold, a test's logic or the battery changes, and not otherwise. Propose how to derive it.
+6. Citations come only from the registry. Where a memo generator hard-codes a standard reference, replace it with the registry's.
+
+DON'T
+- Don't choose between conflicting citations. Where a memo, guide or document disagrees with the registry, list it for me. Four are already under my review: the AP testing edition, bank reconciliation and ISA 505, inventory and ISA 501, and the cash-flow projector and ASC 230.
+- Don't store anything new on the server. If a run-history record already stores settings, tell me before adding the methodology record to it.
+- Don't change any threshold, test or score.
+
+TESTS
+- When a user changes a practice setting, the record shows the changed value as user-set and every other value as default.
+- A test skipped for a small population appears as skipped with its reason.
+- The PDF, CSV and Excel outputs of one analysis show identical methodology values.
+- The version identifier changes when a default changes and is stable otherwise.
+Existing tests: test_export_pdf_contract.py, test_report_structural_snapshots.py, test_citation_consistency.py, test_je_testing_memo.py, test_csv_export_helpers.py.
+
+FINISH WITH
+A table: tool, output, what the record adds, files changed, tests added. Then every citation conflict you found, the sample reports and screenshots that are now out of date, and anything that needs my decision.

@@ -1,5 +1,5 @@
 /**
- * Sprint 236: useEngagement hook tests
+ * useEngagement hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -59,6 +59,18 @@ describe('useEngagement', () => {
     expect(result.current.engagements).toEqual([mockEngagement])
   })
 
+  it('fetchEngagements loads every engagement', async () => {
+    const all = Array.from({ length: 101 }, (_, i) => ({ ...mockEngagement, id: i + 1 }))
+    mockApiGet.mockImplementation(async (url: string) => {
+      const page = Number(new URLSearchParams(url.split('?')[1]).get('page'))
+      return { ok: true, data: { items: all.slice((page - 1) * 100, page * 100), total_count: 101, page } }
+    })
+    const { result } = renderHook(() => useEngagement({ autoFetch: false }))
+    await act(async () => { await result.current.fetchEngagements(7, 'active') })
+    expect(result.current.engagements).toHaveLength(101)
+    expect(mockApiGet.mock.calls[1][0]).toBe('/engagements?page=2&page_size=100&client_id=7&status=active')
+  })
+
   it('createEngagement calls POST', async () => {
     mockApiPost.mockResolvedValue({ ok: true, data: { id: 2, ...mockEngagement } })
 
@@ -93,6 +105,16 @@ describe('useEngagement', () => {
       'test-token',
       expect.objectContaining({ status: 'completed' })
     )
+  })
+
+  it('reopenEngagement posts to the reopen endpoint and shows the engagement as active', async () => {
+    mockApiGet.mockResolvedValue({ ok: true, data: { items: [{ ...mockEngagement, status: 'completed' }], total_count: 1 } })
+    mockApiPost.mockResolvedValue({ ok: true, data: mockEngagement })
+    const { result } = renderHook(() => useEngagement({ autoFetch: false }))
+    await act(async () => { await result.current.fetchEngagements() })
+    await act(async () => { await result.current.reopenEngagement(1) })
+    expect(mockApiPost).toHaveBeenCalledWith('/engagements/1/reopen', 'test-token', {})
+    expect(result.current.engagements[0]?.status).toBe('active')
   })
 
   it('getEngagement fetches single engagement', async () => {

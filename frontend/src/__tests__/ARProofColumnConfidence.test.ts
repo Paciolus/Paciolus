@@ -1,5 +1,5 @@
 /**
- * Sprint 886 (review OUT-15): AR column confidence is the mean of the TB and
+ * AR column confidence is the mean of the TB and
  * sub-ledger detections the run carried — the same rule as the PDF memo
  * (`shared/memo_base.mean_confidence`). No detection is "Not available", not 0.
  */

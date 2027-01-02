@@ -1,8 +1,11 @@
 """
 Pydantic schemas for internal admin customer console.
 
-Sprint 590: Superadmin CRM — customer list, detail, admin actions, audit log.
+Superadmin CRM — customer list, detail, admin actions, audit log.
 """
+
+from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -112,22 +115,21 @@ class CustomerDetailResponse(BaseModel):
 class PlanOverrideRequest(BaseModel):
     new_plan: str = Field(pattern="^(solo|professional|enterprise)$")
     reason: str = Field(min_length=1, max_length=500)
-    effective_immediately: bool = True
-    # Sprint 848 (security review L5): see ImpersonationRequest.
+    # See ImpersonationRequest.
     target_user_id: int = Field(..., ge=1)
 
 
 class TrialExtensionRequest(BaseModel):
     days: int = Field(ge=1, le=90)
     reason: str = Field(min_length=1, max_length=500)
-    # Sprint 848 (security review L5): see ImpersonationRequest.
+    # See ImpersonationRequest.
     target_user_id: int = Field(..., ge=1)
 
 
 class CreditRequest(BaseModel):
     amount_cents: int = Field(ge=1, le=1_000_000)
     reason: str = Field(min_length=1, max_length=500)
-    # Sprint 848 (security review L5): see ImpersonationRequest.
+    # See ImpersonationRequest.
     target_user_id: int = Field(..., ge=1)
 
 
@@ -135,14 +137,14 @@ class RefundRequest(BaseModel):
     payment_intent_id: str = Field(min_length=1, max_length=255)
     amount_cents: int = Field(ge=1, le=1_000_000)
     reason: str = Field(min_length=1, max_length=500)
-    # Sprint 848 (security review L5): see ImpersonationRequest.
+    # See ImpersonationRequest.
     target_user_id: int = Field(..., ge=1)
 
 
 class ForceCancelRequest(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
     immediate: bool = False
-    # Sprint 848 (security review L5): see ImpersonationRequest.
+    # See ImpersonationRequest.
     target_user_id: int = Field(..., ge=1)
 
 
@@ -165,21 +167,20 @@ class AdminActionResponse(BaseModel):
 
 
 class ImpersonationRequest(BaseModel):
-    # Sprint 840 (S3): the customer route ID is an org ID, or a user ID for a
+    # The customer route ID is an org ID, or a user ID for a
     # solo customer, so it alone can name two different people. The caller
     # states which user it means and the server refuses a mismatch.
     target_user_id: int = Field(..., ge=1)
 
 
 class RevokeSessionsRequest(BaseModel):
-    # Sprint 848 (security review L5): see ImpersonationRequest.
+    # See ImpersonationRequest.
     target_user_id: int = Field(..., ge=1)
 
 
 class ImpersonationStopRequest(BaseModel):
-    # Sprint 840 (S3): the impersonation token travels in the body. The admin
-    # authenticates with their own session; the first version read both from
-    # the same Authorization header, so it could never succeed.
+    # The impersonation token travels in the body. The admin
+    # authenticates with their own session; one Authorization header cannot carry both.
     token: str = Field(..., min_length=1, max_length=4096)
 
 
@@ -213,3 +214,40 @@ class AuditLogResponse(BaseModel):
     total: int
     offset: int
     limit: int
+
+
+# ---------------------------------------------------------------------------
+# Account termination
+# ---------------------------------------------------------------------------
+
+
+class TerminateRequest(BaseModel):
+    """A fixed reason code only; no free text is stored with a termination."""
+
+    reason: Literal["customer_request", "terms_violation", "nonpayment", "other"]
+
+
+class TerminationResponse(BaseModel):
+    terminated: bool = True
+    changed: bool
+    user_id: int
+    terminated_at: datetime
+    due_at: datetime
+    reason: str
+
+
+class PendingTermination(BaseModel):
+    user_id: int
+    terminated_at: datetime
+    due_at: datetime
+    reason: str | None = None
+
+
+class TerminationListResponse(BaseModel):
+    items: list[PendingTermination]
+    total: int
+
+
+class ReinstateResponse(BaseModel):
+    reinstated: bool
+    user_id: int

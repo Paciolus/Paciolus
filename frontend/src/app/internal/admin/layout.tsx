@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Internal Admin Console Layout — Sprint 590
+ * Internal Admin Console Layout
  *
  * Superadmin-only layout. Redirects non-superadmin users to dashboard.
  */

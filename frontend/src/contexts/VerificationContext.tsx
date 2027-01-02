@@ -44,9 +44,7 @@ export function VerificationProvider({ children }: { children: ReactNode }): Rea
   //
   // NOTE: the token MUST be sent in the request body. The backend's
   // `VerifyEmailRequest` is a Pydantic body model (not a query param), so
-  // passing the token via the URL query string produced a 422 on the
-  // missing body field. This was a latent bug until the 2026-04-09
-  // incident exposed it — Phase 1 only tested delivery, never click-through.
+  // passing the token via the URL query string gives a 422 on the missing body field.
   const verifyEmail = useCallback(async (verificationToken: string): Promise<AuthResult> => {
     const { error, ok } = await apiPost<{ message: string; user: { id: number; email: string; is_verified: boolean } }>(
       '/auth/verify-email',

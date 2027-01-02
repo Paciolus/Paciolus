@@ -1,13 +1,12 @@
 'use client'
 
 /**
- * W-2 / W-3 Reconciliation — Sprint 689d.
+ * W-2 / W-3 Reconciliation.
  *
  * Standalone tool page. Accepts three CSVs (payroll YTD + optional
  * W-2 drafts + optional Form 941 quarterlies), posts to
  * /audit/w2-reconciliation, and renders discrepancies, 941 mismatches,
- * and the W-3 totals. Free tier blocked by UpgradeGate + backend gate
- * added in Sprint 689d.
+ * and the W-3 totals. Free tier blocked by UpgradeGate and the backend gate.
  */
 
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -23,22 +22,23 @@ import {
 import { ReadingTheResults, ToolGuidance, ToolMasthead } from '@/components/toolGuide'
 import { W2FileUpload } from '@/components/w2Reconciliation/W2FileUpload'
 import { W2Results } from '@/components/w2Reconciliation/W2Results'
-import { useW2Reconciliation, useW2SupportedYears } from '@/hooks/useW2Reconciliation'
+import { useBuiltInTaxYear } from '@/hooks/useTaxYear'
+import { useW2Reconciliation } from '@/hooks/useW2Reconciliation'
 import { W2_TAX_FIGURES_BANNER } from '@/content/tax-figures'
-import { BETA_TOOL_LABEL } from '@/content/tool-ledger'
+import { BETA_TOOL_LABEL, registryStandards } from '@/content/tool-ledger'
 
 export default function W2ReconciliationPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
   const isVerified = user?.is_verified !== false
   const { status, result, error, analyze, exportCsv } = useW2Reconciliation()
-  // Sprint 839: which tax years the app can run, from the backend.
-  const { supported } = useW2SupportedYears()
+  // One tax year for the form, the request and the sources panel.
+  const taxYears = useBuiltInTaxYear('w2_reconciliation')
 
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 904 (AE-3): CSV export only — no PDF memo for this tool yet. */}
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* CSV export only — no PDF memo for this tool yet. */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="w2_reconciliation"
           eyebrow={<>IRC &sect;6051 / Form W-2 &middot; W-3 &middot; 941</>}
@@ -46,7 +46,7 @@ export default function W2ReconciliationPage() {
           subtitle={<><span className="block eyebrow mb-1">{BETA_TOOL_LABEL}</span>Reconcile payroll year-to-date totals to draft W-2s and Form 941 quarterly filings before year-end filing. Detects per-employee box mismatches, SS wage-base overages, retirement plan limit breaches, and gaps between the 941 quarterlies and both payroll year-to-date totals and the W-3.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="w2_reconciliation" status={status} showGuideLink={false} />
 
         {!authLoading && !isAuthenticated && (
@@ -64,8 +64,7 @@ export default function W2ReconciliationPage() {
                 onAnalyze={analyze}
                 onExport={exportCsv}
                 loading={status === 'loading'}
-                supportedYears={supported?.tax_years ?? null}
-                supportedNote={supported?.note}
+                taxYears={taxYears}
               />
 
               {error && (
@@ -77,7 +76,7 @@ export default function W2ReconciliationPage() {
               {result && <div className="mb-6"><ReadingTheResults toolKey="w2_reconciliation" /></div>}
               {result && <W2Results result={result} />}
 
-              <TaxFigureSources tool="w2_reconciliation" taxYear={result?.tax_year ?? null} />
+              {taxYears.status !== 'loading' && <TaxFigureSources tool="w2_reconciliation" taxYear={taxYears.year} />}
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="ledger-panel p-6">
@@ -112,7 +111,7 @@ export default function W2ReconciliationPage() {
                 misstatement, or the decision to file Form W-2c / 941-X, remains an auditor or preparer
                 judgment per IRC &sect;6051 and the Form 941 instructions.
               </DisclaimerBox>
-              <CitationFooter standards={[]} />
+              <CitationFooter standards={registryStandards('w2_reconciliation')} />
             </div>
           </UpgradeGate>
         )}

@@ -1,5 +1,5 @@
 """
-Sprint 764 — Intercompany layered detection tests.
+Intercompany layered detection tests.
 
 Covers the layered detection contract:
 - Resolver cascade: request → engagement → none.
@@ -215,10 +215,9 @@ class TestLayeredDetection:
             counterparty_mapping={},
             mapping_source="none",
         )
-        # No counterparty extracted ⇒ account does not enter any group
-        # ⇒ no findings.  This matches legacy behavior; keyword-only
-        # accounts without a counterparty are not flagged here (anomaly
-        # detection picks them up via related_party rules instead).
+        # No counterparty extracted ⇒ account does not enter any group ⇒ no findings. Keyword-only accounts
+        # without a counterparty are not flagged here (anomaly detection picks them up via related_party
+        # rules instead).
         assert findings == []
 
     def test_metadata_overrides_keyword_for_non_keyword_accounts(self) -> None:
@@ -241,8 +240,7 @@ class TestLayeredDetection:
         assert findings[0]["mapping_source"] == "engagement"
 
     def test_legacy_caller_no_mapping_works_unchanged(self) -> None:
-        # The pre-Sprint-764 calling convention (no mapping kwargs)
-        # must still produce valid findings with appropriate labels.
+        # A call with no mapping kwargs must produce valid findings with appropriate labels.
         balances = _balances(("intercompany_-_subsidiary_z", 30000.0, 0.0))
         names = {"intercompany_-_subsidiary_z": "Intercompany - Subsidiary Z"}
         findings = detect_intercompany_imbalances(

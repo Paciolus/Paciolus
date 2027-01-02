@@ -1,5 +1,5 @@
 /**
- * Sprint 839: the bank-rec and three-way-match hooks hand their per-run
+ * The bank-rec and three-way-match hooks hand their per-run
  * values to the upload's FormData builder.
  */
 import { renderHook } from '@testing-library/react'

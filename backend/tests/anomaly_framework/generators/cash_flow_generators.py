@@ -1,4 +1,4 @@
-"""Cash flow projector generators (Sprint 823 item 3) — 4 generators.
+"""Cash flow projector generators — 4 generators.
 
 Checks read the ``base`` scenario. Baseline: $500,000 opening cash, $200,000
 current AR, $100,000 current AP, a $60,000 monthly payroll, $100,000 minimum

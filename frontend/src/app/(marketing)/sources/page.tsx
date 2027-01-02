@@ -7,6 +7,7 @@ import {
   METHODOLOGY_RULE_COUNT,
   METHODOLOGY_SOURCES,
   RULE_COUNT_BY_KIND,
+  SOURCE_KIND_LABELS as KIND_LABELS,
   type MethodologyRule,
   type SourceKind,
   type ToolMethodology,
@@ -18,7 +19,7 @@ import { OpenOnJump } from './OpenOnJump'
 import './sources.css'
 
 /**
- * Sources & Methodology — Sprint 835; Product Stage layout Sprint 954.
+ * Sources & Methodology
  *
  * Paciolus is not an accounting authority. This page shows, for every tool and
  * test, the rule applied, the authority it comes from, and which numbers are
@@ -34,27 +35,6 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Sources & Methodology — Paciolus',
     description: 'Where every Paciolus rule comes from, and which numbers are ours.',
-  },
-}
-
-const KIND_LABELS: Record<SourceKind, { label: string; description: string }> = {
-  requirement: {
-    label: 'Required by a standard or statute',
-    description: 'The rule or figure is set by the cited source, such as a filing threshold in the tax code.',
-  },
-  guidance: {
-    label: 'Described by a standard',
-    description:
-      'The cited source names this as an indicator or a procedure to consider, without prescribing the test or its thresholds.',
-  },
-  'published-method': {
-    label: 'Published method',
-    description: 'A statistical or forensic method from published literature, applied as published.',
-  },
-  convention: {
-    label: 'Paciolus convention',
-    description:
-      'Our own choice: a threshold, weight, band or cut-off that no authority sets. These are defaults for your judgment, not rules.',
   },
 }
 
@@ -381,7 +361,7 @@ export default function SourcesPage() {
         </p>
       </StageSection>
 
-      {/* Sprint 975: one dated line per change users can see, from backend/source_currency.py CHANGE_LOG. */}
+      {/* One dated line per change users can see, from backend/source_currency.py CHANGE_LOG. */}
       <StageSection id="changes" title="Change log" lede="One dated line per change you can see, newest first." alt>
         <ol className="ps-card ps-sources-log" data-testid="source-change-log">
           {SOURCE_CHANGE_LOG.map(entry => (

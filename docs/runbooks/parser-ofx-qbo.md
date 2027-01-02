@@ -28,9 +28,10 @@ From `guards/parser_alerts.toml`:
 - Max concurrent: 50
 
 ## Rollback Procedure
-1. Set `FORMAT_OFX_ENABLED=false` in `.env`
-2. Restart the backend service
-3. Verify `/metrics` shows zero active parses for format
+Disable OFX and QBO separately: `FORMAT_OFX_ENABLED` and `FORMAT_QBO_ENABLED`. Set both flags to false when rolling back the shared parser.
+1. Set the flag(s) to `false` in the service environment (Render dashboard in production)
+2. Restart or redeploy the service; flags are read at startup
+3. Verify `GET /upload/capabilities` no longer lists the format (the response is publicly cached for five minutes) and that a representative upload is rejected
 4. Investigate root cause
 
 ## Escalation

@@ -1,5 +1,5 @@
 /**
- * Sonification Engine Tests — Sprint 407: Phase LVII
+ * Sonification Engine Tests
  */
 
 const mockOscillator = {

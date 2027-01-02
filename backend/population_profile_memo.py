@@ -1,6 +1,5 @@
 """
 Paciolus — Population Profile PDF Memo Generator
-Sprint 287: Phase XXXIX / Sprint 511: Enrichment
 
 Custom memo using memo_base.py primitives. Pattern B (custom sections).
 Sections: Header → Scope → Descriptive Statistics → Magnitude Distribution →
@@ -9,6 +8,7 @@ Sections: Header → Scope → Descriptive Statistics → Magnitude Distribution
           Suggested Procedures → Workpaper Sign-Off → Disclaimer
 """
 
+from decimal import Decimal
 from typing import Optional
 
 from reportlab.lib.units import inch
@@ -21,6 +21,7 @@ from pdf import (
     create_leader_dots,
     format_classical_date,
 )
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -32,6 +33,9 @@ from shared.memo_base import (
     standard_table_style,
     wrap_table_strings,
 )
+from shared.methodology_record import standard_citation
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.plurals import counted, pick
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, escape_markup, user_text
 from shared.scope_methodology import (
@@ -40,7 +44,7 @@ from shared.scope_methodology import (
     build_scope_statement,
 )
 
-# _standard_table_style consolidated into shared.memo_base.standard_table_style (Sprint 527)
+# _standard_table_style is shared.memo_base.standard_table_style
 _standard_table_style = standard_table_style
 
 
@@ -51,7 +55,7 @@ def _describe_distribution(profile: dict) -> str:
     median_val = float(profile.get("median_abs_balance") or 0)
     std_val = float(profile.get("std_dev_abs_balance") or 0)
     max_val = float(profile.get("max_abs_balance") or 0)
-    iqr = float(profile.get("p75") or 0) - float(profile.get("p25") or 0)
+    iqr = Decimal(str(profile.get("p75") or 0)) - Decimal(str(profile.get("p25") or 0))
     if n == 0:
         return "No account balances were analyzed."
     if max_val == 0:
@@ -185,6 +189,7 @@ def generate_population_profile_memo(
             framework=resolved_framework,
             domain_label="population profile analysis",
         )
+        build_file_notes(story, styles, profile_result)
 
         # ── II. DESCRIPTIVE STATISTICS ──
         story.append(Paragraph("II. Descriptive Statistics", styles["MemoSection"]))
@@ -205,9 +210,9 @@ def generate_population_profile_memo(
         story.append(stats_table)
         story.append(Spacer(1, 8))
 
-        # Sprint 887 (OUT-22): skew and outliers only from an explicit statistic; plain facts
-        # for all-zero and uniform populations (the old text always called the maximum
-        # "a significant outlier", divided by a zero mean, and read mean = median as left skew).
+        # Skew and outliers only from an explicit statistic; plain facts for all-zero and uniform
+        # populations, where a maximum is not an outlier, the mean may be zero, and mean = median is not
+        # skew.
         story.append(Paragraph(user_text(_describe_distribution(profile_result)), styles["MemoBody"]))
         story.append(Spacer(1, 12))
 
@@ -277,9 +282,9 @@ def generate_population_profile_memo(
 
             story.append(
                 Paragraph(
-                    f"Accounts with balances exceeding $100,000 ({user_text(large_count)} accounts, "
+                    f"Accounts with balances exceeding $100,000 ({user_text(counted(large_count, 'account'))}, "
                     f"{large_pct:.1f}% of total population value) warrant substantive audit "
-                    f"attention. Conversely, {user_text(small_count)} account(s) fall below $1,000 — "
+                    f"attention. Conversely, {user_text(counted(small_count, 'account'))} {pick(small_count, 'falls', 'fall')} below $1,000 — "
                     "these may represent immaterial balances that can be addressed through "
                     "analytical procedures rather than detailed testing.",
                     styles["MemoBody"],
@@ -366,10 +371,10 @@ def generate_population_profile_memo(
                 story.append(
                     Paragraph(
                         f"The top {user_text(min(len(top_accounts), 5))} accounts collectively represent "
-                        f"{cum_pct:.1f}% of total population value. Per AU-C Section 520, this level "
-                        "of concentration requires the auditor to evaluate whether analytical procedures "
-                        "alone provide sufficient appropriate audit evidence or whether substantive "
-                        "testing of individual balances is necessary.",
+                        f"{cum_pct:.1f}% of total population value. At this level "
+                        "of concentration the auditor may consider whether analytical procedures "
+                        "alone provide sufficient appropriate audit evidence or whether to test "
+                        "individual balances.",
                         styles["MemoBody"],
                     )
                 )
@@ -409,7 +414,7 @@ def generate_population_profile_memo(
                 names = ", ".join(s.get("account_type", "") for s in disproportionate)
                 story.append(
                     Paragraph(
-                        f"<i>Note: {user_text(names)} account(s) represent a disproportionate share "
+                        f"<i>Note: {user_text(names)} accounts represent a disproportionate share "
                         f"(&gt; 40%) of total population value, warranting focused analytical procedures.</i>",
                         styles["MemoBody"],
                     )
@@ -543,7 +548,7 @@ def generate_population_profile_memo(
             total_flags = viol_count + zero_count + nz_count + dom_count
             story.append(
                 Paragraph(
-                    f"This section identifies {user_text(total_flags)} exception(s) across three categories: "
+                    f"This section identifies {user_text(counted(total_flags, 'exception'))} across three categories: "
                     f"normal balance violations ({user_text(viol_count)}), zero/near-zero balances "
                     f"({user_text(zero_count + nz_count)}), and dominant account risk flags ({user_text(dom_count)}). "
                     "Each exception should be evaluated by the engagement team to determine "
@@ -725,6 +730,7 @@ def generate_population_profile_memo(
             framework=resolved_framework,
             domain_label="population profile analysis",
         )
+        build_methodology_identity(story, styles, profile_result.get("methodology"))
         build_authoritative_reference_block(
             story,
             styles,
@@ -748,8 +754,9 @@ def generate_population_profile_memo(
             styles,
             sources_tool=None,
             domain="population profile analysis",
-            isa_reference="AU-C Section 520 (Analytical Procedures), AU-C Section 530 (Audit Sampling), and AS 2305 (Substantive Analytical Procedures)",
+            isa_reference="; ".join(standard_citation(code) for code in ("AU-C 520", "AS 2305")),
         )
+        build_methodology_appendix(story, styles, doc_width, profile_result.get("methodology"))
 
     return render_memo(
         "TB Population Profile Report",
@@ -762,5 +769,8 @@ def generate_population_profile_memo(
             "source_document_title": source_document_title or "",
             "source_context_note": source_context_note or "",
             "fiscal_year_end": fiscal_year_end or "",
+            # Printed on the cover, as the testing memos do.
+            "prepared_by": prepared_by or "",
+            "reviewed_by": reviewed_by or "",
         },
     )

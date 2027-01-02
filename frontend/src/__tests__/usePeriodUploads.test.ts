@@ -1,5 +1,5 @@
 /**
- * Sprint 750: usePeriodUploads hook tests.
+ * usePeriodUploads hook tests.
  *
  * Demonstrates the value of the Phase 4 tool-page template — the upload
  * state machine is now testable in isolation without rendering the
@@ -58,6 +58,35 @@ describe('usePeriodUploads', () => {
       expect.objectContaining({ file, materialityThreshold: 500 }),
       'test-token',
     )
+  })
+
+  it.each([
+    ['a reset', (api: ReturnType<typeof usePeriodUploads>) => api.reset(), 'prior'],
+    ['removing the budget', (api: ReturnType<typeof usePeriodUploads>) => api.toggleBudget(), 'budget'],
+  ] as const)('%s during a load keeps the slot empty when the answer arrives', async (_name, clear, slot) => {
+    let answer: (value: any) => void = () => {}
+    mockUpload.mockReturnValue(new Promise(resolve => { answer = resolve }))
+    const { result } = renderHook(() => usePeriodUploads(baseOptions))
+    act(() => result.current.toggleBudget())
+    const file = new File(['x'], 'clientA.csv', { type: 'text/csv' })
+    act(() => (slot === 'prior' ? result.current.handlePriorFile(file) : result.current.handleBudgetFile(file)))
+    expect(result.current[slot].status).toBe('loading')
+
+    act(() => clear(result.current))
+    await act(async () => { answer({ kind: 'success', result: { filename: 'clientA.csv' } }) })
+    expect(result.current[slot]).toEqual({ file: null, status: 'idle', result: null, error: null })
+  })
+
+  it('keeps the newest file of a slot when an earlier one is answered last', async () => {
+    const answers: Array<(value: any) => void> = []
+    mockUpload.mockImplementation(() => new Promise(resolve => answers.push(resolve)))
+    const { result } = renderHook(() => usePeriodUploads(baseOptions))
+    act(() => result.current.handlePriorFile(new File(['a'], 'a.csv')))
+    act(() => result.current.handlePriorFile(new File(['b'], 'b.csv')))
+    await act(async () => { answers[1]?.({ kind: 'success', result: { filename: 'b.csv' } }) })
+    await act(async () => { answers[0]?.({ kind: 'success', result: { filename: 'a.csv' } }) })
+    expect(result.current.prior.file?.name).toBe('b.csv')
+    expect(result.current.prior.result).toEqual({ filename: 'b.csv' })
   })
 
   it('transitions to error state on upload failure', async () => {
@@ -190,7 +219,7 @@ describe('usePeriodUploads', () => {
     expect(onBeforeUpload).toHaveBeenCalledTimes(2)
   })
 
-  // Sprint 945 (CEO 2026-12-13): the TB tool's Account Type mappings apply to every period.
+  // The TB tool's Account Type mappings apply to every period.
   it('passes the Account Type mappings to every period upload', async () => {
     mockUpload.mockResolvedValue({ kind: 'success', result: { filename: 'tb.csv' } as any })
 

@@ -41,9 +41,13 @@ See docs/STANDARDS.md for detailed framework comparison.
 """
 
 import logging
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
+from typing import Optional
+
+from shared.keyword_match import any_word_in
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +85,7 @@ class ClassificationSuggestion:
     """
     A suggested alternative classification for low-confidence accounts.
 
-    Sprint 31: Classification Intelligence feature.
+    Classification Intelligence feature.
     """
 
     category: AccountCategory
@@ -101,7 +105,7 @@ class ClassificationResult:
     matched_keywords: list[str]
     is_abnormal: bool  # Balance direction opposite of normal
     requires_review: bool  # True if confidence below threshold
-    suggestions: list[ClassificationSuggestion] = field(default_factory=list)  # Sprint 31: Alternative classifications
+    suggestions: list[ClassificationSuggestion] = field(default_factory=list)  # Alternative classifications
 
 
 # Confidence thresholds
@@ -162,7 +166,7 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("investment", AccountCategory.ASSET, 0.75),
     ClassificationRule("securities", AccountCategory.ASSET, 0.80),
     ClassificationRule("deposit", AccountCategory.ASSET, 0.70),
-    # Sprint 918: deposits paid, so "deposit" is not their only match and the number
+    # Deposits paid, so "deposit" is not their only match and the number
     # range does not decide them. Kept light on purpose: they only need to mark the
     # name as qualified, and must not outvote a liability qualifier such as
     # "Security Deposits Payable" or "Tenant Security Deposits" (see LIABILITIES).
@@ -172,24 +176,20 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("due from", AccountCategory.ASSET, 0.80, is_phrase=True),
     ClassificationRule(
         "accumulated depreciation", AccountCategory.ASSET, 2.0, is_phrase=True
-    ),  # Sprint 932: over any expense words
-    # Sprint 928: contra and advance forms of the new expense names stay assets.
+    ),  # Over any expense words
+    # Contra and advance forms of the expense names stay assets.
     ClassificationRule(
         "accumulated amortization", AccountCategory.ASSET, 2.0, is_phrase=True
-    ),  # Sprint 932: over any expense words
+    ),  # Over any expense words
     ClassificationRule("allowance for bad debt", AccountCategory.ASSET, 1.5, is_phrase=True),
     ClassificationRule("allowance for doubtful", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("allowance for uncollectible", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("travel advance", AccountCategory.ASSET, 0.85, is_phrase=True),
-    # Sprint 932 (evaluation 2026-12-11 P1-2): balance-sheet names the classifier left
-    # unknown or read as another category. Phrases, so each needs its own words.
+    # Balance-sheet names that a single word would leave unknown or put in another category. Phrases, so
+    # each needs its own words.
     ClassificationRule("allowance for credit loss", AccountCategory.ASSET, 1.5, is_phrase=True),  # over "loss"
-    ClassificationRule(
-        "accumulated depletion", AccountCategory.ASSET, 2.0, is_phrase=True
-    ),  # Sprint 932: over any expense words
-    ClassificationRule(
-        "accumulated impairment", AccountCategory.ASSET, 2.0, is_phrase=True
-    ),  # Sprint 932: over any expense words
+    ClassificationRule("accumulated depletion", AccountCategory.ASSET, 2.0, is_phrase=True),  # Over any expense words
+    ClassificationRule("accumulated impairment", AccountCategory.ASSET, 2.0, is_phrase=True),  # Over any expense words
     ClassificationRule("reserve for obsolescence", AccountCategory.ASSET, 0.90, is_phrase=True),
     ClassificationRule("obsolescence reserve", AccountCategory.ASSET, 0.90, is_phrase=True),
     ClassificationRule("inventory reserve", AccountCategory.ASSET, 0.90, is_phrase=True),
@@ -197,6 +197,15 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("right-of-use", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("right of use", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("intangible", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("customer relationship", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("customer list", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("capitalized software", AccountCategory.ASSET, 0.95, is_phrase=True),  # over "software"
+    ClassificationRule("accrued revenue", AccountCategory.ASSET, 1.0, is_phrase=True),  # earned, not yet billed
+    ClassificationRule("accrued income", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("unbilled revenue", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("advances to supplier", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("advances to vendor", AccountCategory.ASSET, 0.85, is_phrase=True),
+    ClassificationRule("input vat", AccountCategory.ASSET, 0.85, is_phrase=True),
     ClassificationRule("leasehold improvement", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("construction in progress", AccountCategory.ASSET, 0.95, is_phrase=True),
     ClassificationRule("raw material", AccountCategory.ASSET, 0.90, is_phrase=True),
@@ -208,11 +217,13 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("payroll advance", AccountCategory.ASSET, 0.90, is_phrase=True),
     ClassificationRule("equity method investment", AccountCategory.ASSET, 1.0, is_phrase=True),  # over "equity"
     ClassificationRule("equity securities", AccountCategory.ASSET, 1.0, is_phrase=True),  # over "equity"
-    ClassificationRule("equity investment", AccountCategory.ASSET, 1.0, is_phrase=True),  # Codex #423
-    ClassificationRule("capital improvement", AccountCategory.ASSET, 0.90, is_phrase=True),  # Codex #423
+    ClassificationRule("equity investment", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("capital improvement", AccountCategory.ASSET, 0.90, is_phrase=True),
     # A loan *to* someone is a receivable; "loan" alone (0.75) reads as a liability.
     ClassificationRule("loan to", AccountCategory.ASSET, 1.0, is_phrase=True),
     ClassificationRule("loans to", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("employee loan", AccountCategory.ASSET, 1.0, is_phrase=True),
+    ClassificationRule("allowance for loan loss", AccountCategory.ASSET, 1.5, is_phrase=True),  # over "loan", "loss"
     # ASC 606 / construction: the contract asset ("costs ... in excess of billings").
     ClassificationRule("in excess of billing", AccountCategory.ASSET, 1.5, is_phrase=True),  # over "cost"
     # Bare "asset" is an object noun (see OBJECT_NOUNS): it classifies "Fixed Assets"
@@ -240,7 +251,7 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("unearned", AccountCategory.LIABILITY, 0.85),
     ClassificationRule("deferred revenue", AccountCategory.LIABILITY, 0.90, is_phrase=True),
     ClassificationRule("customer deposit", AccountCategory.LIABILITY, 0.85, is_phrase=True),
-    # Sprint 918: deposits received and held for others are liabilities
+    # Deposits received and held for others are liabilities
     ClassificationRule("deposit payable", AccountCategory.LIABILITY, 0.90, is_phrase=True),
     ClassificationRule("deposits payable", AccountCategory.LIABILITY, 0.90, is_phrase=True),
     ClassificationRule("deposits held", AccountCategory.LIABILITY, 0.90, is_phrase=True),
@@ -254,15 +265,14 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("debt", AccountCategory.LIABILITY, 0.75),
     ClassificationRule("credit card", AccountCategory.LIABILITY, 0.80, is_phrase=True),
     ClassificationRule("due to", AccountCategory.LIABILITY, 0.80, is_phrase=True),
-    # Sprint 829: a revolving facility is a liability; it was unclassified.
+    # A revolving facility is a liability.
     ClassificationRule("line of credit", AccountCategory.LIABILITY, 0.90, is_phrase=True),
-    # Sprint 928: "bank" (asset, 0.85) outvoted "loan" (0.75) — a bank loan or
+    # "bank" (asset, 0.85) outvoted "loan" (0.75) — a bank loan or
     # overdraft read as an asset.
     ClassificationRule("bank loan", AccountCategory.LIABILITY, 1.0, is_phrase=True),
     ClassificationRule("bank overdraft", AccountCategory.LIABILITY, 1.0, is_phrase=True),
-    # Sprint 928: ASC 840 straight-line rent liability (not rent expense).
+    # ASC 840 straight-line rent liability (not rent expense).
     ClassificationRule("deferred rent", AccountCategory.LIABILITY, 0.85, is_phrase=True),
-    # Sprint 932 (P1-2).
     ClassificationRule("loan from", AccountCategory.LIABILITY, 1.0, is_phrase=True),
     ClassificationRule("loans from", AccountCategory.LIABILITY, 1.0, is_phrase=True),
     ClassificationRule("lease liabilit", AccountCategory.LIABILITY, 0.95),
@@ -286,6 +296,8 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("payroll tax payable", AccountCategory.LIABILITY, 0.95, is_phrase=True),
     ClassificationRule("taxes payable", AccountCategory.LIABILITY, 0.90, is_phrase=True),
     ClassificationRule("accrued property tax", AccountCategory.LIABILITY, 0.95, is_phrase=True),
+    ClassificationRule("accrued income tax", AccountCategory.LIABILITY, 2.0, is_phrase=True),  # over "accrued income"
+    ClassificationRule("output vat", AccountCategory.LIABILITY, 0.85, is_phrase=True),
     # -------------------------------------------------------------------------
     # EQUITY (12 keywords)
     # Source: GAAP standard terminology, ERPNext schema
@@ -302,8 +314,8 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("drawing", AccountCategory.EQUITY, 0.80),
     ClassificationRule("distribution", AccountCategory.EQUITY, 0.70),
     ClassificationRule("dividend", AccountCategory.EQUITY, 0.75),
-    # Sprint 932 (P1-2): "Owner's Investment" read as an asset via "investment";
-    # LLC, nonprofit and QuickBooks equity names were unknown.
+    # "Owner's Investment" is equity, not an asset via "investment"; also LLC, nonprofit and QuickBooks
+    # equity names.
     ClassificationRule("owner's investment", AccountCategory.EQUITY, 1.2, is_phrase=True),
     ClassificationRule("owners investment", AccountCategory.EQUITY, 1.2, is_phrase=True),
     ClassificationRule("owner investment", AccountCategory.EQUITY, 1.2, is_phrase=True),
@@ -318,6 +330,9 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("accumulated deficit", AccountCategory.EQUITY, 0.95, is_phrase=True),
     ClassificationRule("accumulated other comprehensive", AccountCategory.EQUITY, 1.5, is_phrase=True),
     ClassificationRule("other comprehensive", AccountCategory.EQUITY, 1.2, is_phrase=True),  # over "income"
+    ClassificationRule("aoci", AccountCategory.EQUITY, 1.5, is_phrase=True),  # over "gain", "loss", "securities"
+    ClassificationRule("share premium", AccountCategory.EQUITY, 0.85, is_phrase=True),
+    ClassificationRule("revaluation surplus", AccountCategory.EQUITY, 0.85, is_phrase=True),
     ClassificationRule("noncontrolling interest", AccountCategory.EQUITY, 1.2, is_phrase=True),
     ClassificationRule("non-controlling interest", AccountCategory.EQUITY, 1.2, is_phrase=True),
     ClassificationRule("minority interest", AccountCategory.EQUITY, 1.2, is_phrase=True),
@@ -336,17 +351,17 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("interest income", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("dividend income", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("rental income", AccountCategory.REVENUE, 0.85, is_phrase=True),
-    # Sprint 928: income forms of the new expense names ("income" alone is 0.55).
+    # Income forms of the expense names ("income" alone is 0.55).
     ClassificationRule("rent income", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("rent revenue", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("commission income", AccountCategory.REVENUE, 0.90, is_phrase=True),
     ClassificationRule("commission revenue", AccountCategory.REVENUE, 0.90, is_phrase=True),
     ClassificationRule("commissions earned", AccountCategory.REVENUE, 0.90, is_phrase=True),
+    ClassificationRule("fees earned", AccountCategory.REVENUE, 0.90, is_phrase=True),  # over "fee"
     ClassificationRule("freight income", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("insurance proceeds", AccountCategory.REVENUE, 0.85, is_phrase=True),
     ClassificationRule("bad debt recovery", AccountCategory.REVENUE, 1.2, is_phrase=True),
     ClassificationRule("recovery of bad debt", AccountCategory.REVENUE, 1.2, is_phrase=True),
-    # Sprint 932 (P1-2).
     ClassificationRule("investment income", AccountCategory.REVENUE, 0.90, is_phrase=True),
     ClassificationRule("equity in earnings", AccountCategory.REVENUE, 1.2, is_phrase=True),  # over "equity"
     ClassificationRule("program service fee", AccountCategory.REVENUE, 1.2, is_phrase=True),  # over "fee"
@@ -388,8 +403,7 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("bad debt expense", AccountCategory.EXPENSE, 0.90, is_phrase=True),
     ClassificationRule("tax expense", AccountCategory.EXPENSE, 0.75, is_phrase=True),
     ClassificationRule("loss on sale", AccountCategory.EXPENSE, 0.85, is_phrase=True),
-    # Sprint 829: common expense names that were unclassified — or, worse,
-    # "Salaries - Sales" read as revenue because only "sales" matched.
+    # Common expense names. "Salaries - Sales" must not read as revenue because "sales" matches.
     ClassificationRule("salaries", AccountCategory.EXPENSE, 0.85),
     ClassificationRule("salary", AccountCategory.EXPENSE, 0.85),
     ClassificationRule("wages", AccountCategory.EXPENSE, 0.85),
@@ -401,12 +415,9 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("property tax", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("licenses and permit", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("subscription", AccountCategory.EXPENSE, 0.75),
-    # Sprint 917 (MP-1, MP-3): manufacturing cost-of-sales names that were
-    # unclassified (Freight In, Manufacturing Overhead Applied, Purchase Price
-    # Variance) or read as an asset through "inventory" (Inventory Shrinkage).
-    # Unclassified, they fell out of cost of goods sold, so every trial balance
-    # tool overstated gross margin. "Sponsorships" (an operating expense) was
-    # unclassified and landed on the Unclassified lead sheet.
+    # Manufacturing cost-of-sales names (Freight In, Manufacturing Overhead Applied, Purchase Price
+    # Variance; Inventory Shrinkage is not an asset). Left unclassified, they would fall out of cost of
+    # goods sold and overstate gross margin. "Sponsorships" is an operating expense.
     ClassificationRule("freight in", AccountCategory.EXPENSE, 0.90, is_phrase=True),
     ClassificationRule("freight-in", AccountCategory.EXPENSE, 0.90, is_phrase=True),
     ClassificationRule("inbound freight", AccountCategory.EXPENSE, 0.85, is_phrase=True),
@@ -416,13 +427,11 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("cost variance", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("shrinkage", AccountCategory.EXPENSE, 1.0),  # outweighs "inventory" (asset, 0.90)
     ClassificationRule("sponsorship", AccountCategory.EXPENSE, 0.85),
-    # Sprint 928 (CEO decision 2026-12-11): common expense names that were left
-    # unknown ("6200 Utilities" failed a balanced TB's balance-sheet check by its
-    # balance) or read wrongly ("Bank Charges" -> asset via "bank", "Bad Debt" ->
-    # liability via "debt"). Whole-word phrases, so "rent" never matches
-    # "Current" or "Parent". Bare words weigh 0.70: under "accrued" / "payable"
-    # (0.75), "receivable" (0.80) and "prepaid" (0.85), so "Accrued Utilities",
-    # "Rent Receivable" and "Prepaid Insurance" keep their balance-sheet category.
+    # Common expense names, including those another word would misread ("Bank Charges" -> asset via "bank",
+    # "Bad Debt" -> liability via "debt"). Whole-word phrases, so "rent" never matches "Current" or
+    # "Parent". Bare words weigh 0.70: under "accrued" / "payable" (0.75), "receivable" (0.80) and "prepaid"
+    # (0.85), so "Accrued Utilities", "Rent Receivable" and "Prepaid Insurance" keep their balance-sheet
+    # category.
     ClassificationRule("utilities", AccountCategory.EXPENSE, 0.70, is_phrase=True),
     ClassificationRule("utility", AccountCategory.EXPENSE, 0.65, is_phrase=True),  # under "Utility Deposit" (0.80)
     ClassificationRule("electricity", AccountCategory.EXPENSE, 0.70, is_phrase=True),
@@ -445,8 +454,7 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("bank charge", AccountCategory.EXPENSE, 1.0, is_phrase=True),  # over "bank" (asset, 0.85)
     ClassificationRule("bank service charge", AccountCategory.EXPENSE, 1.0, is_phrase=True),
     ClassificationRule("bad debt", AccountCategory.EXPENSE, 0.95, is_phrase=True),  # over "debt" (liability, 0.75)
-    # Sprint 932 (evaluation 2026-12-11 P1-2): expense names left unknown or read as
-    # another category.
+    # Expense names that another word would misread or leave unknown.
     ClassificationRule("income tax", AccountCategory.EXPENSE, 0.95, is_phrase=True),  # over "income" (0.55)
     ClassificationRule("credit card fee", AccountCategory.EXPENSE, 1.2, is_phrase=True),  # over "credit card"
     ClassificationRule("merchant fee", AccountCategory.EXPENSE, 0.90, is_phrase=True),
@@ -479,6 +487,13 @@ DEFAULT_RULES: list[ClassificationRule] = [
     ClassificationRule("general and administrative", AccountCategory.EXPENSE, 0.90, is_phrase=True),
     ClassificationRule("administrative", AccountCategory.EXPENSE, 0.75, is_phrase=True),
     ClassificationRule("research and development", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("bonus", AccountCategory.EXPENSE, 0.75, is_phrase=True),
+    ClassificationRule("exchange loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("fx loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("provision for credit loss", AccountCategory.EXPENSE, 0.90, is_phrase=True),
+    ClassificationRule("provision for loan loss", AccountCategory.EXPENSE, 1.0, is_phrase=True),  # over "loan"
+    ClassificationRule("guaranteed payment", AccountCategory.EXPENSE, 0.90, is_phrase=True),  # to partners
+    ClassificationRule("penalties", AccountCategory.EXPENSE, 0.50, is_phrase=True),  # under "income" (0.55)
     ClassificationRule("workers comp", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("workers compensation", AccountCategory.EXPENSE, 0.85, is_phrase=True),
     ClassificationRule("workers' compensation", AccountCategory.EXPENSE, 0.85, is_phrase=True),
@@ -501,33 +516,31 @@ DEFAULT_RULES: list[ClassificationRule] = [
 # Source: Standard Chart of Accounts numbering (GnuCash, academic textbooks)
 # =============================================================================
 
-# Sprint 918: keywords that name both an asset and a liability in practice — a
+# Keywords that name both an asset and a liability in practice — a
 # security or utility deposit paid is an asset, a customer deposit received is a
 # liability. When such a keyword is the only one an account name matches, the
 # chart-of-accounts number range decides the category (at review confidence),
 # and the lead sheet follows that category instead of the keyword's sheet.
 AMBIGUOUS_KEYWORDS: frozenset[str] = frozenset({"deposit", "deposits", "fee", "contribution", "donation"})
-# Sprint 932 (evaluation 2026-12-11 P1-2): words that name the object an account is
-# about, not what the account is. "Vehicle Expense", "Equipment Loan", "Investment
-# Income" and "Gain on Sale of Equipment" read as assets because the object word
-# (0.75-0.90) outweighed the word saying what the account is. When another category
-# scores at least OBJECT_NOUN_YIELD_SCORE and more than the asset score left after
-# removing these words, that category wins. "Equipment" alone, "Accumulated
-# Depreciation - Equipment" and "Equipment at Cost" ("cost" 0.45) stay assets.
+# Words that name the object an account is about, not what the account is. "Vehicle Expense", "Equipment
+# Loan", "Investment Income" and "Gain on Sale of Equipment" would read as assets because the object word
+# (0.75-0.90) outweighs the word saying what the account is. When another category scores at least
+# OBJECT_NOUN_YIELD_SCORE and more than the asset score left after removing these words, that category wins.
+# "Equipment" alone, "Accumulated Depreciation - Equipment" and "Equipment at Cost" ("cost" 0.45) stay
+# assets.
 OBJECT_NOUNS: frozenset[str] = frozenset(
     {"equipment", "vehicle", "furniture", "building", "machinery", "property", "land", "investment", "asset"}
 )
 OBJECT_NOUN_YIELD_SCORE = 0.5
-# Sprint 932 (Codex #423): words too general to overturn an object noun on their own.
+# Words too general to overturn an object noun on their own.
 # "Capital Improvements - Building", "Purchase of Equipment" and "Equity Investments"
 # are assets; "capital" (equity), "purchase" (expense) and "equity" do not say otherwise.
 OBJECT_NOUN_WEAK_RIVALS: frozenset[str] = frozenset({"capital", "purchase", "equity"})
 AMBIGUOUS_NUMBER_RANGE_CONFIDENCE = 0.5
-# Sprint 928 (CEO decision 2026-12-11): the number range never overrides the
-# name. It classifies only an account whose name gives no usable signal, at a
-# confidence that is classified but flagged for review.
+# The number range never overrides the name. It classifies only an account whose name gives no usable
+# signal, at a confidence that is classified but flagged for review.
 NUMBER_ONLY_CONFIDENCE = 0.45
-# Sprint 928 (Codex #419): a balance-sheet qualifier outranks an expense reading of
+# A balance-sheet qualifier outranks an expense reading of
 # the same name — "Office Supplies Payable", "Prepaid Office Supplies" and "Accrued
 # Repairs and Maintenance" are a liability, an asset and a liability, however many
 # expense words they also contain. Applied only when the qualifier's own rule matched.
@@ -537,6 +550,86 @@ BALANCE_SHEET_QUALIFIERS: tuple[tuple[str, AccountCategory], ...] = (
     ("prepaid", AccountCategory.ASSET),
     ("receivable", AccountCategory.ASSET),
 )
+
+# Phrases that say an account is a cost of the period, whatever the cost relates to. "Amortization of
+# Intangibles", "Goodwill Impairment", "Inventory Write-down", "Mortgage Interest" and "Cost of Revenue" name
+# an asset, a debt or a sale after the word that says what the account is; without this rule the object word
+# scores higher and the expense is reported on the balance sheet or against revenue.
+_BORROWING = (
+    r"(?:loans?|mortgages?|debts?|notes?|bonds?|debentures?|borrowings?|overdrafts?|lines? of credit|"
+    r"credit (?:line|facility|cards?)|(?:finance |capital )?leases?|lease liabilit(?:y|ies))"
+)
+EXPENSE_PHRASES: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (label, re.compile(pattern))
+    for label, pattern in (
+        (
+            "cost of revenue",
+            r"\bcosts? of (?:[\w&/,'()-]+ ){0,4}?(?:revenues?|sales|services?|goods sold|products? sold)\b",
+        ),
+        ("amortization", r"\bamorti[sz]ation\b"),
+        ("depreciation", r"\bdepreciation\b"),
+        ("depletion", r"\bdepletion\b"),
+        ("impairment", r"\bimpairments?\b"),
+        ("write-down", r"\bwrite[- ]?(?:downs?|offs?)\b"),
+        ("interest", rf"\binterest on (?:[\w&/,'()-]+ ){{0,4}}?{_BORROWING}\b"),
+        ("interest", rf"\b{_BORROWING} interest\b"),
+        ("interest", rf"\binterest\s*[-\u2013\u2014:(/]\s*(?:[\w&,'-]+ ){{0,3}}?{_BORROWING}\b"),
+        ("loan fee", r"\bloan fees?\b"),
+        (
+            "compensation",
+            r"\b(?:officers?'?s?'?|executive|employee|directors?'?s?'?|(?:stock|share|equity)(?:[- ]based)?) "
+            r"compensation\b",
+        ),
+        ("401(k) match", r"401\s?\(?k\)? (?:employer )?match"),
+        ("expense", r"\bexpenses?\s*(?:[-\u2013\u2014:(/].*)?$"),
+    )
+)
+# Words that keep such a name off the income statement, or make it income: "Accumulated Amortization",
+# "Goodwill, net of amortization", "Allowance for Impairment", "Mortgage Interest Payable", "Loan Interest
+# Income". With one of these the ordinary weights decide.
+_NOT_A_PERIOD_COST = re.compile(
+    r"\b(?:accum\w*|accrued?|payables?|receivables?|prepaid|allowances?|reserves?|deferred|unearned|unamorti[sz]ed|"
+    r"capitali[sz]ed|net of|less|income|revenues?|sales|gains?|recover(?:y|ies)|reversals?|refunds?|reimburse\w*|"
+    r"proceeds|suspense|clearing|deposits?|advances?|due (?:to|from)|loans? to|"
+    r"non-?controlling|minority)\b|\bliabilit"
+)
+_INTEREST_NOT_A_COST = re.compile(
+    r"\binterest[- ](?:free|only|bearing|rates?|swaps?|in)\b|\b(?:low|zero|no|non)[- ]interest"
+)
+_LENT = re.compile(r"\bloans? to\b|\breceivables?\b")
+# Costs of obtaining debt or a deferred cost amortized to expense are expenses of the period.
+_AMORTIZED_OVER_TIME = re.compile(
+    r"\bamorti[sz]ation of (?:deferred|capitali[sz]ed|prepaid)\b(?!.*\b(?:revenues?|income|gains?|grants?|credits?)\b)"
+)
+EXPENSE_PHRASE_CONFIDENCE = 0.85
+
+
+def expense_phrase(account_name: str) -> Optional[str]:
+    """The phrase that makes this name a cost of the period, or None when the name's other words decide."""
+    name = " ".join(account_name.lower().replace("\u2019", "'").split())
+    for label, pattern in EXPENSE_PHRASES:
+        found = pattern.search(name)
+        if found is None:
+            continue
+        if label == "amortization" and _AMORTIZED_OVER_TIME.search(name) and "accum" not in name:
+            return label
+        if label in ("cost of revenue", "interest"):
+            # The words inside the phrase itself ("Revenue", "Notes Payable") do not turn it round.
+            rest = name[: found.start()] + " " + name[found.end() :]
+            if label == "interest":
+                if _INTEREST_NOT_A_COST.search(name) or _LENT.search(name):
+                    continue
+                if name[found.start() :].startswith("interest on"):
+                    rest = re.sub(r"\bpayables?\b", " ", rest)
+        else:
+            rest = name
+        if label == "write-down" and "obsolete" in name:
+            continue  # "Inventory - Obsolete/Write-off" may be the stock itself
+        if label in ("cost of revenue", "expense"):
+            rest = re.sub(r"\b(?:sales|revenues?)\b", " ", rest)
+        if not _NOT_A_PERIOD_COST.search(rest):
+            return label
+    return None
 
 
 ACCOUNT_NUMBER_RANGES: list[tuple[str, str, AccountCategory, float]] = [
@@ -564,7 +657,7 @@ CATEGORY_DISPLAY_NAMES: dict[AccountCategory, str] = {
 
 
 # =============================================================================
-# SUSPENSE ACCOUNT DETECTION (Sprint 41 - Phase III)
+# SUSPENSE ACCOUNT DETECTION
 # =============================================================================
 # Suspense accounts indicate items awaiting proper classification.
 # Their existence in a trial balance is a potential control weakness.
@@ -579,21 +672,20 @@ CATEGORY_DISPLAY_NAMES: dict[AccountCategory, str] = {
 # Tuple format: (keyword, weight, is_phrase)
 # Weight indicates confidence that the account is truly a suspense account
 SUSPENSE_KEYWORDS: list[tuple[str, float, bool]] = [
-    # Sprint 530 Fix 3: Tightened — removed vague terms that matched standard
-    # operating accounts (e.g. "holding" matched "Holding Company", "other"
-    # matched "Other Revenue", "general" matched "General Ledger").
-    # High confidence (0.90+) — definitive suspense terms
+    # Specific terms only: vague ones match standard operating accounts (e.g. "holding" matches "Holding
+    # Company", "other" matches "Other Revenue", "general" matches "General Ledger"). High confidence
+    # (0.90+) — definitive suspense terms
     ("suspense", 0.95, False),
     ("suspense account", 0.98, True),
-    ("susp-", 0.90, False),  # Sprint 670: covers "SUSP-001" style codes
+    ("susp-", 0.90, False),  # Covers "SUSP-001" style codes
     ("clearing account", 0.95, True),
     ("clearing", 0.85, False),
     ("unallocated", 0.90, False),
-    ("unidentified", 0.95, False),  # Sprint 670: "????-UNIDENTIFIED"
-    ("unclassified", 0.85, False),  # Sprint 670: "Revenue - MISC (unclassified)"
+    ("unidentified", 0.95, False),  # "????-UNIDENTIFIED"
+    ("unclassified", 0.85, False),  # "Revenue - MISC (unclassified)"
     ("pending classification", 0.95, True),
     ("awaiting classification", 0.95, True),
-    # Sprint 670 Issue 10: Explicit "do not use" / disposition markers
+    # Explicit "do not use" / disposition markers
     ("do not use", 0.95, True),
     ("not for use", 0.95, True),
     ("do_not_use", 0.95, True),
@@ -602,7 +694,7 @@ SUSPENSE_KEYWORDS: list[tuple[str, float, bool]] = [
     ("write-off", 0.80, False),
     ("writeoff", 0.80, False),
     ("write off", 0.80, False),
-    # Sprint 670: round-number housekeeping & catch-all accounts
+    # Round-number housekeeping & catch-all accounts
     ("rounding adj", 0.80, False),
     ("rounding adjustment", 0.85, False),
     ("misc unclassified", 0.90, True),
@@ -614,12 +706,11 @@ SUSPENSE_KEYWORDS: list[tuple[str, float, bool]] = [
     ("owner draw", 0.75, False),
     ("owner contribution", 0.75, False),
     ("owner contrib", 0.75, False),
-    # Medium confidence (0.70–0.89) — likely suspense terms
-    # Sprint 535 P1-3: Changed "temporary" to phrase "temporary account" to
-    # avoid false positive on "Temporary Labor" / "Temporary Staff".
+    # Medium confidence (0.70–0.89) — likely suspense terms. Match "temporary account" as a phrase to avoid
+    # classifying temporary labor and staffing expenses.
     ("temporary account", 0.80, True),
     ("temporary balance", 0.80, True),
-    ("temp clearing", 0.85, True),  # Sprint 670: "Temp Clearing - DO NOT USE"
+    ("temp clearing", 0.85, True),  # "Temp Clearing - DO NOT USE"
     ("hold account", 0.85, True),
     ("in transit", 0.80, True),
     ("intercompany clearing", 0.90, True),
@@ -634,8 +725,8 @@ SUSPENSE_KEYWORDS: list[tuple[str, float, bool]] = [
 # Minimum confidence to flag as suspense account
 SUSPENSE_CONFIDENCE_THRESHOLD = 0.60
 
-# Evaluation P2-7: "Allowance for Obsolete Inventory" was flagged as a suspense account
-# ("obsolete"). In a valuation reserve these words describe what is reserved, not an
+# "Allowance for Obsolete Inventory" is not a suspense account, although it says
+# "obsolete". In a valuation reserve these words describe what is reserved, not an
 # uncleared balance, so they do not count when the name says allowance / reserve / provision.
 SUSPENSE_DISPOSITION_KEYWORDS: frozenset[str] = frozenset(
     {"disputed", "obsolete", "write-off", "writeoff", "write off"}
@@ -644,7 +735,7 @@ VALUATION_RESERVE_MARKERS: tuple[str, ...] = ("allowance", "reserve", "provision
 
 
 # =============================================================================
-# CONCENTRATION RISK DETECTION (Sprint 42 - Phase III)
+# CONCENTRATION RISK DETECTION
 # =============================================================================
 # Concentration risk occurs when a single account represents an unusually
 # large percentage of its category total, indicating:
@@ -669,8 +760,8 @@ CONCENTRATION_MIN_CATEGORY_TOTAL = 1000.0
 
 # Revenue/Expense-specific concentration thresholds
 # Used in detect_revenue_concentration() and detect_expense_concentration()
-REVENUE_CONCENTRATION_THRESHOLD = 0.30  # 30% - single account > 30% of total revenue
-EXPENSE_CONCENTRATION_THRESHOLD = 0.40  # 40% - single account > 40% of total expenses
+REVENUE_CONCENTRATION_THRESHOLD = 0.30  # 30% - single account at 30% or more of total revenue
+EXPENSE_CONCENTRATION_THRESHOLD = 0.40  # 40% - single account at 40% or more of total expenses
 
 # Categories to analyze for concentration risk
 # (Revenue and Receivables are most common concerns)
@@ -683,7 +774,7 @@ CONCENTRATION_CATEGORIES = [
 
 
 # =============================================================================
-# ROUNDING ANOMALY DETECTION (Sprint 42 - Phase III)
+# ROUNDING ANOMALY DETECTION
 # =============================================================================
 # Round numbers in financial data may indicate:
 # - Estimates rather than actual transactions
@@ -712,9 +803,8 @@ ROUNDING_PATTERNS: list[tuple[float, str, str]] = [
 # Maximum number of rounding anomalies to report (prevent noise)
 ROUNDING_MAX_ANOMALIES = 20
 
-# Accounts to exclude from rounding analysis (common legitimate round amounts)
-# NOTE: Largely superseded by Sprint 536 tiered constants below, but kept for
-# backward compatibility with any code that still references this list.
+# Accounts to exclude from rounding analysis (common legitimate round amounts). NOTE: the tiered constants
+# below do most of this; the list stays for code that references it.
 ROUNDING_EXCLUDE_KEYWORDS: list[str] = [
     "loan",
     "mortgage",
@@ -730,7 +820,7 @@ ROUNDING_EXCLUDE_KEYWORDS: list[str] = [
 
 
 # =============================================================================
-# ROUND-NUMBER DETECTION TIERING (Sprint 536)
+# ROUND-NUMBER DETECTION TIERING
 # =============================================================================
 # Three-tier framework replacing flat round-number flagging.
 #   Tier 1 — Suppress:  accounts where round balances are standard practice
@@ -805,7 +895,7 @@ ROUND_NUMBER_TIER1_CARVEOUTS: list[str] = [
     "note payable - officer",
     "note payable - director",
     "note payable - related",
-    # Sprint 538 F-007: related-party loan variants (align with RELATED_PARTY_KEYWORDS)
+    # Related-party loan variants (align with RELATED_PARTY_KEYWORDS)
     "shareholder loan",
     "officer loan",
     "employee loan",
@@ -814,9 +904,9 @@ ROUND_NUMBER_TIER1_CARVEOUTS: list[str] = [
 ]
 
 # ── Tier 2 Informational: transactional accounts where round balances
-# are expected in practice — surfaced for awareness only (Sprint 537)
+# are expected in practice — surfaced for awareness only
 ROUND_NUMBER_TIER2_INFORMATIONAL: list[str] = [
-    # Sprint 538 F-003: narrowed "cash" to specific variants to avoid
+    # Narrowed "cash" to specific variants to avoid
     # matching cash clearing (suspense) or cash — intercompany (related party)
     "cash and cash equivalents",
     "operating cash",
@@ -828,6 +918,7 @@ ROUND_NUMBER_TIER2_INFORMATIONAL: list[str] = [
     "accounts payable — trade",
     "accounts payable - trade",
     "rent",
+    "rental",
     "utilities",
     "telephone",
     "internet",
@@ -910,6 +1001,10 @@ ROUND_NUMBER_CONTRA_REVENUE: list[str] = [
 ]
 
 
+# A round balance above this share of the trial balance total is material whatever its account.
+ROUND_NUMBER_TB_SHARE = 0.10
+
+
 def classify_round_number_tier(
     account_name: str,
     account_type: AccountCategory,
@@ -920,8 +1015,8 @@ def classify_round_number_tier(
 ) -> str | None:
     """Classify a round-balance account into Tier 1/2/3 + Informational.
 
-    Sprint 536: DEPLOY-VERIFY-536
-    Sprint 537: DEPLOY-VERIFY-537 — Informational tier for transactional accounts
+    Three-tier framework.
+    Informational tier for transactional accounts.
 
     Returns:
         None            — Tier 1, suppress entirely (no finding generated)
@@ -935,14 +1030,14 @@ def classify_round_number_tier(
     # ── Step 2: Tier 1 suppress (with carve-out override) ─────────────
     # Checked before contra accounts so that Non-Current Assets
     # (including accumulated depreciation) are fully suppressed.
-    has_carveout = any(kw in lower for kw in ROUND_NUMBER_TIER1_CARVEOUTS)
+    has_carveout = any_word_in(account_name, ROUND_NUMBER_TIER1_CARVEOUTS)
 
     if not has_carveout:
         # Suppress by subtype
         if sub_lower in ROUND_NUMBER_TIER1_SUBTYPE_SUPPRESS:
             return None
         # Suppress by keyword
-        if any(kw in lower for kw in ROUND_NUMBER_TIER1_SUPPRESS):
+        if any_word_in(account_name, ROUND_NUMBER_TIER1_SUPPRESS):
             return None
 
     # ── Step 3: Contra accounts → at most "minor" ─────────────────────
@@ -951,12 +1046,12 @@ def classify_round_number_tier(
 
     # ── Step 5: Tier 3 triggers ───────────────────────────────────────
     # 5b. Miscellaneous / catch-all account names
-    if any(kw in lower for kw in ROUND_NUMBER_TIER3_MISC):
+    if any_word_in(account_name, ROUND_NUMBER_TIER3_MISC):
         return "material"
 
     # 5c. Revenue accounts (not contra-revenue)
     if account_type == AccountCategory.REVENUE:
-        is_contra_rev = any(kw in lower for kw in ROUND_NUMBER_CONTRA_REVENUE)
+        is_contra_rev = any_word_in(account_name, ROUND_NUMBER_CONTRA_REVENUE)
         if is_contra_rev:
             return "minor"
         return "material"
@@ -972,19 +1067,19 @@ def classify_round_number_tier(
             return "material"
         return "minor"  # COGS below materiality → minor
 
-    # ── Step 5e: Tier 2 Informational (Sprint 537, reordered Sprint 538) ─
+    # ── Step 5e: Tier 2 Informational ─
     # Transactional accounts where round balances are common in practice.
     # Must fire BEFORE the 10%-of-TB escalation so explicitly listed
     # informational accounts are not promoted to "material" by the general rule.
-    if any(kw in lower for kw in ROUND_NUMBER_TIER2_INFORMATIONAL):
+    if any_word_in(account_name, ROUND_NUMBER_TIER2_INFORMATIONAL):
         return "informational"
 
     # 5f. Balance > 10% of TB total (general-purpose escalation)
-    if tb_total > 0 and balance > Decimal(str(tb_total)) * Decimal("0.10"):
+    if tb_total > 0 and balance > Decimal(str(tb_total)) * Decimal(str(ROUND_NUMBER_TB_SHARE)):
         return "material"
 
     # ── Step 6: Tier 2 keyword list ───────────────────────────────────
-    if any(kw in lower for kw in ROUND_NUMBER_TIER2_MINOR):
+    if any_word_in(account_name, ROUND_NUMBER_TIER2_MINOR):
         return "minor"
 
     # ── Step 7: Default → material (preserve current behavior) ────────
@@ -992,14 +1087,14 @@ def classify_round_number_tier(
 
 
 # =============================================================================
-# RELATED PARTY DETECTION (Sprint 526 / Sprint 527 consolidation)
+# RELATED PARTY DETECTION
 # =============================================================================
 # Keywords indicating related party activity requiring ASC 850 disclosure.
 # Tuple format: (keyword, weight, is_phrase)
 
 RELATED_PARTY_KEYWORDS: list[tuple[str, float, bool]] = [
-    # Sprint 530 Fix 2: Tightened — require explicit relationship language.
-    # Removed bare "officer", "director", "shareholder" (matched insurance/fees).
+    # Require explicit relationship language. Bare "officer", "director", "shareholder" would match
+    # insurance and fees.
     ("related party", 0.95, True),
     ("related-party", 0.95, True),
     ("intercompany", 0.90, False),
@@ -1041,7 +1136,7 @@ RELATED_PARTY_EXCLUSION_KEYWORDS: list[str] = [
 
 
 # =============================================================================
-# INTERCOMPANY DETECTION (Sprint 526 / Sprint 527 consolidation)
+# INTERCOMPANY DETECTION
 # =============================================================================
 # Keywords indicating intercompany accounts for elimination gap analysis.
 # Tuple format: (keyword, weight, is_phrase)
@@ -1057,7 +1152,7 @@ INTERCOMPANY_KEYWORDS: list[tuple[str, float, bool]] = [
 
 
 # =============================================================================
-# EQUITY SIGNAL DETECTION (Sprint 526 / Sprint 527 consolidation)
+# EQUITY SIGNAL DETECTION
 # =============================================================================
 # Keywords for identifying equity components relevant to going concern
 # and solvency analysis (ASC 205-40).
@@ -1078,7 +1173,7 @@ EQUITY_TREASURY_KEYWORDS: list[tuple[str, float, bool]] = [
 
 
 # =============================================================================
-# CONTRA ACCOUNT RECOGNITION (Sprint 530)
+# CONTRA ACCOUNT RECOGNITION
 # =============================================================================
 # Contra accounts carry balances opposite their parent category's normal
 # balance direction.  A contra-asset (e.g. Accumulated Depreciation) is
@@ -1095,13 +1190,13 @@ CONTRA_ASSET_KEYWORDS: list[str] = [
     "reserve — ",
     "reserve - ",
     "obsolescence reserve",
-    # Sprint 829: "Inventory Reserve for Obsolescence" (credit) was flagged as a
-    # natural-balance violation and scored as a credit-balance risk factor.
+    # "Inventory Reserve for Obsolescence" (credit) is a contra asset, not a natural-balance violation or a
+    # credit-balance risk factor.
     "reserve for",
     "inventory reserve",
     "provision for",  # IFRS wording: "Provision for doubtful debts"
     "accumulated impairment",
-    "accumulated depletion",  # Sprint 932
+    "accumulated depletion",
     "valuation allowance",
     "contra asset",
     "contra-asset",
@@ -1120,7 +1215,7 @@ CONTRA_REVENUE_KEYWORDS: list[str] = [
 ]
 
 CONTRA_EQUITY_KEYWORDS: list[str] = [
-    # Sprint 932: owner draws and withdrawals carry a debit balance.
+    # Owner draws and withdrawals carry a debit balance.
     "owner's draw",
     "owners draw",
     "owner draw",
@@ -1138,17 +1233,17 @@ CONTRA_EQUITY_KEYWORDS: list[str] = [
     "contra-equity",
     "stock subscription receivable",
     "drawing",
-    # Sprint 535 P1-1: AOCI accounts carry debit balances (contra to equity)
+    # AOCI accounts carry debit balances (contra to equity)
     "accumulated other comprehensive",
     "other comprehensive income",
     "other comprehensive loss",
     "aoci",
     "oci loss",
-    # Sprint 536 cleanup: accumulated deficit is a debit-balance equity account
+    # Accumulated deficit is a debit-balance equity account
     "accumulated deficit",
 ]
 
-# Sprint 932: purchase discounts and returns reduce cost of goods sold (credit balance).
+# Purchase discounts and returns reduce cost of goods sold (credit balance).
 CONTRA_EXPENSE_KEYWORDS: list[str] = [
     "purchase discount",
     "purchases discount",

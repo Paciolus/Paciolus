@@ -1,5 +1,5 @@
 /**
- * Sprint 904 (AE-3): the six tools promoted in Sprint 689b–g export CSV only —
+ * These six tools export CSV only —
  * no PDF memo — so they are labelled Beta wherever they are listed.
  */
 import { BETA_TOOL_LABEL, isBetaTool, TOOL_LEDGER } from '@/content/tool-ledger'

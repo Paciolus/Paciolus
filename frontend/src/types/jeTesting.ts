@@ -1,5 +1,5 @@
 /**
- * Journal Entry Testing Types (Sprint 66)
+ * Journal Entry Testing Types
  *
  * TypeScript interfaces matching the backend JETestingResult.to_dict() shape.
  */
@@ -10,6 +10,7 @@ import {
   TESTING_SEVERITY_COLORS,
 } from './testingShared'
 import type {
+  MethodologyRecord,
   SavedSettingsDisclosure,
   TestingRiskTier,
   TestingTestTier,
@@ -43,7 +44,34 @@ export type JournalEntryData = {
 
 export interface FlaggedJournalEntry extends BaseFlaggedEntry<JournalEntryData> {}
 
-export interface JETestResult extends BaseTestResult<FlaggedJournalEntry> {}
+/** One row of a reciprocal pair group. */
+export interface JEPairGroupMember {
+  row_number: number
+  side: 'debit' | 'credit' | 'both'
+  date: string
+  entry_id: string | null
+  account: string
+}
+
+/**
+ * Rows of one amount that pair with one another, listed once.
+ * Every pair follows from `members` and `rule`; each flagged row names its
+ * group in `details.pair_group` and carries `details.partner_count`.
+ */
+export interface JEPairGroup {
+  group_id: string
+  amount: number
+  window_days: number
+  dates: string[]
+  rule: string
+  members: JEPairGroupMember[]
+  pair_count: number
+}
+
+export interface JETestResult extends BaseTestResult<FlaggedJournalEntry> {
+  /** Present on the reciprocal entries test. */
+  pair_groups?: JEPairGroup[] | null
+}
 
 export interface JECompositeScore extends BaseCompositeScore {
   total_entries: number
@@ -111,6 +139,8 @@ export interface SamplingResult {
     stratify_by: string[]
     sample_rate: number
     fixed_per_stratum: number | null
+    /** How the file's amounts were read, when that needs saying. */
+    reading_notes?: string[]
   }
 }
 
@@ -130,7 +160,7 @@ export const SAMPLING_CRITERIA_LABELS: Record<SamplingCriterion, string> = {
 }
 
 /**
- * Sprint 831: the auditor's holiday calendar for this client, sent with a run.
+ * The auditor's holiday calendar for this client, sent with a run.
  * `exclude` names statutory holidays the client works; `closed_dates` adds
  * client-specific closure days (YYYY-MM-DD).
  */
@@ -142,7 +172,7 @@ export interface HolidayCalendar {
 /**
  * US federal holidays (5 U.S.C. 6103), in calendar order. Must match
  * `shared/holiday_calendar.us_federal_holiday_names()` in the backend
- * (`tests/test_sprint_831_methodology.py` checks).
+ * (`tests/test_je_severity_floors_and_holidays.py` checks).
  */
 export const US_FEDERAL_HOLIDAYS = [
   "New Year's Day",
@@ -169,6 +199,8 @@ export interface JETestingResult extends SavedSettingsDisclosure {
   column_detection: GLColumnDetection
   benford_result: BenfordResult | null
   sampling_result?: SamplingResult | null
+  /** What this run applied; sent back with each export. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat)

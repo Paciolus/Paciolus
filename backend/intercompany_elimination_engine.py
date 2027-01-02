@@ -1,5 +1,5 @@
 """
-Multi-Entity Intercompany Elimination Engine (Sprint 637).
+Multi-Entity Intercompany Elimination Engine.
 
 Consumes multiple entity trial balances in a single call and produces a
 consolidation worksheet: pre-elimination totals, elimination journal
@@ -22,10 +22,12 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any
+
+from shared.methodology_record import MethodologyRecord, build_methodology_record
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0")
@@ -34,6 +36,8 @@ ZERO = Decimal("0")
 # Larger than a penny because timing differences routinely produce small
 # net residuals at month-end cutoff.
 DEFAULT_TOLERANCE = Decimal("1.00")
+
+MIN_ENTITIES = 2  # a consolidation needs two or more
 
 
 class IntercompanyDirection(str, Enum):
@@ -72,7 +76,7 @@ class EntityAccount:
             self.debit = Decimal(str(self.debit))
         if isinstance(self.credit, (int, float)):
             self.credit = Decimal(str(self.credit))
-        # Sprint 855 (I5): a negative debit is a credit and vice versa. The net
+        # A negative debit is a credit and vice versa. The net
         # (debit - credit) is unchanged, but the worksheet sums each column
         # separately, so a negative amount left in place understated both totals.
         if self.debit < 0:
@@ -92,7 +96,7 @@ class EntityTrialBalance:
 
 @dataclass
 class IntercompanyConfig:
-    entities: list[EntityTrialBalance]
+    entities: list[EntityTrialBalance] = field(default_factory=list)
     tolerance: Decimal = DEFAULT_TOLERANCE
 
 
@@ -139,8 +143,7 @@ class EliminationPair:
     amount_b: Decimal
     net_residual: Decimal  # A's receivable - B's payable (Decimal-precise)
     reconciles: bool
-    # Whether A carries a debit balance. Used to orient the elimination when
-    # neither account name states a direction (not serialised).
+    # Whether A carries a debit balance: it orients the elimination entry (not serialised).
     a_has_debit_balance: bool = True
 
     def to_dict(self) -> dict[str, Any]:
@@ -250,9 +253,11 @@ class IntercompanyEliminationResult:
     elimination_journal_entries: list[EliminationJE]
     worksheet: ConsolidationWorksheet
     summary: dict[str, Any]
+    methodology: MethodologyRecord | None = None  # What this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "intercompany_lines": [line.to_dict() for line in self.intercompany_lines],
             "pairs": [p.to_dict() for p in self.pairs],
             "mismatches": [m.to_dict() for m in self.mismatches],
@@ -302,7 +307,7 @@ _INVESTMENT_PATTERNS = (
 
 
 def _phrase_pattern(phrases: tuple[str, ...]) -> re.Pattern[str]:
-    # Sprint 827 (I4): whole words only. Substring matching read "Electric
+    # Whole words only. Substring matching read "Electric
     # expense" as "ic expense", "Clinic revenue" as "ic revenue" and "Basic
     # apparel" as "ic ap".
     return re.compile(r"\b(?:" + "|".join(re.escape(p) for p in phrases) + r")\b")
@@ -320,9 +325,15 @@ _DIRECTION_PATTERNS: tuple[tuple[re.Pattern[str], IntercompanyDirection], ...] =
 # "receivable from", "payable to" — describe officers, banks and tax
 # authorities just as often, so they count only when the counterparty they
 # name is an entity in this consolidation (see ``_extract_lines``).
-_STRONG_IC = re.compile(
-    r"\b(?:intercompany|inter-company|ic|management fee|investment in subsidiary|investment in affiliate)\b"
+_STRONG_PHRASES = (
+    "intercompany",
+    "inter-company",
+    "ic",
+    "management fee",
+    "investment in subsidiary",
+    "investment in affiliate",
 )
+_STRONG_IC = _phrase_pattern(_STRONG_PHRASES)
 
 
 def _parse_direction(account: str) -> IntercompanyDirection:
@@ -333,9 +344,12 @@ def _parse_direction(account: str) -> IntercompanyDirection:
     return IntercompanyDirection.UNKNOWN
 
 
+# Names after "from" or "to" that are never an entity.
+_NOT_ENTITIES = ("customer", "customers", "vendor", "vendors", "employees")
+
 _COUNTERPARTY_SUFFIX = re.compile(
-    # \b: without it "in" matched inside "Dublin", so "Intercompany receivable -
-    # Dublin Ltd" named its counterparty "Ltd" (Sprint 827, I4).
+    # \b: without it "in" matches inside "Dublin", so "Intercompany receivable - Dublin Ltd" would name its
+    # counterparty "Ltd".
     r"\b(?:from|to|with|in)\s+([A-Za-z0-9&._\- ]+?)\s*$",
     re.IGNORECASE,
 )
@@ -353,7 +367,7 @@ def _parse_counterparty(account: str) -> str | None:
         # Strip a trailing punctuation run and anything that's clearly not a
         # counterparty (e.g. "from customers" – a generic noun).
         low = candidate.lower()
-        if low in {"customer", "customers", "vendor", "vendors", "employees"}:
+        if low in _NOT_ENTITIES:
             return None
         return candidate
     # Dash-separated counterparty: "Intercompany - Subsidiary Beta", "IC AR - Beta",
@@ -393,15 +407,14 @@ def _extract_lines(config: IntercompanyConfig) -> list[IntercompanyLine]:
     known_entities = {e.entity_id.lower() for e in config.entities} | {e.entity_name.lower() for e in config.entities}
     for entity in config.entities:
         for account in entity.accounts:
-            # Sprint 827 (I3): an explicit counterparty is the strongest signal
-            # there is. Requiring an IC keyword in the account name as well
-            # dropped "Loan receivable - related party" with counterparty S, and
-            # the consolidation then reported itself complete.
+            # An explicit counterparty is the strongest signal there is. Requiring an IC keyword in the
+            # account name as well would drop "Loan receivable - related party" with counterparty S, and the
+            # consolidation would then report itself complete.
             if not account.counterparty_entity and not _is_intercompany(account.account):
                 continue
             direction = _parse_direction(account.account)
             counterparty = account.counterparty_entity or _parse_counterparty(account.account)
-            # Sprint 827 (I4): a generic phrase ("Due to officers", "Interest
+            # A generic phrase ("Due to officers", "Interest
             # receivable from bank") is intercompany only if it names an entity
             # in this consolidation; otherwise it is an ordinary balance, not a
             # one-sided intercompany line blocking completion.
@@ -518,12 +531,10 @@ def _match_pairs(
         # reciprocal of a different kind.
         return RECIPROCAL_DIRECTIONS.get(b.direction) in (None, a.direction)
 
-    # Sprint 827 (I2): match one-to-one. The previous loop paired every A line
-    # with every compatible B line, so two $500 balances on each side became
-    # four pairs and $2,000 of eliminations against $1,000 of balances, while
-    # reporting the consolidation complete. Each entity pair is processed once
-    # (in canonical order), amount-reconciling matches are taken first, and no
-    # line is used twice.
+    # Match one-to-one. Pairing every A line with every compatible B line would turn two $500 balances on
+    # each side into four pairs and $2,000 of eliminations against $1,000 of balances, while reporting the
+    # consolidation complete. Each entity pair is processed once (in canonical order), amount-reconciling
+    # matches are taken first, and no line is used twice.
     processed: set[tuple[str, str]] = set()
     for (entity_a, entity_b), a_lines in grouped.items():
         canonical = (min(entity_a, entity_b), max(entity_a, entity_b))
@@ -668,10 +679,6 @@ def _consolidation_worksheet(
     )
 
 
-_DEBIT_NATURAL = frozenset({"receivable", "expense", "investment"})
-_CREDIT_NATURAL = frozenset({"payable", "revenue"})
-
-
 def _elimination_journal_entries(pairs: list[EliminationPair]) -> list[EliminationJE]:
     """Produce one elimination JE per reconciling pair."""
     jes: list[EliminationJE] = []
@@ -679,22 +686,11 @@ def _elimination_journal_entries(pairs: list[EliminationPair]) -> list[Eliminati
         if not pair.reconciles:
             continue
         amount = min(pair.amount_a, pair.amount_b)
-        # An elimination reverses each side's natural balance: it credits the
-        # side that carries a debit balance (receivable, expense, investment)
-        # and debits the side that carries a credit balance (payable, revenue).
-        # Sprint 827 (I1): revenue was grouped with receivable, so the
-        # revenue/expense entry came out Dr expense / Cr revenue — booking it
-        # would have doubled both sides instead of removing them.
-        if pair.direction_a in _DEBIT_NATURAL or pair.direction_b in _CREDIT_NATURAL:
-            credit_a = True
-        elif pair.direction_a in _CREDIT_NATURAL or pair.direction_b in _DEBIT_NATURAL:
-            credit_a = False
-        else:
-            # Neither name states a direction — lines admitted on an explicit
-            # counterparty alone (Sprint 827, I3). Orient by balance: credit
-            # whichever side carries the debit. Entity order put Dr receivable /
-            # Cr payable here, doubling both (PR #206 review).
-            credit_a = pair.a_has_debit_balance
+        # An elimination credits the side that carries the debit balance and debits the side that carries the
+        # credit balance, which leaves both at zero. The balances decide, not the account names: a "Due from"
+        # in credit (an overpayment) and its "Due to" in debit are reversed the other way round, and an entry
+        # oriented by name would double them.
+        credit_a = pair.a_has_debit_balance
         if credit_a:
             debit_entity = pair.entity_b
             debit_account = pair.account_b
@@ -727,7 +723,7 @@ def _elimination_journal_entries(pairs: list[EliminationPair]) -> list[Eliminati
 
 
 def run_intercompany_elimination(config: IntercompanyConfig) -> IntercompanyEliminationResult:
-    if len(config.entities) < 2:
+    if len(config.entities) < MIN_ENTITIES:
         raise IntercompanyInputError(
             f"At least two entities are required for multi-entity consolidation (got {len(config.entities)})."
         )
@@ -753,6 +749,8 @@ def run_intercompany_elimination(config: IntercompanyConfig) -> IntercompanyElim
         "consolidation_complete": len(mismatches) == 0,
     }
 
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
     return IntercompanyEliminationResult(
         intercompany_lines=lines,
         pairs=pairs,
@@ -760,4 +758,5 @@ def run_intercompany_elimination(config: IntercompanyConfig) -> IntercompanyElim
         elimination_journal_entries=jes,
         worksheet=worksheet,
         summary=summary,
+        methodology=build_methodology_record(SPECS["intercompany_elimination"], config, []),
     )

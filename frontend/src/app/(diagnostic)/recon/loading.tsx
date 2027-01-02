@@ -3,7 +3,7 @@ import { SkeletonPage, CardGridSkeleton } from '@/components/shared'
 /**
  * Reconciliation Loading Skeleton — stats cards + score table.
  *
- * Sprint 209: Phase XXVII — Shared Skeleton Components
+ * Shared Skeleton Components
  */
 export default function ReconLoading() {
   return (

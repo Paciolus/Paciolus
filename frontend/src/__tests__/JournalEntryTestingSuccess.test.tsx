@@ -1,9 +1,8 @@
 /**
- * Sprint 889 (CEO brief 14D, review TQ-09): the JE page's success state, built
- * from a response that is valid against the backend's JETestingResponse
- * (checked by backend/tests/test_sprint_889_frontend_fixtures_match_schemas.py)
- * and rendered with the real score card and result grid — not stubs fed empty
- * objects the backend would reject.
+ * The JE page's success state, built from a response that is valid against the backend's
+ * JETestingResponse (checked by backend/tests/test_frontend_fixtures_match_schemas.py)
+ * and rendered with the real score card and result grid — not stubs fed empty objects the backend
+ * would reject.
  */
 import JournalEntryTestingPage from '@/app/tools/journal-entry-testing/page'
 import { useJETesting } from '@/hooks/useJETesting'
@@ -34,6 +33,7 @@ jest.mock('@/components/jeTesting', () => ({
   ...jest.requireActual('@/components/jeTesting'),
   BenfordChart: () => <div data-testid="benford-chart">Benford</div>,
   FlaggedEntryTable: () => <div data-testid="flagged-table">Flagged</div>,
+  PairGroupsTable: () => null,
   SamplingPanel: () => <div data-testid="sampling-panel">Sampling</div>,
   HolidayCalendarPanel: () => <div data-testid="holiday-calendar-panel">Holiday calendar</div>,
 }))

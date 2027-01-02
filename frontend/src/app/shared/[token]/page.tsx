@@ -1,17 +1,16 @@
 'use client'
 
 /**
- * Public share-receive page (Sprint 699).
+ * Public share-receive page.
  *
- * Wired to the Sprint 696+698 passcode contract:
- *   GET  /export-sharing/{token}               → 200 bytes for non-passcode shares;
- *                                                 404 for a passcode share (Sprint 718 —
- *                                                 the GET must not reveal which tokens
- *                                                 exist), so a 404 here shows the passcode
- *                                                 form and the POST decides (Sprint 896).
- *   POST /export-sharing/{token}/download      → accepts {"passcode": "..."}; returns
- *                                                 bytes on success, 403 on invalid
- *                                                 passcode, 429 with Retry-After on
+ * The passcode contract:
+ *   GET  /export-sharing/{token}               → 200 bytes for non-passcode shares; 404 for a
+ *                                                 passcode share (the GET must not reveal which
+ *                                                 tokens exist), so a 404 here shows the passcode
+ *                                                 form and the POST decides. POST
+ *                                                 /export-sharing/{token}/download      → accepts
+ *                                                 {"passcode": "..."}; returns bytes on success,
+ *                                                 403 on invalid passcode, 429 with Retry-After on
  *                                                 per-token or per-IP lockout.
  *
  * data-handling: nothing persisted. The blob is streamed to an anchor click and
@@ -22,7 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 
-/** Set by the API when this download consumed a single-use link (council 2026-11-25 D-6). */
+/** Set by the API when this download consumed a single-use link. */
 const SINGLE_USE_HEADER = 'X-Paciolus-Share-Single-Use'
 
 type PageState =
@@ -92,7 +91,7 @@ export default function SharedDownloadPage() {
         return
       }
       if (resp.status === 404) {
-        // Sprint 896: a passcode share answers the GET with 404 on purpose, so
+        // A passcode share answers the GET with 404 on purpose, so
         // a 404 cannot mean "missing" here; ask for the passcode and let the
         // POST answer.
         setState({ kind: 'passcode_required', maybeMissing: true })
@@ -221,7 +220,7 @@ function ShareStateView({
           Download started
         </h1>
         {state.singleUse ? (
-          // Council 2026-11-25 D-6: a single-use link is revoked by this download.
+          // A single-use link is revoked by this download.
           <p className="font-sans text-sm text-content-secondary mb-4" data-testid="single-use-consumed">
             Your export should appear in your browser downloads. This was a single-use link, so it no longer
             works — ask the sender for a new link if you need the file again.

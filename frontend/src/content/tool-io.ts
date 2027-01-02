@@ -1,13 +1,17 @@
 /**
- * What each tool takes and what it gives — Sprint 866 (reports/website-review-2026-11-14.md S-04).
+ * What each tool takes and what it gives.
  *
- * Every row was established from the code on 2026-11-15, not from marketing
- * copy; the evidence comment on each row names where. When a tool's upload
- * columns, tests or exports change, change its row here.
+ * Every row comes from the code, not from marketing copy; the evidence comment on each row names
+ * where. When a tool's upload columns, tests or exports change, change its row here.
  *
  * "One file" tools accept any of the upload formats the platform supports;
  * tools marked "parsed in your browser" accept CSV/TSV/TXT only.
  */
+
+import { batteryFor, testCountFor } from './tool-ledger'
+
+/** How many of a tool's tests need an optional input (registry `requires`). */
+const needingInput = (id: string, input?: string) => batteryFor(id).filter(t => (input ? t.requires === input : t.requires)).length
 
 export interface ToolIO {
   /** Matches `id` in content/tool-ledger.ts. */
@@ -27,19 +31,19 @@ export const TOOL_IO: ToolIO[] = [
   // backend/three_way_match_engine.py:317-392
   { id: 'three_way_match', input: 'Purchase-order, invoice and receipt files (PO number, vendor and amounts; quantity received on receipts).', does: 'Matches the three documents by PO number, with a fuzzy fallback, and computes variances.', outputs: 'PDF memo; CSV of match results with a summary.' },
   // backend/services/audit/je_testing/analysis.py:327-341; backend/tools_registry.py:94
-  { id: 'journal_entry_testing', input: 'One general-ledger file with Account, a date, and Debit/Credit or Amount columns.', does: 'Runs 19 tests on the file; some need a minimum number of entries.', outputs: 'PDF memo (including a Benford’s Law section where the data supports it); CSV of flagged entries.' },
+  { id: 'journal_entry_testing', input: 'One general-ledger file with Account, a date, and Debit/Credit or Amount columns.', does: `Runs ${testCountFor('journal_entry_testing')} tests on the file; some need a minimum number of entries.`, outputs: 'PDF memo (including a Benford’s Law section where the data supports it); CSV of flagged entries.' },
   // backend/services/audit/ap_testing/analysis.py:316-347; backend/tools_registry.py:104
-  { id: 'ap_testing', input: 'One payments file with Payment Date, Vendor Name and Amount columns.', does: 'Runs 14 tests over the payments.', outputs: 'PDF memo (including duplicate-payment detail); CSV of flagged payments.' },
+  { id: 'ap_testing', input: 'One payments file with Payment Date, Vendor Name and Amount columns.', does: `Runs ${testCountFor('ap_testing')} tests over the payments.`, outputs: 'PDF memo (including duplicate-payment detail); CSV of flagged payments.' },
   // backend/services/audit/revenue_testing/analysis.py:287-312; backend/tools_registry.py:114
-  { id: 'revenue_testing', input: 'One revenue ledger file with Date and Amount columns; contract fields are optional.', does: 'Runs 18 tests, four of which use the optional contract fields.', outputs: 'PDF memo; CSV of flagged entries.' },
+  { id: 'revenue_testing', input: 'One revenue ledger file with Date and Amount columns; contract fields are optional.', does: `Runs ${testCountFor('revenue_testing')} tests, ${needingInput('revenue_testing', 'contract data columns')} of which use the optional contract fields.`, outputs: 'PDF memo; CSV of flagged entries.' },
   // backend/services/audit/ar_aging/analysis.py:648-670; backend/tools_registry.py:124
-  { id: 'ar_aging', input: 'A trial balance, plus an optional AR sub-ledger with an Amount column.', does: 'Runs 12 tests.', outputs: 'PDF memo (including an aging schedule); CSV of flagged items.' },
+  { id: 'ar_aging', input: 'A trial balance, plus an optional AR sub-ledger with an Amount column.', does: `Runs up to ${testCountFor('ar_aging')} tests; ${testCountFor('ar_aging') - needingInput('ar_aging')} use the trial balance alone.`, outputs: 'PDF memo (including an aging schedule); CSV of flagged items.' },
   // backend/services/audit/payroll_testing/analysis.py:272-288; backend/tools_registry.py:134
-  { id: 'payroll_testing', input: 'One payroll file with Employee Name, Pay Date and Gross Pay columns.', does: 'Runs 13 tests.', outputs: 'PDF memo (including a headcount roll-forward); CSV of flagged employees.' },
+  { id: 'payroll_testing', input: 'One payroll file with Employee Name, Pay Date and Gross Pay columns.', does: `Runs up to ${testCountFor('payroll_testing')} tests; ${needingInput('payroll_testing')} need optional columns.`, outputs: 'PDF memo (including a headcount roll-forward); CSV of flagged employees.' },
   // backend/services/audit/fixed_asset_testing/analysis.py:247-259; backend/tools_registry.py:144
-  { id: 'fixed_asset_testing', input: 'One asset register with a Cost column and an Asset ID or Description.', does: 'Runs 11 tests.', outputs: 'PDF memo (including a roll-forward); CSV of flagged assets.' },
+  { id: 'fixed_asset_testing', input: 'One asset register with a Cost column and an Asset ID or Description.', does: `Runs ${testCountFor('fixed_asset_testing')} tests.`, outputs: 'PDF memo (including a roll-forward); CSV of flagged assets.' },
   // backend/services/audit/inventory_testing/analysis.py:238-254; backend/tools_registry.py:154
-  { id: 'inventory_testing', input: 'One inventory file with Quantity, Unit Cost or Extended Value, and an Item ID or Description.', does: 'Runs 10 tests.', outputs: 'PDF memo; CSV of flagged items.' },
+  { id: 'inventory_testing', input: 'One inventory file with Quantity, Unit Cost or Extended Value, and an Item ID or Description.', does: `Runs ${testCountFor('inventory_testing')} tests.`, outputs: 'PDF memo; CSV of flagged items.' },
   // backend/sampling_engine.py:5-13,246; backend/routes/export_testing.py:425
   { id: 'statistical_sampling', input: 'A population file with an Amount column; for evaluation, recorded and audited amounts.', does: 'Computes a monetary-unit or random sample size and selection, and evaluates errors with a Stringer upper bound.', outputs: 'Design and evaluation PDF memos; CSV of selected items with a blank Audited Amount column.' },
   // frontend/src/components/sod/parseCsv.ts:88-94,125-130; backend/sod_engine.py:4-6; backend/routes/sod.py:192

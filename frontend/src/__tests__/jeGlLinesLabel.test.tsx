@@ -1,5 +1,5 @@
 /**
- * Sprint 869: JE testing counts GL lines (one per row), not journal entries.
+ * JE testing counts GL lines (one per row), not journal entries.
  *
  * A 204-entry ledger of 408 lines was reported as "408 journal entries". The
  * count is right; the noun was not. These pin the noun on both app surfaces.

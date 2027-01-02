@@ -1,6 +1,5 @@
-# Accounting Policy Guard Configuration — Sprint 378
-# Machine-checkable invariants for financial data integrity.
-# Each rule maps to a checker in guards/checkers/.
+# Accounting Policy Guard Configuration Machine-checkable invariants for financial data integrity. Each rule
+# maps to a checker in guards/checkers/.
 
 [rules.no_float_monetary]
 enabled = true
@@ -33,10 +32,10 @@ enabled = true
 description = "No hard-delete on protected audit tables (Phase XLVI invariant)"
 protected_models = ["ActivityLog", "DiagnosticSummary", "ToolRun", "FollowUpItem", "FollowUpItemComment", "AdminAuditLog"]
 scan_dirs = [".", "routes"]
-# services/account_erasure.py: the one sanctioned erasure path — a user's own
-# records on the user's own request (GDPR Art. 17 / CCPA), approved by the CEO
-# 2026-10-24 (Sprint 844). See that module's docstring. Nothing else may be added
-# here without the same argument.
+# services/account_erasure.py: the one sanctioned erasure path. It covers a user's own records on the user's
+# own request (GDPR Art. 17 / CCPA), and on a recorded termination, asked for or not: the Terms promise
+# deletion within 30 days of any termination, and the HMAC chain is per user, so one user's erasure does not
+# break another's. See that module's docstring. Nothing else may be added here without the same argument.
 exclude_patterns = ["tests/", "shared/soft_delete.py", "client_manager.py", "services/account_erasure.py"]
 
 [rules.revenue_contract_fields]

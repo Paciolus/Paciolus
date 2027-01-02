@@ -1,0 +1,69 @@
+TASK: Stop a sub-ledger with a credit memo from crashing AR aging, and check that no other tool can fail the same way. Then make payroll's shared bank account evidence grow with the rows, not with the rows times the employees sharing an account, using the grouped format order 14 gave the pair tests.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. Both items were found during earlier pre-launch runs and are written up in tasks/prelaunch/reports/17-p14-exports-that-always-fit.md, under "For the owner to read", items 3 and 4. I decided both on 23 December 2026. The code was checked against commit a86eb858 on 23 December 2026, but treat every path, line number and snippet as a lead to check. Line numbers will have moved, and other prompts may have changed nearby code. The grouped format to reuse is described in prompts/14-p09-grouped-evidence-for-pair-tests.txt, and reports/14-p09-grouped-evidence-for-pair-tests.md describes what was built.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- Do 35A first. It is a production bug.
+- For each item, find the code by function name and snippet and confirm the problem with a failing test before changing anything. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 35A: a credit memo in the AR sub-ledger makes the analysis return 500
+Where: backend/services/audit/ar_aging/analysis.py: test_ar_sl_negative_invoice (around 1170-1230), _sl_to_entry (around 1116-1125), AREntry and FlaggedAR (around 361-415), ARSubledgerEntry (around 320-358). backend/shared/testing_response_schemas.py: AREntryResponse (around 703-714). backend/routes/ar_aging.py: POST /audit/ar-aging, declared with response_model=ARAgingResponse (around 36). frontend/src/types/arAging.ts: AREntryData (around 29-39).
+What was found: AR-01b (test key ar_sl_negative_invoice) passes the raw sub-ledger row as the flag's entry. Every other sub-ledger test converts it first:
+    flagged.append(
+        FlaggedAR(
+            entry=entry,          # an ARSubledgerEntry, not an AREntry
+            test_name="AR Sub-ledger Negative Invoice",
+            ...
+ARSubledgerEntry.to_dict has no entry_source and names its date invoice_date and due_date, while AREntryResponse requires
+    entry_source: Literal["tb", "subledger", "reconciliation", "analysis"]
+So response validation refuses the whole response: order 17 saw 26 validation errors on its first fixture. Any sub-ledger containing one negative invoice, which is an ordinary credit memo, makes the endpoint fail. The existing AR-01b tests (tests/test_tool_anomaly_detection.py with tests/anomaly_framework/generators/ar_generators.py) call the engine directly and never validate the response, which is why nothing caught it. FlaggedAR declares entry: AREntry, so also tell me why type checking didn't catch it.
+Change: reproduce first with a route test that posts a trial balance and a sub-ledger with one negative invoice to POST /audit/ar-aging and gets 500 today. Then build the AR-01b entry through _sl_to_entry, like the other sub-ledger tests. Nothing else in the engine changes.
+Keep exactly as now: which invoices AR-01b flags, its severity rule (HIGH above 10,000 in absolute value, else MEDIUM), its issue text, details, confidence, the composite score and every other test's output. The memo already reads only the entry's amount and aging_days, so it should not change; show me if it does. The CSV's Date column (AR_COLUMNS in backend/routes/export_testing.py, around 204, reads entry "date") will now show the invoice date for AR-01b rows where it would have been blank. Tell me that is the only CSV difference.
+Also: AREntryData.entry_source in frontend/src/types/arAging.ts allows only 'tb' | 'subledger', while the schema allows four values and the engine emits "reconciliation" and "analysis". Make the frontend type match the schema.
+Tests:
+- The route test above passes, and the response carries the AR-01b flag with entry_source "subledger" and the invoice's date.
+- A parametrized test over every AR test key: run the engine on fixtures that make each test flag (TB only and TB plus sub-ledger, with credit memos, blank customer names and missing dates) and validate every flag's entry against AREntryResponse. A test that raises no flag on any fixture is a failure of the fixture, not a pass.
+- Then the same class of bug in every other tool: a test that runs each tool with flagged entries (journal entries, AP, payroll, revenue, AR, fixed assets, inventory, bank reconciliation, three-way match) through its route on a fixture with negative amounts, credits, reversals and blank optional fields, and checks the response is 200 and validates. Required entry fields to watch: JournalEntryResponse.account, APPaymentResponse.vendor_name, PayrollEntryResponse.employee_name, and the money fields that are not optional. If another tool fails, list it with the failing field and the input that causes it. Fix it only if the cause is the same as AR-01b (an entry built without a field the schema requires); otherwise leave it for me.
+Existing tests: test_ar_aging.py, test_ar_aging_engine.py, test_ar_aging_memo.py, test_tool_anomaly_detection.py, test_sprint886_ar_column_confidence.py, test_sprint1010_compact_exports.py, test_sprint_890_frontend_wire_types.py, test_api_contracts.py.
+
+ITEM 35B: payroll repeats the whole shared-account employee list on every flag
+Where: backend/services/audit/payroll_testing/analysis.py: _test_duplicate_bank_accounts (PR-T10, around 1893-2008), and PayrollTestResult.to_dict (around 710-723). backend/shared/testing_response_schemas.py: PayrollFlaggedEntryResponse and PayrollTestResultResponse (around 875-902). backend/payroll_testing_memo_generator.py: _build_duplicate_bank_table (around 490-530). backend/routes/export_testing.py: PAYROLL_COLUMNS (around 178). backend/shared/export_compact.py: _PAYROLL_MEMO_DETAILS and _PAYROLL_CSV_ENTRY (around 156-184). backend/generate_sample_reports.py (around 1000-1070). frontend/src/types/payrollTesting.ts.
+What was found: for each bank account used by more than one employee name, every row on that account gets a flag carrying the full sorted name list:
+    details={
+        "match_type": "bank_account",
+        "shared_employees": sorted(emp_names),
+        "account_masked": acct[:4] + "****",
+    },
+So the response grows with rows times employees per account. Order 17 measured 8,333 employees in 50 shared accounts: 1.6 KB of response per row at 1,000 rows and 4.2 KB at 100,000, a 421-423 MB response at 100,000 rows. Payroll's analysis peaked at 2.3 GB at 100,000 rows in that run.
+What I checked, for you to confirm: the address half of PR-T10 doesn't carry a list. Its flags carry name_a, name_b and similarity, a fixed size per flag. My decision names shared addresses too, but only the bank-account half needs the change. If you find an address flag that does carry a list, give it the same treatment and tell me. Neither export reads shared_employees: the memo's PR-T10 table reads the entry's employee ID, name and department plus details.account_masked, the CSV reads no details, and the compact export specs don't send the list. No file under frontend/src reads shared_employees or any payroll flag's details, so the screen shows nothing from the list today.
+Before changing: save from the current code, for each fixture, PR-T10's flagged rows in order, each flag's issue, severity, confidence and details, every test's counts and flag rate, the composite score and its parts, the payroll memo's extracted text and the payroll CSV's bytes. Measure the response size, time and peak memory at 1,000 and 100,000 rows using order 17's payroll generator (it was in D:/Dev/_order17_scratch/; rebuild it from the report's description if it's gone). If 100,000 rows doesn't fit in this machine's memory, use the largest size that does and say so.
+Change: the grouped-evidence format from order 14.
+- The test result lists each shared bank account once, in a new result-level field (for example shared_account_groups). A group has an ID (B1, B2 ...), the match type, the masked account exactly as account_masked is today, the sorted employee names, the number of employees, the number of flagged rows and the rule ("rows whose bank account matches exactly, after trimming and lower-casing, where more than one employee name uses the account").
+- Each flag keeps match_type and account_masked and gains the group ID and the employee count. It no longer carries shared_employees.
+- The old list must be rebuildable exactly: the group's names for a flag's group equal that flag's old shared_employees.
+- A group never holds the unmasked account or anything the response doesn't already carry.
+Carry the field through the response schema, the frontend types, the sample-report generator's PR-T10 fixture and, if they pass test-level fields through, the compact export specs and the browser encoder (frontend/src/utils/exportCompaction.ts, exportSpecs.generated.ts). Neither export needs the groups, so don't send them to export routes. Regenerate the OpenAPI snapshot and generated types with the repository's scripts.
+Keep exactly as now: which rows PR-T10 flags and their order, every issue text ("Bank account shared by N employees"), severity, confidence, entries_flagged, flag rate, the composite score, the memo text and the CSV bytes. The screen shows the same as now. There's nothing about PR-T10 groups to add to it.
+Tests:
+- On every fixture the saved values above are identical, the memo text is identical (mask the workpaper reference and generated-at minute as order 17 did) and the CSV bytes are identical.
+- The old per-flag lists rebuilt from the groups equal the saved ones.
+- tests/test_sprint1008_similar_pairs_index.py compares PR-T10's whole serialization with tests/reference_impls/fuzzy_pairs_before_order15.py, which still writes shared_employees. Keep that comparison meaningful: project the reference's output into the new format, or rebuild the old lists from the groups. Don't loosen it.
+- Response size, time and peak memory before and after at 1,000 and 100,000 rows. After the change the response per row must not grow with employees per account: add a test with 2,000 rows on one account, then 4,000 rows on one account, and check the response roughly doubles.
+- Measure PR-T11 (duplicate tax IDs, _test_duplicate_tax_ids, around 2011-2093) on the same kind of fixture but don't change it. It has the same shape: every flag carries shared_employees and its issue text joins every name. Report its size.
+Existing tests: test_payroll_tier3.py (TestDuplicateBankAccounts), test_payroll_core.py, test_payroll_testing_engine.py, test_payroll_testing_memo.py, test_sprint1008_similar_pairs_index.py, test_sprint1010_compact_exports.py, test_sprint819_output_snapshots.py, test_sprint819_route_snapshots.py, test_sprint_890_response_required_keys.py.
+
+DECISIONS ALREADY MADE
+- 35A is fixed at the source: the AR-01b flag carries the same entry shape as every other AR flag. The schema doesn't get looser.
+- 35B uses order 14's grouped-evidence format: each shared account listed once, each flag pointing at its group with a count. Nothing is capped or dropped.
+- PR-T11 is measured, not changed, in this prompt.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added. For 35A: the failing route test's output before the fix, any other tool that failed the cross-tool check and why, and the CSV difference. For 35B: response size, time and peak memory before and after at 1,000 and 100,000 rows (or the largest that fit), a sample group and a sample flag before and after, and PR-T11's measured size.
+Then, as lists only, out of scope:
+- Amount fields that still reach responses as floats. Order 16 found AP entry amount, bank transaction amount, and three-way-match document total_amount and variance values. Confirm each and add any others you find.
+- The payroll memo's "Bank Account (last 4)" column. It prints account_masked[-4:], and account_masked is the first four characters followed by "****", so the column looks like it always shows "****". Confirm it, but don't change it here: this prompt keeps the memo identical.
+- Anything that needs my decision.

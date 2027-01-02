@@ -18,11 +18,10 @@ interface ReconciliationBridgeProps {
 
 export function ReconciliationBridge({ summary }: ReconciliationBridgeProps) {
   const categories = useMemo(() => {
-    // Sprint 829: reconciling items adjust the side that has not recorded them.
-    // Items in the books but not yet at the bank (outstanding checks, deposits
-    // in transit) adjust the bank side; items at the bank but not yet in the
-    // books (fees, interest, direct credits) adjust the GL side. The two were
-    // crossed, so the bridge did not tie.
+    // Reconciling items adjust the side that has not recorded them. Items in the books but not yet
+    // at the bank (outstanding checks, deposits in transit) adjust the bank side; items at the bank
+    // but not yet in the books (fees, interest, direct credits) adjust the GL side. Crossing the
+    // two would leave a bridge that does not tie.
     let outstandingChecks = 0
     let depositsInTransit = 0
     let unrecordedBankCredits = 0

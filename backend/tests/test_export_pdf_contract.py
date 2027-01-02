@@ -1,5 +1,5 @@
 """
-Memo PDF contract tests (Sprint 749 — Phase 3 Export Rationalization 2/2).
+Memo PDF contract tests.
 
 Demonstrates the schema-level contract-test pattern from ADR-016:
 extract text from the generated PDF bytes and assert that key section
@@ -14,16 +14,14 @@ Pattern (replicate per memo):
   3. Extract text via `pypdf.PdfReader`.
   4. Assert each required section label appears in the extracted text.
 
-Sprint 749 ships one demo (JE Testing memo). Subsequent sprints extend
-to the remaining 17 memos as they're touched. The pattern is documented
-inline so reviewers can replicate it without re-deriving the approach.
+The pattern is documented inline so reviewers can replicate it for a new memo without re-deriving the
+approach.
 """
 
 from __future__ import annotations
 
 from io import BytesIO
 
-import pytest
 from pypdf import PdfReader
 
 from accrual_completeness_memo import generate_accrual_completeness_memo
@@ -87,16 +85,15 @@ def _extract_pdf_text(pdf_bytes: bytes) -> str:
 JE_MEMO_REQUIRED_SECTIONS: tuple[str, ...] = (
     "Journal Entry Testing",  # title / cover page
     "Tier",  # risk-tier verdict ("elevated" / "moderate" / "high" sections)
-    "Results",  # summary-of-results section (Sprint 843 — was "Conclusion")
-    "Items Flagged",  # flagged-items section (Sprint 865: never "Findings")
+    "Results",  # summary-of-results section
+    "Items Flagged",  # flagged-items section (never "Findings")
     "Composite",  # composite score / summary band
 )
 
 
 def test_je_memo_pdf_contains_all_required_section_labels() -> None:
     """
-    Sprint 749 contract test demo: every required section label appears in
-    the generated JE Testing memo PDF.
+    Every required section label appears in the generated JE Testing memo PDF.
 
     Regression scenarios this catches:
       - A required section accidentally gated behind a flag that defaults
@@ -292,7 +289,7 @@ THREE_WAY_MATCH_MEMO_REQUIRED_SECTIONS: tuple[str, ...] = (
     "Match",
     "Invoice",
     "Results",
-    "Risk Assessment",  # Sprint 886 (OUT-11): the engine's classification; TWM has no composite score
+    "Risk Assessment",  # The engine's classification; TWM has no composite score
 )
 
 
@@ -410,7 +407,7 @@ def test_sampling_eval_memo_pdf_contains_all_required_section_labels() -> None:
 PREFLIGHT_MEMO_REQUIRED_SECTIONS: tuple[str, ...] = (
     "Pre-Flight",
     "Results",
-    "Risk",
+    "Readiness",
 )
 
 
@@ -589,7 +586,7 @@ FLUX_EXPECTATIONS_MEMO_REQUIRED_SECTIONS: tuple[str, ...] = (
     "Scope",  # section I header
     "Variance",  # section II content + per-item observed variance table
     "Conclusion",  # per-item structured conclusion block
-    "Completion Status",  # section III (Sprint 887: the signature table is off by default)
+    "Completion Status",  # section III (the signature table is off by default)
     "Disclaimer",  # section IV header
 )
 
@@ -608,7 +605,7 @@ def test_flux_expectations_memo_pdf_contains_all_required_section_labels() -> No
 # Shared utilities + coverage status
 # ---------------------------------------------------------------------------
 
-# Coverage post-Sprint-762: 18/18 memos covered.
+# Coverage: 18/18 memos covered.
 #
 # When extending to new memos:
 #   1. Create a `<MEMO>_REQUIRED_SECTIONS: tuple[str, ...]` constant
@@ -638,10 +635,3 @@ def _assert_labels_present(
         f"Either the generator regressed, or the *_REQUIRED_SECTIONS constant "
         f"needs updating to match an intentional schema change."
     )
-
-
-@pytest.fixture
-def extract_pdf_text():
-    """Pytest fixture wrapper for `_extract_pdf_text` so memo contract
-    tests can request it via parameter injection if preferred."""
-    return _extract_pdf_text

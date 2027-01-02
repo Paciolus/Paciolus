@@ -1,5 +1,5 @@
 /**
- * Sprint 405: motionTokens.ts — shape assertions + inline snapshots
+ * motionTokens.ts — shape assertions + inline snapshots
  *
  * Guards against accidental token drift. Every exported constant
  * is snapshot-tested so changes require deliberate snapshot updates.

@@ -1,13 +1,12 @@
 """
-Three-Way Match Validator Engine — Sprint 91-92
+Three-Way Match Validator Engine
 
 Matches purchase orders, invoices, and receipts/goods received notes
 to validate AP completeness, detect variances, and identify procurement
 anomalies.
 
-Sprint 91: Data models, column detection, parsing, data quality, config
-Sprint 92: Matching algorithm (exact PO# + fuzzy fallback), variance
-  analysis, result aggregation, API endpoint
+Data models, column detection, parsing, data quality, config, matching algorithm (exact PO# + fuzzy
+fallback), variance analysis, result aggregation
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -16,26 +15,26 @@ ZERO-STORAGE COMPLIANCE:
 
 Audit Standards References:
 - ISA 500: Audit Evidence (matching the client's own POs, receipts and invoices;
-  this is not external confirmation, so ISA 505 is not cited — Sprint 837)
+  this is not external confirmation, so ISA 505 is not cited)
 - PCAOB AS 1105: Audit Evidence
 """
 
+import bisect
+import math
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from difflib import SequenceMatcher
 from enum import Enum
 from typing import Any, Optional, TypeVar
 
 from shared.column_detector import ColumnFieldConfig, detect_columns
-from shared.fuzzy_match import similarity_at_least
+from shared.fuzzy_match import SimilarityCandidateIndex, similarity_at_least
+from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import MONETARY_NEAR_ZERO, quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal, safe_float, safe_str, with_parse_memo
 
-# Sprint 766: monetary epsilon consolidated to ``shared.monetary.MONETARY_NEAR_ZERO``
-# (Decimal("0.005")).  ``MONETARY_EPSILON`` retained as a backwards-compatible
-# alias so call sites within this engine and any downstream importers keep
-# working without churn.
+# The monetary epsilon is ``shared.monetary.MONETARY_NEAR_ZERO`` (Decimal("0.005")). ``MONETARY_EPSILON`` is
+# an alias for call sites within this engine and downstream importers.
 #
 # IMPORTANT: this is separate from ``price_variance_threshold`` (which is a
 # *decision* threshold — "what variance % is material?").  Conflating the two
@@ -310,7 +309,7 @@ REC_CONDITION_PATTERNS = [
 
 
 # =============================================================================
-# SHARED COLUMN DETECTOR CONFIGS (Sprint 151)
+# SHARED COLUMN DETECTOR CONFIGS
 # =============================================================================
 
 PO_COLUMN_CONFIGS: list[ColumnFieldConfig] = [
@@ -404,6 +403,27 @@ REC_COLUMN_CONFIGS: list[ColumnFieldConfig] = [
 # =============================================================================
 
 
+# Rules no setting changes, named so the matching and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+VARIANCE_HIGH_SHARE = 0.10  # amount, quantity and price differences: HIGH above
+VARIANCE_MEDIUM_SHARE = 0.05  # and MEDIUM above
+OVERBILLED_HIGH_SHARE = 0.05  # billed above received: HIGH above, else MEDIUM
+UNDERBILLED_MEDIUM_SHARE = 0.10  # billed below received: MEDIUM above, else LOW
+DATE_HIGH_DAYS = 60
+DATE_MEDIUM_DAYS = 30
+INVOICE_VENDOR_WEIGHT = 0.40
+INVOICE_AMOUNT_WEIGHT = 0.30
+INVOICE_DATE_WEIGHT = 0.30
+RECEIPT_VENDOR_WEIGHT = 0.50
+RECEIPT_QUANTITY_WEIGHT = 0.50
+NO_DATE_SCORE = 0.5
+PARTIAL_MATCH_WEIGHT = 0.5
+LOW_RISK_MATCH_RATE = 0.90
+MEDIUM_RISK_MATCH_RATE = 0.70
+MEDIUM_RISK_MAX_VARIANCES = 5
+
+
 @dataclass
 class ThreeWayMatchConfig:
     """Configurable thresholds for three-way matching."""
@@ -461,7 +481,7 @@ class PurchaseOrder:
             "vendor": self.vendor,
             "description": self.description,
             "quantity": self.quantity,
-            # Sprint 884 (TQ-12, OUT-19): Decimals, not float(); the API sends them as exact numbers.
+            # Decimals, not float(); the API sends them as exact numbers.
             "unit_price": self.unit_price,  # a unit price is not rounded to cents
             "total_amount": quantize_monetary(self.total_amount),
             "order_date": self.order_date,
@@ -500,7 +520,7 @@ class Invoice:
             "vendor": self.vendor,
             "description": self.description,
             "quantity": self.quantity,
-            # Sprint 884 (TQ-12, OUT-19): Decimals, not float(); the API sends them as exact numbers.
+            # Decimals, not float(); the API sends them as exact numbers.
             "unit_price": self.unit_price,
             "total_amount": quantize_monetary(self.total_amount),
             "invoice_date": self.invoice_date,
@@ -735,7 +755,7 @@ def detect_receipt_columns(column_names: list[str]) -> ReceiptColumnDetectionRes
 
 
 # =============================================================================
-# MANUAL COLUMN MAPPING (Sprint 839)
+# MANUAL COLUMN MAPPING
 # =============================================================================
 
 # Fields whose absence leaves the detection below the confidence floor; used
@@ -1008,7 +1028,7 @@ def assess_three_way_data_quality(
 
 
 # =============================================================================
-# MATCHING ALGORITHM (Sprint 92)
+# MATCHING ALGORITHM
 # =============================================================================
 
 
@@ -1023,10 +1043,17 @@ class MatchVariance:
     variance_amount: float = 0.0
     variance_pct: float = 0.0
     severity: str = "low"  # high, medium, low
+    # The matched documents the variance is between.
+    vendor: Optional[str] = None
+    po_number: Optional[str] = None
+    invoice_number: Optional[str] = None
 
     def to_dict(self) -> dict:
         return {
             "field": self.field,
+            "vendor": self.vendor,
+            "po_number": self.po_number,
+            "invoice_number": self.invoice_number,
             "po_value": self.po_value,
             "invoice_value": self.invoice_value,
             "receipt_value": self.receipt_value,
@@ -1078,9 +1105,10 @@ class UnmatchedDocument:
 class ThreeWayMatchSummary:
     """Summary statistics for the matching results.
 
-    Match-rate denominator policy (RPT-11 remediation, 2026-04-20):
+    Match-rate denominator policy:
         ``full_match_rate`` and ``partial_match_rate`` divide by the largest
-        of the PO / Invoice / Receipt populations.  This is emitted as
+        of the PO / Invoice / Receipt populations, counting invoices or
+        receipts combined against one PO line as one.  This is emitted as
         ``match_rate_denominator_basis`` so downstream consumers (memos,
         PDFs, dashboard) can disclose the basis to the practitioner.
     """
@@ -1094,7 +1122,7 @@ class ThreeWayMatchSummary:
     partial_match_rate: float = 0.0
     total_po_amount: Decimal = Decimal("0")
     total_invoice_amount: Decimal = Decimal("0")
-    total_receipt_amount: Decimal = Decimal("0")
+    total_receipt_amount: Optional[Decimal] = None  # None: a receipt file carries quantities, not amounts
     net_variance: Decimal = Decimal("0")
     material_variances_count: int = 0
     risk_assessment: str = "low"  # low, medium, high
@@ -1114,10 +1142,12 @@ class ThreeWayMatchSummary:
             "partial_match_count": self.partial_match_count,
             "full_match_rate": round(self.full_match_rate, 4),
             "partial_match_rate": round(self.partial_match_rate, 4),
-            # Sprint 884: half-up cents (round() on a Decimal is half-even).
+            # Half-up cents (round() on a Decimal is half-even).
             "total_po_amount": quantize_monetary(self.total_po_amount),
             "total_invoice_amount": quantize_monetary(self.total_invoice_amount),
-            "total_receipt_amount": quantize_monetary(self.total_receipt_amount),
+            "total_receipt_amount": (
+                None if self.total_receipt_amount is None else quantize_monetary(self.total_receipt_amount)
+            ),
             "net_variance": quantize_monetary(self.net_variance),
             "material_variances_count": self.material_variances_count,
             "risk_assessment": self.risk_assessment,
@@ -1140,6 +1170,7 @@ class ThreeWayMatchResult:
     data_quality: ThreeWayMatchDataQuality = field(default_factory=ThreeWayMatchDataQuality)
     column_detection: dict = field(default_factory=dict)
     config: ThreeWayMatchConfig = field(default_factory=ThreeWayMatchConfig)
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         return {
@@ -1153,6 +1184,7 @@ class ThreeWayMatchResult:
             "data_quality": self.data_quality.to_dict(),
             "column_detection": self.column_detection,
             "config": self.config.to_dict(),
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
         }
 
 
@@ -1185,7 +1217,7 @@ def _compute_variances(
             else:
                 pct = 1.0  # near-zero base, cap variance percentage
             if float(diff) > config.amount_tolerance:
-                sev = "high" if pct > 0.10 else ("medium" if pct > 0.05 else "low")
+                sev = "high" if pct > VARIANCE_HIGH_SHARE else ("medium" if pct > VARIANCE_MEDIUM_SHARE else "low")
                 variances.append(
                     MatchVariance(
                         field="amount",
@@ -1212,7 +1244,7 @@ def _compute_variances(
             else:
                 pct = 1.0  # near-zero base, cap variance percentage
             if diff_qty > config.quantity_tolerance:
-                sev = "high" if pct > 0.10 else ("medium" if pct > 0.05 else "low")
+                sev = "high" if pct > VARIANCE_HIGH_SHARE else ("medium" if pct > VARIANCE_MEDIUM_SHARE else "low")
                 variances.append(
                     MatchVariance(
                         field="quantity",
@@ -1224,10 +1256,9 @@ def _compute_variances(
                     )
                 )
 
-    # Sprint 829: billed quantity — invoice qty vs received qty. This is the
-    # control a three-way match exists for (do not pay for goods not received)
-    # and it was never compared: an invoice billing 100 units against a receipt
-    # of 60 matched cleanly whenever the PO also said 100.
+    # Billed quantity — invoice qty vs received qty. This is the control a three-way match exists for (do
+    # not pay for goods not received). Without it an invoice billing 100 units against a receipt of 60 would
+    # match cleanly whenever the PO also said 100.
     if invoice and receipt and invoice.quantity != 0:
         inv_qty = invoice.quantity
         rec_qty = receipt.quantity_received
@@ -1237,9 +1268,9 @@ def _compute_variances(
             # Billing more than was received is the payment risk; billing less
             # (a partial invoice) is still a difference but a lower one.
             if inv_qty > rec_qty:
-                sev = "high" if pct > 0.05 else "medium"
+                sev = "high" if pct > OVERBILLED_HIGH_SHARE else "medium"
             else:
-                sev = "medium" if pct > 0.10 else "low"
+                sev = "medium" if pct > UNDERBILLED_MEDIUM_SHARE else "low"
             variances.append(
                 MatchVariance(
                     field="billed_quantity",
@@ -1253,9 +1284,9 @@ def _compute_variances(
 
     # Price variance: PO unit_price vs Invoice unit_price
     # The denominator guard is MONETARY_EPSILON (half a cent).  The decision
-    # threshold remains ``price_variance_threshold`` (default 5%).  Prior
-    # behaviour conflated the two — any unit_price < 5¢ was treated as zero,
-    # producing a spurious 100% variance flag.
+    # threshold remains ``price_variance_threshold`` (default 5%).
+    # Using it as the guard too would treat any unit_price < 5¢ as zero and
+    # produce a spurious 100% variance flag.
     if po and invoice and po.unit_price > 0 and invoice.unit_price > 0:
         price_diff = abs(po.unit_price - invoice.unit_price)
         if abs(po.unit_price) > MONETARY_EPSILON:
@@ -1263,7 +1294,7 @@ def _compute_variances(
         else:
             pct = 1.0  # near-zero base, cap variance percentage
         if pct > config.price_variance_threshold:
-            sev = "high" if pct > 0.10 else ("medium" if pct > 0.05 else "low")
+            sev = "high" if pct > VARIANCE_HIGH_SHARE else ("medium" if pct > VARIANCE_MEDIUM_SHARE else "low")
             variances.append(
                 MatchVariance(
                     field="price",
@@ -1282,7 +1313,7 @@ def _compute_variances(
         if po_date and rec_date:
             days_diff = abs((rec_date - po_date).days)
             if days_diff > config.date_window_days:
-                sev = "high" if days_diff > 60 else ("medium" if days_diff > 30 else "low")
+                sev = "high" if days_diff > DATE_HIGH_DAYS else ("medium" if days_diff > DATE_MEDIUM_DAYS else "low")
                 variances.append(
                     MatchVariance(
                         field="date",
@@ -1293,6 +1324,14 @@ def _compute_variances(
                     )
                 )
 
+    for v in variances:
+        v.vendor = next((d.vendor for d in (po, invoice, receipt) if d and d.vendor), None)
+        v.po_number = (
+            (po.po_number if po else None)
+            or (invoice.po_reference if invoice else None)
+            or (receipt.po_reference if receipt else None)
+        )
+        v.invoice_number = invoice.invoice_number if invoice else None
     return variances
 
 
@@ -1301,15 +1340,8 @@ def _compute_variances(
 # =============================================================================
 
 
-def _vendor_similarity(a: str, b: str) -> float:
-    """Compute vendor name similarity using SequenceMatcher."""
-    if not a or not b:
-        return 0.0
-    return SequenceMatcher(None, a.lower().strip(), b.lower().strip()).ratio()
-
-
 def _vendor_similarity_at_least(a: str, b: str, threshold: float) -> Optional[float]:
-    """``_vendor_similarity`` when it clears ``threshold``, else None (Sprint 815)."""
+    """SequenceMatcher ratio of two vendor names when it clears ``threshold``, else None."""
     if not a or not b:
         return 0.0 if threshold <= 0 else None
     return similarity_at_least(a.lower().strip(), b.lower().strip(), threshold)
@@ -1333,19 +1365,25 @@ def _line_distance(po: PurchaseOrder, doc: Invoice | Receipt) -> tuple[int, floa
     return desc_rank, qty_gap, price_gap
 
 
-def _same_line_receipts(po: PurchaseOrder, po_line_count: int, open_receipts: list[Receipt]) -> list[Receipt]:
-    """Receipts that are deliveries against this PO line.
+def _same_line_documents(po: PurchaseOrder, po_lines: list[PurchaseOrder], open_docs: list[Any]) -> list[Any]:
+    """Receipts or invoices that are deliveries or billings against this PO line.
 
-    Every receipt on a single-line PO; on a multi-line PO, the receipts whose
-    description is this line's. Without descriptions a multi-line PO cannot
-    be split by line, so nothing is combined.
+    Every one on a single-line PO; on a multi-line PO, those whose
+    description is this line's. When the lines have no description, or two
+    lines share one, they cannot be told apart, so nothing is combined.
     """
-    if po_line_count == 1:
-        return list(open_receipts)
+    if len(po_lines) == 1:
+        return list(open_docs)
     desc = _norm_desc(po.description)
-    if not desc:
+    if not desc or sum(_norm_desc(line.description) == desc for line in po_lines) > 1:
         return []
-    return [r for r in open_receipts if _norm_desc(r.description) == desc]
+    return [doc for doc in open_docs if _norm_desc(doc.description) == desc]
+
+
+def _billings_of_item(invoices: list[Invoice], closest: Optional[Invoice]) -> list[Invoice]:
+    """The invoices for the item ``closest`` bills: a freight or tax line is not a part billing of it."""
+    desc = _norm_desc(closest.description) if closest is not None else ""
+    return [inv for inv in invoices if not desc or _norm_desc(inv.description) in ("", desc)]
 
 
 def _combine_receipts(receipts: list[Receipt]) -> Receipt:
@@ -1362,6 +1400,46 @@ def _combine_receipts(receipts: list[Receipt]) -> Receipt:
         receipt_date=max(dates, key=lambda d: parse_date(d) or date.min) if dates else None,
         received_by=first.received_by,
         condition=first.condition,
+        row_number=first.row_number,
+    )
+
+
+def _without_repeats(invoices: list[Invoice]) -> list[Invoice]:
+    """The invoices less any that repeats an earlier number, quantity and total.
+
+    A repeat may be a second billing of the same delivery, so it is left out of the combination and
+    reported as unmatched.
+    """
+    seen: set[tuple[str, float, Decimal]] = set()
+    kept = []
+    for inv in invoices:
+        key = ((inv.invoice_number or "").strip().upper(), inv.quantity, inv.total_amount)
+        if key[0] and key in seen:
+            continue
+        seen.add(key)
+        kept.append(inv)
+    return kept
+
+
+def _combine_invoices(po: PurchaseOrder, invoices: list[Invoice]) -> Invoice:
+    """One invoice carrying the total billed quantity and amount and the last invoice date.
+
+    The unit price is the one furthest from the PO's, so a price difference on one invoice is not averaged
+    away. The quantity is 0 (not stated) when any of the invoices does not state one.
+    """
+    dates = [inv.invoice_date for inv in invoices if inv.invoice_date]
+    prices = [inv.unit_price for inv in invoices if inv.unit_price > 0]
+    first = invoices[0]
+    return Invoice(
+        invoice_number=", ".join(dict.fromkeys(inv.invoice_number for inv in invoices if inv.invoice_number)) or None,
+        po_reference=first.po_reference,
+        vendor=first.vendor,
+        description=first.description,
+        quantity=sum(inv.quantity for inv in invoices) if all(inv.quantity for inv in invoices) else 0.0,
+        unit_price=max(prices, key=lambda price: abs(price - po.unit_price)) if prices else Decimal("0"),
+        total_amount=sum((inv.total_amount for inv in invoices), Decimal("0")),
+        invoice_date=max(dates, key=lambda d: parse_date(d) or date.min) if dates else None,
+        due_date=first.due_date,
         row_number=first.row_number,
     )
 
@@ -1392,6 +1470,9 @@ class _MatchState:
     po_ids: set[int] = field(default_factory=set)
     inv_ids: set[int] = field(default_factory=set)
     rec_ids: set[int] = field(default_factory=set)
+    # Documents beyond the first in a combined match: 60 + 40 against one PO line is one.
+    extra_invoices: int = 0
+    extra_receipts: int = 0
 
     def record(self, match: ThreeWayMatch, is_full: bool, variances: list[MatchVariance]) -> None:
         if is_full:
@@ -1413,42 +1494,47 @@ def _match_exact_po(
     inv_by_po_ref: dict[str, list[Invoice]] = _index_by_reference(invoices, "po_reference")
     rec_by_po_ref: dict[str, list[Receipt]] = _index_by_reference(receipts, "po_reference")
     rec_by_inv_ref: dict[str, list[Receipt]] = _index_by_reference(receipts, "invoice_reference")
+    inv_by_number: dict[str, list[Invoice]] = _index_by_reference(invoices, "invoice_number")
 
     for po_num, po_list in po_by_number.items():
         for po in po_list:
             if po.row_number in state.po_ids:
                 continue
 
-            # Find invoice(s) with this PO reference.
-            # Sprint 829: a multi-line PO shares one number across its lines,
-            # and lines were paired in file order — invoice lines listed in a
-            # different order produced price and quantity "variances" on a
-            # correctly billed PO. Each PO line now takes its closest line.
-            linked_invoice = _closest_line(
-                po, [inv for inv in inv_by_po_ref.get(po_num, []) if inv.row_number not in state.inv_ids]
-            )
+            # Find invoice(s) with this PO reference. A multi-line PO shares one number across its lines,
+            # and pairing in file order would produce price and quantity "variances" on a correctly billed
+            # PO whose invoice lists the lines in a different order. Each PO line takes its closest line.
+            open_invoices = [inv for inv in inv_by_po_ref.get(po_num, []) if inv.row_number not in state.inv_ids]
+            linked_invoice = _closest_line(po, open_invoices)
+            consumed_invoices = [linked_invoice] if linked_invoice is not None else []
+            # A PO billed in instalments has several invoices for one line, as it has several receipts.
+            same_line = _same_line_documents(po, po_list, open_invoices)
+            billings = _without_repeats(_billings_of_item(same_line, linked_invoice))
+            if len(billings) > 1:
+                consumed_invoices = billings
+                linked_invoice = _combine_invoices(po, billings)
 
-            # Find receipt(s) with this PO reference
+            # Find receipt(s) with this PO reference, or else with the reference of an invoice linked above
             open_receipts = [rec for rec in rec_by_po_ref.get(po_num, []) if rec.row_number not in state.rec_ids]
+            if not open_receipts:
+                numbers = dict.fromkeys(
+                    inv.invoice_number.strip().upper() for inv in consumed_invoices if inv.invoice_number
+                )
+                for number in numbers:
+                    billed = [rec for rec in rec_by_inv_ref.get(number, []) if rec.row_number not in state.rec_ids]
+                    # An invoice that bills several POs does not say which of its receipts belong to this one.
+                    refs = {(inv.po_reference or "").strip().upper() for inv in inv_by_number.get(number, [])}
+                    open_receipts.extend(billed if refs == {po_num} else billed[:1])
             linked_receipt = _closest_line(po, open_receipts)
             consumed_receipts = [linked_receipt] if linked_receipt is not None else []
-            # Sprint 829: a PO delivered in instalments has several receipts for
+            # A PO delivered in instalments has several receipts for
             # one line. Matching only the first reported a quantity variance of
             # the undelivered remainder plus an "unmatched" receipt — a PO for
             # 100 received as 60 + 40 scored high risk.
-            if linked_receipt is not None:
-                partials = _same_line_receipts(po, len(po_list), open_receipts)
-                if len(partials) > 1:
-                    consumed_receipts = partials
-                    linked_receipt = _combine_receipts(partials)
-
-            # Also try linking receipt via invoice reference
-            if not linked_receipt and linked_invoice and linked_invoice.invoice_number:
-                inv_key = linked_invoice.invoice_number.strip().upper()
-                for rec in rec_by_inv_ref.get(inv_key, []):
-                    if rec.row_number not in state.rec_ids:
-                        linked_receipt = rec
-                        break
+            deliveries = _same_line_documents(po, po_list, open_receipts)
+            if len(deliveries) > 1:
+                consumed_receipts = deliveries
+                linked_receipt = _combine_receipts(deliveries)
 
             if not (linked_invoice or linked_receipt):
                 continue
@@ -1464,76 +1550,246 @@ def _match_exact_po(
             )
 
             state.po_ids.add(po.row_number)
-            if linked_invoice:
-                state.inv_ids.add(linked_invoice.row_number)
-            for rec in consumed_receipts or ([linked_receipt] if linked_receipt else []):
-                state.rec_ids.add(rec.row_number)
+            state.inv_ids.update(inv.row_number for inv in consumed_invoices)
+            state.rec_ids.update(rec.row_number for rec in consumed_receipts)
+            state.extra_invoices += max(len(consumed_invoices) - 1, 0)
+            state.extra_receipts += max(len(consumed_receipts) - 1, 0)
 
             state.record(match, linked_invoice is not None and linked_receipt is not None, variances)
 
 
-def _best_fuzzy_invoice(
-    po: PurchaseOrder,
-    candidates: list[Invoice],
-    config: ThreeWayMatchConfig,
-    taken: set[int],
-) -> tuple[Optional[Invoice], float]:
-    """Highest-scoring open invoice for ``po``: vendor 40% + amount 30% + date 30%."""
-    best_inv, best_inv_score = None, 0.0
-    for inv in candidates:
-        if inv.row_number in taken:
-            continue
-        # Sprint 815: a candidate below the vendor threshold can never be
-        # selected (see the guard below), so skip its amount/date work.
-        vendor_score = _vendor_similarity_at_least(po.vendor, inv.vendor, config.fuzzy_vendor_threshold)
-        if vendor_score is None:
-            continue
-        amt_diff = abs(po.total_amount - inv.total_amount)
-        amount_score = (
-            1.0
-            if amt_diff <= Decimal(str(config.amount_tolerance))
-            else (float(max(Decimal("0"), Decimal("1") - amt_diff / max(abs(po.total_amount), Decimal("0.01")))))
-        )
-        # Date score: order_date vs invoice_date proximity
-        date_score = 0.5  # default if no dates
-        if po.order_date and inv.invoice_date:
-            po_date = parse_date(po.order_date)
-            inv_date = parse_date(inv.invoice_date)
-            if po_date and inv_date:
-                days = abs((inv_date - po_date).days)
-                date_score = max(0.0, 1.0 - days / max(config.date_window_days, 1))
-
-        composite = vendor_score * 0.40 + amount_score * 0.30 + date_score * 0.30
-        if composite > best_inv_score and vendor_score >= config.fuzzy_vendor_threshold:
-            best_inv = inv
-            best_inv_score = composite
-    return best_inv, best_inv_score
+def _invoice_amount_score(po: PurchaseOrder, inv: Invoice, config: ThreeWayMatchConfig) -> float:
+    """Amount part of the invoice score (unchanged formula). Never rises as |PO - invoice| grows."""
+    amt_diff = abs(po.total_amount - inv.total_amount)
+    return (
+        1.0
+        if amt_diff <= Decimal(str(config.amount_tolerance))
+        else (float(max(Decimal("0"), Decimal("1") - amt_diff / max(abs(po.total_amount), Decimal("0.01")))))
+    )
 
 
-def _best_fuzzy_receipt(
-    po: PurchaseOrder,
-    candidates: list[Receipt],
-    config: ThreeWayMatchConfig,
-    taken: set[int],
-) -> tuple[Optional[Receipt], float]:
-    """Highest-scoring open receipt for ``po``: vendor 50% + quantity 50%."""
-    best_rec, best_rec_score = None, 0.0
-    for rec in candidates:
-        if rec.row_number in taken:
-            continue
-        vendor_score = _vendor_similarity_at_least(po.vendor, rec.vendor, config.fuzzy_vendor_threshold)
-        if vendor_score is None:
-            continue
-        qty_score = (
-            1.0
-            if abs(po.quantity - rec.quantity_received) <= config.quantity_tolerance
-            else (max(0.0, 1.0 - abs(po.quantity - rec.quantity_received) / max(abs(po.quantity), 0.01)))
-        )
-        composite = vendor_score * 0.50 + qty_score * 0.50
-        if composite > best_rec_score:
-            best_rec = rec
-            best_rec_score = composite
-    return best_rec, best_rec_score
+def _receipt_quantity_score(po: PurchaseOrder, rec: Receipt, config: ThreeWayMatchConfig) -> float:
+    """Quantity part of the receipt score (unchanged formula). Never rises as |PO - receipt| grows."""
+    return (
+        1.0
+        if abs(po.quantity - rec.quantity_received) <= config.quantity_tolerance
+        else (max(0.0, 1.0 - abs(po.quantity - rec.quantity_received) / max(abs(po.quantity), 0.01)))
+    )
+
+
+def _vendor_key(vendor: Optional[str]) -> Optional[str]:
+    """What ``_vendor_similarity_at_least`` compares: None for a blank cell, else lower().strip()."""
+    return vendor.lower().strip() if vendor else None
+
+
+class _Bucket:
+    """Open documents of one vendor group that share a value and a tie key, so they all score the same."""
+
+    __slots__ = ("value", "members", "cursor", "open_count")
+
+    def __init__(self, value: Any, members: list[int]) -> None:
+        self.value = value
+        self.members = members  # input positions, ascending
+        self.cursor = 0  # members before the cursor are consumed
+        self.open_count = len(members)
+
+
+class _FuzzyCandidates:
+    """Open invoices or receipts for the fuzzy phase, indexed so each PO's best is found without a full scan.
+
+    The fuzzy phase picks, for each open PO, the open document with the highest composite score, the
+    earliest in input order on a tie. ``best`` returns exactly the document and score a scan of every open
+    document would. Why nothing it skips could have been picked:
+
+    1. Vendor groups. The vendor part depends only on the two vendor strings,
+       so documents are grouped by ``_vendor_key`` and the directional
+       similarity ``_vendor_similarity_at_least(po.vendor, doc.vendor)`` is
+       computed at most once per distinct pair. Groups the similarity index
+       leaves out fail difflib's own guards, so ``similarity_at_least`` returns
+       None for every document in them, and a full scan would skip those
+       documents too (see ``SimilarityCandidateIndex``).
+    2. Upper bounds. Groups are visited in falling order of an upper bound on
+       their vendor score (the index's guard values, which ``ratio()`` never
+       exceeds). The amount, date and quantity parts are at most 1.0 (the date
+       part is exactly 0.5 for every candidate when the PO has no usable date),
+       and float multiplication and addition never decrease when an operand
+       grows, so ``vendor * w1 + 1.0 * w2 + date_cap * w3``, computed the same
+       way, is at least every composite in the group. A group or document
+       whose bound is below the current best can neither beat nor tie it. One
+       whose bound is below the composite threshold cannot be the pick of a PO
+       that matches, because that pick scores at least the threshold; and if
+       no document reaches the threshold the PO stays unmatched either way.
+    3. Ordered search. Within a group, documents are bucketed by value (amount
+       or quantity) and tie key (everything else the score reads: the parsed
+       invoice date, or nothing for receipts). Documents in one bucket score
+       the same, so only the earliest open one can be picked. Buckets are kept
+       in value order and visited outward from the PO's value in order of the
+       absolute difference. The amount and quantity scores never rise as that
+       difference grows (Decimal and float rounding are monotone), so the
+       bound at the nearest unvisited bucket covers every unvisited bucket,
+       and the search stops once it falls below the best or the threshold.
+    4. Consumed documents. ``remove_row`` closes every document with the row
+       number, as the old ``taken`` set did; a bucket with none left is
+       dropped.
+
+    Documents are visited out of input order, so the best is kept as the pair
+    (score, input position): a higher score wins, and an equal score wins only
+    from an earlier position. That is the document the old first-maximum scan
+    returned. A group holding a value that cannot be ordered (a NaN or infinite
+    amount or quantity), or searched from such a PO value, is scanned in full.
+    """
+
+    def __init__(self, docs: list[Any], value_of: Any, tie_of: Any, threshold: float) -> None:
+        self._docs = docs
+        self._threshold = threshold
+        self._open_rows: set[int] = {doc.row_number for doc in docs}
+        self._buckets_of_row: dict[int, list[tuple[Optional[str], _Bucket]]] = {}
+        groups: dict[Optional[str], list[int]] = {}
+        for pos, doc in enumerate(docs):
+            groups.setdefault(_vendor_key(doc.vendor), []).append(pos)
+        # Per vendor group: (bucket values ascending, buckets, True), or
+        # (None, input positions, False) when a value cannot be ordered.
+        self._groups: dict[Optional[str], tuple[Optional[list[Any]], Any, bool]] = {}
+        for key, positions in groups.items():
+            values = [value_of(docs[p]) for p in positions]
+            if not all(_finite(v) for v in values):
+                self._groups[key] = (None, positions, False)
+                continue
+            by_key: dict[tuple[Any, Any], list[int]] = {}
+            for p, v in zip(positions, values):
+                by_key.setdefault((v, tie_of(docs[p])), []).append(p)
+            buckets = sorted(
+                (_Bucket(bucket_key[0], members) for bucket_key, members in by_key.items()),
+                key=lambda b: (b.value, b.members[0]),
+            )
+            for bucket in buckets:
+                for p in bucket.members:
+                    self._buckets_of_row.setdefault(docs[p].row_number, []).append((key, bucket))
+            self._groups[key] = ([b.value for b in buckets], buckets, True)
+        self._keys = [key for key in self._groups if key is not None]
+        self._index = SimilarityCandidateIndex(self._keys, threshold)
+        self._vendor_cache: dict[Optional[str], list[tuple[Optional[str], float]]] = {}
+        self._score_cache: dict[tuple[Optional[str], Optional[str]], Optional[float]] = {}
+
+    def remove_row(self, row_number: int) -> None:
+        """A match consumed ``row_number``: every document with it is no longer open."""
+        if row_number not in self._open_rows:
+            return
+        self._open_rows.discard(row_number)
+        for key, bucket in self._buckets_of_row.get(row_number, ()):
+            bucket.open_count -= 1
+            if bucket.open_count == 0:
+                values, buckets, _ = self._groups[key]
+                assert values is not None
+                k = bisect.bisect_left(values, bucket.value)
+                while buckets[k] is not bucket:
+                    k += 1
+                del values[k]
+                del buckets[k]
+
+    def _vendor_groups(self, po: PurchaseOrder) -> list[tuple[Optional[str], float]]:
+        """(group key, upper bound on the vendor score) for every group the PO's vendor could match.
+
+        Highest bound first. The exact score comes from ``_vendor_score``.
+        """
+        po_key = _vendor_key(po.vendor)
+        if po_key not in self._vendor_cache:
+            found: list[tuple[Optional[str], float]] = []
+            if po_key is not None:
+                found = [(self._keys[i], bound) for i, bound in self._index.candidates_with_bounds(po_key)]
+            if None in self._groups or po_key is None:
+                # A blank vendor on either side scores 0.0, which passes only a threshold <= 0.
+                blank = _vendor_similarity_at_least(po.vendor or "", "", self._threshold)
+                if blank is not None:
+                    if po_key is None:
+                        found = [(key, blank) for key in self._groups]
+                    else:
+                        found.append((None, blank))
+            found.sort(key=lambda kb: -kb[1])
+            self._vendor_cache[po_key] = found
+        return self._vendor_cache[po_key]
+
+    def _vendor_score(self, po: PurchaseOrder, key: Optional[str]) -> Optional[float]:
+        """``_vendor_similarity_at_least(po.vendor, doc.vendor)`` for any document in group ``key``."""
+        po_key = _vendor_key(po.vendor)
+        cache_key = (po_key, key)
+        if cache_key not in self._score_cache:
+            if po_key is None or key is None:
+                score = _vendor_similarity_at_least(po.vendor or "", "", self._threshold)
+            else:
+                score = similarity_at_least(po_key, key, self._threshold)
+            self._score_cache[cache_key] = score
+        return self._score_cache[cache_key]
+
+    def best(
+        self,
+        po: PurchaseOrder,
+        po_value: Any,
+        score_of: Any,
+        bound_of: Any,
+        group_cap: Any,
+        floor: float,
+    ) -> tuple[Optional[Any], float]:
+        """The old scan's (document, score). ``score_of(doc, vendor)`` is the exact composite.
+
+        ``bound_of(doc, vendor)`` is at least the composite of every document
+        whose value is at least as far from ``po_value`` as ``doc``'s.
+        ``group_cap(vendor)`` is at least every composite in a group and rises
+        with ``vendor``. ``floor`` is the composite threshold.
+        """
+        best_doc: Optional[Any] = None
+        best_score = 0.0
+        best_pos = -1
+
+        def consider(pos: int, vendor: float) -> None:
+            nonlocal best_doc, best_score, best_pos
+            doc = self._docs[pos]
+            score = score_of(doc, vendor)
+            if score > best_score or (best_doc is not None and score == best_score and pos < best_pos):
+                best_doc, best_score, best_pos = doc, score, pos
+
+        for key, vendor_bound in self._vendor_groups(po):
+            cap = group_cap(vendor_bound)
+            if cap < best_score or cap < floor:
+                break  # groups come in falling bound order: no later group can win
+            vendor = self._vendor_score(po, key)
+            if vendor is None:
+                continue  # below the vendor threshold: never a match
+            cap = group_cap(vendor)
+            if cap < best_score or cap < floor:
+                continue
+            values, buckets, orderable = self._groups[key]
+            if values is None or not _finite(po_value):
+                positions = buckets if values is None else sorted(p for b in buckets for p in b.members)
+                for pos in positions:
+                    if self._docs[pos].row_number in self._open_rows:
+                        consider(pos, vendor)
+                continue
+            right = bisect.bisect_left(values, po_value)
+            left = right - 1
+            while left >= 0 or right < len(values):
+                if right >= len(values) or (left >= 0 and po_value - values[left] <= values[right] - po_value):
+                    bucket = buckets[left]
+                    left -= 1
+                else:
+                    bucket = buckets[right]
+                    right += 1
+                members = bucket.members
+                bound = bound_of(self._docs[members[0]], vendor)
+                if bound < best_score or bound < floor:
+                    break  # every unvisited bucket is at least this far from the PO's value
+                cursor = bucket.cursor
+                while self._docs[members[cursor]].row_number not in self._open_rows:
+                    cursor += 1  # an open member exists: empty buckets are dropped
+                bucket.cursor = cursor
+                consider(members[cursor], vendor)
+        return best_doc, best_score
+
+
+def _finite(value: Any) -> bool:
+    if isinstance(value, Decimal):
+        return value.is_finite()
+    return isinstance(value, (int, float)) and math.isfinite(value)
 
 
 def _match_fuzzy(
@@ -1543,28 +1799,92 @@ def _match_fuzzy(
     config: ThreeWayMatchConfig,
     state: _MatchState,
 ) -> None:
-    """Phase 2: pair still-open documents by vendor, amount, date and quantity."""
+    """Phase 2: pair still-open documents by vendor, amount, date and quantity.
+
+    Each open PO takes the open invoice with the highest composite (vendor 40%
+    + amount 30% + date 30%), the earliest in input order on a tie, if that
+    composite reaches the threshold; then the open receipt with the highest
+    vendor 50% + quantity 50% composite, kept only if it reaches the
+    threshold too. The search is indexed (``_FuzzyCandidates``); the picks are the ones a full scan makes.
+    """
     unmatched_pos_list = [po for po in pos if po.row_number not in state.po_ids]
     unmatched_inv_list = [inv for inv in invoices if inv.row_number not in state.inv_ids]
     unmatched_rec_list = [rec for rec in receipts if rec.row_number not in state.rec_ids]
+
+    threshold = config.fuzzy_composite_threshold
+    # Dates parsed once per document (parse_date is deterministic).
+    inv_dates = {id(inv): (parse_date(inv.invoice_date) if inv.invoice_date else None) for inv in unmatched_inv_list}
+    inv_pool = _FuzzyCandidates(
+        unmatched_inv_list,
+        lambda inv: inv.total_amount,
+        lambda inv: inv_dates[id(inv)],
+        config.fuzzy_vendor_threshold,
+    )
+    rec_pool = _FuzzyCandidates(
+        unmatched_rec_list,
+        lambda rec: rec.quantity_received,
+        lambda rec: None,
+        config.fuzzy_vendor_threshold,
+    )
+    window = max(config.date_window_days, 1)
 
     for po in unmatched_pos_list:
         if po.row_number in state.po_ids:
             continue
 
-        best_inv, best_inv_score = _best_fuzzy_invoice(po, unmatched_inv_list, config, state.inv_ids)
-        best_rec, best_rec_score = _best_fuzzy_receipt(po, unmatched_rec_list, config, state.rec_ids)
+        po_date = parse_date(po.order_date) if po.order_date else None
+        # Every candidate's date part is exactly 0.5 when the PO has no usable date.
+        date_cap = 1.0 if po_date else NO_DATE_SCORE
 
-        # Apply composite threshold
-        if not (best_inv and best_inv_score >= config.fuzzy_composite_threshold):
+        def inv_score(inv: Invoice, vendor_score: float) -> float:
+            amount_score = _invoice_amount_score(po, inv, config)
+            date_score = NO_DATE_SCORE  # default if no dates
+            inv_date = inv_dates[id(inv)]
+            if po_date and inv_date:
+                days = abs((inv_date - po_date).days)
+                date_score = max(0.0, 1.0 - days / window)
+            return (
+                vendor_score * INVOICE_VENDOR_WEIGHT
+                + amount_score * INVOICE_AMOUNT_WEIGHT
+                + date_score * INVOICE_DATE_WEIGHT
+            )
+
+        best_inv, best_inv_score = inv_pool.best(
+            po,
+            po.total_amount,
+            inv_score,
+            lambda inv, v: (
+                v * INVOICE_VENDOR_WEIGHT
+                + _invoice_amount_score(po, inv, config) * INVOICE_AMOUNT_WEIGHT
+                + date_cap * INVOICE_DATE_WEIGHT
+            ),
+            lambda v: v * INVOICE_VENDOR_WEIGHT + 1.0 * INVOICE_AMOUNT_WEIGHT + date_cap * INVOICE_DATE_WEIGHT,
+            threshold,
+        )
+
+        # Apply composite threshold. (The receipt is only used when the
+        # invoice passes, so it is searched only then.)
+        if not (best_inv and best_inv_score >= threshold):
             continue
+        best_rec, best_rec_score = rec_pool.best(
+            po,
+            po.quantity,
+            lambda rec, v: (
+                v * RECEIPT_VENDOR_WEIGHT + _receipt_quantity_score(po, rec, config) * RECEIPT_QUANTITY_WEIGHT
+            ),
+            lambda rec, v: (
+                v * RECEIPT_VENDOR_WEIGHT + _receipt_quantity_score(po, rec, config) * RECEIPT_QUANTITY_WEIGHT
+            ),
+            lambda v: v * RECEIPT_VENDOR_WEIGHT + 1.0 * RECEIPT_QUANTITY_WEIGHT,
+            threshold,
+        )
         variances = _compute_variances(
             po,
             best_inv,
-            best_rec if best_rec and best_rec_score >= config.fuzzy_composite_threshold else None,
+            best_rec if best_rec and best_rec_score >= threshold else None,
             config,
         )
-        is_full = best_inv is not None and best_rec is not None and best_rec_score >= config.fuzzy_composite_threshold
+        is_full = best_inv is not None and best_rec is not None and best_rec_score >= threshold
         match = ThreeWayMatch(
             po=po,
             invoice=best_inv,
@@ -1576,8 +1896,10 @@ def _match_fuzzy(
 
         state.po_ids.add(po.row_number)
         state.inv_ids.add(best_inv.row_number)
+        inv_pool.remove_row(best_inv.row_number)
         if is_full and best_rec:
             state.rec_ids.add(best_rec.row_number)
+            rec_pool.remove_row(best_rec.row_number)
 
         state.record(match, is_full, variances)
 
@@ -1624,26 +1946,21 @@ def _build_match_summary(
     pos: list[PurchaseOrder],
     invoices: list[Invoice],
     receipts: list[Receipt],
-    result: ThreeWayMatchResult,
+    state: _MatchState,
 ) -> ThreeWayMatchSummary:
-    # Match-rate denominator uses max across all three document populations
-    # (PO, Invoice, Receipt).  Previously this was ``max(pos, invoices, 1)``,
-    # which inflated match rates when the receipt file carried more rows
-    # than PO/Invoice (common: partial receipts split across deliveries).
-    # The semantics are now: ``full_match_rate = full_matches / largest
-    # document population`` — a conservative denominator that bounds the
-    # rate ≤ 1.0 even when receipt volume exceeds PO volume.
+    result = state.result
+    # The match-rate denominator is the largest of the three document populations, which bounds the rate at
+    # 1.0. Invoices or receipts combined against one PO line count as one document: they are one match, so
+    # counting each would rate a clean PO received in two deliveries at 50%.
     #
-    # Downstream consumers should treat the rate as "matches against the
-    # largest document stream"; the per-stream counts are also published
-    # via ``total_pos`` / ``total_invoices`` / ``total_receipts``.
-    total_docs = max(len(pos), len(invoices), len(receipts), 1)
-    # Track which population drove the denominator for auditability.
+    # ``total_pos`` / ``total_invoices`` / ``total_receipts`` stay the counts of the files.
     pop_sizes = {
         "pos": len(pos),
-        "invoices": len(invoices),
-        "receipts": len(receipts),
+        "invoices": len(invoices) - state.extra_invoices,
+        "receipts": len(receipts) - state.extra_receipts,
     }
+    total_docs = max(*pop_sizes.values(), 1)
+    # Track which population drove the denominator for auditability.
     denom_source_label = max(pop_sizes, key=lambda k: pop_sizes[k]) if any(pop_sizes.values()) else "empty"
     summary = ThreeWayMatchSummary(
         total_pos=len(pos),
@@ -1653,10 +1970,9 @@ def _build_match_summary(
         partial_match_count=len(result.partial_matches),
         full_match_rate=len(result.full_matches) / total_docs,
         partial_match_rate=len(result.partial_matches) / total_docs,
-        # Sprint 884 (TQ-12, OUT-19): Decimal totals, not float().
+        # Decimal totals, not float().
         total_po_amount=quantize_monetary(sum((po.total_amount for po in pos), Decimal("0"))),
         total_invoice_amount=quantize_monetary(sum((inv.total_amount for inv in invoices), Decimal("0"))),
-        total_receipt_amount=Decimal("0"),  # Receipts don't always have amounts
         net_variance=quantize_monetary(
             abs(
                 sum((po.total_amount for po in pos), Decimal("0"))
@@ -1669,10 +1985,10 @@ def _build_match_summary(
     )
 
     # Risk assessment
-    match_rate = summary.full_match_rate + summary.partial_match_rate * 0.5
-    if match_rate >= 0.90 and summary.material_variances_count == 0:
+    match_rate = summary.full_match_rate + summary.partial_match_rate * PARTIAL_MATCH_WEIGHT
+    if match_rate >= LOW_RISK_MATCH_RATE and summary.material_variances_count == 0:
         summary.risk_assessment = MatchRiskLevel.LOW.value
-    elif match_rate >= 0.70 and summary.material_variances_count <= 5:
+    elif match_rate >= MEDIUM_RISK_MATCH_RATE and summary.material_variances_count <= MEDIUM_RISK_MAX_VARIANCES:
         summary.risk_assessment = MatchRiskLevel.MEDIUM.value
     else:
         summary.risk_assessment = MatchRiskLevel.HIGH.value
@@ -1693,7 +2009,7 @@ def run_three_way_match(
 
     Returns complete match results with variances and summary.
 
-    Sprint 819 item 10: the phases are separate functions sharing one
+    The phases are separate functions sharing one
     ``_MatchState`` (documents consumed so far + the result being built); the
     order of work, and so every match, is unchanged.
     """
@@ -1705,5 +2021,9 @@ def run_three_way_match(
     if config.enable_fuzzy_matching:
         _match_fuzzy(pos, invoices, receipts, config, state)
     _collect_unmatched(pos, invoices, receipts, state)
-    state.result.summary = _build_match_summary(pos, invoices, receipts, state.result)
+    state.result.summary = _build_match_summary(pos, invoices, receipts, state)
+
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+    state.result.methodology = build_methodology_record(SPECS["three_way_match"], config, [])
     return state.result

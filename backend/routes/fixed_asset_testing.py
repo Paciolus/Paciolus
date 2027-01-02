@@ -1,16 +1,17 @@
 """
-Paciolus API — Fixed Asset Testing Routes (Sprint 114)
+Paciolus API — Fixed Asset Testing Routes
 """
 
 import asyncio
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, Response, UploadFile
 
 from auth import require_verified_user
 from database import SessionScope, call_in_session, get_session_scope
 from fixed_asset_testing_engine import FixedAssetTestingConfig, run_fixed_asset_testing
 from models import User
+from shared.engagement_lock import require_linkable_engagement
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.reference_date import resolve_reference_date
 from shared.testing_response_schemas import FATestingResponse
@@ -19,7 +20,9 @@ from shared.testing_route import run_single_file_testing
 router = APIRouter(tags=["fixed_asset_testing"])
 
 
-@router.post("/audit/fixed-assets", response_model=FATestingResponse)
+@router.post(
+    "/audit/fixed-assets", response_model=FATestingResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def audit_fixed_assets(
     request: Request,
@@ -30,13 +33,13 @@ async def audit_fixed_assets(
     as_of_date: Optional[str] = Form(default=None),
     current_user: User = Depends(require_verified_user),
     session_scope: SessionScope = Depends(get_session_scope),
-) -> dict[str, object]:
+) -> Response:
     """Run automated fixed asset register testing.
 
     IAS 16/ASC 360: Property, Plant and Equipment assertions.
     ISA 540: Auditing accounting estimates (depreciation, useful life, residual value).
     """
-    # Sprint 816: measure elapsed time to period end, not to the processing date.
+    # Measure elapsed time to period end, not to the processing date.
     reference_date, reference_date_source = await asyncio.to_thread(
         call_in_session, session_scope, resolve_reference_date, as_of_date, engagement_id, current_user.id
     )
@@ -53,6 +56,7 @@ async def audit_fixed_assets(
         mapping_key="fixed_asset_testing",
         log_label="fixed asset",
         error_key="fixed_asset_testing_error",
+        response_model=FATestingResponse,
         run_engine=lambda rows, cols, mapping, fn: run_fixed_asset_testing(
             rows=rows,
             column_names=cols,

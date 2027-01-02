@@ -1,5 +1,5 @@
 """
-Cloudflare R2 storage backend for ExportShare blobs — Sprint 611.
+Cloudflare R2 storage backend for ExportShare blobs.
 
 Moves the up-to-50 MB cached-export bytes out of Neon Postgres and into the
 ``paciolus-exports`` R2 bucket so that shared exports stop bloating the
@@ -8,8 +8,7 @@ primary DB + backups (Neon Launch tier cap = 10 GB).
 Client is S3-compatible (boto3) pointed at the R2 endpoint.  Returns
 ``is_configured() == False`` when the four ``R2_EXPORTS_*`` env vars are
 absent, in which case callers fall back to the in-row ``export_data``
-blob column (dev / test mode).  Production has all four set as of
-2026-04-23 per the R2 provisioning recorded in ``ceo-actions.md``.
+blob column (dev / test mode).  Production has all four set.
 
 ZERO-STORAGE NOTE: the objects stored here are rendered export artifacts
 (PDF / XLSX / CSV cached outputs), not source financial data.  TTL is
@@ -100,7 +99,7 @@ def _get_client() -> Any:
 
 
 def unavailable_reason() -> str | None:
-    """Why the client is unavailable, or None when it is usable (2026-12-01)."""
+    """Why the client is unavailable, or None when it is usable."""
     _get_client()
     return _unavailable_reason
 
@@ -119,7 +118,7 @@ def object_key_for(share_token_hash: str) -> str:
     The hash is already a high-entropy 64-char hex string, so no extra
     salt is needed. Every shared file lives under ``shares/`` — the prefix a
     bucket lifecycle rule targets as the retention backstop, and the prefix
-    the reconciliation pass lists (Sprint 880). Public so the route can write
+    the reconciliation pass lists. Public so the route can write
     the pending row, key included, before the upload.
     """
     return f"{SHARE_PREFIX}{share_token_hash}"
@@ -128,7 +127,7 @@ def object_key_for(share_token_hash: str) -> str:
 def list_objects(prefix: str = SHARE_PREFIX) -> list[tuple[str, datetime]] | None:
     """List ``(key, last_modified)`` for every object under ``prefix``.
 
-    Sprint 880 (DH-09): used by the reconciliation pass to find stored files no
+    Used by the reconciliation pass to find stored files no
     share row points at. Returns ``None`` when R2 is not configured or the
     listing failed — never a partial list, which would read as "these are all
     the files" to a caller deciding what to keep.
@@ -196,10 +195,10 @@ def delete(object_key: str) -> bool:
     """Best-effort delete of an R2 object.
 
     Returns False when R2 is not configured or the DELETE errored. Deleting a
-    key that is already gone succeeds (S3 semantics). Sprint 840: the cleanup
+    key that is already gone succeeds (S3 semantics). The cleanup
     scheduler keeps the DB row on False and retries on its next pass, so the
     row is never dropped while its object may still be in the bucket. A
-    bucket lifecycle rule (CEO console) is the backstop.
+    bucket lifecycle rule (set in the R2 console) is the backstop.
     """
     client = _get_client()
     if client is None or _bucket_name is None:

@@ -19,7 +19,7 @@ Environment:
     Reads DATABASE_URL from .env (same as the app).
     Works with both SQLite (local) and PostgreSQL (production-style).
 
-Security guards (2026-04-20):
+Security guards:
     * No hardcoded password.  DEV_USER_PASSWORD must be provided via env
       var, or entered interactively (``getpass``, no echo).
     * Refuses to run unless ``ENV_MODE=development``.  Override with

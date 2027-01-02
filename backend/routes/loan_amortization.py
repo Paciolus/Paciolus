@@ -1,9 +1,8 @@
 """
-Loan Amortization Routes (Sprint 625 / Sprint 672).
+Loan Amortization Routes.
 
 Form-input only — zero-storage compliant. Generates an amortization schedule
-with CSV, XLSX, and PDF exports. Sprint 672 added the XLSX and PDF exports
-so auditors can paste formatted schedules into engagement workpapers.
+with CSV, XLSX, and PDF exports. Auditors paste the formatted schedules into engagement workpapers.
 """
 
 from __future__ import annotations
@@ -177,7 +176,7 @@ def export_schedule_csv(
                 number_cell(entry.ending_balance),
             ]
         )
-    # Sprint 884 (OUT-06): totals under the columns they total; the final
+    # Totals under the columns they total; the final
     # ending balance on its own row (total payments sat under "Ending Balance").
     totals = result.column_totals()
     writer.writerow([])
@@ -216,7 +215,7 @@ def export_schedule_xlsx(
     payload: LoanAmortizationRequest,
     current_user: User = Depends(require_verified_user),
 ) -> Response:
-    """XLSX export with Schedule, Annual Summary, and Inputs sheets (Sprint 672)."""
+    """XLSX export with Schedule, Annual Summary, and Inputs sheets."""
     from loan_amortization_excel import build_amortization_workbook
 
     result = _compute_or_400(payload)
@@ -235,7 +234,7 @@ def export_schedule_pdf(
     payload: LoanAmortizationRequest,
     current_user: User = Depends(require_verified_user),
 ) -> Response:
-    """PDF export of the amortization schedule (Sprint 672)."""
+    """PDF export of the amortization schedule."""
     from pdf.sections.loan_amortization import build_amortization_pdf
 
     result = _compute_or_400(payload)

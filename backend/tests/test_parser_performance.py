@@ -1,5 +1,5 @@
 """
-Tests for parser performance baselines — Sprint 434.
+Tests for parser performance baselines.
 
 Marked with @pytest.mark.slow for CI filtering.
 Asserts parse time < threshold for each format.

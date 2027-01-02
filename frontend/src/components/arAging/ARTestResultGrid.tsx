@@ -17,6 +17,7 @@ export function ARTestResultGrid({ results }: ARTestResultGridProps) {
   return (
     <TestResultGrid<FlaggedAREntry, ARTestResult>
       results={results}
+      toolKey="ar_aging"
       expandedLabel="items"
       tierSections={TIER_SECTIONS}
       entryRenderer={(fe) => (

@@ -5,8 +5,8 @@
  * Follows the USE_BESPOKE_ICONS pattern from constants.ts but with
  * a typed, centralized lookup via isFeatureEnabled().
  *
- * All flags default OFF — features are muted by default.
- * Toggle to true to enable during development or for specific builds.
+ * Build-time feature availability is defined by FLAG_REGISTRY: the value
+ * set there is the value every build ships with. Both flags are currently on.
  */
 
 export type FeatureFlag =
@@ -18,8 +18,7 @@ const FLAG_REGISTRY: Record<FeatureFlag, boolean> = {
   SONIFICATION: true,
   /** AI-style contextual messages in InsightRail */
   INSIGHT_MICROCOPY: true,
-  // Sprint 891 (16D): INTELLIGENCE_WATERMARK (nothing read it) and FORMAT_ODS (enabled formats now come
-  // from the backend's GET /upload/capabilities) were removed.
+  // Enabled file formats are not a flag: they come from the backend's GET /upload/capabilities.
 }
 
 /**

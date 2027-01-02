@@ -1,6 +1,6 @@
 """
 Paciolus Lead Sheet Generator
-Sprint 25: Automated Lead Sheet / Working Paper Generator
+Lead Sheet / Working Paper Generator
 
 Generates standardized account-level working papers (Lead Sheets) using
 Flux and Recon data.
@@ -120,7 +120,7 @@ class LeadSheetGenerator:
             recon = self.recon_map.get(item.account_name)
 
             # Account Name
-            put(ws, row_idx, 1, item.account_name)
+            put(ws, row_idx, 1, item.label)
             put(ws, row_idx, 2, item.account_type)
 
             # Financials
@@ -184,7 +184,7 @@ class LeadSheetGenerator:
 
         for item in high_risk_items:
             # Excel sheet names max 31 chars
-            safe_name = "".join(c for c in item.account_name if c.isalnum() or c in (" ", "-", "_"))
+            safe_name = "".join(c for c in item.label if c.isalnum() or c in (" ", "-", "_"))
             sheet_name = safe_name[:30]
 
             # Handle duplicate sheet names
@@ -195,7 +195,7 @@ class LeadSheetGenerator:
             recon = self.recon_map.get(item.account_name)
 
             # Header
-            put_ref(ws, "A1", f"Lead Sheet: {item.account_name}")
+            put_ref(ws, "A1", f"Lead Sheet: {item.label}")
             ws["A1"].style = "ls_title"
             put_ref(ws, "A2", f"Risk Assessment: {recon.risk_band.value.upper() if recon else 'N/A'}")
             if recon and recon.risk_band == RiskBand.HIGH:

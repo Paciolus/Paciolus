@@ -1,10 +1,9 @@
 """
-Sessions service (Sprint 746d).
+Sessions service.
 
-Extracts the session inventory + revocation lifecycle from
-`routes/auth_routes.py`. AUDIT-02 FIX 2 (per-session revocation
-visibility) is enforced here — the route layer becomes a thin controller
-that maps `SessionNotFoundError` to 404.
+Holds the session inventory + revocation lifecycle. Per-session
+revocation visibility is enforced here — the route layer
+(`routes/auth_routes.py`) is a thin controller that maps `SessionNotFoundError` to 404.
 """
 
 from __future__ import annotations
@@ -17,6 +16,7 @@ from sqlalchemy.orm import Session
 from auth import _revoke_all_user_tokens
 from models import RefreshToken, User
 from security_utils import log_secure_operation
+from shared.utc_time import utc_iso
 
 
 class SessionNotFoundError(LookupError):
@@ -59,10 +59,10 @@ def list_user_sessions(db: Session, user: User) -> list[SessionEntry]:
     return [
         SessionEntry(
             session_id=t.id,
-            last_used_at=t.last_used_at.isoformat() if t.last_used_at else None,
+            last_used_at=utc_iso(t.last_used_at),
             user_agent=t.user_agent,
             ip_address=t.ip_address,
-            created_at=t.created_at.isoformat() if t.created_at else None,
+            created_at=utc_iso(t.created_at),
         )
         for t in tokens
     ]
@@ -105,11 +105,9 @@ def revoke_all_user_sessions(db: Session, user: User) -> int:
     """
     Bulk-revoke every active session for the calling user.
 
-    Returns the count revoked. Wraps the existing
-    `auth._revoke_all_user_tokens` helper so the count semantics stay
-    identical to the legacy behavior.
+    Returns the count revoked, as `auth._revoke_all_user_tokens` counts it.
     """
-    # Sprint 847 (L3): also end live access tokens — require_current_user
+    # Also end live access tokens — require_current_user
     # rejects any token issued before this moment.
     user.sessions_revoked_at = datetime.now(UTC)
     db.commit()

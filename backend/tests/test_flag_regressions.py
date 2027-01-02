@@ -1,12 +1,9 @@
 """
-FLAG Scenario Regression Tests — AUDIT-06 Phase 2
+FLAG Scenario Regression Tests
 
-Tests only: no production code modified.
-
-Each test documents expected behavior for FLAG scenarios from the AUDIT-06
-edge-case matrix. A PASS means the behavior is confirmed correct. A FAIL
-means a live bug has been found. Failures are NOT suppressed — they are
-findings for follow-up remediation.
+Each test documents expected behavior for the FLAG scenarios of the edge-case
+matrix. A PASS means the behavior is confirmed correct. A FAIL means a live bug
+has been found. Failures are NOT suppressed.
 
 FLAG Groups:
   G1 — Single-Account Populations (14 diagnostics)
@@ -280,25 +277,13 @@ def _dashboard_report(rtype, score=50, flagged=3, high=1, tests=5):
 
 def _no_scientific_notation(obj: Any) -> bool:
     """Return True if JSON serialization of *obj* contains no scientific notation."""
+    if isinstance(obj, dict):  # the methodology version is hexadecimal text, not a number
+        obj = {k: v for k, v in obj.items() if k != "methodology"}
     serialized = json.dumps(obj, default=str)
     # Scientific notation patterns: 1e+12, 1.5E-3, 2E12
     import re
 
     return not re.search(r"\d[eE][+-]?\d", serialized)
-
-
-# -- Balanced TB for various tests ------------------------------------------
-
-
-def _balanced_tb():
-    """Minimal balanced 4-account TB."""
-    return [
-        _tb("1000", "Cash", "Asset", debit=100000),
-        _tb("2000", "Accounts Payable", "Liability", credit=40000),
-        _tb("3000", "Retained Earnings", "Equity", credit=30000),
-        _tb("4000", "Revenue", "Revenue", credit=50000),
-        _tb("5000", "Operating Expenses", "Expense", debit=20000),
-    ]
 
 
 TRILLION = 1_000_000_000_001.23  # > $1T, with cents
@@ -453,25 +438,28 @@ class TestFlagG2NegativeBalances:
             f"flag, warning, or anomaly in the response."
         )
 
+    @staticmethod
+    def _sign_changes(prior_revenue, current_revenue):
+        """The accounts classified as a sign change, and the engine's own count of them."""
+
+        def period(revenue):  # rows as the engine reads them: lower-case keys, unlike _tb()
+            return [
+                {"account": "1000 Cash", "type": "asset", "debit": 50000, "credit": 0},
+                {"account": "4000 Revenue", "type": "revenue", "debit": 0, "credit": 0, **revenue},
+                {"account": "2000 Accounts Payable", "type": "liability", "debit": 0, "credit": 30000},
+            ]
+
+        d = compare_trial_balances(period(prior_revenue), period(current_revenue)).to_dict()
+        accounts = [m["account_name"] for m in d["all_movements"] if m["movement_type"] == "sign_change"]
+        return accounts, d["movements_by_type"]["sign_change"]
+
     def test_rpt02_negative_balance_multi_period(self):
-        """RPT-02: Multi-period with negative revenue should flag sign change."""
-        prior = [
-            _tb("1000", "Cash", "Asset", debit=50000),
-            _tb("4000", "Revenue", "Revenue", credit=80000),
-            _tb("2000", "Accounts Payable", "Liability", credit=30000),
-        ]
-        current = [
-            _tb("1000", "Cash", "Asset", debit=50000),
-            _tb("4000", "Revenue", "Revenue", debit=5000),  # Negative revenue (debit side)
-            _tb("2000", "Accounts Payable", "Liability", credit=45000),
-        ]
-        result = compare_trial_balances(prior, current)
-        d = result.to_dict() if hasattr(result, "to_dict") else {}
-        # Revenue going from credit to debit is a sign change
-        serialized = json.dumps(d, default=str).lower()
-        assert "sign" in serialized or any(m.get("movement_type") == "sign_change" for m in d.get("movements", [])), (
-            "RPT-02 FLAG: Revenue sign flip not flagged as sign_change"
-        )
+        """RPT-02: revenue going from credit to debit is one sign change, on account 4000."""
+        assert self._sign_changes({"credit": 80000}, {"debit": 5000}) == (["4000 Revenue"], 1)
+
+    def test_rpt02_same_side_revenue_is_not_a_sign_change(self):
+        """RPT-02 control: revenue on the credit side in both periods."""
+        assert self._sign_changes({"credit": 80000}, {"credit": 5000}) == ([], 0)
 
     def test_rpt03_negative_gl_amounts(self):
         """RPT-03: JE testing with negative debit in revenue account."""

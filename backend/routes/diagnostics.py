@@ -24,6 +24,7 @@ from shared.filenames import (
 )
 from shared.monetary import quantize_monetary
 from shared.rate_limits import RATE_LIMIT_WRITE, limiter
+from shared.utc_time import utc_iso
 
 router = APIRouter(tags=["diagnostics"])
 
@@ -161,7 +162,7 @@ def _summary_to_response(summary: DiagnosticSummary) -> DiagnosticSummaryRespons
         id=summary.id,
         client_id=summary.client_id,
         user_id=summary.user_id,
-        timestamp=summary.timestamp.isoformat(),
+        timestamp=utc_iso(summary.timestamp),
         period_date=summary.period_date.isoformat() if summary.period_date else None,
         period_type=summary.period_type.value if summary.period_type else None,
         filename_hash=summary.filename_hash,
@@ -212,7 +213,7 @@ def save_diagnostic_summary(
 
     client = db.query(Client).filter(Client.id == summary_data.client_id, Client.user_id == current_user.id).first()
 
-    # Sprint 853: the creator of a firm client who has since left the firm
+    # The creator of a firm client who has since left the firm
     # no longer reaches it (same rule as ``require_client_owner``).
     if not client or not can_access_client(db, current_user.id, client):
         raise HTTPException(status_code=404, detail="Client not found")
@@ -242,7 +243,7 @@ def save_diagnostic_summary(
         period_type=period_type,
         filename_hash=hash_filename(summary_data.filename),
         filename_display=get_filename_display(summary_data.filename),
-        # Sprint 342: quantize monetary fields before DB persist
+        # Quantize monetary fields before DB persist
         total_assets=quantize_monetary(bs.total_assets),
         current_assets=quantize_monetary(bs.current_assets),
         inventory=quantize_monetary(bs.inventory),

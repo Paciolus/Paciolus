@@ -1,5 +1,5 @@
 """
-Identity service (Sprint 746b).
+Identity service.
 
 Extracts the login / refresh / logout business logic from
 `routes/auth_routes.py`. Cookie writes (`_set_refresh_cookie`,
@@ -13,7 +13,7 @@ the route needs to write cookies and build the `AuthResponse`. The route
 remains responsible for:
 
   - Cookie writes (a persistent refresh cookie only for a "Remember me"
-    sign-in; since Sprint 914 rotation keeps that choice).
+    sign-in; rotation keeps that choice).
   - `AuthResponse` model assembly.
   - Pre-handler concerns: rate limiting (decorator), `X-Requested-With`
     enforcement on `/auth/refresh`.
@@ -42,11 +42,11 @@ from security_middleware import (
     check_ip_blocked,
     check_lockout_status,
     claim_login_attempt,
+    forgive_ip_failures,
     generate_csrf_token,
     record_failed_login,
     record_ip_failure,
     reset_failed_attempts,
-    reset_ip_failures,
 )
 from security_utils import log_secure_operation
 from services.auth.security_responses import raise_invalid_credentials
@@ -66,7 +66,7 @@ class IdentityIssuance:
     raw_refresh_token: str
     expires_in: int
     csrf_token: str
-    # Sprint 914: the sign-in's "Remember me" choice and the refresh token's
+    # The sign-in's "Remember me" choice and the refresh token's
     # expiry, so the route can keep a persistent cookie across rotations.
     remember_me: bool = False
     refresh_expires_at: datetime | None = None
@@ -85,13 +85,14 @@ def authenticate_login(
     """
     Run the full login pipeline and return tokens for cookie + response.
 
-    Pipeline (AUDIT-07 F2 + F4):
+    Pipeline:
       1. Per-IP brute-force gate (`check_ip_blocked`).
       2. Lockout check on the resolved user (if email exists).
       3. Authenticate via `authenticate_user`.
       4. On any failure: record per-IP + per-user failure counters; raise
          the enumeration-safe 401 (`raise_invalid_credentials`).
-      5. On success: reset failure counters, mint access + refresh tokens,
+      5. On success: reset the account's failure counter, clear its failures
+         (only its own) from the per-IP count, mint access + refresh tokens,
          generate CSRF.
 
     Cookies are NOT written here — the caller does that with the returned
@@ -106,26 +107,28 @@ def authenticate_login(
 
     if existing_user is not None:
         is_locked, _locked_until, _remaining = check_lockout_status(db, existing_user.id)
-        # Sprint 875: take the attempt slot atomically *before* bcrypt, so
+        # Take the attempt slot atomically *before* bcrypt, so
         # concurrent guesses cannot all pass the check before any is counted.
         if is_locked or not claim_login_attempt(db, existing_user.id):
-            # Sprint 840: same bcrypt cost as a real check, so a locked
+            # Same bcrypt cost as a real check, so a locked
             # account is not distinguishable by response time.
             _burn_password_check(password)
             if not is_locked:
                 record_failed_login(db, existing_user.id, claimed=True)  # applies the lock at the limit
-            record_ip_failure(client_ip)
+                # Retries on an account that is already locked are not counted against the address: no
+                # password is checked, and one person retrying would block everyone who shares it.
+                record_ip_failure(client_ip, existing_user.id)
             raise_invalid_credentials()
 
     user = authenticate_user(db, email, password)
     if user is None:
         if existing_user is not None:
             record_failed_login(db, existing_user.id, claimed=True)
-        record_ip_failure(client_ip)
+        record_ip_failure(client_ip, existing_user.id if existing_user is not None else None)
         raise_invalid_credentials()
 
     reset_failed_attempts(db, user.id)
-    reset_ip_failures(client_ip)
+    forgive_ip_failures(client_ip, user.id)
 
     access_token, expires = create_access_token(user.id, user.email, user.password_changed_at, tier=user.tier.value)
     expires_in = int((expires - datetime.now(UTC)).total_seconds())
@@ -164,7 +167,7 @@ def refresh_session(
     revoke-old + issue-new sequence. Generates a new CSRF token tied to
     the user.
 
-    ``csrf_user_id`` (Sprint 872, AZ-10) is the user the request's CSRF
+    ``csrf_user_id`` is the user the request's CSRF
     token was issued for; a token belonging to anyone else is refused with
     403 before the refresh token is touched.
 
@@ -209,6 +212,6 @@ def revoke_session_token(db: Session, raw_refresh_token: str, csrf_user_id: Opti
     The caller is responsible for clearing the cookies regardless of the
     result, so logout always succeeds from the client's perspective — except
     when the CSRF token belongs to someone other than the refresh token's
-    owner (Sprint 872, AZ-10), which raises 403 and leaves the session alone.
+    owner, which raises 403 and leaves the session alone.
     """
     return revoke_refresh_token(db, raw_refresh_token, csrf_user_id=csrf_user_id)

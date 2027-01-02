@@ -125,7 +125,7 @@ export function GlobalCommandPalette() {
     }
 
     recordRecentCommand(sc.command.id)
-    trackEvent('palette_select', { command: sc.command.id, query })
+    trackEvent('palette_select', { command: sc.command.id, query_length: query.length })
     closePalette()
 
     // Execute: use href lookup if available, otherwise call action
@@ -161,7 +161,7 @@ export function GlobalCommandPalette() {
   // Track empty searches
   useEffect(() => {
     if (query.length >= 3 && flatItems.length === 0) {
-      trackEvent('palette_empty_search', { query })
+      trackEvent('palette_empty_search', { query_length: query.length })
     }
   }, [query, flatItems.length])
 

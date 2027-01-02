@@ -1,4 +1,4 @@
-"""Sprint 633 — Cash Flow Projector engine tests."""
+"""Cash Flow Projector engine tests."""
 
 from datetime import date
 from decimal import Decimal
@@ -48,6 +48,24 @@ class TestProjectionShape:
         for scenario in forecast.scenarios.values():
             assert len(scenario.daily) == FORECAST_DAYS
             assert set(scenario.horizon.keys()) == set(HORIZON_BUCKETS)
+
+    def test_a_receipt_and_a_payment_on_one_day_are_both_counted(self):
+        # +30,000 and -10,000 on the same day: inflow 30,000 and outflow 10,000, not a net 20,000 inflow.
+        day = date(2026, 1, 10)
+        cfg = _basic_config(
+            ar_aging=AgingBuckets(),
+            ap_aging=AgingBuckets(),
+            recurring_flows=[
+                RecurringFlow("Retainer", Decimal("30000"), "quarterly", day),
+                RecurringFlow("Payroll", Decimal("-10000"), "quarterly", day),
+            ],
+        )
+        for scenario in project_cash_flow(cfg).scenarios.values():
+            d30 = scenario.horizon[30]
+            assert d30.cumulative_inflow == Decimal("30000.00")
+            assert d30.cumulative_outflow == Decimal("10000.00")
+            assert d30.ending_balance == Decimal("120000.00")  # 100,000 + 30,000 - 10,000
+            assert scenario.daily[9].recurring_net == Decimal("20000.00")
 
     def test_horizon_buckets_reflect_cumulative_values(self):
         forecast = project_cash_flow(_basic_config())
@@ -117,9 +135,8 @@ class TestMinSafeCashBreach:
 
 
 class TestInputValidation:
-    # Sprint 855 (C6): this test asserted that an overdrawn opening balance was
-    # refused. It is now projected (test_sprint_855_cash_flow.py); the input
-    # refusal that remains is a negative aging bucket (C5).
+    # An overdrawn opening balance is projected (test_cash_flow_projector_buckets.py); the input that is refused is
+    # a negative aging bucket.
     def test_negative_aging_bucket_rejected(self):
         try:
             project_cash_flow(_basic_config(ar_aging=AgingBuckets(days_31_60=Decimal("-1"))))
@@ -144,7 +161,7 @@ class TestSerialisation:
     def test_to_dict_roundtrip(self):
         forecast = project_cash_flow(_basic_config())
         d = forecast.to_dict()
-        assert set(d) == {"inputs", "scenarios", "horizon_days"}
+        assert set(d) == {"inputs", "scenarios", "horizon_days", "methodology"}
         assert "base" in d["scenarios"]
         assert d["horizon_days"] == list(HORIZON_BUCKETS)
         # Daily points serialised as strings.

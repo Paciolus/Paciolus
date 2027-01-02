@@ -1,5 +1,5 @@
 """
-Anomaly Summary Report Generator — Sprint 101 / Sprint 515 Enrichment / Sprint 887
+Anomaly Summary Report Generator
 
 Generates a PDF anomaly summary report for an engagement.
 
@@ -13,13 +13,11 @@ Structure:
      optionally filled from the dispositions and notes saved in Paciolus
   7. Section IV: Follow-Up Item Points — the points, their weights and band edges
 
-Sprint 887 (review OUT-20, OUT-21): a tool is described from its latest
-successful run and that run's recorded flag count — failed, not evaluated,
-results unavailable, no exceptions flagged, or n items flagged — never as
-"clean" from the absence of follow-up items. The engagement-level figure is
-"Follow-Up Item Points": a weighted count of captured follow-up items plus a
-coverage term, printed as points with its weights and band edges. It is not a
-risk assessment and uses no risk or testing-tier words.
+A tool is described from its latest successful run and that run's recorded flag count — failed, not
+evaluated, results unavailable, no exceptions flagged, or n items flagged — never as "clean" from the
+absence of follow-up items. The engagement-level figure is "Follow-Up Item Points": a weighted count of
+captured follow-up items plus a coverage term, printed as points with its weights and band edges. It is not
+a risk assessment and uses no risk or testing-tier words.
 
 GUARDRAIL 3: This template does NOT mimic ISA 265 structure.
   - No "Material Weaknesses" section
@@ -56,6 +54,7 @@ from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
     build_methodology_statement,
     build_scope_statement,
+    reference,
 )
 from tools_registry import MARKETING_AUDIT_TOOL_COUNT, TOOLS
 
@@ -98,7 +97,7 @@ TOOL_CROSS_REFERENCES: dict[ToolName, str] = {
     ToolName.INVENTORY_TESTING: "WP-INV-001",
     ToolName.STATISTICAL_SAMPLING: "WP-SSM-001",
     ToolName.FLUX_ANALYSIS: "WP-FEA-001",
-    # Sprint 787 — the Sprint 689 tools
+    # Tools whose findings are not at GL-account level
     ToolName.SOD_CHECKER: "WP-SOD-001",
     ToolName.INTERCOMPANY_ELIMINATION: "WP-ICE-001",
     ToolName.W2_RECONCILIATION: "WP-W23-001",
@@ -107,19 +106,20 @@ TOOL_CROSS_REFERENCES: dict[ToolName, str] = {
     ToolName.CASH_FLOW_PROJECTOR: "WP-CFP-001",
 }
 
-# Auditing standards references (not FASB codification — these are audit procedure standards)
+# The auditing standards on analytical procedures, and the ones on communicating control matters.
+# The report cites the second group only for what it does not do.
+_BOUNDARY = "named only for what this report does not do"
 AUTHORITATIVE_REFERENCES = [
-    ("AICPA", "AU-C § 265", "Communicating Internal Control Related Matters"),
-    ("AICPA", "AU-C § 330", "Performing Audit Procedures in Response to Assessed Risks"),
-    ("AICPA", "AU-C § 520", "Analytical Procedures"),
-    ("PCAOB", "AS 1305", "Communications About Control Deficiencies"),  # allow-deny-phrase: AS 1305 title
-    ("PCAOB", "AS 2305", "Substantive Analytical Procedures"),
+    reference("AU-C 520"),
+    reference("AS 2305"),
+    reference("ISA 265", subject=_BOUNDARY),
+    reference("AU-C 265", subject=_BOUNDARY),
+    reference("AS 1305", subject=_BOUNDARY),
 ]
 
-# Sprint 887 (OUT-21, CEO 2026-11-20): Follow-Up Item Points. Weights per captured
-# follow-up item by severity, plus a coverage term per catalog tool not run; the
-# total is rounded down. Bands are named by their range only and depend on the
-# points alone (the old "any 1 / any 3 high items" overrides are gone).
+# Follow-Up Item Points. Weights per captured follow-up item by severity, plus a coverage term per catalog
+# tool not run; the total is rounded down. Bands are named by their range only and depend on the points
+# alone.
 POINT_WEIGHTS: dict[str, int] = {"high": 3, "medium": 2, "low": 1}
 POINTS_PER_TOOL_NOT_RUN = 1.5
 # (lowest points in the band, label), highest band first.
@@ -135,7 +135,7 @@ POINTS_BASIS_NOTE = (
     "The points count captured follow-up items and tool coverage; the auditor evaluates what they mean."
 )
 
-# Sprint 887 (OUT-20): the screen's disposition labels (frontend types/engagement.ts).
+# The screen's disposition labels (frontend types/engagement.ts).
 DISPOSITION_LABELS: dict[str, str] = {
     "not_reviewed": "Not Reviewed",
     "investigated_no_issue": "Investigated — No Issue",
@@ -158,7 +158,7 @@ def _compute_follow_up_points(
     low_count: int,
     tools_not_run: int,
 ) -> tuple[int, str]:
-    """Follow-Up Item Points and their band (Sprint 887 / OUT-21).
+    """Follow-Up Item Points and their band.
 
     ``tools_not_run`` counts catalog tools with no run on the engagement, so an
     engagement with no captured items can still carry points from coverage alone —
@@ -179,7 +179,7 @@ def _items_phrase(n: int) -> str:
 
 
 def _tool_result(runs: list, captured: int) -> str:
-    """One tool's result, from its latest successful run (Sprint 887 / OUT-20).
+    """One tool's result, from its latest successful run.
 
     A tool is never described as clean from the absence of follow-up items: a
     failed run, a run recorded without its flag count, and a run that flagged
@@ -241,12 +241,12 @@ class AnomalySummaryGenerator:
     ) -> bytes:
         """Generate anomaly summary PDF. Returns raw PDF bytes.
 
-        Sprint 679 (completion): reads the active ``PDFBrandingContext``
+        Reads the active ``PDFBrandingContext``
         via ``current_pdf_branding()`` — Enterprise firms get their logo
         on the cover and their header/footer on every non-cover page.
         Route handlers wrap this call in ``apply_pdf_branding(...)``.
 
-        Sprint 887: ``fill_from_saved`` fills Section III from the dispositions
+        ``fill_from_saved`` fills Section III from the dispositions
         and notes saved in Paciolus; by default it is a blank worksheet.
         """
         engagement = self._verify_engagement_access(user_id, engagement_id)
@@ -266,8 +266,8 @@ class AnomalySummaryGenerator:
     ) -> bytes:
         """Render for an engagement the caller has **already** access-checked.
 
-        Sprint 813: the engagement ZIP export verified access and loaded the
-        client, then called ``generate_pdf``, which did both again.
+        The engagement ZIP export has already verified access and loaded the client, so it calls this rather
+        than ``generate_pdf``, which would do both again.
         """
         # Gather data (active only — exclude archived records)
         tool_runs = (
@@ -354,7 +354,7 @@ class AnomalySummaryGenerator:
             tool_val = run.tool_name.value if run.tool_name else "unknown"
             runs_by_tool.setdefault(tool_val, []).append(run)
 
-        # Sprint 787 / PR #174 review: scope BOTH sides of the coverage fraction to the
+        # Scope BOTH sides of the coverage fraction to the
         # marketing catalog. `ToolName` carries `flux_analysis`, which is a free-tier
         # diagnostic surface and not one of the 18 sold tools.
         catalog_tools = [t for t in ToolName if t.value in CATALOG_TOOL_SLUGS]
@@ -412,7 +412,7 @@ class AnomalySummaryGenerator:
         story.append(Paragraph(POINTS_BASIS_NOTE, styles["MemoBodySmall"]))
         story.append(Spacer(1, 6))
 
-        # Sprint 887 (OUT-20): one row per catalog tool, from its latest successful run.
+        # One row per catalog tool, from its latest successful run.
         story.append(Paragraph("<b>Tool Results</b>", styles["MemoBody"]))
         result_data = [["Tool", "Result", "Runs"]]
         for tool_name in catalog_tools:
@@ -506,12 +506,12 @@ class AnomalySummaryGenerator:
         story.append(LedgerRule(doc_width))
 
         ref_data = [["Body", "Reference", "Topic"]]
-        for body, ref_id, topic in AUTHORITATIVE_REFERENCES:
+        for ref in AUTHORITATIVE_REFERENCES:
             ref_data.append(
                 [
-                    Paragraph(body, styles["MemoTableCell"]),
-                    Paragraph(ref_id, styles["MemoTableCell"]),
-                    Paragraph(topic, styles["MemoTableCell"]),
+                    Paragraph(ref.body, styles["MemoTableCell"]),
+                    Paragraph(ref.reference, styles["MemoTableCell"]),
+                    Paragraph(ref.topic, styles["MemoTableCell"]),
                 ]
             )
 
@@ -714,16 +714,14 @@ def render_anomaly_summary_pdf(
 ) -> bytes:
     """Render the anomaly summary from already-loaded engagement data.
 
-    Sprint 813: split out of ``generate_pdf`` so ``generate_sample_reports``
-    renders through the production path rather than a hand-copied story
-    whose disclaimer had drifted. Reads the active ``PDFBrandingContext``
-    once, so the cover logo and every page footer see the same values.
+    Separate from ``generate_pdf`` so ``generate_sample_reports`` renders through the production path. Reads
+    the active ``PDFBrandingContext`` once, so the cover logo and every page footer see the same values.
     """
     from shared.pdf_branding import current_pdf_branding
 
     branding = current_pdf_branding()
 
-    # Sprint 813: the disclaimer banner precedes the cover, so the story
+    # The disclaimer banner precedes the cover, so the story
     # builds its own cover; render_memo owns page setup and page chrome.
     def _body(memo: MemoContext) -> None:
         memo.story.extend(

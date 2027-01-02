@@ -1,0 +1,18 @@
+TASK: Move production and CI from Python 3.12 to Python 3.15 (Dependabot #497: docker/library/python 3.12-slim-bookworm to 3.15-slim-bookworm in backend/Dockerfile), only if every dependency supports it. The owner approved the major updates on 2026-12-28 to launch on current versions.
+
+BACKGROUND
+- Production runs the backend in Docker on Render from backend/Dockerfile. CI pins Python 3.12 in many jobs of .github/workflows/ci.yml, and a weekly workflow (backend-py311-weekly.yml) tests the oldest supported version. Ruff, mypy and any pyproject settings may name a target version. Docs and memory say "Python 3.12" in places.
+- On #497 the "Backend Docker Image Boots" check failed, most likely because a dependency has no 3.15 wheel and fails to build, or because something the code uses changed in 3.13 to 3.15.
+- Branch protection requires a check named exactly "Backend Tests (Python 3.12)" (ci.yml lines 126-140 explain why the display name is fixed). Renaming the job would leave the required check missing and block every merge.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit and whether the working tree is clean. If there are uncommitted changes you didn't make, stop and ask.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). Keep test runs within RUNNER.md's machine limits (pytest -n 2).
+- Step 1, before changing anything: for every package in backend/requirements.txt (and requirements-dev.txt for CI), check that the pinned version, or a newer one, publishes a CPython 3.15 wheel for linux x86_64 (manylinux) or is pure Python. Pay attention to pandas, numpy, psycopg2 or psycopg, reportlab, argon2-cffi, cryptography, pydantic-core, lxml, orjson and anything compiled. If one has no 3.15 support, stop here: change nothing, and report what blocks and when support is expected.
+- Step 2: get a Python 3.15 to test with: build the image with Docker if Docker is running, and if you can, make a separate 3.15 virtualenv outside backend/venv (for example with uv or the py launcher) to run the test suite. Leave backend/venv as it is. If you can run neither, say so, and do not merge a Python change CI alone has checked without saying that plainly.
+- Step 3: read the "What's new" notes for 3.13, 3.14 and 3.15 for removals and changed defaults (removed modules, deprecated APIs that are now gone, datetime, asyncio, typing and the free-threading notes). Fix what the code meets. Run the backend suite on 3.15.
+- Step 4: change the Dockerfile and every Python version pin in CI, tooling config and docs to 3.15 together, so CI tests what production runs. Keep the required check's display name working: either keep the name "Backend Tests (Python 3.12)" with a comment on why it no longer matches, or rename it and give the exact owner step (or gh api command) to update branch protection, stating which you chose. Decide what the weekly oldest-version workflow should test now and say why.
+- If any step fails in a way you cannot fix cleanly, revert to 3.12, leave the tree clean, and report what blocks.
+
+FINISH WITH
+The dependency check table (package, version, 3.15 wheel yes or no), what changed in the code for 3.13 to 3.15, where the version was changed, how the required check is handled and any owner step, the tests run on 3.15 with counts (full backend suite without slow tests, Docker build and boot, ruff, mypy), and whether #497 is superseded. If you stopped, what blocks and what would unblock it.

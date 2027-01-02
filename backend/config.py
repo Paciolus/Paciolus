@@ -67,11 +67,10 @@ else:
 # Environment mode (development/test/production)
 ENV_MODE = _load_optional("ENV_MODE", "development")
 
-# Sprint 852 (security review L2): ENV_MODE must fail closed. Every production
-# guard below is `ENV_MODE == "production"`, so a typo ("prod", "Production")
-# used to silently disable Secure cookies, HSTS/CSP, the secret hard-fails and
-# the DB guards. Only exact allow-listed values are accepted, and a Render host
-# (Render sets RENDER=true on every service) must run in production mode.
+# ENV_MODE must fail closed. Every production guard below is `ENV_MODE == "production"`, so a typo ("prod",
+# "Production") would silently disable Secure cookies, HSTS/CSP, the secret hard-fails and the DB guards.
+# Only exact allow-listed values are accepted, and a Render host (Render sets RENDER=true on every service)
+# must run in production mode.
 VALID_ENV_MODES = frozenset({"development", "test", "production"})
 if ENV_MODE not in VALID_ENV_MODES:
     _hard_fail(f"ENV_MODE={ENV_MODE!r} is not one of {sorted(VALID_ENV_MODES)} (values are case-sensitive).")
@@ -93,7 +92,7 @@ CORS_ORIGINS = [
     if origin.strip()  # Filter empty strings
 ]
 
-# Production CORS validation (Sprint 24)
+# Production CORS validation
 if ENV_MODE == "production":
     # Validate no wildcards in production
     if "*" in _cors_raw:
@@ -139,8 +138,7 @@ if _jwt_secret is None or _jwt_secret.strip() == "":
         _using_generated_jwt = True
         _config_logger.warning("JWT_SECRET_KEY not set. Using auto-generated key for development.")
 
-# Sprint 25: Additional security validation
-# Warn if using auto-generated key while bound to public interfaces
+# Additional security validation: warn if using auto-generated key while bound to public interfaces
 if _using_generated_jwt and API_HOST in ("0.0.0.0", "::"):  # nosec B104 — comparison check, not a bind
     _config_logger.warning(
         "SECURITY: Auto-generated JWT key with public binding to '%s'. "
@@ -166,13 +164,13 @@ if not _using_generated_jwt and JWT_SECRET_KEY is not None and len(JWT_SECRET_KE
         )
 
 # Hardcoded — only HS256 is supported. Operator-configurable algorithms
-# risk downgrade attacks (e.g., "none" algorithm). Sprint 279.
+# risk downgrade attacks (e.g., "none" algorithm).
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_MINUTES = int(
     _load_optional("JWT_EXPIRATION_MINUTES", "15")
 )  # 15 minutes default (reduced from 30 to limit XSS blast radius)
 REFRESH_TOKEN_EXPIRATION_DAYS = int(_load_optional("REFRESH_TOKEN_EXPIRATION_DAYS", "7"))
-# Sprint 914: a refresh-token chain (one sign-in, rotated on every refresh) ends
+# A refresh-token chain (one sign-in, rotated on every refresh) ends
 # this many days after sign-in, however often it is used. Without "Remember me"
 # the chain ends with the refresh token's own lifetime.
 REFRESH_SESSION_MAX_DAYS_REMEMBER_ME = int(_load_optional("REFRESH_SESSION_MAX_DAYS_REMEMBER_ME", "30"))
@@ -290,7 +288,7 @@ if AUDIT_CHAIN_SECRET_KEY != JWT_SECRET_KEY and AUDIT_CHAIN_SECRET_KEY is not No
         )
 
 # =============================================================================
-# PROXY TRUST (Sprint 279 — X-Forwarded-For spoofing protection)
+# PROXY TRUST (X-Forwarded-For spoofing protection)
 # =============================================================================
 
 # Comma-separated list of trusted reverse proxy IPs.
@@ -313,10 +311,8 @@ REDIS_URL = _load_optional("REDIS_URL", "")
 _strict_default = "true" if ENV_MODE == "production" else "false"
 RATE_LIMIT_STRICT_MODE = _load_optional("RATE_LIMIT_STRICT_MODE", _strict_default).lower() == "true"
 
-# 2026-04-20 hardening: production deployments MUST run with strict mode
-# enabled.  Disabling strict in production used to be a silent operator
-# footgun — an operator could set RATE_LIMIT_STRICT_MODE=false and
-# unknowingly degrade to per-worker memory storage, losing cross-worker
+# Production deployments MUST run with strict mode enabled.  Otherwise an operator could set
+# RATE_LIMIT_STRICT_MODE=false and unknowingly degrade to per-worker memory storage, losing cross-worker
 # rate-limit enforcement.
 #
 # A break-glass override follows the DB_TLS_OVERRIDE pattern:
@@ -366,7 +362,7 @@ if RATE_LIMIT_STRICT_MODE and not REDIS_URL:
         "Either set REDIS_URL or disable strict mode: RATE_LIMIT_STRICT_MODE=false"
     )
 
-# Storage-failure policy (Sprint 774): what happens when REDIS_URL is
+# Storage-failure policy: what happens when REDIS_URL is
 # configured but the backend is UNREACHABLE.
 #
 # Deliberately separate from RATE_LIMIT_STRICT_MODE above, which governs
@@ -381,7 +377,7 @@ if RATE_LIMIT_STRICT_MODE and not REDIS_URL:
 #                primary and restores shared counters automatically with no
 #                restart.  Degradation is logged CRITICAL and reported on
 #                /health/ready as a "degraded" rate_limit_storage dependency.
-#   fail_closed  — refuse to start (pre-Sprint-774 behavior).  Choose this
+#   fail_closed  — refuse to start.  Choose this
 #                only where under-enforcement is worse than being offline.
 #
 # Rationale for the default: rate limiting is an abuse control, not an
@@ -396,7 +392,7 @@ if RATE_LIMIT_STORAGE_FAILURE_POLICY not in ("degrade", "fail_closed"):
     )
 
 # =============================================================================
-# RATE LIMIT TIER OVERRIDES (Sprint 306 — tiered rate limiting)
+# RATE LIMIT TIER OVERRIDES (tiered rate limiting)
 # =============================================================================
 
 # Per-tier, per-category limits.  Override any cell in the matrix via env var:
@@ -409,7 +405,7 @@ if RATE_LIMIT_STORAGE_FAILURE_POLICY not in ("degrade", "fail_closed"):
 FRONTEND_URL = _load_optional("FRONTEND_URL", "http://localhost:3000")
 
 # Database URL - SQLite by default for local development.
-# Sprint 786b: a driverless postgresql:// (or postgres://) URL is pinned to
+# A driverless postgresql:// (or postgres://) URL is pinned to
 # postgresql+psycopg2:// — SQLAlchemy 2.1 otherwise defaults it to psycopg 3,
 # which is not installed. See db_url.py. Every engine (app, Alembic, the
 # Dockerfile probe, admin scripts) reads this normalized value.
@@ -494,7 +490,7 @@ if DB_TLS_REQUIRED and not DATABASE_URL.startswith("sqlite") and not DB_TLS_OVER
         )
 
 # =============================================================================
-# PostgreSQL CONNECTION POOL TUNING (Sprint 274)
+# PostgreSQL CONNECTION POOL TUNING
 # =============================================================================
 # These only apply when DATABASE_URL is PostgreSQL.
 # SQLite uses NullPool (single-threaded) and ignores these settings.
@@ -517,7 +513,7 @@ DB_MAX_OVERFLOW = _load_optional_int("DB_MAX_OVERFLOW", 20)
 DB_POOL_RECYCLE = _load_optional_int("DB_POOL_RECYCLE", 3600)
 
 # =============================================================================
-# SENTRY APM (Sprint 275 — optional, disabled by default)
+# SENTRY APM (optional, disabled by default)
 # =============================================================================
 
 SENTRY_DSN = _load_optional("SENTRY_DSN", "")
@@ -538,7 +534,7 @@ def _load_optional_float(var_name: str, default: float) -> float:
 SENTRY_TRACES_SAMPLE_RATE = _load_optional_float("SENTRY_TRACES_SAMPLE_RATE", 0.1)
 
 # =============================================================================
-# LOKI LOG AGGREGATION (Sprint 716 — optional, disabled by default)
+# LOKI LOG AGGREGATION (optional, disabled by default)
 # =============================================================================
 # Forwards structured logs to Grafana Cloud Loki (Free tier) via HTTPS push.
 # Additive to stdout — Render's log tail continues to work identically.
@@ -550,11 +546,11 @@ LOKI_TOKEN = _load_optional("LOKI_TOKEN", "")
 LOKI_ENABLED = bool(LOKI_URL and LOKI_USER and LOKI_TOKEN)
 
 # =============================================================================
-# CLEANUP SCHEDULER (Sprint 307 — recurring background cleanup)
+# CLEANUP SCHEDULER (recurring background cleanup)
 # =============================================================================
 
 # =============================================================================
-# STRIPE BILLING (Sprint 364 — optional, disabled by default)
+# STRIPE BILLING (optional, disabled by default)
 # =============================================================================
 
 STRIPE_SECRET_KEY = _load_optional("STRIPE_SECRET_KEY", "")
@@ -566,7 +562,7 @@ STRIPE_ENABLED = bool(STRIPE_SECRET_KEY)
 if ENV_MODE == "production" and not STRIPE_SECRET_KEY:
     _config_logger.warning("STRIPE_SECRET_KEY not set in production. Billing features disabled.")
 
-# Sprint 719 hardening: in production, reject obvious test-mode credentials
+# In production, reject obvious test-mode credentials
 # at startup. Pre-cutover misconfiguration (test secret pasted into live env
 # vars) is silent — every webhook returns 400 in production, customers don't
 # appear in the admin dashboard, dispute events miss SLA. The cheapest
@@ -620,22 +616,20 @@ _stripe_format_violations = _stripe_secret_format_violations(
 if _stripe_format_violations:
     _hard_fail("\n\n".join(_stripe_format_violations))
 
-# Sprint 903 (CO-3): require the Terms-of-Service checkbox on Stripe Checkout so
+# Require the Terms-of-Service checkbox on Stripe Checkout so
 # acceptance is recorded by Stripe (session.consent.terms_of_service). Stripe
 # rejects the session (400) unless the account's Terms URL is set in Dashboard →
-# Settings → Public details, separately for test and live mode — so this stays
-# off until the CEO has set it (Phase 4.1 cutover checklist).
+# Settings → Public details, separately for test and live mode — so this stays off until the URL is set.
 STRIPE_TERMS_CONSENT_REQUIRED = _load_optional("STRIPE_TERMS_CONSENT_REQUIRED", "false").lower() == "true"
 
-# Stripe Coupon IDs for promotional pricing (Phase LIX Sprint C)
-# Create these in Stripe Dashboard, then set the IDs here.
-# MONTHLY_20: 20% off first 3 months (duration=repeating, duration_in_months=3, percent_off=20)
-# ANNUAL_10: 10% off first annual invoice (duration=once, percent_off=10)
-STRIPE_COUPON_MONTHLY_20 = _load_optional("STRIPE_COUPON_MONTHLY_20", "")
-STRIPE_COUPON_ANNUAL_10 = _load_optional("STRIPE_COUPON_ANNUAL_10", "")
+# Stripe Coupon IDs for promotional pricing
+# Create these in Stripe Dashboard, then set these environment variables;
+# billing/price_config.py reads them.
+# STRIPE_COUPON_MONTHLY_20: 20% off first 3 months (duration=repeating, duration_in_months=3, percent_off=20)
+# STRIPE_COUPON_ANNUAL_10: 10% off first annual invoice (duration=once, percent_off=10)
 
 # =============================================================================
-# ENTITLEMENT ENFORCEMENT (Sprint 363 — tier-based feature gating)
+# ENTITLEMENT ENFORCEMENT (tier-based feature gating)
 # =============================================================================
 
 # "hard" = block requests exceeding tier limits (default)
@@ -650,9 +644,8 @@ if ENV_MODE == "production" and ENTITLEMENT_ENFORCEMENT == "soft":
         "Set ENTITLEMENT_ENFORCEMENT=hard for production deployments."
     )
 
-# Seat enforcement mode (Phase LIX Sprint B)
-# "hard" = block requests when team exceeds seat allocation (default)
-# "soft" = log seat limit violations but allow (only for rollout debugging)
+# Seat enforcement mode "hard" = block requests when team exceeds seat allocation (default) "soft" = log
+# seat limit violations but allow (only for rollout debugging)
 SEAT_ENFORCEMENT_MODE = _load_optional("SEAT_ENFORCEMENT_MODE", "hard")
 
 if ENV_MODE == "production" and SEAT_ENFORCEMENT_MODE == "soft":
@@ -662,21 +655,18 @@ if ENV_MODE == "production" and SEAT_ENFORCEMENT_MODE == "soft":
         "Set SEAT_ENFORCEMENT_MODE=hard for production deployments."
     )
 
-# PRICING_V2_ENABLED retired (Phase LXIX) — all V2 features merged into main path.
-PRICING_V2_ENABLED = True  # Always enabled; retained for backward compat during transition
-
 # =============================================================================
-# ANALYTICS (Sprint 375 — billing telemetry)
+# ANALYTICS (billing telemetry)
 # =============================================================================
 
 ANALYTICS_WRITE_KEY = _load_optional("ANALYTICS_WRITE_KEY", "")
 
 # =============================================================================
-# EMAIL SERVICE (Sprint 571 — production guardrail)
+# EMAIL SERVICE (production guardrail)
 # =============================================================================
 # The Resend API key is loaded in email_service.py (same secret chain), not here.
 # This guardrail validates that it is set in production so user registration
-# and email verification work correctly. Sprint 915: Resend replaced SendGrid.
+# and email verification work correctly.
 
 _resend_key = _resolve_secret("RESEND_API_KEY")
 if ENV_MODE == "production" and (not _resend_key or not _resend_key.strip()):
@@ -687,7 +677,7 @@ if ENV_MODE == "production" and (not _resend_key or not _resend_key.strip()):
     )
 
 # =============================================================================
-# PER-FORMAT FEATURE FLAGS (Sprint 436 — format rollout control)
+# PER-FORMAT FEATURE FLAGS (format rollout control)
 # =============================================================================
 
 # Set to "false" to disable a format. Restart required to apply.
@@ -703,6 +693,70 @@ CLEANUP_REFRESH_TOKEN_INTERVAL_MINUTES = _load_optional_int("CLEANUP_REFRESH_TOK
 CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES = _load_optional_int("CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES", 60)
 CLEANUP_TOOL_SESSION_INTERVAL_MINUTES = _load_optional_int("CLEANUP_TOOL_SESSION_INTERVAL_MINUTES", 30)
 CLEANUP_RETENTION_INTERVAL_HOURS = _load_optional_int("CLEANUP_RETENTION_INTERVAL_HOURS", 24)
+
+# The hourly job that erases terminated
+# accounts before day 30 (cleanup_scheduler.purge_terminated_accounts).
+#   off     — the job does nothing.
+#   dry_run — selects and checks each due account and logs counts of what it
+#             would erase; deletes nothing and calls neither R2 nor Stripe.
+#   on      — erases each due account through services.account_erasure.
+# The same setting governs accounts whose email is never verified:
+# one reminder 23 days after sign-up (sent only when "on") and erasure at 30 days.
+# Defaults to dry_run. Switching it to "on" is an owner decision
+# (tasks/ceo-actions.md).
+ACCOUNT_DELETION_JOB_MODES = ("off", "dry_run", "on")
+DEFAULT_ACCOUNT_DELETION_JOB_MODE = "dry_run"
+
+
+def parse_account_deletion_job_mode(raw: str | None) -> str:
+    """Parse ACCOUNT_DELETION_JOB_MODE. Blank means the default; anything unknown is refused."""
+    if raw is None or raw.strip() == "":
+        return DEFAULT_ACCOUNT_DELETION_JOB_MODE
+    mode = raw.strip().lower()
+    if mode not in ACCOUNT_DELETION_JOB_MODES:
+        raise ValueError(f"ACCOUNT_DELETION_JOB_MODE={raw!r} must be one of: {', '.join(ACCOUNT_DELETION_JOB_MODES)}.")
+    return mode
+
+
+try:
+    ACCOUNT_DELETION_JOB_MODE = parse_account_deletion_job_mode(_resolve_secret("ACCOUNT_DELETION_JOB_MODE"))
+except ValueError as _deletion_mode_error:
+    _hard_fail(str(_deletion_mode_error))
+    raise SystemExit(1)  # unreachable, but satisfies mypy
+
+# =============================================================================
+# DATA RETENTION
+# =============================================================================
+# activity_logs and diagnostic_summaries older than RETENTION_DAYS are archived
+# (retention_cleanup.py, at startup and on the scheduler). There is no "off"
+# value: zero or a negative number would put every record past the cutoff and
+# archive all of it, so either refuses to start.
+
+DEFAULT_RETENTION_DAYS = 365
+
+
+def parse_retention_days(raw: str | None) -> int:
+    """Return the retention window in days; raise ValueError unless it is a positive integer."""
+    if raw is None or raw.strip() == "":
+        return DEFAULT_RETENTION_DAYS
+    try:
+        days = int(raw.strip())
+    except ValueError:
+        raise ValueError(f"RETENTION_DAYS={raw!r} is not a whole number of days.") from None
+    if days <= 0:
+        raise ValueError(
+            f"RETENTION_DAYS={days} would archive every activity log and diagnostic summary "
+            "(records older than RETENTION_DAYS are archived). Zero does not disable cleanup. "
+            f"Use a positive number of days (default {DEFAULT_RETENTION_DAYS})."
+        )
+    return days
+
+
+try:
+    RETENTION_DAYS = parse_retention_days(_resolve_secret("RETENTION_DAYS"))
+except ValueError as _retention_error:
+    _hard_fail(str(_retention_error))
+    raise SystemExit(1)  # unreachable, but satisfies mypy
 
 # =============================================================================
 # CONFIGURATION SUMMARY (logged at startup)

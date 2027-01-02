@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Sprint 729b — SumSchedulePanel (ISA 450).
+ * SumSchedulePanel (ISA 450).
  *
  * Displays the Summary of Uncorrected Misstatements: items grouped by
  * classification, materiality bucket box (driven by aggregate / overall
@@ -49,6 +49,8 @@ interface Props {
   ) => Promise<UncorrectedMisstatement | null>;
   onArchive: (misstatementId: number) => Promise<boolean>;
   onDownload: () => void;
+  /** The engagement is closed: misstatements can be read and downloaded, not changed. */
+  readOnly?: boolean;
 }
 
 const DISPOSITIONS: MisstatementDisposition[] = [
@@ -59,7 +61,7 @@ const DISPOSITIONS: MisstatementDisposition[] = [
 
 function bucketBoxClasses(bucket: MaterialityBucket): string {
   const tone = BUCKET_TONE[bucket];
-  // Sprint 973 (E2): ruled band, no tinted box. sage-700 = below the line,
+  // Ruled band, no tinted box. sage-700 = below the line,
   // clay-700 = flagged; the material bucket keeps an oatmeal fill.
   if (tone === 'sage') {
     return 'border-obsidian-800 text-sage-700';
@@ -84,6 +86,7 @@ export function SumSchedulePanel({
   onUpdate,
   onArchive,
   onDownload,
+  readOnly = false,
 }: Props) {
   const [showCreate, setShowCreate] = useState(false);
   const [savingId, setSavingId] = useState<number | null>(null);
@@ -101,7 +104,7 @@ export function SumSchedulePanel({
 
   return (
     <div className="space-y-4">
-      {/* Header — Sprint 973 (E2): heading on a 4px rule */}
+      {/* Header: heading on a 4px rule */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-4 border-obsidian-800 pb-2.5">
         <div>
           <h2 className="text-xl font-serif font-bold text-content-primary">
@@ -120,13 +123,15 @@ export function SumSchedulePanel({
           >
             Download workpaper
           </button>
-          <button
-            type="button"
-            onClick={() => setShowCreate(true)}
-            className="btn-primary inline-flex items-center gap-2 px-3 py-1.5 text-sm"
-          >
-            + Add Misstatement
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => setShowCreate(true)}
+              className="btn-primary inline-flex items-center gap-2 px-3 py-1.5 text-sm"
+            >
+              + Add Misstatement
+            </button>
+          )}
         </div>
       </div>
 
@@ -146,8 +151,9 @@ export function SumSchedulePanel({
               </p>
               {schedule.bucket === 'material' && (
                 <p className="text-xs font-sans mt-2">
-                  Aggregate exceeds overall materiality. ISA 450 §11 requires
-                  documented disposition (override) before engagement completion.
+                  Aggregate exceeds overall materiality. ISA 450 requires the auditor to determine whether
+                  uncorrected misstatements are material. Paciolus asks for a documented disposition
+                  (override) before engagement completion.
                 </p>
               )}
             </div>
@@ -248,14 +254,14 @@ export function SumSchedulePanel({
                       </div>
                     </div>
                   </div>
-                  <button
+                  {!readOnly && <button
                     type="button"
                     onClick={() => onArchive(item.id)}
                     className="text-xs font-sans text-content-secondary hover:text-clay-700 underline underline-offset-2 transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                     aria-label={`Remove misstatement ${item.id}`}
                   >
                     Remove
-                  </button>
+                  </button>}
                 </div>
 
                 <div className="mt-3 pt-3 border-t border-oatmeal-300 flex flex-wrap items-center gap-2">
@@ -268,7 +274,7 @@ export function SumSchedulePanel({
                   <select
                     id={`disposition-${item.id}`}
                     value={item.cpa_disposition}
-                    disabled={savingId === item.id}
+                    disabled={readOnly || savingId === item.id}
                     onChange={e =>
                       handleDispositionChange(
                         item.id,
@@ -296,7 +302,7 @@ export function SumSchedulePanel({
         </div>
       )}
 
-      {showCreate && (
+      {showCreate && !readOnly && (
         <CreateMisstatementModal
           engagementId={engagementId}
           onClose={() => setShowCreate(false)}

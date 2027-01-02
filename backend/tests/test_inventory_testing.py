@@ -1,5 +1,5 @@
 """
-Tests for Inventory Testing Engine — Sprint 117
+Tests for Inventory Testing Engine
 
 Covers: column detection, parsing, helpers, data quality,
 3 tier 1 tests, 4 tier 2 tests, 2 tier 3 tests,
@@ -75,12 +75,9 @@ def make_entries(rows: list[dict], columns: list[str] | None = None) -> list[Inv
 def _days_ago(n: int) -> str:
     """Movement date n days before today, as the engine expects (%Y-%m-%d).
 
-    Movement dates in fixtures MUST be relative to today, never hardcoded.
-    IN-06 (slow-moving) compares against `date.today()` with a 180-day default
-    threshold, so a literal date silently becomes stale: these fixtures used
-    hardcoded late-2025 dates and began flagging 5/5 "clean" rows as
-    slow-moving on 2026-05-31, turning the baseline suite red for ~4.5 months
-    with no code change behind it. Keep offsets well inside
+    Movement dates in fixtures MUST be relative to today, never hardcoded. IN-06 (slow-moving) compares
+    against `date.today()` with a 180-day default threshold, so a literal date silently becomes stale and
+    starts flagging "clean" rows as slow-moving with no code change behind it. Keep offsets well inside
     InventoryTestingConfig.slow_moving_days.
     """
     return (date.today() - timedelta(days=n)).strftime("%Y-%m-%d")
@@ -738,7 +735,7 @@ class TestUnitCostOutliers:
         entries = make_entries(rows)
         config = InventoryTestingConfig()
         result = run_cost_outliers_test(entries, config)
-        # Sprint 889 (14C): the 99,999 unit cost must be flagged.
+        # The 99,999 unit cost must be flagged.
         flagged_ids = [f.entry.item_id for f in result.flagged_entries]
         assert "OUT" in flagged_ids
         assert "z_score" in result.flagged_entries[flagged_ids.index("OUT")].details
@@ -785,11 +782,8 @@ class TestSlowMovingInventory:
     def test_recent_movement_no_flags(self):
         """The baseline fixture must produce ZERO slow-moving flags.
 
-        The entries_flagged assertion is the point of this test, but was
-        missing until 2026-10-19: without it the test name promised something
-        it never checked, so when the hardcoded fixture dates went stale on
-        2026-05-31 this test stayed green and only the composite-score test
-        turned red. Asserting here keeps fixture staleness from hiding again.
+        The entries_flagged assertion is the point of this test: it keeps fixture staleness from hiding,
+        which a check on the composite score alone would allow.
         """
         entries = make_entries(sample_inv_rows())
         config = InventoryTestingConfig(slow_moving_days=180)
@@ -1098,7 +1092,7 @@ class TestBattery:
     def test_runs_all_10_tests(self):
         entries = make_entries(sample_inv_rows())
         results = run_inv_test_battery(entries)
-        assert len(results) == 10  # Sprint 682: IN-T10 LCM/NRV added
+        assert len(results) == 10  # includes IN-T10 LCM/NRV
 
     def test_correct_test_keys(self):
         entries = make_entries(sample_inv_rows())
@@ -1114,7 +1108,7 @@ class TestBattery:
             "category_concentration",
             "duplicate_items",
             "zero_value_items",
-            "lcm_nrv_indicator",  # Sprint 682: IN-T10
+            "lcm_nrv_indicator",  # IN-T10
         ]
         assert keys == expected
 
@@ -1124,7 +1118,7 @@ class TestBattery:
         tiers = [r.test_tier for r in results]
         assert tiers.count(TestTier.STRUCTURAL) == 3
         assert tiers.count(TestTier.STATISTICAL) == 4
-        # Sprint 682: IN-T10 LCM/NRV is an Advanced-tier test; bumped 2 → 3.
+        # IN-T10 LCM/NRV is an Advanced-tier test.
         assert tiers.count(TestTier.ADVANCED) == 3
 
     def test_custom_config_propagated(self):
@@ -1144,7 +1138,10 @@ class TestCompositeScore:
         score = calculate_inv_composite_score(results, len(entries))
         assert score.score < 25
         assert score.risk_tier in (RiskTier.LOW, RiskTier.ELEVATED)
-        assert score.tests_run == 10  # Sprint 682: IN-T10 LCM/NRV added
+        # tests_run counts the tests that ran (IN-T10 has no selling
+        # price here, among others, and is listed as not run).
+        assert len(results) == 10  # includes IN-T10 LCM/NRV
+        assert score.tests_run == sum(1 for r in results if not r.skipped) < 10
         assert score.total_entries == 5
 
     def test_zero_entries(self):
@@ -1199,7 +1196,7 @@ class TestFullPipeline:
         result = run_inventory_testing(rows, columns)
         assert isinstance(result, InvTestingResult)
         assert result.composite_score is not None
-        assert len(result.test_results) == 10  # Sprint 682: IN-T10 LCM/NRV added
+        assert len(result.test_results) == 10  # includes IN-T10 LCM/NRV
         assert result.data_quality is not None
         assert result.column_detection is not None
 
@@ -1226,7 +1223,9 @@ class TestFullPipeline:
         columns = list(rows[0].keys())
         result = run_inventory_testing(rows, columns)
         assert result.composite_score.total_entries == 100
-        assert result.composite_score.tests_run == 10  # Sprint 682: IN-T10 LCM/NRV added
+        assert len(result.test_results) == 10  # includes IN-T10 LCM/NRV
+        # IN-T10 (no selling price) is listed as not run.
+        assert result.composite_score.tests_run == sum(1 for r in result.test_results if not r.skipped) == 9
 
     def test_custom_config(self):
         rows = sample_inv_rows()
@@ -1272,7 +1271,7 @@ class TestSerialization:
         entries = make_entries(rows, ["Item ID", "Quantity", "Unit Cost", "Extended Value"])
         config = InventoryTestingConfig()
         result = run_zero_value_test(entries, config)
-        # Sprint 889 (14C): Z1 (quantity 100, unit cost and value 0) gets exactly one zero-value flag.
+        # Z1 (quantity 100, unit cost and value 0) gets exactly one zero-value flag.
         assert result.entries_flagged == 1
         assert [f.entry.item_id for f in result.flagged_entries] == ["Z1"]
         d = result.flagged_entries[0].to_dict()
@@ -1320,10 +1319,8 @@ class TestAPIIntegration:
     def test_tool_name_count(self):
         """Every catalog tool must be trackable on an engagement.
 
-        Previously `assert len(ToolName) == 13`. Sprint 689 took the catalog to 18 and
-        this assertion would have failed the correct enum expansion — the fourth copy
-        of the same stale literal in the suite. Derived from the registry now; the
-        exhaustive checks live in tests/test_toolname_catalog_parity.py.
+        Derived from the registry: a literal count would fail a correct enum expansion. The exhaustive
+        checks live in tests/test_toolname_catalog_parity.py.
         """
         import tools_registry
         from engagement_model import ToolName

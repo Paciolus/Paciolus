@@ -1,5 +1,5 @@
 """
-Account Risk Signal Heatmap (Sprint 627).
+Account Risk Signal Heatmap.
 
 Aggregates per-account audit signals across multiple diagnostic engines into a
 single triage-density view. Auditors currently open five separate views to see

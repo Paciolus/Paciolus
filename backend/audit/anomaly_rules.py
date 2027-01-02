@@ -25,7 +25,7 @@ from audit.rules.relationships import (
 from audit.rules.rounding import detect_rounding_anomalies
 from audit.rules.suspense import detect_suspense_accounts
 
-# Legacy backward-compatibility attributes
+# Compatibility attributes
 from classification_rules import ROUND_NUMBER_TIER1_SUPPRESS
 
 _ROUNDING_TIER1_KEYWORDS: list[str] = ROUND_NUMBER_TIER1_SUPPRESS

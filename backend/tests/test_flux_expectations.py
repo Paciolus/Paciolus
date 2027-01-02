@@ -1,5 +1,5 @@
 """
-Sprint 297: ISA 520 Expectation Documentation Scaffold
+ISA 520 Expectation Documentation Scaffold
 
 Tests:
 - ExpectationEntry and FluxExpectationsMemoInput schema validation

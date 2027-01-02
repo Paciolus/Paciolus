@@ -14,7 +14,7 @@ Modules:
     pipeline         -- Thin orchestrator wiring stages together
 """
 
-# ── Re-exports (preserve exact import surface of old audit_engine) ───
+# ── Re-exports (the import surface of audit_engine) ───
 
 from audit.anomaly_rules import _merge_anomalies
 from audit.classification import (

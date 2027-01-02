@@ -32,19 +32,15 @@ class INVGeneratorBase:
 class INVMissingFieldsGenerator(INVGeneratorBase):
     """IN-01: Inject an item with blank required fields.
 
-    Sprint 702: engine's IN-01 treats identifier (item_id OR description),
-    quantity, and cost/value as the required set; Category and
-    Last Transaction Date are optional. The prior generator blanked
-    Category + Last Transaction Date but kept item_id populated, so
-    the engine's strict definition did not fire. Corrected: blank BOTH
-    item_id AND description — the row is now truly unidentifiable,
-    which is the actual assertion the engine enforces.
+    The engine's IN-01 treats identifier (item_id OR description), quantity, and cost/value as the required
+    set; Category and Last Transaction Date are optional. Blank BOTH item_id AND description so the row is
+    truly unidentifiable, which is the actual assertion the engine enforces.
     """
 
     name = "inv_missing_fields"
     target_test_key = "missing_fields"
 
-    # Sprint 700: contract evidence.
+    # Contract evidence.
     from shared.engine_contract import GeneratorEvidence as _GE
 
     PRODUCES_EVIDENCE = _GE(
@@ -255,17 +251,14 @@ class INVCategoryConcentrationGenerator(INVGeneratorBase):
 class INVDuplicateItemsGenerator(INVGeneratorBase):
     """IN-08: Inject duplicate items.
 
-    Sprint 702: engine dedups on (unit_cost, description). The prior
-    generator mutated the description ("Duplicate of ..."), which
-    broke the tuple match. Corrected: keep description and unit_cost
-    identical but use a distinct Item ID — the double-counted-item
-    pattern the engine is designed to surface.
+    Engine dedups on (unit_cost, description). Keep description and unit_cost identical but use a distinct
+    Item ID — the double-counted-item pattern the engine is designed to surface.
     """
 
     name = "inv_duplicate_items"
     target_test_key = "duplicate_items"
 
-    # Sprint 700: contract evidence.
+    # Contract evidence.
     from shared.engine_contract import GeneratorEvidence as _GE
 
     PRODUCES_EVIDENCE = _GE(

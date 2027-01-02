@@ -1,7 +1,6 @@
 /**
- * Sprint 924 (QE-3): a file of the wrong type, or over the size limit, is refused before
- * upload with a message under the drop zone. Before, eight tools ignored a wrong type without
- * a word, and an oversized file was sent in full before the server answered 413.
+ * A file of the wrong type, or over the size limit, is refused before
+ * upload with a message under the drop zone.
  *
  * The AP, JE and revenue pages (and through the AP page, the shared shell that fixed assets,
  * inventory and payroll also use) are covered in their own page tests; this file covers the

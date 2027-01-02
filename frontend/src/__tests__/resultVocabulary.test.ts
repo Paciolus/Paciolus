@@ -1,5 +1,5 @@
 /**
- * Sprint 887 (review OUT-30): result components use the approved vocabulary.
+ * Result components use the approved vocabulary.
  *
  * Paciolus reports what its tests flagged; a test with nothing flagged is
  * "no exceptions flagged" — never clean, passed or verified — and software
@@ -65,7 +65,7 @@ function visibleText(source: string): string[] {
   return pieces.map(p => p.trim()).filter(p => p && !/^[a-z_]+$/.test(p))
 }
 
-describe('result vocabulary (Sprint 887 / OUT-30)', () => {
+describe('result vocabulary', () => {
   const files = RESULT_DIRS.flatMap(d => sourceFiles(path.join(COMPONENTS, d)))
 
   it('finds the result components', () => {

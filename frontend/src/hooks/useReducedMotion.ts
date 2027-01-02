@@ -1,5 +1,5 @@
 /**
- * useReducedMotion — Sprint 401: Phase LVI
+ * useReducedMotion
  *
  * Wraps framer-motion's useReducedMotion hook for non-framer animations
  * (Canvas rAF, CountUp setInterval) that can't rely on

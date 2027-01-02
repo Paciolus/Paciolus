@@ -1,7 +1,7 @@
 """Sprint 988: impersonation revocations live in PostgreSQL (council 2026-11-25 O-5).
 
 Revision ID: c988e5a7f3b1
-Revises: a920c7e1d5b3
+Revises: c1135e6b7d40
 Create Date: 2026-12-19
 
 WHY
@@ -30,7 +30,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c988e5a7f3b1"
-down_revision: str | Sequence[str] | None = "a920c7e1d5b3"
+down_revision: str | Sequence[str] | None = "c1135e6b7d40"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

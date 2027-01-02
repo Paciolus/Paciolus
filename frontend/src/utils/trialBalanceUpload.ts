@@ -14,11 +14,11 @@
  */
 import type { ColumnDetectionInfo, ColumnMapping } from '@/components/mapping'
 import type {
-  AuditResult,
   AuditResultResponse,
   AuditRunResponse,
 } from '@/types/diagnostic'
 import { isAuditErrorResponse } from '@/types/diagnostic'
+import { isEngagementClosedCode } from '@/utils/transport'
 import { getActionableError } from '@/utils/uploadErrors'
 import { uploadFetch, type UploadTransportResult } from '@/utils/uploadTransport'
 
@@ -32,12 +32,12 @@ export interface TrialBalanceUploadArgs {
   engagementId?: number | null
   preflightToken?: string | null
   /**
-   * Sprint 886 (OUT-16): how the page set the threshold — pre-filled default (saved
+   * How the page set the threshold — pre-filled default (saved
    * firm setting or the Paciolus default), the engagement's performance materiality,
    * or entered by the user. The server checks it and names the origin in every export.
    */
   materialityOrigin?: MaterialityOrigin | null
-  /** Sprint 872: bypass the 5-minute duplicate guard for an identical re-run the user asked for. */
+  /** Bypass the 5-minute duplicate guard for an identical re-run the user asked for. */
   forceResubmit?: boolean
   /**
    * The caller can ask the user to map columns: a response that needs a mapping comes back as
@@ -116,13 +116,17 @@ export function classifyTrialBalanceFailure(
   if (raw.status === 403) {
     return { kind: 'forbidden', message: 'Access denied.' }
   }
-  // Sprint 872: /audit/trial-balance answers 409 only for an identical request
+  // The linked engagement is completed or archived: the server's text says what to do.
+  if (isEngagementClosedCode(raw.errorCode)) {
+    return { kind: 'transport', status: raw.status, message: raw.error || 'This engagement is closed.' }
+  }
+  // Any other 409 from /audit/trial-balance is an identical request
   // (same file and settings) within 5 minutes. Its own text tells API clients to
   // "re-submit with force_resubmit=true", which means nothing to an auditor.
   if (raw.status === 409) {
     return { kind: 'duplicate', message: DUPLICATE_MSG }
   }
-  // Sprint 924 (QE-4): 413, 415, 429, 5xx and network failures get the same actionable copy as
+  // 413, 415, 429, 5xx and network failures get the same actionable copy as
   // the testing tools (what happened and what to do), not "Failed to analyze file (500)".
   // Other statuses keep the server's own message.
   return {
@@ -166,7 +170,7 @@ export async function uploadTrialBalance(
   // When the Debit and Credit columns cannot be found the backend answers
   // status "failed" with column_detection.requires_mapping; a low-confidence
   // detection answers "success" with the same flag. Either way, without a
-  // mapping already sent, the user maps the columns (2026-11-25).
+  // mapping already sent, the user maps the columns.
   const detection = (data as AuditResultResponse | undefined)?.column_detection
   if (args.promptForMapping && !args.columnMapping && detection?.requires_mapping) {
     return { kind: 'mapping_required', detection: { ...detection, requires_mapping: true } }
@@ -180,17 +184,4 @@ export async function uploadTrialBalance(
   }
 
   return { kind: 'success', result: data }
-}
-
-/**
- * Convenience: collapse a TrialBalanceUploadOutcome into the
- * `(AuditResult | null, string | null)` pair used by legacy call sites.
- */
-export function outcomeToLegacyPair(
-  outcome: TrialBalanceUploadOutcome,
-): { result: AuditResult | null; error: string | null } {
-  if (outcome.kind === 'success') {
-    return { result: outcome.result as AuditResult, error: null }
-  }
-  return { result: null, error: outcome.message }
 }

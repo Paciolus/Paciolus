@@ -10,6 +10,7 @@ import {
   AccountMovementTable,
   BudgetSummaryCards,
   CategoryMovementSection,
+  CombinedAccountsNotice,
   fadeIn,
   MOVEMENT_TYPE_LABELS,
   MovementSummaryCards,
@@ -17,7 +18,7 @@ import {
   PeriodFileDropZone,
   stagger,
 } from '@/components/multiPeriod'
-import { DisclaimerBox, GuestCTA, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
+import { Citation, CitationFooter, DisclaimerBox, GuestCTA, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, UploadHandlingNotice } from '@/components/shared'
 import { ReadingTheResults, ToolGuidance, ToolMasthead, type ToolFlowStatus } from '@/components/toolGuide'
 import { Reveal } from '@/components/ui/Reveal'
 import {
@@ -26,13 +27,14 @@ import {
   useMultiPeriodMemoExport,
   usePeriodUploads,
 } from '@/hooks'
+import { registryStandards } from '@/content/tool-ledger'
 
 export default function MultiPeriodPage() {
   const { user, isAuthenticated, isLoading: authLoading, token } = useAuthSession()
   const engagement = useOptionalEngagementContext()
   const engagementId = engagement?.engagementId ?? null
   const { comparison, isComparing, isExporting, error: compareError, compareResults, exportCsv, clear } = useMultiPeriodComparison(engagementId)
-  // Sprint 956: the step cards follow the comparison's state.
+  // The step cards follow the comparison's state.
   const multiPeriodStatus: ToolFlowStatus = isComparing ? 'loading' : comparison ? 'success' : compareError ? 'error' : 'idle'
 
   const { setAccentState } = useCanvasAccent()
@@ -94,19 +96,7 @@ export default function MultiPeriodPage() {
     }
   }, [prior.result, current.result, budget.result, priorLabel, currentLabel, budgetLabel, materialityThreshold, token, showBudget, compareResults, engagement])
 
-  const handleExportCsv = useCallback(async () => {
-    if (!prior.result || !current.result) return
-    await exportCsv(
-      prior.result,
-      current.result,
-      priorLabel,
-      currentLabel,
-      materialityThreshold,
-      token,
-      showBudget && budget.result ? budget.result : null,
-      budgetLabel,
-    )
-  }, [prior.result, current.result, budget.result, priorLabel, currentLabel, budgetLabel, materialityThreshold, token, showBudget, exportCsv])
+  const handleExportCsv = useCallback(() => exportCsv(token), [exportCsv, token])
 
   const handleExportMemo = useCallback(async () => {
     if (!comparison) return
@@ -124,7 +114,7 @@ export default function MultiPeriodPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="multi_period"
           eyebrow={<>Multi-Period Comparison</>}
@@ -132,7 +122,7 @@ export default function MultiPeriodPage() {
           subtitle={<>Upload two or three trial balance files to compare account movements, detect variances, and analyze budget performance.</>}
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="multi_period" status={multiPeriodStatus} showGuideLink={false} />
 
         {!isAuthenticated ? (
@@ -356,8 +346,9 @@ export default function MultiPeriodPage() {
                     </div>
                   </div>
 
-                  {/* Sprint 917 (MP-8): an out-of-balance period is never compared silently */}
+                  {/* An out-of-balance period is never compared silently */}
                   <PeriodBalanceBanner periods={comparison.period_balances} />
+                  <CombinedAccountsNotice comparison={comparison} />
 
                   <MovementSummaryCards comparison={comparison} />
 
@@ -419,8 +410,10 @@ export default function MultiPeriodPage() {
                     This automated multi-period
                     comparison tool provides analytical procedures to assist professional auditors. Period-over-period
                     movements should be interpreted in the context of the specific engagement and are not a substitute
-                    for professional judgment or substantive audit procedures per ISA 520.
+                    for professional judgment or substantive analytical procedures
+                    (<Citation code="ISA 520" /> / <Citation code="AS 2305" />).
                   </DisclaimerBox>
+                  <CitationFooter standards={registryStandards('multi_period')} />
 
                   {/* Data-handling notice */}
                   <UploadHandlingNotice className="mt-4" />

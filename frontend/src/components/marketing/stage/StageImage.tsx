@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { imageSrc, type MarketingImage } from '@/content/marketing-images'
 
 /**
- * A product screenshot as WebP with a PNG fallback (Sprint 950).
+ * A product screenshot as WebP with a PNG fallback.
  *
  * Plain `<picture>` rather than `next/image`: the frames crop the image with
  * CSS (absolute position + percentage width), which the optimiser's fixed

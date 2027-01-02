@@ -26,7 +26,10 @@ _ERROR_PATTERNS: list[tuple[re.Pattern, str]] = [
         "The file contains characters that could not be decoded. Try saving the file as UTF-8 CSV.",
     ),
     (
-        re.compile(r"(xlrd|openpyxl|BadZipFile|not a zip file)", re.IGNORECASE),
+        # The .xls reader's parse errors (shared/xls_reader.XlsReadError wraps xlrd's XLRDError,
+        # CompDocError and the rest). Not the bare word "xlrd": an ImportError naming the reader
+        # is a server error and must never read as an invalid file.
+        re.compile(r"(XlsReadError|XLRDError|CompDocError|openpyxl|BadZipFile|not a zip file)", re.IGNORECASE),
         "The Excel file could not be read. Please verify it is a valid .xlsx or .xls file.",
     ),
     # Column mapping errors
@@ -108,7 +111,7 @@ def sanitize_error(
     if log_label:
         log_secure_operation(log_label, raw_message)
 
-    # Sprint 884 (TQ-12): the amount limit is a message we wrote for the user;
+    # The amount limit is a message we wrote for the user;
     # every route that sanitizes a ValueError passes it through.
     if isinstance(exception, AmountTooLargeError):
         return raw_message

@@ -1,8 +1,8 @@
 /*
- * Home page — Sprint 951 (Product Stage). Page-only layout on top of the
- * shared `ps-` classes in components/marketing/stage/stage.css. Crop and
- * position numbers are the d2 mockup's (d2-product/src/home.html), turned into
- * percentages of the stage so they scale. Colours: stage.css palette only.
+ * Home page. Page-only layout on top of the shared `ps-` classes in
+ * components/marketing/stage/stage.css. Crop and position numbers are the d2 mockup's
+ * (d2-product/src/home.html), turned into percentages of the stage so they scale. Colours:
+ * stage.css palette only.
  */
 
 /* Decorative glows may extend past the viewport; never let them scroll the page. */
@@ -10,7 +10,8 @@
 
 /* ---------- Hero ---------- */
 .ps-home-hero { text-align: center; padding-top: 88px; }
-.ps-home-pill { margin-bottom: 36px; }
+/* Opaque: on phones the offer sits on top of the background's pale pages. */
+.ps-home-pill, .ps-home-pill:hover { margin-bottom: 36px; background: #1b241e; }
 .ps-home-h1 { max-width: 1000px; margin: 0 auto; }
 .ps-home-lead { max-width: 700px; margin: 28px auto 0; }
 .ps-home-ctas { margin-top: 40px; }

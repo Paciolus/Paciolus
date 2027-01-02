@@ -1,9 +1,8 @@
 """
-Shared Testing Memo Base — Sprint 90
+Shared Testing Memo Base
 
-Extracted from JE/AP/Payroll testing memo generators.
-All three had identical style definitions, risk tier display, and
-common section builders (header, scope, results, workpaper, disclaimer).
+Style definitions, risk tier display, and common section builders
+(header, scope, results, workpaper, disclaimer).
 
 Each memo generator imports these functions and provides only
 domain-specific content (title, test descriptions, conclusion text).
@@ -21,6 +20,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Spacer, Table, TableStyle
 
+import standards_registry
 from pdf import (
     ClassicalColors,
     DoubleRule,
@@ -30,12 +30,15 @@ from pdf import (
     format_classical_date,
 )
 from shared.document_properties import pdf_document_properties
+from shared.file_notes import build_file_notes
+from shared.flag_listing import cut_listings, memo_listing_line, memo_representative_line, representative_tests
 from shared.pdf_fonts import build_pdf
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
+from shared.testing_enums import risk_tier_scale_text
 
 # =============================================================================
-# Standard table style (Sprint 527 — consolidated from 3 diagnostic memos)
+# Standard table style
 # =============================================================================
 
 
@@ -45,10 +48,6 @@ def standard_table_style(
     courier_cols: list[int] | None = None,
 ) -> TableStyle:
     """Build a standard TableStyle for report tables.
-
-    Consolidates the identical ``_standard_table_style()`` helpers that existed
-    in ``accrual_completeness_memo``, ``expense_category_memo``, and
-    ``population_profile_memo``.
 
     Args:
         right_align_from: Column index from which all columns are right-aligned.
@@ -69,7 +68,7 @@ def standard_table_style(
 def wrap_table_strings(data: list[list], styles: dict, *, skip_header: bool = True) -> list[list]:
     """Wrap raw string cells in Paragraph objects to enable word-wrapping in PDF tables.
 
-    BUG-003 fix: ReportLab Table cells with raw strings do not word-wrap,
+    ReportLab Table cells with raw strings do not word-wrap,
     causing text to overflow column boundaries. Wrapping in Paragraph enables
     proper line breaking within the allocated column width.
 
@@ -90,7 +89,7 @@ def wrap_table_strings(data: list[list], styles: dict, *, skip_header: bool = Tr
         wrapped_row = []
         for cell in row:
             if isinstance(cell, str):
-                # Sprint 846: table cells carry account names and descriptions from
+                # Table cells carry account names and descriptions from
                 # uploaded files — escape fully so they render as text, never markup.
                 wrapped_row.append(Paragraph(xml_escape(cell), cell_style))
             else:
@@ -110,20 +109,20 @@ RISK_TIER_DISPLAY = {
     "high": ("HIGH", ClassicalColors.CLAY),
 }
 
-# Sprint 779: the diagnostic tier label is prominent enough that a practitioner could
+# The diagnostic tier label is prominent enough that a practitioner could
 # read it as an ISA 315 risk-assessment conclusion. It is not one — it is a function of
 # automated flag density. The qualifier is composed into the scale legend so that every
 # surface rendering a tier also renders its basis, including surfaces added later.
 RISK_TIER_BASIS_NOTE = (
     "Basis: automated flag density, raised where HIGH-severity flags warrant it \u2014 "
-    "auditor judgment required per ISA 315. The score, its tiers and those floors are Paciolus conventions, "
-    "not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment "
-    "or a conclusion on internal control."
+    "auditor judgment is required. The score, its tiers and those floors are Paciolus conventions, "
+    f"not measures prescribed by any standard. The diagnostic tier is an indicator, not a risk assessment "
+    f"under {standards_registry.get('ISA 315').edition} or a conclusion on internal control."
 )
 
-_RISK_SCORE_SCALE = (
-    "Diagnostic Score Scale: 0\u201310 = Low  |  11\u201325 = Moderate  |  26\u201350 = Elevated  |  51\u2013100 = High"
-)
+# Built from the one band definition, worded without gaps.
+# Scores print to one decimal, so "11-25" would leave 10.5 in no published band.
+_RISK_SCORE_SCALE = f"Diagnostic Score Scale: {risk_tier_scale_text('  |  ')}"
 
 # Rendered through ReportLab Paragraph markup, so <br/> is the line break.
 RISK_SCALE_LEGEND = f"{_RISK_SCORE_SCALE}<br/>{RISK_TIER_BASIS_NOTE}"
@@ -139,7 +138,7 @@ _CONFORMITY_WORDS = {
 
 
 def benford_indicator_note(test_result: dict) -> str | None:
-    """One factual line for a first-digit Benford test that ran (Sprint 904, A4).
+    """One factual line for a first-digit Benford test that ran.
 
     Replaces "close conformity ... analytical support for the completeness and
     non-fabrication ... No further procedures required": a first-digit test is an
@@ -163,29 +162,17 @@ def benford_indicator_note(test_result: dict) -> str | None:
     return f"Benford first-digit test: MAD = {m.group(1)} ({band} under Nigrini 2012 bands). Indicator only."
 
 
-def validate_risk_tier_coverage(known_tiers: set[str]) -> list[str]:
-    """Validate that RISK_TIER_DISPLAY contains a label for every known tier key.
-
-    Args:
-        known_tiers: Set of risk tier keys that scoring logic can produce.
-
-    Returns:
-        List of tier keys missing from RISK_TIER_DISPLAY.  Empty means complete.
-    """
-    return [tier for tier in sorted(known_tiers) if tier not in RISK_TIER_DISPLAY]
-
-
 def format_risk_tier_label(composite: dict) -> tuple[str, Any]:
     """Return (label_with_score, color) from a composite score dict.
 
-    BUG-002 fix: labels now include the numeric score so readers can
+    Labels include the numeric score so readers can
     distinguish positions within a tier (e.g. "MODERATE (12/100)" vs
     "MODERATE (24/100)").
     """
     risk_tier = str(composite.get("risk_tier", "low")).lower()
     score = composite.get("score", 0)
     base_label, color = RISK_TIER_DISPLAY.get(risk_tier, ("UNKNOWN", ClassicalColors.OBSIDIAN_500))
-    tier_label = f"{base_label} ({score:.1f}/100)"  # Sprint 886: one decimal everywhere
+    tier_label = f"{base_label} ({score:.1f}/100)"  # One decimal everywhere
     return tier_label, color
 
 
@@ -197,11 +184,10 @@ def format_risk_tier_label(composite: dict) -> tuple[str, Any]:
 def create_memo_styles() -> dict:
     """Return the standard memo style set used by all memos.
 
-    Sprint 813: built once per process and cached — every memo render used
-    to rebuild ~25 ``ParagraphStyle`` objects and a sample stylesheet. Each
-    call returns a fresh dict, so a caller adding a key cannot leak it into
-    the next memo; the styles themselves are shared and must be treated as
-    read-only (derive with ``ParagraphStyle(..., parent=styles[name])``).
+    Built once per process and cached, so a memo render does not rebuild ~25 ``ParagraphStyle`` objects and
+    a sample stylesheet. Each call returns a fresh dict, so a caller adding a key cannot leak it into the
+    next memo; the styles themselves are shared and must be treated as read-only (derive with
+    ``ParagraphStyle(..., parent=styles[name])``).
     """
     return dict(_memo_styles())
 
@@ -215,7 +201,7 @@ def _memo_styles() -> dict:
             "MemoTitle",
             fontName="Times-Bold",
             fontSize=24,
-            # Sprint 813: without an explicit leading ReportLab uses 12pt, so the
+            # Without an explicit leading ReportLab uses 12pt, so the
             # subtitle overprinted this 24pt title in every memo that uses it.
             leading=29,
             textColor=ClassicalColors.OBSIDIAN_DEEP,
@@ -343,7 +329,7 @@ def source_line(
     filename_label: str = "Source",
     always: bool = False,
 ) -> Optional[str]:
-    """Leader-dot "Source" line for a memo's scope block (Sprint 813).
+    """Leader-dot "Source" line for a memo's scope block.
 
     * title and filename → ``Source ... <title> (<filename>)``
     * title only         → ``Source ... <title>``
@@ -375,7 +361,7 @@ def build_scope_section(
 ) -> None:
     """Build the Scope section (I. Scope).
 
-    Sprint 6: source_document and source_document_title are optional.
+    source_document and source_document_title are optional.
     If title is present, shown as "Source: <title> (<filename>)".
     If title absent but filename present, shown as "Source: <filename>".
     """
@@ -388,7 +374,7 @@ def build_scope_section(
     scope_lines = [
         create_leader_dots(entry_label, f"{total_entries:,}"),
         create_leader_dots("Tests Applied", str(tests_run)),
-        # Sprint 886 (OUT-14): not supplied is "Not available", never 0%.
+        # Not supplied is "Not available", never 0%.
         create_leader_dots(
             "Data Quality Score",
             f"{completeness:.0f}%"
@@ -399,7 +385,7 @@ def build_scope_section(
     if period_tested:
         scope_lines.insert(0, create_leader_dots("Period Tested", period_tested))
 
-    # Source document transparency (Sprint 6)
+    # Source document transparency
     source = source_line(source_document_title, source_document)
     if source:
         scope_lines.insert(0, source)
@@ -425,6 +411,11 @@ def build_methodology_section(
     method_data = [["Test", "Tier", "Description"]]
     for tr in test_results:
         desc = test_descriptions.get(tr["test_key"], tr.get("description", ""))
+        if tr.get("skipped"):
+            # The results summary counts this test as not executed and
+            # points here, so the row says so and why.
+            reason = str(tr.get("skip_reason") or "").strip()
+            desc = f"{desc} Not run: {reason}" if reason else f"{desc} Not run."
         method_data.append(
             [
                 Paragraph(user_text(tr["test_name"]), styles["MemoTableCell"]),
@@ -454,7 +445,7 @@ def build_methodology_section(
 
 
 def _format_setting_value(value: Any) -> str:
-    """Render one saved-setting value for the memo (Sprint 836)."""
+    """Render one saved-setting value for the memo."""
     if isinstance(value, bool):
         return "Enabled" if value else "Disabled"
     if isinstance(value, (list, tuple)):
@@ -512,7 +503,7 @@ def build_saved_settings_disclosure(
     result: dict[str, Any],
     defaults: Optional[dict[str, Any]] = None,
 ) -> None:
-    """State which thresholds differed from the Paciolus defaults (Sprint 836).
+    """State which thresholds differed from the Paciolus defaults.
 
     ``result["settings_applied"]`` maps engine field -> value for every saved
     practice setting that differed from the engine default on this run;
@@ -520,14 +511,14 @@ def build_saved_settings_disclosure(
     When the result carries neither field (an older client) nothing is drawn;
     when it carries an empty ``settings_applied`` the memo says only that no
     threshold differed from the defaults through these settings — never that
-    every threshold was a default (PR #229 review).
-    ``result["settings_run_overrides"]`` (Sprint 839) maps engine field ->
+    every threshold was a default.
+    ``result["settings_run_overrides"]`` maps engine field ->
     value for thresholds supplied for this run only; they are stated first,
     in their own table.
     """
     applied = result.get("settings_applied")
     ignored = result.get("settings_ignored") or []
-    # Sprint 839: values the preparer supplied for this run only.
+    # Values the preparer supplied for this run only.
     run_overrides = result.get("settings_run_overrides") or {}
     if applied is None and not ignored and not run_overrides:
         return
@@ -591,6 +582,25 @@ def build_saved_settings_disclosure(
     story.append(Spacer(1, 8))
 
 
+def score_coverage_line(test_results: list[dict]) -> Optional[str]:
+    """The Section III line naming the tests left out of the score.
+
+    The composite score leaves out every test that did not run. None when
+    every test ran.
+    """
+    skipped = [t for t in test_results if t.get("skipped")]
+    if not skipped:
+        return None
+    ran = len(test_results) - len(skipped)
+    names = ", ".join(str(t.get("test_name") or t.get("test_key") or "") for t in skipped)
+    did_not_run = f"{len(skipped)} {'test' if len(skipped) == 1 else 'tests'} did not run"
+    if ran == 0:
+        covers = "No test ran, so the score of 0 does not mean no exceptions."
+    else:
+        covers = f"The score covers the {ran} {'test' if ran == 1 else 'tests'} that ran."
+    return f"Not in the score: {did_not_run}: {names}. {covers}"
+
+
 def build_results_summary_section(
     story: list,
     styles: dict,
@@ -624,11 +634,15 @@ def build_results_summary_section(
             styles["MemoBodySmall"],
         )
     )
-    # Sprint 831: every floor that raised the score, so the page explains its own number.
+    # Every floor that raised the score, so the page explains its own number.
     for reason in composite.get("score_basis") or []:
         story.append(Paragraph(f"<i>{xml_escape(str(reason))}</i>", styles["MemoBodySmall"]))
+    # The score leaves out the tests that did not run; say which.
+    not_in_score = score_coverage_line(test_results)
+    if not_in_score:
+        story.append(Paragraph(f"<i>{xml_escape(not_in_score)}</i>", styles["MemoBodySmall"]))
     story.append(Spacer(1, 2))
-    # Sprint 886: name each count's unit. The flagged total counts distinct items; the
+    # Name each count's unit. The flagged total counts distinct items; the
     # severity counts and the CSV count flags (an item can be flagged by several tests).
     sev = composite.get("flags_by_severity", {})
     story.append(
@@ -645,7 +659,13 @@ def build_results_summary_section(
     )
     story.append(
         Paragraph(
-            create_leader_dots("Overall Flag Rate", f"{composite.get('flag_rate', 0):.1%}"),
+            # AR aging has no single rate: its tests read accounts and invoices, two populations.
+            create_leader_dots(
+                "Overall Flag Rate",
+                "Not computed; see the rate of each test"
+                if composite.get("flag_rate") is None
+                else f"{composite['flag_rate']:.1%}",
+            ),
             styles["MemoLeader"],
         )
     )
@@ -668,17 +688,26 @@ def build_results_summary_section(
             styles["MemoLeader"],
         )
     )
-    story.append(
-        Paragraph(
-            f"{'An' if flag_unit[:1].lower() in 'aeiou' else 'A'} {flag_unit} flagged by more than one test is "
-            "counted once in the flagged total and once per "
-            "flag in the severity counts and in the CSV export (one row per flag).",
-            styles["MemoBodySmall"],
+    article = "An" if flag_unit[:1].lower() in "aeiou" else "A"
+    if cut_listings(test_results):
+        # The counts above include every flag of a list cut at
+        # its cap; the CSV lists only the flags shown (noted under Results by test).
+        note = (
+            f"{article} {flag_unit} flagged by more than one test is counted once in the flagged total and "
+            "once per flag in the severity counts. The CSV export has one row per listed flag; where a "
+            "list is cut at its cap (noted below the Results by test table), the counts above include "
+            "the flags not listed."
         )
-    )
+    else:
+        note = (
+            f"{article} {flag_unit} flagged by more than one test is "
+            "counted once in the flagged total and once per "
+            "flag in the severity counts and in the CSV export (one row per flag)."
+        )
+    story.append(Paragraph(note, styles["MemoBodySmall"]))
     story.append(Spacer(1, 6))
 
-    # Results by test table — wrap cells in Paragraph for word-wrapping (BUG-003)
+    # Results by test table — wrap cells in Paragraph for word-wrapping
     results_data = [
         [
             Paragraph("Test", styles.get("MemoTableHeader", styles.get("MemoBody"))),
@@ -701,12 +730,18 @@ def build_results_summary_section(
     results_table = Table(results_data, colWidths=[2.8 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch], repeatRows=1)
     results_table.setStyle(TableStyle(ledger_table_style(extra=[("ALIGN", (1, 0), (-1, -1), "RIGHT")])))
     story.append(results_table)
+    # A list cut at its cap says how many the CSV and the screen show.
+    for test_name, listing in cut_listings(test_results):
+        story.append(Paragraph(user_text(memo_listing_line(test_name, listing)), styles["MemoBodySmall"]))
+    # A test that flags the largest few of a group says so.
+    for test_name, groups in representative_tests(test_results):
+        story.append(Paragraph(user_text(memo_representative_line(test_name, groups)), styles["MemoBodySmall"]))
     story.append(Spacer(1, 8))
 
 
 @dataclass(frozen=True)
 class SignoffRequest:
-    """The one off-by-default sign-off switch, with what the firm supplied (Sprint 887 / OUT-29)."""
+    """The one off-by-default sign-off switch, with what the firm supplied."""
 
     include: bool = False
     prepared_by: Optional[str] = None
@@ -737,10 +772,8 @@ def build_workpaper_signoff(
 ) -> None:
     """Build the workpaper sign-off section.
 
-    Deprecated by default (Sprint 7): signoff is no longer rendered unless
-    ``include_signoff=True`` is explicitly passed.  The prepared_by,
-    reviewed_by, and workpaper_date parameters are retained for backward
-    compatibility but have no effect when include_signoff is False.
+    Off by default: signoff is not rendered unless ``include_signoff=True`` is explicitly passed. The
+    prepared_by, reviewed_by, and workpaper_date parameters have no effect when include_signoff is False.
     """
     if not include_signoff:
         return
@@ -749,7 +782,7 @@ def build_workpaper_signoff(
 
     story.append(LedgerRule(doc_width))
     signoff_data = [["", "Name", "Date"]]
-    # Sprint 887 (OUT-29): a date is printed only when the firm supplied one; the reviewer's is left blank.
+    # A date is printed only when the firm supplied one; the reviewer's is left blank.
     wp_date = workpaper_date or ""
     if prepared_by:
         signoff_data.append(["Prepared By:", prepared_by, wp_date])
@@ -773,7 +806,7 @@ def build_workpaper_signoff(
     story.append(Spacer(1, 8))
 
 
-# Sprint 886: what every memo prints for a figure its export did not carry.
+# What every memo prints for a figure its export did not carry.
 NOT_AVAILABLE = "Not available"
 
 
@@ -782,7 +815,7 @@ def _is_number(value: Any) -> bool:
 
 
 def mean_confidence(*values: Any) -> Optional[float]:
-    """The mean of the column-detection confidences a result carried (Sprint 886, OUT-15).
+    """The mean of the column-detection confidences a result carried.
 
     One value alone if only one was carried; ``None`` ("Not available") if none
     — never 0. The screen's ``meanConfidence`` (proofAdapters.ts) applies the
@@ -794,7 +827,7 @@ def mean_confidence(*values: Any) -> Optional[float]:
 
 @dataclass(frozen=True)
 class ProofFigures:
-    """The figures of a memo's Proof Summary (Sprint 886, OUT-14/15).
+    """The figures of a memo's Proof Summary.
 
     ``None`` means the export did not carry the figure; it prints "Not
     available", never 0. ``completeness`` is on the 0–100 scale every tool
@@ -848,8 +881,7 @@ def build_proof_summary_section(
     Extracts data completeness, column confidence, and test coverage
     from the existing tool result dict. No new computation.
 
-    Sprint 392: Phase LIII — Proof Architecture.
-    Sprint 886 (OUT-14/15): a tool whose result has another shape passes the
+    A tool whose result has another shape passes the
     ``figures`` its screen shows; a figure the export did not carry prints
     "Not available" instead of 0.
     """
@@ -889,6 +921,7 @@ def build_proof_summary_section(
         )
     )
     story.append(proof_table)
+    build_file_notes(story, styles, result)
     story.append(Spacer(1, 8))
 
 
@@ -901,7 +934,6 @@ def build_intelligence_stamp(
     """Build the 'Paciolus Intelligence' stamp between signoff and disclaimer.
 
     Format: Paciolus Intelligence  |  Generated <date> UTC  |  [client]  |  Period: [period]
-    Sprint 409: Phase LVII — Dynamic Intelligence Watermark.
     """
     from datetime import datetime, timezone
 
@@ -927,9 +959,9 @@ def build_disclaimer(
     *,
     sources_tool: str | None,
 ) -> None:
-    """Build the strengthened disclaimer footer (Sprint 101).
+    """Build the strengthened disclaimer footer.
 
-    ``sources_tool`` (Sprint 975): the tools_registry slug whose "Sources and dates" line closes the
+    ``sources_tool``: the tools_registry slug whose "Sources and dates" line closes the
     footer, from backend/source_currency.py; None for a memo that applies Paciolus conventions only.
     Required, so a new memo has to say which it is.
     """
@@ -937,15 +969,14 @@ def build_disclaimer(
     domain_clause = f"{domain} testing" if not domain.endswith("testing") else domain
     story.append(
         Paragraph(
-            # Sprint 843: the claims review's standard memo footer. The old text
-            # said the memo was not "audit evidence sufficient to support an
-            # opinion" — implying it was audit evidence of some lesser kind.
+            # The standard memo footer. It must not say the memo is not "audit evidence sufficient to
+            # support an opinion": that would imply it is audit evidence of some lesser kind.
             f"This memo reports automated {domain_clause} analytics with reference to {isa_reference}. "
             "It is not audit evidence, a risk assessment, or a conclusion on internal control, "
             "fraud or misstatement. The auditor must evaluate each flagged item in the context "
             "of the engagement and perform additional procedures as necessary per professional "
             "standards. "
-            # Sprint 835: Paciolus cites authorities; it is not one.
+            # Paciolus cites authorities; it is not one.
             "Standards are cited for reference. Paciolus is not affiliated with any standard-setter, "
             "and thresholds that no standard sets are Paciolus conventions (see paciolus.com/sources). "
             "Generated by Paciolus.",
@@ -1006,7 +1037,7 @@ def build_limitations_section(
 
 
 # =============================================================================
-# Memo skeleton (Sprint 813)
+# Memo skeleton
 # =============================================================================
 
 
@@ -1051,8 +1082,7 @@ def render_memo(
 ) -> bytes:
     """Render a memo PDF: page setup, reference number, cover, page chrome.
 
-    The memo supplies only its body. ``render_memo`` owns what every memo
-    used to hand-build — and, in 11 of them, got wrong (Sprint 813 items 1-2):
+    The memo supplies only its body. ``render_memo`` owns everything else, so no memo builds it by hand:
 
     * the reference number ``<ref_prefix>-YYYY-MMDD-NNN``;
     * the cover page, when ``cover`` is given — the ``ReportMetadata`` fields

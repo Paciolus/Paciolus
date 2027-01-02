@@ -29,6 +29,7 @@ from pdf.sections.diagnostic import (
     render_executive_summary,
     render_going_concern_indicators,
     render_limitations,
+    render_methodology,
     render_population_composition,
     render_risk_summary,
     render_table_of_contents,
@@ -49,6 +50,14 @@ from shared.safe_paragraph import Paragraph, escape_markup, user_text
 # ═══════════════════════════════════════════════════════════════════════════
 
 
+def _append_methodology(story: list, doc_width: float, record: Optional[dict[str, Any]]) -> None:
+    """The analysis's methodology record as the last appendix."""
+    from shared.memo_base import create_memo_styles  # both import pdf
+    from shared.methodology_render import build_methodology_appendix
+
+    build_methodology_appendix(story, create_memo_styles(), doc_width, record)
+
+
 def generate_audit_report(
     audit_result: dict[str, Any],
     filename: str = "diagnostic",
@@ -56,16 +65,18 @@ def generate_audit_report(
     reviewed_by: Optional[str] = None,
     workpaper_date: Optional[str] = None,
     include_signoff: bool = False,
+    client_name: Optional[str] = None,
+    fiscal_year_end: Optional[str] = None,
+    engagement_period: Optional[str] = None,
+    report_status: Optional[str] = None,
 ) -> bytes:
     """
     Generate a PDF diagnostic report from audit results.
 
-    Sprint 53: Added workpaper fields for professional documentation.
-    Sprint 7: Signoff deprecated -- gated by include_signoff (default False).
-    Sprint 679 (completion): reads the active ``PDFBrandingContext`` via
-    ``current_pdf_branding()`` — Enterprise firms receive their logo on
-    the cover and their header/footer on every non-cover page. Route
-    handlers wrap the call in ``apply_pdf_branding(...)``.
+    Workpaper fields for professional documentation. Signoff is deprecated -- gated by include_signoff
+    (default False). Reads the active ``PDFBrandingContext`` via ``current_pdf_branding()`` — Enterprise
+    firms receive their logo on the cover and their header/footer on every non-cover page. Route handlers
+    wrap the call in ``apply_pdf_branding(...)``.
     """
     log_secure_operation("pdf_generator_init", f"Initializing Classical PDF generator for: {filename}")
 
@@ -104,13 +115,19 @@ def generate_audit_report(
         subtitle=f"Analysis Report for {user_text(filename)}",
         source_document=filename,
         reference=reference_number,
+        # The Engagement Details the user entered ("—" when blank).
+        client_name=client_name or "",
+        fiscal_year_end=fiscal_year_end or "",
+        engagement_period=engagement_period or "",
         prepared_by=prepared_by or "",
         reviewed_by=reviewed_by or "",
+        report_status=report_status or "Draft",
     )
     build_cover_page(story, styles, metadata, doc.width, logo_path, custom_logo_bytes=custom_logo_bytes)
 
     # Sections
-    render_table_of_contents(story, styles)
+    methodology = audit_result.get("methodology")
+    render_table_of_contents(story, styles, methodology=bool(methodology))
     render_data_intake_summary(story, styles, audit_result, filename)
     render_executive_summary(story, styles, audit_result)
 
@@ -131,14 +148,16 @@ def generate_audit_report(
         styles,
         prepared_by,
         reviewed_by,
-        workpaper_date=workpaper_date,  # Sprint 887 (OUT-29): never today's date by default
+        workpaper_date=workpaper_date,  # Never today's date by default
         include_signoff=include_signoff,
     )
 
+    render_methodology(story, styles, methodology)
     render_limitations(story, styles)
     render_classical_footer(story, styles)
+    _append_methodology(story, doc.width, methodology)
 
-    # Page decorations — Sprint 679: swap in the branded footer factory when
+    # Page decorations: swap in the branded footer factory when
     # an Enterprise user has supplied header_text / footer_text. Factory
     # returns the default footer callback when both are absent, so unbranded
     # flows are unaffected.
@@ -176,17 +195,17 @@ def generate_financial_statements_pdf(
     reviewed_by: Optional[str] = None,
     workpaper_date: Optional[str] = None,
     include_signoff: bool = False,
+    report_status: Optional[str] = None,
+    methodology: Optional[dict[str, Any]] = None,
 ) -> bytes:
     """
     Generate a PDF with Balance Sheet, Income Statement, Cash Flow, Ratios,
     Notes, and Account Mapping Trace.
 
-    Sprint 71: Financial Statements PDF using Renaissance Ledger aesthetic.
-    Sprint 679 (completion): reads the active ``PDFBrandingContext`` via
-    ``current_pdf_branding()`` — Enterprise firms receive their logo on
-    the cover and their header/footer on every non-cover page. Custom
-    footer layers above the standard FS disclaimer so Paciolus attribution
-    is always preserved.
+    Financial Statements PDF using Renaissance Ledger aesthetic. Reads the active ``PDFBrandingContext`` via
+    ``current_pdf_branding()`` — Enterprise firms receive their logo on the cover and their header/footer on
+    every non-cover page. Custom footer layers above the standard FS disclaimer so Paciolus attribution is
+    always preserved.
     """
     buffer = io.BytesIO()
     styles = create_classical_styles()
@@ -218,9 +237,14 @@ def generate_financial_statements_pdf(
     fs_metadata = ReportMetadata(
         title="FINANCIAL STATEMENTS",
         subtitle=user_text(entity_name),
-        client_name=entity_name,
+        # "—" when no client was entered, not the "Financial Statements" fallback.
+        client_name=statements.entity_name or "",
         engagement_period=statements.period_end or "",
         fiscal_year_end=statements.period_end or "",
+        # The Engagement Details the user entered ("—" when blank).
+        prepared_by=prepared_by or "",
+        reviewed_by=reviewed_by or "",
+        report_status=report_status or "Draft",
     )
     build_cover_page(story, styles, fs_metadata, doc.width, fs_logo_path, custom_logo_bytes=custom_logo_bytes)
 
@@ -273,9 +297,11 @@ def generate_financial_statements_pdf(
             styles["Footer"],
         )
     )
+    # The record of the analysis whose lead sheets these statements add up.
+    _append_methodology(story, doc.width, methodology)
 
-    # Build with page decorations — Sprint 679 passes custom header/footer
-    # through to draw_fs_decorations so branding layers onto every page.
+    # Build with page decorations — the custom header/footer goes through to draw_fs_decorations so branding
+    # layers onto every page.
     def _fs_deco(canvas: Any, doc: Any) -> None:
         draw_fs_decorations(
             canvas,

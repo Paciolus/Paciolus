@@ -1,5 +1,5 @@
 """
-S3 Storage Client — Phase LXIX: Pricing v3 (Phase 8).
+S3 Storage Client.
 
 Lazy-loaded boto3 S3 client for firm branding logo storage.
 No-ops gracefully when S3 is not configured (development mode).

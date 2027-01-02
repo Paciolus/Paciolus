@@ -1,8 +1,8 @@
 /**
  * Practice Settings page tests
  *
- * Tests the most complex settings page: materiality formula, weighted materiality,
- * testing config sections (JE/AP/Payroll/TWM), display preferences, export settings, save.
+ * Tests the most complex settings page: materiality formula (the weighted-materiality
+ * editor is hidden: no analysis applies it), testing config sections (JE/AP/Payroll/TWM), display preferences, export settings, save.
  */
 import userEvent from '@testing-library/user-event'
 import PracticeSettingsPage from '@/app/settings/practice/page'
@@ -129,9 +129,44 @@ describe('PracticeSettingsPage', () => {
     expect(screen.getByText('Calculation Method')).toBeInTheDocument()
   })
 
-  it('shows weighted materiality editor', () => {
+  it('does not show the weighted materiality editor or its heading', () => {
     render(<PracticeSettingsPage />)
-    expect(screen.getByTestId('weighted-materiality-editor')).toBeInTheDocument()
+    expect(screen.queryByTestId('weighted-materiality-editor')).not.toBeInTheDocument()
+    expect(screen.queryByText('Weighted Materiality by Account Type')).not.toBeInTheDocument()
+    expect(screen.queryByText(/scrutiny/i)).not.toBeInTheDocument()
+  })
+
+  it('does not send weighted_materiality when saving, even when one is stored', async () => {
+    mockUseSettings.mockReturnValue({
+      practiceSettings: {
+        default_materiality: { type: 'fixed', value: 500, min_threshold: null, max_threshold: null },
+        show_immaterial_by_default: false,
+        default_fiscal_year_end: '12-31',
+        auto_save_summaries: true,
+        default_export_format: 'pdf',
+        weighted_materiality: {
+          account_weights: { asset: 1, liability: 1.2, equity: 2, revenue: 1.3, expense: 0.8, unknown: 1 },
+          balance_sheet_weight: 1.1,
+          income_statement_weight: 0.9,
+          enabled: true,
+        },
+        je_testing_config: null,
+        ap_testing_config: null,
+        payroll_testing_config: null,
+        three_way_match_config: null,
+      },
+      isLoading: false,
+      error: null,
+      updatePracticeSettings: mockUpdatePracticeSettings,
+      previewMateriality: mockPreviewMateriality,
+    })
+    const user = userEvent.setup()
+    render(<PracticeSettingsPage />)
+
+    await user.click(screen.getByText('Save All Settings'))
+
+    await waitFor(() => expect(mockUpdatePracticeSettings).toHaveBeenCalledTimes(1))
+    expect(mockUpdatePracticeSettings.mock.calls[0][0]).not.toHaveProperty('weighted_materiality')
   })
 
   it('renders all 4 testing config sections', () => {

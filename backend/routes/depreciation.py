@@ -1,5 +1,5 @@
 """
-Depreciation Routes (Sprint 626).
+Depreciation Routes.
 
 Form-input only — zero-storage compliant. Generates book + MACRS depreciation
 schedules with optional book-vs-tax timing reconciliation, and a CSV export.

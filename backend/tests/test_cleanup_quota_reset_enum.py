@@ -1,11 +1,9 @@
-"""Sprint 741a — regression tests for the upload-quota reset.
+"""Regression tests for the upload-quota reset.
 
-Root cause, from Render production logs on 2026-10-20: `reset_upload_quotas` failed every
-hour with `psycopg2.errors.InvalidTextRepresentation` (pgcode 22P02). The job's raw SQL
-filtered `WHERE status = 'active'`, but `Subscription.status` is mapped with a bare
-`Enum(SubscriptionStatus)` and no `values_callable`, so SQLAlchemy persists the enum
-**member name** — the Postgres type's labels are `ACTIVE`, `PAST_DUE`, … and the lowercase
-`.value` is not among them.
+`Subscription.status` is mapped with a bare `Enum(SubscriptionStatus)` and no `values_callable`, so
+SQLAlchemy persists the enum **member name** — the Postgres type's labels are `ACTIVE`, `PAST_DUE`, … and
+the lowercase `.value` is not among them. Raw SQL filtering `WHERE status = 'active'` fails with
+`psycopg2.errors.InvalidTextRepresentation` (pgcode 22P02).
 
 Why 8,728 passing tests missed it: on SQLite that enum is a VARCHAR with no type
 constraint, so the comparison does not error. It simply matches **zero rows**, and the job
@@ -71,9 +69,9 @@ def make_sub(db_session):
 def _run_reset(db_session) -> int:
     """Call the reset directly.
 
-    Sprint 741a extracted this out of the job closure precisely so a test can exercise
-    the query without standing up the scheduler's session, DB lock and commit/rollback
-    lifecycle — a test that patches all of that is testing the wrapper, not the fix.
+    The query is separate from the job closure so a test can exercise it without standing up the scheduler's
+    session, DB lock and commit/rollback lifecycle — a test that patches all of that is testing the wrapper,
+    not the query.
     """
     from unittest.mock import patch
 
@@ -92,10 +90,9 @@ def _run_reset(db_session) -> int:
 def test_status_enum_persists_member_names_not_values():
     """The trap, stated as an assertion.
 
-    `Enum(SubscriptionStatus)` without `values_callable` stores `.name`. Any raw SQL that
-    compares this column to a lowercase `.value` is broken on PostgreSQL — which is what
-    Sprint 741a fixed. If someone later adds `values_callable=lambda e: [m.value for m in e]`,
-    this test fails and points at the call sites that would need rechecking.
+    `Enum(SubscriptionStatus)` without `values_callable` stores `.name`. Any raw SQL that compares this
+    column to a lowercase `.value` is broken on PostgreSQL. If someone later adds `values_callable=lambda e:
+    [m.value for m in e]`, this test fails and points at the call sites that would need rechecking.
     """
     labels = Subscription.__table__.c.status.type.enums
     assert labels == [
@@ -118,11 +115,8 @@ def test_reset_quotas_uses_no_raw_status_literal():
     Narrow by design — it reads the one function, not the whole file, and looks for a
     quoted lowercase enum value rather than any mention of the word.
 
-    The docstring is stripped before matching, because the function's own docstring
-    quotes `WHERE status = 'active'` while explaining the bug. The first draft of this
-    check flagged it: prose describing a defect is textually identical to the defect, and
-    that has now caught me three times in one day (the Sprint 779 boundary scan and the
-    Sprint 787 stale-literal check were the other two).
+    The docstring is stripped before matching, because prose describing a defect is textually identical to
+    the defect.
     """
     import ast
     import inspect
@@ -148,7 +142,7 @@ def test_reset_quotas_uses_no_raw_status_literal():
 
 
 # ---------------------------------------------------------------------------
-# Behaviour — these are what fail on the old implementation
+# Behaviour — these fail on a raw lowercase comparison
 # ---------------------------------------------------------------------------
 
 
@@ -222,15 +216,13 @@ def test_resets_many_subscriptions_in_one_pass(db_session, make_sub):
 def test_reset_leaves_the_updated_at_column_alone(db_session, make_sub):
     """The reset must neither wipe ``updated_at`` nor move it.
 
-    Originally this asserted the timestamp was *refreshed* rather than nulled: an
-    ORM ``update()`` includes columns carrying ``onupdate``, unlike the raw SQL it
-    replaced, and a NULL would be silent data damage on every hourly run.
+    An ORM ``update()`` includes columns carrying ``onupdate``, and a NULL would be
+    silent data damage on every hourly run.
 
-    Sprint 790 (PR #227 review): refreshing it is also wrong. The webhook handler
-    acknowledges a Stripe subscription event created at-or-before ``updated_at``
-    *without processing it*, so a maintenance reset bumping the timestamp could
-    silently drop a renewal or cancellation still in flight. The UPDATE now
-    assigns the column to itself, which keeps ``onupdate`` from firing.
+    Refreshing it is also wrong. The webhook handler acknowledges a Stripe subscription event created
+    at-or-before ``updated_at`` *without processing it*, so a maintenance reset bumping the timestamp could
+    silently drop a renewal or cancellation still in flight. The UPDATE assigns the column to itself, which
+    keeps ``onupdate`` from firing.
     """
     before = datetime(2020, 1, 1, tzinfo=UTC).replace(tzinfo=None)
     sub = make_sub(period_end=datetime.now(UTC) - timedelta(days=1), uploads_used=5)
@@ -248,12 +240,10 @@ def test_reset_leaves_the_updated_at_column_alone(db_session, make_sub):
 def test_reset_matches_either_enum_label_convention(db_session, make_sub):
     """The predicate must not depend on how the schema was built.
 
-    PR #177 review: production's `subscriptionstatus` holds member names (`ACTIVE`),
-    because it was created by `create_all`; the documented Alembic chain creates the same
-    type with lowercase labels (`active`). A predicate bound to either representation is
-    correct on one database and broken on the other. The job compares
-    `lower(status::text)`, which matches both — asserted here by checking the emitted SQL
-    folds case rather than binding a literal label.
+    A database can hold the `subscriptionstatus` type with member names (`ACTIVE`, as `create_all` builds
+    it) or with lowercase labels (`active`). A predicate bound to either representation is correct on one
+    database and broken on the other. The job compares `lower(status::text)`, which matches both — asserted
+    here by checking the emitted SQL folds case rather than binding a literal label.
     """
     import inspect
 

@@ -1,5 +1,5 @@
 /**
- * PR #254 review: account-deletion refusals carry counts and specifics an
+ * Account-deletion refusals carry counts and specifics an
  * exact-string allowlist cannot match, so the backend sends a stable
  * `detail.code` and the transport maps it to frontend-owned text.
  */
@@ -53,7 +53,7 @@ describe('performFetch with a coded error body', () => {
   })
 })
 
-describe('apiDownload with a coded error body (Sprint 860)', () => {
+describe('apiDownload with a coded error body', () => {
   const realFetch = global.fetch
   afterEach(() => {
     global.fetch = realFetch

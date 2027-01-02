@@ -1,5 +1,5 @@
 /**
- * Fixed Asset Testing Types (Sprint 116)
+ * Fixed Asset Testing Types
  *
  * TypeScript interfaces matching the backend FATestingResult.to_dict() shape.
  * IAS 16: Property, Plant and Equipment / ISA 540: Accounting Estimates.
@@ -11,6 +11,7 @@ import {
   TESTING_SEVERITY_COLORS,
 } from './testingShared'
 import type {
+  MethodologyRecord,
   TestingRiskTier,
   TestingTestTier,
   TestingSeverity,
@@ -71,6 +72,8 @@ export interface FixedAssetTestingResult {
   test_results: FATestResult[]
   data_quality: FADataQuality
   column_detection: FAColumnDetection
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat — FA used prefixed names)

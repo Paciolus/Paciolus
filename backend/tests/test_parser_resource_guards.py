@@ -1,5 +1,5 @@
 """
-Tests for parser resource guards — Sprint 434.
+Tests for parser resource guards.
 
 Verifies that resource limits (row count, column count, cell length,
 archive bomb detection) are enforced across all relevant formats.
@@ -12,10 +12,10 @@ import pandas as pd
 import pytest
 from fastapi import HTTPException
 
+from shared.row_limits import DEFAULT_MAX_ROWS as MAX_ROW_COUNT  # the limit without a tool
 from shared.upload_pipeline import (
     MAX_CELL_LENGTH,
     MAX_COL_COUNT,
-    MAX_ROW_COUNT,
     MAX_ZIP_ENTRIES,
     _validate_and_convert_df,
     _validate_xlsx_archive,
@@ -145,12 +145,10 @@ class TestArchiveBombGuard:
     def test_high_compression_ratio(self):
         """ZIP with compression ratio > 100:1 must trip the guard.
 
-        Sprint 655: previously wrapped in `pytest.skip` when zlib didn't
-        produce a high-enough ratio — which silently hid the guard in
-        constrained CI envs. Now we patch the central directory's
-        `file_size` field to a value guaranteed to exceed the 100:1
-        threshold, so the test is deterministic regardless of the host
-        compression library's behaviour.
+        Patches the central directory's `file_size` field to a value guaranteed to exceed the 100:1
+        threshold, so the test is deterministic regardless of the host compression library's behaviour.
+        Skipping when zlib doesn't produce a high-enough ratio would silently hide the guard in constrained
+        CI envs.
         """
         buf = io.BytesIO()
         # Minimal deflate-compressed entry — the actual payload is small
@@ -251,7 +249,7 @@ class TestZeroDataRowsGuard:
 
 
 # =============================================================================
-# Sprint 840 (S7): uncompressed-size and ratio caps per container format
+# Uncompressed-size and ratio caps per container format
 # =============================================================================
 
 
@@ -273,7 +271,7 @@ def _zip_claiming_uncompressed_size(claimed: int, compressed_payload: int = 4096
     return bytes(raw)
 
 
-class TestSprint840DecompressionCaps:
+class TestDecompressionCaps:
     def test_limits_were_tightened(self):
         from shared.upload_pipeline import (
             MAX_COMPRESSION_RATIO,

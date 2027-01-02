@@ -1,5 +1,5 @@
 """
-Tests for Going Concern Indicator Profile Engine — Sprint 360
+Tests for Going Concern Indicator Profile Engine
 
 ISA 570 going concern indicator detection from TB category totals.
 
@@ -63,7 +63,7 @@ class TestNetLiabilityPosition:
 
 
 class TestWorkingCapitalDeficit:
-    """Sprint 685: consolidated test for the merged current-ratio +
+    """Consolidated test for the merged current-ratio +
     negative-working-capital check."""
 
     def test_healthy_wc_not_triggered(self):
@@ -102,7 +102,7 @@ class TestWorkingCapitalDeficit:
         assert ind.metric_value == 100000  # all CA is WC
 
     def test_description_names_ratio_and_deficit(self):
-        """Sprint 685: consolidated description includes BOTH the ratio
+        """Consolidated description includes BOTH the ratio
         (for cross-entity comparability) and the dollar deficit (for
         engagement-specific action)."""
         ind = _test_working_capital_deficit(80000, 100000)
@@ -190,6 +190,12 @@ class TestRevenueDeline:
         assert ind.triggered is False
         assert "remained stable" in ind.description
 
+    def test_a_decline_below_the_threshold_is_still_called_a_decrease(self):
+        # 500,000 to 460,000 = -8.0%: under the 10% threshold, but not stable.
+        ind = _test_revenue_decline(460000, 500000)
+        assert ind.triggered is False
+        assert "Revenue decreased (-8.0%)" in ind.description
+
     def test_metric_value_is_percentage(self):
         ind = _test_revenue_decline(400000, 500000)
         assert ind.metric_value == -20.0
@@ -259,7 +265,7 @@ class TestComputeGoingConcernProfile:
             total_expenses=700000,
         )
         assert report.indicators_triggered == 0
-        # Sprint 685: baseline = 4 tests (net-liability, working-capital-
+        # Baseline = 4 tests (net-liability, working-capital-
         # deficit, recurring-losses, high-leverage). Revenue decline needs
         # prior period; cash-flow + covenant tests are opt-in.
         assert report.indicators_checked == 4
@@ -276,11 +282,9 @@ class TestComputeGoingConcernProfile:
             total_revenue=200000,
             total_expenses=400000,
         )
-        # Sprint 685: net-liability + working-capital-deficit + recurring-
-        # losses + high-leverage = 4 triggered (was 5 pre-consolidation;
-        # current-ratio and negative-working-capital were double-counted).
-        # Sprint 898 (A-F8): negative equity is counted once, under Net
-        # Liability Position, so High Leverage no longer adds a fourth.
+        # Net-liability + working-capital-deficit + recurring-losses = triggered indicators. Current ratio
+        # and negative working capital are one indicator, not two. Negative equity is counted once, under
+        # Net Liability Position, so High Leverage does not add another.
         assert report.indicators_triggered == 3
         assert report.indicators_checked == 4
 
@@ -297,11 +301,11 @@ class TestComputeGoingConcernProfile:
             prior_expenses=800000,
         )
         assert report.prior_period_available is True
-        # Sprint 685: baseline 4 + revenue decline = 5.
+        # Baseline 4 + revenue decline = 5.
         assert report.indicators_checked == 5
 
     def test_with_negative_operating_cash_flow(self):
-        """Sprint 685: opt-in OCF test fires when supplied."""
+        """Opt-in OCF test fires when supplied."""
         report = compute_going_concern_profile(
             total_assets=1000000,
             total_liabilities=400000,
@@ -320,7 +324,7 @@ class TestComputeGoingConcernProfile:
         assert ocf[0].triggered is True
 
     def test_sub_materiality_ocf_does_not_fire(self):
-        """Sprint 685: negative OCF below materiality is noted but not flagged."""
+        """Negative OCF below materiality is noted but not flagged."""
         ind = _test_negative_operating_cash_flow(-500, materiality_threshold=5000)
         assert ind.triggered is False
         assert "below the materiality threshold" in ind.description
@@ -330,7 +334,7 @@ class TestComputeGoingConcernProfile:
         assert ind.triggered is False
 
     def test_with_covenant_thresholds(self):
-        """Sprint 685: opt-in covenant-breach test fires when thresholds supplied."""
+        """Opt-in covenant-breach test fires when thresholds supplied."""
         thresholds = CovenantThresholds(min_current_ratio=2.0, max_debt_to_equity=1.0)
         report = compute_going_concern_profile(
             total_assets=1000000,
@@ -434,7 +438,7 @@ class TestComputeGoingConcernProfile:
             total_revenue=200000,
             total_expenses=400000,
         )
-        assert "indicator(s) triggered" in report.narrative
+        assert " indicators triggered" in report.narrative
         assert "Net Liability Position" in report.narrative
 
     def test_narrative_without_prior_period(self):

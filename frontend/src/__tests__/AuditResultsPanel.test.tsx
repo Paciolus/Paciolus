@@ -10,7 +10,7 @@ import { AuditResultsPanel } from '@/components/trialBalance/AuditResultsPanel'
 import type { AuditResult } from '@/types/diagnostic'
 import type { LeadSheetGrouping } from '@/types/leadSheet'
 import type { Analytics } from '@/types/mapping'
-import { render, screen } from '@/test-utils'
+import { fireEvent, render, screen } from '@/test-utils'
 
 // Mock MappingContext
 jest.mock('@/contexts/MappingContext', () => ({
@@ -190,7 +190,16 @@ describe('AuditResultsPanel', () => {
 
   it('shows recalculating skeleton when isRecalculating is true', () => {
     render(<AuditResultsPanel {...defaultProps} isRecalculating={true} />)
-    expect(screen.getByText('Recalculating with new threshold...')).toBeInTheDocument()
+    expect(screen.getByText('Recalculating with the new settings...')).toBeInTheDocument()
+  })
+
+  it('says the results are out of date after an account type change and offers a re-run', () => {
+    const { rerender } = render(<AuditResultsPanel {...defaultProps} />)
+    expect(screen.queryByText(/changed account types after this run/)).not.toBeInTheDocument()
+    rerender(<AuditResultsPanel {...defaultProps} typeChangesPending />)
+    expect(screen.getByRole('status')).toHaveTextContent('The results and exports still use the earlier types.')
+    fireEvent.click(screen.getByRole('button', { name: 'Re-run with the new types' }))
+    expect(defaultProps.onRerunAudit).toHaveBeenCalledWith()
   })
 
   it('hides main content when recalculating', () => {
@@ -227,7 +236,18 @@ describe('AuditResultsPanel', () => {
     expect(screen.getByText('150')).toBeInTheDocument()
   })
 
-  it('says when a TOTAL row was left out of the totals (Sprint 918)', () => {
+  it('lists how the file was read and what could not be', () => {
+    const note = '1 value in “Debit” could not be read as a number and counts as zero (for example “1.234,56”).'
+    render(<AuditResultsPanel {...defaultProps} result={{ ...baseResult, data_quality: { reading_notes: [note] } }} />)
+    expect(screen.getByRole('region', { name: 'Notes on the file' })).toHaveTextContent(note)
+  })
+
+  it('has no notes section for a file read without a remark', () => {
+    render(<AuditResultsPanel {...defaultProps} result={{ ...baseResult, data_quality: { reading_notes: [] } }} />)
+    expect(screen.queryByTestId('file-reading-notes')).not.toBeInTheDocument()
+  })
+
+  it('says when a TOTAL row was left out of the totals', () => {
     const result: AuditResult = {
       ...baseResult,
       data_quality: { totals_rows_excluded: 1, totals_row_labels: ['TOTAL'] },
@@ -256,7 +276,7 @@ describe('AuditResultsPanel', () => {
   })
 
   it('formats headline amounts as currency with cents and a leading minus (QA-7)', () => {
-    // Before Sprint 910 these printed via toLocaleString(): "$1,412,330.8" and "$-12.5".
+    // toLocaleString() would print these as "$1,412,330.8" and "$-12.5".
     const result = {
       ...unbalancedResult,
       total_debits: 1412330.8,
@@ -325,7 +345,7 @@ describe('AuditResultsPanel', () => {
     expect(screen.getByTestId('lead-sheet')).toBeInTheDocument()
   })
 
-  // Sprint 924 (QE-2): the report download sat below the lead sheets and the FS preview.
+  // The report download sat below the lead sheets and the FS preview.
   it('puts the report download right under the totals, above the lead sheets and statements', () => {
     render(<AuditResultsPanel {...defaultProps} result={resultWithLeadSheet} />)
     const download = screen.getByTestId('tb-report-download')

@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Write frontend/src/content/tool-catalog.generated.ts from backend/tools_registry.py.
 
-Sprint 891 (CEO brief 16A, review ST-07): the registry lists the tools, but the dashboard, the
-activity feed and the engagement workspace each kept their own table, and the six most recently
-promoted tools were missing from some. The frontend tables now derive from this generated file.
+The registry lists the tools. The dashboard, the activity feed and the engagement workspace derive their
+tables from this generated file, so a promoted tool cannot be missing from one of them.
 
     python scripts/generate_tool_catalog_ts.py          # write
     python scripts/generate_tool_catalog_ts.py --check  # exit 1 if out of date
 
-``backend/tests/test_sprint_891_tool_catalog.py`` runs the check.
+``backend/tests/test_tool_catalog.py`` runs the check.
 """
 
 from __future__ import annotations
@@ -35,8 +34,20 @@ def render() -> str:
                 "href": t.href,
                 "category": t.category,
                 "isMarketingAuditTool": t.is_marketing_audit_tool,
+                "testCount": t.test_count,
+                "standards": list(t.standards),
+                "battery": [
+                    {
+                        "key": b.key,
+                        "name": b.name,
+                        "tier": b.tier,
+                        "requires": b.requires,
+                        "whenUnavailable": b.when_unavailable,
+                    }
+                    for b in t.battery
+                ],
                 "dashboard": (
-                    {"description": t.dashboard_description, "icon": t.dashboard_icon}
+                    {"description": t.dashboard_description}
                     if t.dashboard_description
                     else None
                 ),
@@ -50,6 +61,15 @@ def render() -> str:
         " * Do not edit by hand. Sprint 891 (16A): one catalog for the dashboard, the activity feed and\n"
         " * the engagement workspace.\n"
         " */\n"
+        "export interface BatteryTest {\n"
+        "  key: string\n"
+        "  name: string\n"
+        "  tier: 'structural' | 'statistical' | 'advanced' | 'contract'\n"
+        "  /** The optional input the test needs; empty when it runs on every upload. */\n"
+        "  requires: string\n"
+        "  /** Without that input: 'skipped' keeps a skipped result, 'omitted' leaves the test out. */\n"
+        "  whenUnavailable: 'skipped' | 'omitted'\n"
+        "}\n\n"
         "export interface CatalogTool {\n"
         "  slug: string\n"
         "  displayName: string\n"
@@ -57,7 +77,13 @@ def render() -> str:
         "  href: string | null\n"
         "  category: 'Core Analysis' | 'Testing Suite' | 'Advanced'\n"
         "  isMarketingAuditTool: boolean\n"
-        "  dashboard: { description: string; icon: string } | null\n"
+        "  /** Tests in the engine's battery; null for tools without one. */\n"
+        "  testCount: number | null\n"
+        "  /** Standards the tool cites: the registry tuple, by code in standards_registry.py. */\n"
+        "  standards: readonly string[]\n"
+        "  /** The battery as the engine returns it (tools_registry.BatteryTest). */\n"
+        "  battery: readonly BatteryTest[]\n"
+        "  dashboard: { description: string } | null\n"
         "}\n\n"
         f"export const TOOL_CATALOG: readonly CatalogTool[] = {body}\n\n"
         f"export const MARKETING_AUDIT_TOOL_COUNT = {MARKETING_AUDIT_TOOL_COUNT}\n\n"

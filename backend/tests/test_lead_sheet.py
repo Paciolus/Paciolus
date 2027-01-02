@@ -1,7 +1,7 @@
 """
 Tests for Lead Sheet Mapping Module.
 
-Sprint 50: Lead Sheet Mapping
+Lead Sheet Mapping
 
 Tests cover:
 - Lead sheet assignment from keywords
@@ -26,6 +26,7 @@ from lead_sheet_mapping import (
 # =============================================================================
 # LEAD SHEET ASSIGNMENT TESTS
 # =============================================================================
+
 
 class TestLeadSheetAssignment:
     """Tests for assign_lead_sheet function."""
@@ -348,20 +349,21 @@ class TestLeadSheetOverride:
 # LEAD SHEET GROUPING TESTS
 # =============================================================================
 
+
 class TestLeadSheetGrouping:
     """Tests for group_by_lead_sheet function."""
 
     @pytest.fixture
     def sample_accounts(self):
         return [
-            {'account': 'Cash', 'debit': 10000, 'credit': 0, 'type': 'asset'},
-            {'account': 'Accounts Receivable', 'debit': 5000, 'credit': 0, 'type': 'asset'},
-            {'account': 'Inventory', 'debit': 8000, 'credit': 0, 'type': 'asset'},
-            {'account': 'Accounts Payable', 'debit': 0, 'credit': 3000, 'type': 'liability'},
-            {'account': 'Common Stock', 'debit': 0, 'credit': 10000, 'type': 'equity'},
-            {'account': 'Retained Earnings', 'debit': 0, 'credit': 5000, 'type': 'equity'},
-            {'account': 'Sales', 'debit': 0, 'credit': 20000, 'type': 'revenue'},
-            {'account': 'Salary Expense', 'debit': 15000, 'credit': 0, 'type': 'expense'},
+            {"account": "Cash", "debit": 10000, "credit": 0, "type": "asset"},
+            {"account": "Accounts Receivable", "debit": 5000, "credit": 0, "type": "asset"},
+            {"account": "Inventory", "debit": 8000, "credit": 0, "type": "asset"},
+            {"account": "Accounts Payable", "debit": 0, "credit": 3000, "type": "liability"},
+            {"account": "Common Stock", "debit": 0, "credit": 10000, "type": "equity"},
+            {"account": "Retained Earnings", "debit": 0, "credit": 5000, "type": "equity"},
+            {"account": "Sales", "debit": 0, "credit": 20000, "type": "revenue"},
+            {"account": "Salary Expense", "debit": 15000, "credit": 0, "type": "expense"},
         ]
 
     def test_grouping_creates_summaries(self, sample_accounts):
@@ -402,7 +404,7 @@ class TestLeadSheetGrouping:
 
     def test_grouping_with_overrides(self, sample_accounts):
         # Override Cash to go to lead sheet F instead of A
-        overrides = {'Cash': LeadSheet.F}
+        overrides = {"Cash": LeadSheet.F}
         result = group_by_lead_sheet(sample_accounts, overrides)
 
         # Cash should now be in F, not A
@@ -410,13 +412,13 @@ class TestLeadSheetGrouping:
 
         if LeadSheet.A in lead_sheets:
             # A shouldn't have Cash
-            a_accounts = [acc['account'] for acc in lead_sheets[LeadSheet.A].accounts]
-            assert 'Cash' not in a_accounts
+            a_accounts = [acc["account"] for acc in lead_sheets[LeadSheet.A].accounts]
+            assert "Cash" not in a_accounts
 
         # F should have Cash
         assert LeadSheet.F in lead_sheets
-        f_accounts = [acc['account'] for acc in lead_sheets[LeadSheet.F].accounts]
-        assert 'Cash' in f_accounts
+        f_accounts = [acc["account"] for acc in lead_sheets[LeadSheet.F].accounts]
+        assert "Cash" in f_accounts
 
     def test_empty_accounts_returns_empty_summaries(self):
         result = group_by_lead_sheet([])
@@ -430,32 +432,32 @@ class TestLeadSheetSerialization:
 
     def test_grouping_to_dict(self):
         accounts = [
-            {'account': 'Cash', 'debit': 1000, 'credit': 0, 'type': 'asset'},
-            {'account': 'Revenue', 'debit': 0, 'credit': 1000, 'type': 'revenue'},
+            {"account": "Cash", "debit": 1000, "credit": 0, "type": "asset"},
+            {"account": "Revenue", "debit": 0, "credit": 1000, "type": "revenue"},
         ]
         grouping = group_by_lead_sheet(accounts)
         result = lead_sheet_grouping_to_dict(grouping)
 
-        assert 'summaries' in result
-        assert 'total_debits' in result
-        assert 'total_credits' in result
-        assert result['total_debits'] == 1000
-        assert result['total_credits'] == 1000
+        assert "summaries" in result
+        assert "total_debits" in result
+        assert "total_credits" in result
+        assert result["total_debits"] == 1000
+        assert result["total_credits"] == 1000
 
     def test_summary_dict_has_required_fields(self):
-        accounts = [{'account': 'Cash', 'debit': 100, 'credit': 0, 'type': 'asset'}]
+        accounts = [{"account": "Cash", "debit": 100, "credit": 0, "type": "asset"}]
         grouping = group_by_lead_sheet(accounts)
         result = lead_sheet_grouping_to_dict(grouping)
 
-        summary = result['summaries'][0]
-        assert 'lead_sheet' in summary
-        assert 'name' in summary
-        assert 'category' in summary
-        assert 'total_debit' in summary
-        assert 'total_credit' in summary
-        assert 'net_balance' in summary
-        assert 'account_count' in summary
-        assert 'accounts' in summary
+        summary = result["summaries"][0]
+        assert "lead_sheet" in summary
+        assert "name" in summary
+        assert "category" in summary
+        assert "total_debit" in summary
+        assert "total_credit" in summary
+        assert "net_balance" in summary
+        assert "account_count" in summary
+        assert "accounts" in summary
 
 
 class TestLeadSheetOptions:
@@ -468,13 +470,13 @@ class TestLeadSheetOptions:
     def test_options_have_required_fields(self):
         options = get_lead_sheet_options()
         for opt in options:
-            assert 'value' in opt
-            assert 'label' in opt
-            assert 'category' in opt
+            assert "value" in opt
+            assert "label" in opt
+            assert "category" in opt
 
     def test_options_are_sorted_by_letter(self):
         options = get_lead_sheet_options()
-        values = [opt['value'] for opt in options]
+        values = [opt["value"] for opt in options]
         assert values == sorted(values)
 
 

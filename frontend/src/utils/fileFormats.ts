@@ -1,13 +1,10 @@
 /**
  * Upload limits and accepted file types — served by the backend.
  *
- * Sprint 890 (CEO brief 15B, review ST-05): the frontend kept its own extension
- * list, accept string, MIME list, label and a 50 MB limit, and always offered
- * ODS, while the backend enforces 100 MiB and turns ODS off by default. The
- * backend now serves its effective limits and enabled formats at
- * `GET /upload/capabilities` (backend/routes/upload_capabilities.py); file
- * pickers, client-side checks, labels and the too-large message are derived
- * from that response through `useUploadCapabilities()`.
+ * The backend serves its effective limits and enabled formats at `GET /upload/capabilities`
+ * (backend/routes/upload_capabilities.py); file pickers, client-side checks, labels and the
+ * too-large message are derived from that response through `useUploadCapabilities()`, so the
+ * frontend keeps no list of its own that could disagree.
  *
  * `DEFAULT_UPLOAD_CAPABILITIES` mirrors the backend's defaults and is used only
  * until the response arrives (or if it cannot be fetched).
@@ -21,17 +18,34 @@ export interface UploadFormat {
   mime_types: string[]
 }
 
+/** One tool's row limit, as `GET /upload/capabilities` serves it. */
+export interface ToolRowLimit {
+  /** tools_registry slug, e.g. `journal_entry_testing` */
+  tool: string
+  label: string
+  max_rows: number
+  /** "per file", or "across the selected sheets" for the trial balance */
+  scope: string
+}
+
 export interface UploadCapabilities {
   max_file_size_bytes: number
   max_file_size_mb: number
-  max_rows: number
+  /** The row limit of every tool without its own entry in `row_limits`. */
+  default_max_rows: number
+  /** The trial balance's row limit, counted across the selected sheets. */
+  trial_balance_max_rows: number
+  row_limits: ToolRowLimit[]
   bulk_max_files: number
+  /** The largest request body the server accepts; export requests are checked against it. */
+  max_request_body_bytes: number
+  max_export_request_bytes: number
   formats: UploadFormat[]
 }
 
 /**
  * The backend's own default response, written from `upload_capabilities()`;
- * backend/tests/test_sprint_890_upload_capabilities.py fails if it drifts.
+ * backend/tests/test_upload_capabilities.py fails if it drifts.
  */
 export const DEFAULT_UPLOAD_CAPABILITIES: UploadCapabilities = defaultCapabilities
 
@@ -79,6 +93,44 @@ export function sizeLimitLabel(caps: UploadCapabilities = current): string {
   return `${caps.max_file_size_mb} MB`
 }
 
+/* ── row limits: every statement of a limit is written from these ── */
+
+function formatCount(n: number): string {
+  return n.toLocaleString('en-US')
+}
+
+/** A tool's row limit; a tool without its own entry has the default. */
+export function maxRowsFor(tool: string, caps: UploadCapabilities = current): number {
+  return caps.row_limits.find(r => r.tool === tool)?.max_rows ?? caps.default_max_rows
+}
+
+/** "N rows": the limit the backend serves for `tool` (formatted with thousands separators). */
+export function rowLimitLabel(tool: string, caps: UploadCapabilities = current): string {
+  return `${formatCount(maxRowsFor(tool, caps))} rows`
+}
+
+/**
+ * The published statement of the upload limits (pricing FAQ). Tools above or below the
+ * default are named, grouped by limit, in the order the backend lists them.
+ */
+export function uploadLimitsSummary(caps: UploadCapabilities = current): string {
+  const groups = new Map<number, string[]>()
+  for (const r of caps.row_limits) {
+    if (r.tool === 'trial_balance' || r.max_rows === caps.default_max_rows) continue
+    groups.set(r.max_rows, [...(groups.get(r.max_rows) ?? []), r.label])
+  }
+  const named = Array.from(groups, ([rows, labels]) => {
+    const names = labels.length <= 1 ? labels.join('') : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
+    return `${formatCount(rows)} for ${names}`
+  })
+  const perFile = [...named, `${formatCount(caps.default_max_rows)} for every other tool`]
+  const list = perFile.length <= 1 ? perFile.join('') : `${perFile.slice(0, -1).join(', ')} and ${perFile[perFile.length - 1]}`
+  return (
+    `Files can be up to ${sizeLimitLabel(caps)}. A trial balance can have up to ${formatCount(caps.trial_balance_max_rows)} rows, counted across the sheets you select. ` +
+    `Other tools count rows in each file (each file separately where a tool takes more than one): ${list}.`
+  )
+}
+
 export function fileTooLargeMessage(caps: UploadCapabilities = current): string {
   return `File is too large. Maximum upload size is ${sizeLimitLabel(caps)}. Try splitting your data into smaller files.`
 }
@@ -95,7 +147,7 @@ export function isAcceptedFileType(file: File, caps: UploadCapabilities = curren
 }
 
 /**
- * Sprint 924 (QE-3): why a picked or dropped file cannot be uploaded, or null when it can.
+ * Why a picked or dropped file cannot be uploaded, or null when it can.
  * Checked before upload so a wrong type gets a message instead of being ignored, and a file
  * over the limit is refused before it is sent in full only to come back as a 413.
  */
@@ -107,7 +159,7 @@ export function uploadFileProblem(file: File, caps: UploadCapabilities = current
 
 /* ── kept for existing imports: the defaults, as constants ── */
 
-/** @deprecated Sprint 890 — use `useUploadCapabilities().accept`. */
+/** @deprecated Use `useUploadCapabilities().accept`. */
 export const ACCEPTED_FILE_EXTENSIONS_STRING = acceptString(DEFAULT_UPLOAD_CAPABILITIES)
-/** @deprecated Sprint 890 — use `useUploadCapabilities()`. */
+/** @deprecated Use `useUploadCapabilities()`. */
 export const ACCEPTED_MIME_TYPES = DEFAULT_UPLOAD_CAPABILITIES.formats.flatMap(f => f.mime_types)

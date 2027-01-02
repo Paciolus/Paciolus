@@ -6,8 +6,8 @@ import { DOCUMENTATION_STATEMENT, RESPONSIBILITY_STATEMENT } from '@/content/sto
 import './about.css'
 
 /* ---------- Data ---------- */
-// Sprint 948: chosen by the CEO 2026-12-13 (option 1 of 5). Facts only — "CPA" stays beside the
-// name, never on the company or its services (Florida Board of Accountancy; counsel review).
+// Facts only — "CPA" stays beside the name, never on the company or its services (Florida Board of
+// Accountancy).
 const FOUNDER_PARAGRAPH =
   'Paciolus is built by Collin McGee, CPA. Before Paciolus, I spent eight years at Deloitte on federal ' +
   'financial work, including audit evaluations of defaulted pension plans, after starting my career closing ' +
@@ -20,7 +20,7 @@ const whatItIs = [
   'A tool that surfaces analytical exceptions requiring professional evaluation',
   'PDF memos and Excel/CSV workpapers, for your review',
 ]
-// The one place this page says uploads are not kept (Sprint 952: once per page).
+// The one place this page says uploads are not kept.
 const UPLOAD_ITEM = 'Built so uploaded files are processed in memory and not kept after analysis'
 
 const whatItIsNot = [
@@ -30,11 +30,6 @@ const whatItIsNot = [
   'Not a workpaper archive — your firm keeps its own documentation',
 ]
 
-/*
- * Sprint 952: "How Paciolus Is Different", "Built for Financial Professionals" and
- * "Where Paciolus Fits in Your Workflow" merged into one block. Every sentence is the
- * live copy; only the tile headings are new (from the approved d2 mockup).
- */
 const FORMATS_SENTENCE =
   'It accepts 10 file formats: QuickBooks exports (QBO, IIF), bank feeds (OFX), Excel (.xlsx and .xls), CSV, TSV, TXT, PDF tables and Word (.docx) tables.'
 
@@ -107,7 +102,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ===== Founder — Sprint 948 (launch review SC-6: a named person behind the product). Text and photo unchanged. ===== */}
+      {/* ===== Founder: a named person behind the product ===== */}
       <section className="ps-section" aria-labelledby="founder-heading">
         <div className="ps-wrap">
           <div className="ps-card ps-about-founder">

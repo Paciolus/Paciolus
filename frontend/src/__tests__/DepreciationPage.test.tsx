@@ -1,5 +1,5 @@
 /**
- * Sprint 626: Depreciation Calculator page tests.
+ * Depreciation Calculator page tests.
  */
 import DepreciationPage from '@/app/tools/depreciation/page'
 import { apiPost } from '@/utils/apiClient'
@@ -143,6 +143,18 @@ describe('DepreciationPage', () => {
     expect(screen.queryByText('Book Schedule')).not.toBeInTheDocument()
   })
 
+  it('exports the schedule on screen, not a cost typed after the run', async () => {
+    mockApiDownload.mockResolvedValue({ ok: true, blob: new Blob(['x']) })
+    render(<DepreciationPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Calculate Schedule/i }))
+    const download = await screen.findByRole('button', { name: /Download CSV/i })
+    fireEvent.change(screen.getByDisplayValue('10000'), { target: { value: '99999' } })
+    fireEvent.click(download)
+    await waitFor(() => expect(mockApiDownload).toHaveBeenCalled())
+    expect(mockApiDownload.mock.calls[0][2].body).toEqual(mockApiPost.mock.calls[0]?.[2])
+    expect(mockApiDownload.mock.calls[0][2].body.cost).toBe('10000')
+  })
+
   it('delegates CSV download to apiDownload + downloadBlob', async () => {
     const blob = new Blob(['csv'], { type: 'text/csv' })
     mockApiDownload.mockResolvedValue({ ok: true, blob, filename: 'depreciation_Office_Equipment.csv' })
@@ -161,14 +173,12 @@ describe('DepreciationPage', () => {
     expect(mockDownloadBlob).toHaveBeenCalledWith(blob, 'depreciation_Office_Equipment.csv')
   })
   // ===========================================================================
-  // Sprint 795 — the form must not be able to assemble a combination the
+  // The form must not be able to assemble a combination the
   // backend refuses.
   //
-  // Until 2026-10-22 this dropdown offered "GDS 150% DB" and "GDS Straight-Line"
-  // for any property class, and the backend ignored the selection entirely —
-  // all three returned the 200% declining-balance table. The backend now
-  // rejects combinations it has no published table for, so an option left in
-  // the UI becomes a 400 the user cannot act on.
+  // The dropdown offers only the property classes, systems and conventions the backend has a
+  // published table for. The backend rejects any other combination, so an extra option would be a
+  // 400 the user cannot act on.
   // ===========================================================================
 
   it('offers no MACRS system the backend cannot compute', () => {
@@ -223,9 +233,8 @@ describe('DepreciationPage', () => {
     const conventionSelect = screen.getByRole('combobox', {
       name: /MACRS Convention/i,
     }) as HTMLSelectElement
-    // Mid-month applies to 27.5/39-year real property, for which no table
-    // exists. The old backend path computed mid-month straight line over the
-    // asset's *book* life and returned a plausible-looking, meaningless
+    // Mid-month applies to 27.5/39-year real property, for which no table exists. Mid-month
+    // straight line over the asset's *book* life would return a plausible-looking, meaningless
     // schedule.
     expect(Array.from(conventionSelect.options).map((o) => o.value)).not.toContain('mid_month')
   })

@@ -61,10 +61,8 @@ def _make_assessment(
 class TestComputeCombinedRiskLevel:
     """Tests for compute_combined_risk_level() — the Paciolus 4×4 RMM convention.
 
-    Sprint 680: the prior implementation used max(IR, CR); the table
-    escalates moderate × moderate to elevated, and elevated × elevated to
-    high. (Attributed to ISA 315 Appendix 1 until Sprint 843; ISA 315
-    prescribes no matrix.) Assertions here mirror the table.
+    The table escalates moderate × moderate to elevated, and elevated × elevated to high; it is not max(IR,
+    CR). It is a Paciolus convention: ISA 315 prescribes no matrix. Assertions here mirror the table.
     """
 
     def test_both_low(self):
@@ -106,7 +104,7 @@ class TestComputeCombinedRiskLevel:
         assert compute_combined_risk_level("elevated", "high") == "high"
 
     def test_matrix_is_commutative(self):
-        """Sprint 680: ISA 315 matrix is symmetric — IR×CR = CR×IR."""
+        """ISA 315 matrix is symmetric — IR×CR = CR×IR."""
         levels = ["low", "moderate", "elevated", "high"]
         for inherent in levels:
             for control in levels:
@@ -121,8 +119,7 @@ class TestComputeCombinedRiskLevel:
                 assert result in levels
 
     def test_monotonic_in_each_axis(self):
-        """Sprint 680: holding one axis fixed, RMM is non-decreasing in the
-        other — ISA 315 matrix has no reversals."""
+        """Holding one axis fixed, RMM is non-decreasing in the other — the matrix has no reversals."""
         levels = ["low", "moderate", "elevated", "high"]
         for fixed in levels:
             prev_w = -1
@@ -148,7 +145,7 @@ class TestComputeOverallRiskTier:
         assert _compute_overall_risk_tier(assessments) == "low"
 
     def test_any_high_returns_high(self):
-        """Sprint 680: high×low is elevated (not high) under ISA 315, so the
+        """high×low is elevated (not high) under ISA 315, so the
         overall-high path needs a combination that actually yields high."""
         assessments = [
             _make_assessment(inherent_risk="low", control_risk="low"),
@@ -158,7 +155,7 @@ class TestComputeOverallRiskTier:
         assert _compute_overall_risk_tier(assessments) == "high"
 
     def test_majority_elevated_returns_elevated(self):
-        """Sprint 680: under ISA 315, moderate×elevated = elevated and
+        """Under ISA 315, moderate×elevated = elevated and
         elevated×elevated = high; use elevated×moderate to get a
         deterministic elevated combined."""
         assessments = [
@@ -171,7 +168,7 @@ class TestComputeOverallRiskTier:
         assert _compute_overall_risk_tier(assessments) == "elevated"
 
     def test_majority_moderate_returns_moderate(self):
-        """Sprint 680: moderate×low = low under ISA 315, so to get a
+        """moderate×low = low under ISA 315, so to get a
         combined-moderate we need elevated×low (= moderate)."""
         assessments = [
             _make_assessment(inherent_risk="elevated", control_risk="low"),
@@ -193,7 +190,7 @@ class TestComputeOverallRiskTier:
     def test_even_split_moderate_low(self):
         """50/50 moderate/low — moderate count == total/2, not > total/2, so 'low'.
 
-        Sprint 680: under ISA 315, moderate×low = low, so reach a combined
+        In the table, moderate×low = low, so reach a combined
         moderate via elevated×low. Two-assessment split: 1 moderate, 1 low.
         """
         assessments = [
@@ -241,9 +238,8 @@ class TestBuildCompositeRiskProfile:
         assert profile.fraud_risk_accounts == 2
 
     def test_mixed_risk_distribution(self):
-        """Sprint 680: combined levels under ISA 315 are
-        low×low=low, moderate×moderate=elevated, elevated×moderate=elevated.
-        Use inputs that straddle the distribution cleanly."""
+        """Combined levels under ISA 315 are low×low=low, moderate×moderate=elevated,
+        elevated×moderate=elevated. Use inputs that straddle the distribution cleanly."""
         assessments = [
             _make_assessment(inherent_risk="low", control_risk="low"),
             _make_assessment(inherent_risk="elevated", control_risk="low"),  # → moderate
@@ -392,7 +388,7 @@ class TestAccountRiskAssessmentToDict:
         assert d["assertion"] == "existence"
         assert d["inherent_risk"] == "moderate"
         assert d["control_risk"] == "low"
-        # Sprint 680: ISA 315 matrix — moderate × low = low (controls override)
+        # ISA 315 matrix — moderate × low = low (controls override)
         assert d["combined_risk"] == "low"
         assert d["fraud_risk_factor"] is False
 
@@ -426,7 +422,7 @@ class TestCompositeRiskProfileToDict:
     """Tests for CompositeRiskProfile.to_dict() serialization."""
 
     def test_to_dict_structure(self):
-        """Sprint 680: moderate×moderate = elevated under ISA 315."""
+        """moderate×moderate = elevated under ISA 315."""
         assessments = [
             _make_assessment(inherent_risk="moderate", control_risk="moderate"),
         ]
@@ -463,7 +459,7 @@ class TestCompositeRiskProfileToDict:
     def test_to_dict_nested_assessments(self):
         """Assessment dicts within to_dict() include combined_risk.
 
-        Sprint 680: high × low = elevated under ISA 315 (good controls
+        High × low = elevated under ISA 315 (good controls
         partially mitigate high inherent risk)."""
         assessments = [
             _make_assessment(inherent_risk="high", control_risk="low"),
@@ -521,7 +517,7 @@ class TestLargeInput:
     """Tests with many assessments to verify scaling behavior."""
 
     def test_hundred_assessments(self):
-        """Sprint 680: under ISA 315, moderate × moderate = elevated, so use
+        """Under ISA 315, moderate × moderate = elevated, so use
         elevated × low to land cleanly on the moderate combined bucket."""
         assessments = [
             _make_assessment(
@@ -538,7 +534,7 @@ class TestLargeInput:
 
     def test_mixed_large_set(self):
         """60% low, 20% moderate, 10% elevated, 10% high combined under
-        ISA 315. Sprint 680: chose inputs whose (IR, CR) combination lands
+        ISA 315. Chose inputs whose (IR) combination lands
         cleanly on each combined bucket (moderate×low=low would collapse;
         elevated×low=moderate; elevated×moderate=elevated; high×moderate=high)."""
         assessments = (
@@ -562,7 +558,7 @@ class TestMultipleAssertionsPerAccount:
     """An account can have separate risk assessments per assertion."""
 
     def test_same_account_different_assertions(self):
-        """Sprint 680: high × moderate = high under ISA 315 (low CR would
+        """High × moderate = high under ISA 315 (low CR would
         mitigate to elevated, not high)."""
         assessments = [
             _make_assessment(

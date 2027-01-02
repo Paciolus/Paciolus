@@ -1,5 +1,5 @@
 /**
- * FileQueueItem Component - Sprint 39
+ * FileQueueItem Component
  *
  * Individual file row in the batch queue.
  * Shows file info, status badge, progress bar, and remove action.

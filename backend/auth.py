@@ -38,6 +38,7 @@ from database import get_db
 from models import EmailVerificationToken, RefreshToken, User
 from security_utils import log_secure_operation
 from shared.log_sanitizer import mask_email
+from shared.utc_time import UtcDatetime
 
 # Bcrypt cost factor — 12 rounds (2^12 iterations)
 BCRYPT_ROUNDS = 12
@@ -65,9 +66,8 @@ _DUMMY_HASH: Optional[bytes] = None
 def _burn_password_check(password: str) -> None:
     """Spend one bcrypt check's worth of time on a password with no account.
 
-    Sprint 840: an unknown email returned before any bcrypt work, so a login
-    for a registered address took ~250 ms longer than one for an unregistered
-    address — an account-enumeration oracle behind a uniform 401.
+    Hashing work done for an unknown email too. Without it a login for a registered address takes ~250 ms
+    longer than one for an unregistered address: an account-enumeration oracle behind a uniform 401.
     """
     global _DUMMY_HASH
     if _DUMMY_HASH is None:
@@ -91,14 +91,12 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def verify_reauth_password(db: Session, user: User, password: str) -> bool:
     """Check the current password a signed-in user re-enters, under the sign-in lockout.
 
-    Sprint 914 (Sprint 875 review, Low): the email change, password change and
-    account delete re-checks had no attempt limit, so a stolen session could
-    guess the password at the route rate limit for as long as it lived. Each
-    check now takes a slot from the same per-account counter as sign-in
-    (``claim_login_attempt``): five wrong passwords lock the account for
-    ``LOCKOUT_DURATION_MINUTES``, and a locked account answers exactly like a
-    wrong password (same bcrypt cost), as sign-in does. The right password
-    resets the counter, as a successful sign-in does.
+    For the email change, password change and account delete re-checks. Without an attempt limit a stolen
+    session could guess the password at the route rate limit for as long as it lives. Each check takes a
+    slot from the same per-account counter as sign-in (``claim_login_attempt``): five wrong passwords lock
+    the account for ``LOCKOUT_DURATION_MINUTES``, and a locked account answers exactly like a wrong password
+    (same bcrypt cost), as sign-in does. The right password resets the counter, as a successful sign-in
+    does.
     """
     from security_middleware import (
         check_lockout_status,
@@ -152,10 +150,10 @@ class TokenData(BaseModel):
 
     user_id: Optional[int] = None
     email: Optional[str] = None
-    password_changed_at: Optional[datetime] = None  # Sprint 199: pwd_at claim
-    impersonation: bool = False  # Sprint 840: `imp` claim
+    password_changed_at: Optional[datetime] = None  # pwd_at claim
+    impersonation: bool = False  # `imp` claim
     jti: Optional[str] = None
-    issued_at: Optional[datetime] = None  # Sprint 847: `iat` claim, checked against sessions_revoked_at
+    issued_at: Optional[datetime] = None  # `iat` claim, checked against sessions_revoked_at
 
 
 def create_access_token(
@@ -171,7 +169,7 @@ def create_access_token(
         user_id: Database ID of the user
         email: User's email address
         password_changed_at: Timestamp of last password change (embedded as pwd_at claim)
-        tier: User subscription tier (embedded for rate-limit resolution, Sprint 306)
+        tier: User subscription tier (embedded for rate-limit resolution)
 
     Returns:
         Tuple of (token_string, expiration_datetime)
@@ -181,13 +179,13 @@ def create_access_token(
     payload = {
         "sub": str(user_id),  # Subject (user ID)
         "email": email,
-        "tier": tier,  # Sprint 306: user tier for rate-limit middleware
+        "tier": tier,  # User tier for rate-limit middleware
         "jti": secrets.token_hex(16),  # JWT ID for future token-level revocation
         "iat": datetime.now(UTC),  # Issued at
         "exp": expire,  # Expiration
     }
 
-    # Sprint 199: Embed password change timestamp for token invalidation
+    # Embed password change timestamp for token invalidation
     if password_changed_at is not None:
         # Handle timezone-naive datetimes from SQLite (treat as UTC)
         if password_changed_at.tzinfo is None:
@@ -216,7 +214,7 @@ def create_impersonation_token(
 ) -> tuple[str, datetime]:
     """Create a time-boxed read-only impersonation JWT.
 
-    Sprint 590: The token includes `imp: true` and `imp_by` claims so
+    The token includes `imp: true` and `imp_by` claims so
     middleware can enforce read-only mode and audit trail.
 
     Args:
@@ -246,8 +244,8 @@ def create_impersonation_token(
         "imp_by": admin_user_id,  # Admin who initiated
     }
 
-    # Sprint 847 (security review L14): without pwd_at, require_current_user
-    # rejected the token for any target who had ever changed their password.
+    # pwd_at is required: without it, require_current_user rejects the token for any target who has ever
+    # changed their password.
     if password_changed_at is not None:
         if password_changed_at.tzinfo is None:
             password_changed_at = password_changed_at.replace(tzinfo=UTC)
@@ -280,7 +278,7 @@ def decode_access_token(token: str) -> Optional[TokenData]:
         if user_id is None:
             return None
 
-        # Sprint 199: Extract password_changed_at from pwd_at claim
+        # Extract password_changed_at from pwd_at claim
         pwd_at_epoch = payload.get("pwd_at")
         pwd_at = datetime.fromtimestamp(pwd_at_epoch, tz=UTC) if pwd_at_epoch is not None else None
 
@@ -306,11 +304,9 @@ def decode_access_token(token: str) -> Optional[TokenData]:
 # =============================================================================
 
 
-# Sprint 817: an optional-auth `get_current_user` lived here, unreferenced. It
-# did not check the token's pwd_at claim against password_changed_at, so any
-# route adopting it would have accepted tokens revoked by a password change.
-# Removed rather than left as a trap; write optional auth on top of
-# `require_current_user`'s checks if a route ever needs it.
+# There is no optional-auth `get_current_user`. A route that needs one must build it on
+# `require_current_user`'s checks, or it would accept tokens revoked by a password change (pwd_at claim
+# against password_changed_at).
 
 
 _MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
@@ -328,7 +324,7 @@ def require_current_user(
     Use this for protected routes.
     Token resolved from Bearer header (API clients) or HttpOnly cookie (browser).
 
-    Sprint 199: Also validates pwd_at claim against DB password_changed_at.
+    Also validates pwd_at claim against DB password_changed_at.
     Tokens issued before a password change are rejected.
     """
     credentials_exception = HTTPException(
@@ -344,18 +340,16 @@ def require_current_user(
     if token_data is None or token_data.user_id is None:
         raise credentials_exception
 
-    # Sprint 840 (S3): impersonation tokens are read-only, and a revoked one is
-    # dead. Enforced here — on the token this dependency actually resolved —
-    # rather than only in ImpersonationMiddleware, so no header spelling or
-    # cookie path can reach a write as the impersonated user.
-    # Sprint 848 (security review M9): recorded for reject_impersonation, which
+    # Impersonation tokens are read-only, and a revoked one is dead. Enforced here — on the token this
+    # dependency actually resolved — rather than only in ImpersonationMiddleware, so no header spelling or
+    # cookie path can reach a write as the impersonated user. Recorded for reject_impersonation, which
     # guards the read routes that hand out account-changing capabilities.
     request.state.impersonation = token_data.impersonation is True
 
     if token_data.impersonation is True:
         from shared.impersonation_revocation import is_revoked
 
-        # Sprint 988: one indexed lookup in PostgreSQL, made only for impersonation
+        # One indexed lookup in PostgreSQL, made only for impersonation
         # tokens — ordinary requests never reach this branch.
         if not token_data.jti or is_revoked(db, token_data.jti):
             raise credentials_exception
@@ -376,7 +370,7 @@ def require_current_user(
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is deactivated")
 
-    # Sprint 199: Reject tokens issued before the last password change
+    # Reject tokens issued before the last password change
     if user.password_changed_at is not None:
         if token_data.password_changed_at is None:
             # Token was issued before password_changed_at was tracked — stale
@@ -398,8 +392,7 @@ def require_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-    # Sprint 847 (security review L3/M4): "revoke all sessions" and an email
-    # change also end live access tokens, not only refresh tokens.
+    # "Revoke all sessions" and an email change also end live access tokens, not only refresh tokens.
     if user.sessions_revoked_at is not None:
         revoked_at = user.sessions_revoked_at
         if revoked_at.tzinfo is None:
@@ -411,7 +404,7 @@ def require_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-    # Sprint 880 (OUT-03): the export-provenance step in SecurityHeadersMiddleware
+    # The export-provenance step in SecurityHeadersMiddleware
     # signs export tokens for this user; request.state is shared with it.
     request.state.user_id = user.id
     return user
@@ -425,7 +418,7 @@ def require_verified_user(
     """
     FastAPI dependency that REQUIRES authentication AND email verification.
 
-    Sprint 57: Verified-Account-Only Model
+    Verified-Account-Only Model
 
     Raises:
         HTTPException 401 if user is not authenticated
@@ -456,11 +449,9 @@ def reject_impersonation(
     """
     FastAPI dependency that refuses impersonation sessions, even on GET.
 
-    Sprint 848 (security review M9): the read-only guard in
-    ``require_current_user`` blocks mutating methods only. Some GET routes
-    return a capability that changes the account elsewhere — the Stripe
-    billing portal URL lets its holder cancel, change plan or change the
-    payment method — so those routes add this dependency.
+    The read-only guard in ``require_current_user`` blocks mutating methods only. Some GET routes return a
+    capability that changes the account elsewhere — the Stripe billing portal URL lets its holder cancel,
+    change plan or change the payment method — so those routes add this dependency.
     """
     if getattr(request.state, "impersonation", False):
         raise HTTPException(
@@ -480,7 +471,7 @@ def require_superadmin(
 ) -> User:
     """FastAPI dependency that REQUIRES superadmin platform-level access.
 
-    Sprint 590: Separate from org-level RBAC — this is platform-level.
+    Separate from org-level RBAC — this is platform-level.
     Raises HTTPException 403 if user is not a superadmin.
     """
     user = require_verified_user(request, token, db)
@@ -550,11 +541,11 @@ class UserResponse(BaseModel):
     id: int
     email: str
     name: Optional[str] = None
-    pending_email: Optional[str] = None  # Sprint 203
+    pending_email: Optional[str] = None
     is_active: bool
     is_verified: bool
-    tier: str = "free"  # Sprint 57: User subscription tier
-    created_at: datetime
+    tier: str = "free"  # User subscription tier
+    created_at: UtcDatetime
 
 
 class UserProfileUpdate(BaseModel):
@@ -567,8 +558,8 @@ class UserProfileUpdate(BaseModel):
 
     name: Optional[str] = Field(None, max_length=200)
     email: Optional[EmailStr] = Field(None, max_length=254)
-    # Sprint 847 (security review M4): required to change the email address,
-    # so a stolen session cannot redirect password recovery to the attacker.
+    # Required to change the email address, so a stolen session cannot redirect password recovery to the
+    # attacker.
     current_password: Optional[str] = Field(None, max_length=128)
 
     @field_validator("name")
@@ -611,7 +602,7 @@ class AuthResponse(BaseModel):
     token_type: str = "bearer"  # nosec B105 — OAuth2 token type, not a password
     expires_in: int
     user: UserResponse
-    csrf_token: Optional[str] = None  # Security Sprint: user-bound CSRF token
+    csrf_token: Optional[str] = None  # user-bound CSRF token
 
 
 # =============================================================================
@@ -689,7 +680,7 @@ def update_user_profile(db: Session, user: User, profile_data: UserProfileUpdate
     """
     Update user profile (name and/or email).
 
-    Sprint 203: Email changes go through pending_email + re-verification.
+    Email changes go through pending_email + re-verification.
 
     Returns:
         Tuple of (updated_user, verification_token_or_None).
@@ -705,8 +696,8 @@ def update_user_profile(db: Session, user: User, profile_data: UserProfileUpdate
     if profile_data.email and normalize_email(profile_data.email) != user.email:
         new_email = normalize_email(profile_data.email)
 
-        # Sprint 847 (security review M4): the email is the account's recovery
-        # address, so changing it needs the current password, like a password change.
+        # The email is the account's recovery address, so changing it needs the current password, like a
+        # password change.
         if not profile_data.current_password:
             raise ValueError("Enter your current password to change your email address.")
         if not verify_reauth_password(db, user, profile_data.current_password):
@@ -759,16 +750,32 @@ def update_user_profile(db: Session, user: User, profile_data: UserProfileUpdate
     return user, verification_token
 
 
+def discard_pending_email_change(db: Session, user: User) -> bool:
+    """Drop an unfinished email change and the links that would complete it (no commit).
+
+    Returns False when nothing was pending. An account that never verified its first address and has no
+    change pending keeps its verification link.
+    """
+    if not user.pending_email:
+        return False
+    user.pending_email = None
+    db.query(EmailVerificationToken).filter(
+        EmailVerificationToken.user_id == user.id,
+        EmailVerificationToken.used_at == None,  # noqa: E711
+    ).update({"used_at": datetime.now(UTC)}, synchronize_session=False)
+    return True
+
+
 def change_user_password(db: Session, user: User, current_password: str, new_password: str) -> bool:
     """
     Change user password after verifying current password.
 
-    Sprint 199: Also sets password_changed_at and revokes all refresh tokens,
-    forcing all existing sessions to re-authenticate.
+    Also sets password_changed_at, revokes all refresh tokens (forcing all
+    existing sessions to re-authenticate) and drops an unfinished email change.
 
     Returns True if successful, False if current password is incorrect.
     """
-    # Verify current password (Sprint 914: counts against the sign-in lockout)
+    # Verify current password (counts against the sign-in lockout)
     if not verify_reauth_password(db, user, current_password):
         log_secure_operation("password_change_failed", f"Invalid current password for user {user.id}")
         return False
@@ -779,6 +786,7 @@ def change_user_password(db: Session, user: User, current_password: str, new_pas
 
     # Revoke all refresh tokens — forces re-login on all devices
     _revoke_all_user_tokens(db, user.id)
+    discard_pending_email_change(db, user)
 
     db.commit()
 
@@ -787,7 +795,7 @@ def change_user_password(db: Session, user: User, current_password: str, new_pas
 
 
 # =============================================================================
-# REFRESH TOKEN OPERATIONS (Sprint 197)
+# REFRESH TOKEN OPERATIONS
 # =============================================================================
 
 
@@ -802,7 +810,7 @@ def _as_utc(value: datetime) -> datetime:
 
 
 def refresh_session_deadline(session_started_at: datetime, remember_me: bool) -> datetime:
-    """When a sign-in's refresh chain ends, however often it is rotated (Sprint 914)."""
+    """When a sign-in's refresh chain ends, however often it is rotated."""
     days = REFRESH_SESSION_MAX_DAYS_REMEMBER_ME if remember_me else REFRESH_SESSION_MAX_DAYS
     return _as_utc(session_started_at) + timedelta(days=days)
 
@@ -824,7 +832,7 @@ def create_refresh_token(
         user_agent: Optional User-Agent string from the request
         ip_address: Optional client IP address
         remember_me: The sign-in's "Remember me" choice; rotation keeps it and
-            it sets the chain's maximum length (Sprint 914)
+            it sets the chain's maximum length
 
     Returns:
         Tuple of (raw_token_string, RefreshToken_db_record)
@@ -856,7 +864,7 @@ def create_refresh_token(
 
 
 def _require_csrf_owner(db_token: RefreshToken, csrf_user_id: Optional[str]) -> None:
-    """Sprint 872 (AZ-10): the CSRF token must belong to the refresh token's owner.
+    """The CSRF token must belong to the refresh token's owner.
 
     ``csrf_user_id`` is the user the request's (already signature-checked)
     CSRF token was issued for, or None when no CSRF identity was presented
@@ -875,8 +883,9 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
     Uses a conditional UPDATE (compare-and-swap) to atomically claim the token,
     preventing concurrent rotation from issuing duplicate successor tokens.
 
-    Implements reuse detection: if a revoked token is presented,
-    ALL of that user's tokens are revoked (indicates theft).
+    A revoked token without a successor is rejected as stale. Reuse of an
+    already rotated token triggers revocation of active refresh sessions
+    (all of that user's active refresh tokens).
 
     Returns:
         Tuple of (new_access_token, new_raw_refresh_token, user)
@@ -897,10 +906,8 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
 
     _require_csrf_owner(db_token, csrf_user_id)
 
-    # Sprint 919: a token ended by sign-out, a password reset or "sign out
-    # everywhere" (revoked, never replaced) is only stale — typically another
-    # device's leftover cookie. It gets a plain 401 and must not sign the user
-    # out of the sessions they started since.
+    # A revoked token without a replacement is stale. Reject it without ending sessions created since
+    # sign-out.
     if db_token.is_revoked and db_token.replaced_by_hash is None:
         log_secure_operation("refresh_token_revoked_presented", "Stale refresh token", db=db, user_id=db_token.user_id)
         raise HTTPException(
@@ -929,8 +936,8 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
             detail="Refresh token has expired",
         )
 
-    # Sprint 914: one sign-in's chain has an absolute end. Rows written before
-    # the column existed start their chain at the token being presented.
+    # One sign-in's chain has an absolute end. Rows with no recorded start begin their chain at the token
+    # being presented.
     session_started_at = _as_utc(db_token.session_started_at or db_token.created_at)
     remember_me = bool(db_token.remember_me)
     session_deadline = refresh_session_deadline(session_started_at, remember_me)
@@ -965,7 +972,7 @@ def rotate_refresh_token(db: Session, raw_token: str, csrf_user_id: Optional[str
 
     if rows_updated == 0:
         db.rollback()
-        # Sprint 919: revoked meanwhile by sign-out / password reset, not by a
+        # Revoked meanwhile by sign-out / password reset, not by a
         # competing rotation → stale, not reuse.
         db.refresh(db_token)
         if db_token.replaced_by_hash is None:
@@ -1084,13 +1091,11 @@ def cleanup_expired_refresh_tokens(db: Session) -> int:
     """
     Delete refresh tokens that have expired.
 
-    Sprint 201: Called on startup to prevent table bloat.
+    Called on startup to prevent table bloat.
 
-    Sprint 847 (security review M3): revoked tokens are kept until they
-    expire. Reuse detection in ``rotate_refresh_token`` needs the revoked row
-    to still exist — deleting it (as this job did hourly) turned a replayed,
-    stolen token into a plain "invalid token" and the thief's rotated chain
-    was never revoked. Expiry bounds the extra rows to the refresh lifetime.
+    Revoked tokens are kept until they expire. Reuse detection in ``rotate_refresh_token`` needs the revoked
+    row to still exist — deleting it would turn a replayed, stolen token into a plain "invalid token" and
+    leave the thief's rotated chain unrevoked. Expiry bounds the extra rows to the refresh lifetime.
 
     Returns:
         Count of tokens deleted.
@@ -1116,7 +1121,7 @@ def cleanup_expired_verification_tokens(db: Session) -> int:
     """
     Delete verification tokens that are used or expired.
 
-    Sprint 202: Called on startup to prevent table bloat.
+    Called on startup to prevent table bloat.
 
     Returns:
         Count of tokens deleted.

@@ -1,8 +1,8 @@
 /**
- * Sprint 952 — About page in the Product Stage look.
+ * About page in the Product Stage look.
  *
  * The cut sections stay cut, the merged "How it fits your work" block carries
- * the live sentences, the founder block (Sprint 948) is untouched, and the
+ * the live sentences, the founder block is untouched, and the
  * uploads-not-kept message appears once.
  */
 import React from 'react'
@@ -26,7 +26,7 @@ jest.mock('next/link', () => ({
   ),
 }))
 
-describe('About page (Sprint 952)', () => {
+describe('About page', () => {
   it('has one h1 and keeps the main landmark id', () => {
     const { container } = render(<AboutPage />)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
@@ -42,7 +42,7 @@ describe('About page (Sprint 952)', () => {
     expect(screen.queryByText('Uploads Processed in Memory')).toBeNull()
   })
 
-  it('keeps the founder block exactly as Sprint 948 approved it', () => {
+  it('keeps the founder block exactly as approved', () => {
     render(<AboutPage />)
     expect(screen.getByRole('heading', { level: 2, name: 'Collin McGee, CPA' })).toBeInTheDocument()
     expect(screen.getByText('Founder')).toBeInTheDocument()

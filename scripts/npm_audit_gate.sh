@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
 #
-# npm audit gate — Sprint 794.
+# npm audit gate.
 #
 # WHY THIS EXISTS
-# `npm audit` exits 1 when it finds a vulnerability AND when it cannot reach
-# the advisory endpoint. On 2026-10-22 PR #189's "Node CVE & License Audit"
-# went red on a 503 from registry.npmjs.org; no vulnerability existed, but the
-# failure was indistinguishable from a genuine CRITICAL. Three call sites ran
-# the bare command, so all three had it.
+# `npm audit` exits 1 when it finds a vulnerability AND when it cannot reach the advisory endpoint, so a 503
+# from registry.npmjs.org is indistinguishable from a genuine CRITICAL.
 #
 # WHAT THIS CHANGES
 #   1. Retries. A 503 is usually seconds long, so most of the problem is gone
@@ -20,11 +17,9 @@
 #      is worse), but it now says so in words, so the reader re-runs the job
 #      instead of hunting a CVE that was never there.
 #
-# Whether "unverified" SHOULD block is a real judgement call and is NOT
-# settled here: failing closed matches the Sprint 778a precedent, but 778a
-# gates a monthly report while this gates every PR, so a long npm incident
-# stops all work. Tracked as Sprint 794 step 3. This script preserves the
-# existing behaviour and only makes the signal honest.
+# Whether "unverified" SHOULD block is a real judgement call and is NOT settled here: failing closed is
+# safer, but this gates every PR, so a long npm incident stops all work. This script only makes the signal
+# honest.
 #
 # Usage: npm_audit_gate.sh [--audit-level LEVEL] [--mode blocking|advisory]
 #   --audit-level  lowest severity that counts as a finding (default: high)

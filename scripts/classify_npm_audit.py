@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Decide what an `npm audit` run actually told us — Sprint 794.
+"""Decide what an `npm audit` run actually told us.
 
 `npm audit` exits 1 both when it finds a vulnerability and when it could not
-reach the advisory endpoint. Observed live on PR #189 (2026-10-22):
+reach the advisory endpoint. The second case looks like this:
 
     npm warn audit 503 Service Unavailable - POST .../security/audits/quick
     npm error audit endpoint returned an error
@@ -20,7 +20,7 @@ So this classifier reports **three** outcomes, not two:
     UNVERIFIED  no usable report came back — the audit did not happen
 
 Whether UNVERIFIED should block a merge is a policy question and deliberately
-NOT decided here (see `tasks/todo.md` Sprint 794 step 3); the caller decides.
+NOT decided here; the caller decides.
 This script's only job is to stop the two from being confused.
 
 Discrimination is on the **payload**, not the exit code, because the exit code
@@ -28,7 +28,7 @@ is exactly what cannot tell them apart. A real report carries
 `auditReportVersion` and `metadata.vulnerabilities`; the registry-failure body
 carries `message`/`error` and neither of those. Anything unrecognised is
 UNVERIFIED rather than CLEAN — an unreadable answer is not a clean bill of
-health, and that is the direction this whole sprint exists to fix.
+health, and that is the direction this script exists to prevent.
 """
 
 from __future__ import annotations

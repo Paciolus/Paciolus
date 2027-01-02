@@ -5,7 +5,7 @@
  * Card content adapts to variant: 'default' (title + 2 lines),
  * 'detailed' (title + 2 lines + button), or 'compact' (title + 1 line).
  *
- * Sprint 209: Phase XXVII — Shared Skeleton Components
+ * Shared Skeleton Components
  */
 
 interface CardGridSkeletonProps {

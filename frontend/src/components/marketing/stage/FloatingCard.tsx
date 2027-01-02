@@ -3,7 +3,7 @@ import { StageImage } from './StageImage'
 import type { MarketingImage } from '@/content/marketing-images'
 
 /**
- * FloatingCard — Sprint 950 (Product Stage).
+ * FloatingCard
  *
  * A real piece of the product (a flagged-account card) floating in front of a
  * frame. The caller positions it with `className`/`style`; on its own it is a

@@ -6,7 +6,6 @@ import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 /**
  * Shared file drag-and-drop upload zone.
  *
- * Sprint 111: Extracted from bank-rec, three-way-match, and ar-aging inline implementations.
  * Supports optional custom icon, disabled state, and file-selected feedback.
  */
 
@@ -45,7 +44,7 @@ export function FileDropZone({
   accept: acceptOverride,
   className = '',
 }: FileDropZoneProps) {
-  // Sprint 890 (15B): the enabled formats come from the backend unless the caller narrows them.
+  // The enabled formats come from the backend unless the caller narrows them.
   const upload = useUploadCapabilities()
   const accept = acceptOverride ?? upload.accept
   const [isDragging, setIsDragging] = useState(false)

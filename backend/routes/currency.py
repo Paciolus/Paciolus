@@ -1,30 +1,28 @@
 """
-Currency Conversion Routes — Sprint 258
-Sprint 262: Migrated from in-memory dicts to DB-backed ToolSession.
+Currency Conversion Routes, backed by the DB ToolSession.
 
 Rate table upload, manual rate entry, and rate table management.
 Currency conversion is triggered during TB upload when rates are present.
 """
 
 import asyncio
-import io
 import logging
 from datetime import UTC, datetime
 from typing import Optional
 
-import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from auth import User, require_verified_user
 from currency_engine import (
+    MAX_RATE_TABLE_ROWS,
     CurrencyRateTable,
     RateValidationError,
     parse_rate_table,
     parse_single_rate,
 )
-from database import get_db
+from database import SessionScope, get_db, get_session_scope
 from shared.currency_rate_store import (  # noqa: F401 — re-exported for existing imports
     TOOL_NAME,
     clear_user_rate_table,
@@ -32,12 +30,14 @@ from shared.currency_rate_store import (  # noqa: F401 — re-exported for exist
     set_user_rate_table,
 )
 from shared.error_messages import sanitize_error
+from shared.parse_concurrency import parse_slot
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_route import enforce_tool_access
 from shared.upload_pipeline import (
     memory_cleanup,
-    validate_file_size,
+    read_upload,
 )
+from shared.utc_time import utc_iso
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ router = APIRouter(tags=["currency"])
 
 
 # =============================================================================
-# DB-BACKED SESSION HELPERS (Sprint 262)
+# DB-BACKED SESSION HELPERS
 # =============================================================================
 
 
@@ -92,6 +92,52 @@ class SingleRateRequest(BaseModel):
 
 
 # =============================================================================
+# RATE TABLE READING
+# =============================================================================
+
+
+def _read_rate_rows(file_bytes: bytes, filename: str) -> list[dict]:
+    """The rate table's rows, read at most ``MAX_RATE_TABLE_ROWS + 1`` deep.
+
+    One row past the ceiling shows the table is over it, so a larger file is refused without
+    the rest of it becoming a DataFrame or row dictionaries. .xlsx and .xls are read as workbooks,
+    anything else as CSV, with the readers every other upload uses.
+    """
+    from security_utils import _OLE_MAGIC
+    from shared import xls_reader
+    from shared.delimited_text import read_delimited
+    from shared.file_reading import clean_headers
+    from shared.xlsx_reader import open_workbook, read_sheet, sheet_to_read
+
+    nrows = MAX_RATE_TABLE_ROWS + 1
+    if file_bytes[:8] == _OLE_MAGIC:
+        df = xls_reader.read_sheet(xls_reader.open_book(file_bytes), 0, nrows=nrows)
+    elif filename.endswith((".xlsx", ".xls")):
+        workbook = open_workbook(file_bytes)
+        try:
+            df = read_sheet(sheet_to_read(workbook)[0], max_rows=nrows)
+        finally:
+            workbook.close()
+    else:
+        df = read_delimited(file_bytes, max_rows=nrows)
+    clean_headers(df)
+
+    if len(df) > MAX_RATE_TABLE_ROWS:
+        del df
+        raise RateValidationError(
+            f"Rate table exceeds maximum of {MAX_RATE_TABLE_ROWS:,} rows. Please split it into smaller tables."
+        )
+    rows: list[dict] = df.to_dict(orient="records")
+    return rows
+
+
+def _parse_rate_upload(file_bytes: bytes, filename: str) -> list:
+    """Read and validate an uploaded rate table inside a parse slot, as every other upload is."""
+    with parse_slot():
+        return parse_rate_table(_read_rate_rows(file_bytes, filename))
+
+
+# =============================================================================
 # ENDPOINTS
 # =============================================================================
 
@@ -107,35 +153,28 @@ async def upload_rate_table(
     file: UploadFile = File(...),
     presentation_currency: str = Form(default="USD"),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> RateTableUploadResponse:
     """Upload a CSV rate table for multi-currency conversion.
 
     Expected CSV columns: effective_date, from_currency, to_currency, rate
     """
-    # Sprint 678: currency_rates is a paid tool — gate Free tier
-    enforce_tool_access(current_user, "currency_rates", db)
+    # The tier gate and the save run in the thread pool, each in a
+    # session of its own (``database.get_session_scope``).
+    user_id = current_user.id
+
+    def _gate() -> None:
+        with session_scope() as db:
+            # currency_rates is a paid tool — gate Free tier
+            enforce_tool_access(current_user, "currency_rates", db)
+
+    await asyncio.to_thread(_gate)
     with memory_cleanup():
         try:
-            file_bytes = await validate_file_size(file)
+            file_bytes = await read_upload(file, current_user, session_scope)
             filename = (file.filename or "").lower()
 
-            # Parse CSV
-            def _parse() -> list:
-                if filename.endswith(".xlsx") or filename.endswith(".xls"):
-                    # Sprint 942: a Paciolus input template is read from its data sheet,
-                    # never its Instructions or Example tab. Unmarked workbooks: first sheet, as before.
-                    from shared.template_marker import template_data_sheet
-
-                    sheet = template_data_sheet(file_bytes) if filename.endswith(".xlsx") else None
-                    df = pd.read_excel(io.BytesIO(file_bytes), sheet_name=sheet if sheet is not None else 0)
-                else:
-                    df = pd.read_csv(io.BytesIO(file_bytes))
-
-                rows = df.to_dict(orient="records")
-                return parse_rate_table(rows)
-
-            rates = await asyncio.to_thread(_parse)
+            rates = await asyncio.to_thread(_parse_rate_upload, file_bytes, filename)
 
             # Validate presentation currency
             pres_curr = presentation_currency.strip().upper()
@@ -150,7 +189,12 @@ async def upload_rate_table(
                 uploaded_at=datetime.now(UTC),
                 presentation_currency=pres_curr,
             )
-            set_user_rate_table(db, current_user.id, table)
+
+            def _save() -> None:
+                with session_scope() as db:
+                    set_user_rate_table(db, user_id, table)
+
+            await asyncio.to_thread(_save)
 
             table_dict = table.to_dict()
 
@@ -165,7 +209,7 @@ async def upload_rate_table(
                 rate_count=table_dict["rate_count"],
                 presentation_currency=pres_curr,
                 currency_pairs=table_dict["currency_pairs"],
-                uploaded_at=table.uploaded_at.isoformat() if table.uploaded_at else "",
+                uploaded_at=utc_iso(table.uploaded_at) or "",
             )
 
         except RateValidationError as e:
@@ -195,7 +239,7 @@ def add_single_rate(
     If a rate table already exists, the rate is appended.
     Otherwise, a new single-rate table is created.
 
-    Sprint 678: paid tool — Free tier is blocked.
+    Paid tool — Free tier is blocked.
     """
     enforce_tool_access(current_user, "currency_rates", db)
     try:

@@ -1,6 +1,5 @@
 """
 Paciolus API — Diagnostic Tool Response Models
-Sprint 217: Phase XXIX — API Integration Hardening
 
 Typed Pydantic models replacing response_model=dict for:
 - Trial Balance audit
@@ -16,10 +15,10 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict
 
 from shared.exact_json import ExactMoney
+from shared.methodology_schemas import MethodologyRecordModel
 
-# Monetary Decimal: stores as Decimal in Python, serializes as a JSON number.
-# Sprint 884 (TQ-12): the number carries the exact digits (it was float(v), so
-# 90,071,992,547,409.93 went out as ...409.94) — see shared/exact_json.py.
+# Monetary Decimal: stores as Decimal in Python, serializes as a JSON number. The number carries the exact
+# digits (float(v) would send 90,071,992,547,409.93 as ...409.94) — see shared/exact_json.py.
 MonetaryDecimal = ExactMoney
 
 # ═══════════════════════════════════════════════════════════════
@@ -37,6 +36,11 @@ class FluxItemResponse(BaseModel):
     delta_amount: MonetaryDecimal
     delta_percent: Optional[float] = None
     display_percent: str
+    # The account with its name, and the change on the economic basis
+    # (for a liability, equity or revenue account, growth in the credit balance is positive).
+    account_label: str = ""
+    display_change_amount: Optional[MonetaryDecimal] = None
+    display_change_percent: Optional[float] = None
     is_new: bool
     is_removed: bool
     sign_flip: bool
@@ -63,6 +67,8 @@ class FluxDataResponse(BaseModel):
 
     items: list[FluxItemResponse]
     summary: FluxSummaryResponse
+    # How each file was read, and the amounts in it that could not be.
+    reading_notes: list[str] = []
 
 
 class ReconScoreResponse(BaseModel):
@@ -91,7 +97,7 @@ class ReconDataResponse(BaseModel):
 
 
 class ProposedActualResponse(BaseModel):
-    """Sprint 879b (DH-04): an actual proposed for an open ISA 520 expectation.
+    """An actual proposed for an open ISA 520 expectation.
 
     Matched by target_type + target_label against the tool's output. Nothing
     is saved; the auditor captures it with ``capture_token``
@@ -171,7 +177,7 @@ class PeriodComparisonResponse(BaseModel):
     significant_variance_count: int
     total_categories_compared: int
     framework_note: Optional[str] = None
-    # Sprint 765: declarative variance basis on the response.
+    # Declarative variance basis on the response.
     variance_basis: Optional[str] = None
     variance_formula: Optional[str] = None
 
@@ -203,13 +209,12 @@ class AccountMovementResponse(BaseModel):
     lead_sheet_name: str
     lead_sheet_category: str
     is_dormant: bool
-    # Sprint 917 (MP-4): the economic basis the movement_type label uses — for a
-    # credit-normal account growth in the balance is a positive change. The engine
-    # always emitted these; undeclared, the response model dropped them.
+    # The economic basis the movement_type label uses — for a credit-normal account growth in the balance is
+    # a positive change. Declared so the response model does not drop them.
     display_change_amount: Optional[MonetaryDecimal] = None
     display_change_percent: Optional[float] = None
     is_credit_normal: bool = False
-    # Sprint 945: the classifier's type in each period (null where the account is
+    # The classifier's type in each period (null where the account is
     # absent); a reclassified account is placed by the current period's type.
     prior_type: Optional[str] = None
     current_type: Optional[str] = None
@@ -226,7 +231,7 @@ class LeadSheetMovementSummaryResponse(BaseModel):
     current_total: MonetaryDecimal
     net_change: MonetaryDecimal
     change_percent: Optional[float] = None
-    # Sprint 917 (MP-4): economic basis, as for accounts.
+    # Economic basis, as for accounts.
     display_net_change: Optional[MonetaryDecimal] = None
     display_change_percent: Optional[float] = None
     is_credit_normal: bool = False
@@ -235,7 +240,7 @@ class LeadSheetMovementSummaryResponse(BaseModel):
 
 
 class PeriodBalanceResponse(BaseModel):
-    """Sprint 917 (MP-8): one period's debit and credit totals and whether they balance."""
+    """One period's debit and credit totals and whether they balance."""
 
     period: Literal["prior", "current", "budget"]
     label: str
@@ -246,7 +251,7 @@ class PeriodBalanceResponse(BaseModel):
 
 
 class PeriodRatioInputsResponse(BaseModel):
-    """Sprint 917 (MP-1): one period's ratio inputs over every account."""
+    """One period's ratio inputs over every account."""
 
     net_sales: float
     cost_of_goods_sold: float
@@ -258,7 +263,7 @@ class PeriodRatioInputsResponse(BaseModel):
 
 
 class RatioTrendsResponse(BaseModel):
-    """Sprint 917 (MP-1): the memo's Ratio Trends inputs, both periods."""
+    """The memo's Ratio Trends inputs, both periods."""
 
     basis: str
     prior: PeriodRatioInputsResponse
@@ -279,7 +284,7 @@ class MovementSummaryResponse(BaseModel):
     new_accounts: list[str]
     closed_accounts: list[str]
     dormant_accounts: list[str]
-    # Sprint 945: accounts the classifier typed differently in the two periods
+    # Accounts the classifier typed differently in the two periods
     # (names capped; the count is the full number).
     reclassified_accounts: list[str] = []
     reclassified_account_count: int = 0
@@ -289,22 +294,23 @@ class MovementSummaryResponse(BaseModel):
     current_total_credits: MonetaryDecimal
     framework_note: Optional[str] = None
     proposed_actuals: list[ProposedActualResponse] = []
-    # Sprint 763: bank-rec materiality emission pattern; for multi-period,
+    # Bank-rec materiality emission pattern; for multi-period,
     # ``active_thresholds`` carries the significance thresholds applied.
     active_thresholds: Optional[dict[str, Any]] = None
     duplicate_account_warnings: list[dict[str, Any]] = []
-    # Sprint 917: MP-8 balance check per period; MP-1 ratio inputs.
+    # MP-8 balance check per period; MP-1 ratio inputs.
     period_balances: list[PeriodBalanceResponse] = []
     ratio_trends: Optional[RatioTrendsResponse] = None
-    # Sprint 765: declarative variance basis on the response.
+    # Declarative variance basis on the response.
     variance_basis: Optional[str] = None
     variance_formula: Optional[str] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 class BudgetVarianceResponse(BaseModel):
     """Budget variance data for a single account.
 
-    Sprint 640: ``variance_direction`` classifies the variance as
+    ``variance_direction`` classifies the variance as
     favorable / unfavorable / on_budget / neutral based on the account's
     income-statement role. Balance-sheet accounts return ``neutral``.
     ``commentary_prompt`` is populated for MATERIAL variances.
@@ -331,7 +337,7 @@ class ThreeWayLeadSheetSummaryResponse(BaseModel):
     budget_total: Optional[MonetaryDecimal] = None
     budget_variance: Optional[MonetaryDecimal] = None
     budget_variance_percent: Optional[float] = None
-    # Sprint 917: MP-9 direction of the lead sheet's budget variance; MP-4 economic basis.
+    # MP-9 direction of the lead sheet's budget variance; MP-4 economic basis.
     budget_variance_direction: Literal["favorable", "unfavorable", "on_budget", "neutral"] = "neutral"
     display_net_change: Optional[MonetaryDecimal] = None
     display_change_percent: Optional[float] = None
@@ -355,7 +361,7 @@ class ThreeWayMovementSummaryResponse(BaseModel):
     new_accounts: list[str]
     closed_accounts: list[str]
     dormant_accounts: list[str]
-    # Sprint 945: accounts the classifier typed differently in the two periods
+    # Accounts the classifier typed differently in the two periods
     # (names capped; the count is the full number).
     reclassified_accounts: list[str] = []
     reclassified_account_count: int = 0
@@ -366,26 +372,27 @@ class ThreeWayMovementSummaryResponse(BaseModel):
     budget_total_debits: MonetaryDecimal
     budget_total_credits: MonetaryDecimal
     budget_variances_by_significance: dict[str, int]
-    # Sprint 917 (MP-9): income-statement accounts only, economic basis.
+    # Income-statement accounts only, economic basis.
     accounts_over_budget: int
     accounts_under_budget: int
     accounts_on_budget: int
     accounts_favorable: int = 0
     accounts_unfavorable: int = 0
     accounts_budget_neutral: int = 0
-    # Sprint 917 (MP-3): budget lines with no actuals in either period.
+    # Budget lines with no actuals in either period.
     budget_only_accounts: list[str] = []
-    # Sprint 917: MP-8 balance check per period (budget included); MP-1 ratio inputs.
+    # MP-8 balance check per period (budget included); MP-1 ratio inputs.
     period_balances: list[PeriodBalanceResponse] = []
     ratio_trends: Optional[RatioTrendsResponse] = None
     framework_note: Optional[str] = None
     duplicate_account_warnings: list[dict[str, Any]] = []
     proposed_actuals: list[ProposedActualResponse] = []
-    # Sprint 763: active thresholds emission.
+    # Active thresholds emission.
     active_thresholds: Optional[dict[str, Any]] = None
-    # Sprint 765: declarative variance basis on the response.
+    # Declarative variance basis on the response.
     variance_basis: Optional[str] = None
     variance_formula: Optional[str] = None
+    methodology: Optional[MethodologyRecordModel] = None
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -474,7 +481,7 @@ class AdjustedTrialBalanceResponse(BaseModel):
 
 
 # ═══════════════════════════════════════════════════════════════
-# Population Profile (Sprint 287) — must be before TrialBalanceResponse
+# Population Profile — must be before TrialBalanceResponse
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -526,7 +533,7 @@ class PopulationProfileResponse(BaseModel):
     p75: float
     gini_coefficient: float
     gini_interpretation: Literal["Low", "Moderate", "High"]
-    # Sprint 887 (OUT-22): adjusted Fisher-Pearson skewness and Tukey upper fence.
+    # Adjusted Fisher-Pearson skewness and Tukey upper fence.
     skewness: Optional[float] = None
     upper_fence: Optional[float] = None
     accounts_above_upper_fence: Optional[int] = None
@@ -540,8 +547,14 @@ class PopulationProfileResponse(BaseModel):
     data_quality: Optional[dict] = None
 
 
+class PopulationProfileFileResponse(PopulationProfileResponse):
+    """The same report run on an uploaded file, with the notes on how the file was read."""
+
+    reading_notes: list[str] = []
+
+
 # ═══════════════════════════════════════════════════════════════
-# Expense Category Analytics (Sprint 289) — must be before TrialBalanceResponse
+# Expense Category Analytics — must be before TrialBalanceResponse
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -557,7 +570,7 @@ class ExpenseCategoryItemResponse(BaseModel):
     dollar_change: Optional[MonetaryDecimal] = None
     exceeds_threshold: bool = False
     benchmark_pct: Optional[float] = None
-    # Sprint 887: % change and its band (Change ≥ 20% and over materiality / ≥ 10% or over / below both).
+    # % change and its band (Change ≥ 20% and over materiality / ≥ 10% or over / below both).
     pct_change: Optional[float] = None
     change_band: Optional[Literal["both", "either", "neither"]] = None
 
@@ -583,8 +596,14 @@ class ExpenseCategoryReportResponse(BaseModel):
     change_thresholds: Optional[ExpenseChangeThresholdsResponse] = None
 
 
+class ExpenseCategoryReportFileResponse(ExpenseCategoryReportResponse):
+    """The same report run on an uploaded file, with the notes on how the file was read."""
+
+    reading_notes: list[str] = []
+
+
 # ═══════════════════════════════════════════════════════════════
-# Accrual Completeness (Sprint 290) — must be before TrialBalanceResponse
+# Accrual Completeness — must be before TrialBalanceResponse
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -658,7 +677,7 @@ class AccrualCompletenessReportResponse(BaseModel):
     monthly_run_rate: Optional[MonetaryDecimal] = None
     accrual_to_run_rate_pct: Optional[float] = None
     threshold_pct: float
-    # Sprint 887 (OUT-08): "default" or "entered" — where the threshold came from.
+    # "default" or "entered" — where the threshold came from.
     threshold_source: Optional[Literal["default", "entered"]] = None
     meets_threshold: bool = False
     below_threshold: bool = False
@@ -670,6 +689,12 @@ class AccrualCompletenessReportResponse(BaseModel):
     deferred_revenue_analysis: Optional[DeferredRevenueAnalysisResponse] = None
     findings: list[AccrualFindingResponse] = []
     suggested_procedures: list[AccrualProcedureResponse] = []
+
+
+class AccrualCompletenessReportFileResponse(AccrualCompletenessReportResponse):
+    """The same report run on an uploaded file, with the notes on how the file was read."""
+
+    reading_notes: list[str] = []
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -686,10 +711,24 @@ class AbnormalBalanceSuggestionResponse(BaseModel):
     matched_keywords: list[str]
 
 
+class AbnormalBalanceRuleParameterResponse(BaseModel):
+    """One threshold a TB rule ran with, as labelled text."""
+
+    label: str
+    value: str
+
+
+class AbnormalBalanceRuleResponse(BaseModel):
+    """A methodology-catalog rule a TB finding applied."""
+
+    rule: str
+    parameters: list[AbnormalBalanceRuleParameterResponse] = []
+
+
 class AbnormalBalanceResponse(BaseModel):
     """Individual anomaly detected in trial balance.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     Anomaly entries carry variable flags depending on anomaly type
     (suspense, concentration, rounding).
     """
@@ -725,14 +764,16 @@ class AbnormalBalanceResponse(BaseModel):
     has_rounding_anomaly: Optional[bool] = None
     rounding_pattern: Optional[str] = None
     rounding_divisor: Optional[int] = None
-    # Sprint 873: concentration rows are materiality-coverage context, not
-    # anomalies (Sprint 668). Undeclared, `extra="ignore"` stripped the flag, so
-    # the app listed them under "Material Risks" and the PDF built from the app's
-    # payload never split them into its coverage section.
+    # Concentration rows are materiality-coverage context, not anomalies. Declared because `extra="ignore"`
+    # would strip the flag; the app would then list them under "Material Risks" and the PDF built from the
+    # app's payload could not split them into its coverage section.
     coverage_analysis: Optional[bool] = None
-    # Sprint 873: emitted by the equity / intercompany rules and rendered by the
+    # Emitted by the equity / intercompany rules and rendered by the
     # TB PDF (pdf/sections/diagnostic.py), but stripped here like coverage_analysis.
     cross_reference_note: Optional[str] = None
+    # The methodology rules that flagged this account, each with the
+    # thresholds it ran with (shared/rule_basis.py).
+    rules: list[AbnormalBalanceRuleResponse] = []
 
     # Optional: multi-sheet only
     sheet_name: Optional[str] = None
@@ -752,13 +793,6 @@ class RiskSummaryAnomalyTypesResponse(BaseModel):
     balance_sheet_imbalance: int = 0
 
 
-class RiskFactorResponse(BaseModel):
-    """Individual risk factor contributing to the diagnostic score."""
-
-    name: str
-    points: float
-
-
 class RiskSummaryResponse(BaseModel):
     """Aggregated risk metrics for trial balance."""
 
@@ -768,7 +802,7 @@ class RiskSummaryResponse(BaseModel):
     low_severity: int
     anomaly_types: RiskSummaryAnomalyTypesResponse
 
-    # Sprint 573: Previously undeclared fields computed by pipeline
+    # Fields computed by pipeline
     risk_score: Optional[float] = None
     risk_tier: Optional[str] = None
     risk_factors: Optional[list[list[Any]]] = None
@@ -789,12 +823,17 @@ class ClassificationIssueResponse(BaseModel):
 
 
 class ClassificationQualityResponse(BaseModel):
-    """Structural COA validation result."""
+    """Structural COA validation result.
+
+    ``skipped``: the check did not run (``skip_reason`` says why), so there is no score or issue count.
+    """
 
     issues: list[ClassificationIssueResponse]
-    quality_score: float
+    quality_score: Optional[float]
     issue_counts: dict[str, int]
-    total_issues: int
+    total_issues: Optional[int]
+    skipped: bool = False
+    skip_reason: Optional[str] = None
 
 
 class ColumnDetectionResponse(BaseModel):
@@ -825,9 +864,8 @@ class BalanceSheetValidationResponse(BaseModel):
     total_assets: MonetaryDecimal
     total_liabilities: MonetaryDecimal
     total_equity: MonetaryDecimal
-    # Sprint 927: the unclosed current-period earnings Sprint 829 adds to the
-    # right-hand side; undeclared, it was stripped and the PDF could not say
-    # what liabilities_plus_equity includes.
+    # The unclosed current-period earnings added to the right-hand side. Declared so the PDF can say what
+    # liabilities_plus_equity includes.
     current_period_earnings: Optional[MonetaryDecimal] = None
     liabilities_plus_equity: MonetaryDecimal
     difference: MonetaryDecimal
@@ -850,7 +888,7 @@ class SheetResultResponse(BaseModel):
 
 
 class MaterialityBasisResponse(BaseModel):
-    """The threshold the analysis used: its amount, purpose and origin (Sprint 886, OUT-16)."""
+    """The threshold the analysis used: its amount, purpose and origin."""
 
     amount: MonetaryDecimal
     purpose: Literal["overall_materiality", "performance_materiality", "test_threshold"]
@@ -858,7 +896,7 @@ class MaterialityBasisResponse(BaseModel):
 
 
 class TrialBalanceAccountResponse(BaseModel):
-    """One entry of ``all_accounts`` (Sprint 890, 15C): amounts are exact JSON numbers, like the totals."""
+    """One entry of ``all_accounts``: amounts are exact JSON numbers, like the totals."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -870,7 +908,7 @@ class TrialBalanceAccountResponse(BaseModel):
 
 
 class AccountBalanceResponse(BaseModel):
-    """One value of ``account_balances`` (Sprint 890, 15C)."""
+    """One value of ``account_balances``."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -879,7 +917,7 @@ class AccountBalanceResponse(BaseModel):
 
 
 class ConvertedAccountResponse(BaseModel):
-    """One account in the convenience conversion (Sprint 890, 15D)."""
+    """One account in the convenience conversion."""
 
     account: str
     currency: Optional[str] = None
@@ -905,7 +943,7 @@ class TBCurrencyConversionResponse(BaseModel):
 class TrialBalanceResponse(BaseModel):
     """Complete trial balance audit response.
 
-    Uses extra='ignore' — unknown fields silently dropped (Sprint 561 hardening).
+    Uses extra='ignore' — unknown fields silently dropped.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -937,36 +975,38 @@ class TrialBalanceResponse(BaseModel):
     category_totals: dict[str, str]
     balance_sheet_validation: BalanceSheetValidationResponse
 
-    # Sprint 573: Previously undeclared fields returned by pipeline
+    # Fields returned by pipeline
     data_quality: Optional[dict[str, Any]] = None
     all_accounts: Optional[list[TrialBalanceAccountResponse]] = None
     account_balances: Optional[dict[str, AccountBalanceResponse]] = None
-    # Sprint 890 (15D): currency codes per account (when the file has a currency column), and the
+    # Currency codes per account (when the file has a currency column), and the
     # convenience conversion when the user has a rate table.
     account_currencies: Optional[dict[str, list[str]]] = None
     currency_conversion: Optional[TBCurrencyConversionResponse] = None
     classified_accounts: Optional[dict[str, str]] = None
     account_subtypes: Optional[dict[str, str]] = None
 
-    # Optional: population profile (Sprint 287)
+    # Optional: population profile
     population_profile: Optional[PopulationProfileResponse] = None
 
-    # Optional: expense category analytics (Sprint 289)
+    # Optional: expense category analytics
     expense_category_analytics: Optional[ExpenseCategoryReportResponse] = None
 
-    # Optional: accrual completeness (Sprint 290)
+    # Optional: accrual completeness
     accrual_completeness: Optional[AccrualCompletenessReportResponse] = None
 
-    # Optional: diagnostics (Sprint 291+)
+    # Optional: diagnostics
     lease_diagnostic: Optional[dict[str, Any]] = None
     cutoff_risk: Optional[dict[str, Any]] = None
     going_concern: Optional[dict[str, Any]] = None
 
-    # Sprint 310 / 886: where the threshold came from — "software_default",
-    # "firm_setting", "engagement", "entered" or "none" (was "manual" for any amount).
+    # Where the threshold came from — "software_default", "firm_setting", "engagement", "entered" or "none".
     materiality_source: Optional[str] = None
-    # Sprint 886 (OUT-16): amount, purpose and origin, printed by every export.
+    # Amount, purpose and origin, printed by every export.
     materiality_basis: Optional[MaterialityBasisResponse] = None
+
+    # What this run applied (absent when the analysis failed).
+    methodology: Optional[MethodologyRecordModel] = None
 
     # Optional: single-sheet only (added post-engine by route handler)
     lead_sheet_grouping: Optional[dict[str, Any]] = None
@@ -982,7 +1022,7 @@ class TrialBalanceResponse(BaseModel):
 
 
 # ═══════════════════════════════════════════════════════════════
-# Pre-Flight Report (Sprint 283)
+# Pre-Flight Report
 # ═══════════════════════════════════════════════════════════════
 
 
@@ -992,10 +1032,10 @@ class PreFlightColumnQualityResponse(BaseModel):
     role: str
     detected_name: Optional[str] = None
     confidence: float
-    # "inferred": the column was picked by position or content, not by its header
-    # (Sprint 668). Missing from this Literal until 2026-11-25, which 500'd preflight
-    # on every header-less or generic-header file.
+    # "inferred": the column was picked by position or content, not by its header. Without it here,
+    # preflight fails on every header-less or generic-header file.
     status: Literal["found", "inferred", "low_confidence", "missing"]
+    downstream_use: str = ""
 
 
 class PreFlightIssueResponse(BaseModel):
@@ -1044,6 +1084,8 @@ class PreFlightBalanceCheckResponse(BaseModel):
     difference: MonetaryDecimal
     balanced: bool
     tolerance: MonetaryDecimal = Decimal("0.01")
+    # True when the check did not run (a layout it cannot total): the figures are not results.
+    skipped: bool = False
 
 
 class PreFlightScoreComponentResponse(BaseModel):
@@ -1056,7 +1098,7 @@ class PreFlightScoreComponentResponse(BaseModel):
 
 
 class PreFlightCategoryCompletenessResponse(BaseModel):
-    """Sprint 631: GAAP category completeness snapshot."""
+    """GAAP category completeness snapshot."""
 
     asset_count: int
     liability_count: int
@@ -1078,6 +1120,8 @@ class PreFlightReportResponse(BaseModel):
     column_count: int
     readiness_score: float
     readiness_label: Literal["Ready", "Review Recommended", "Issues Found"]
+    # How the file was read: the sheet, repeated headers, Dr/Cr marks.
+    reading_notes: list[str] = []
     columns: list[PreFlightColumnQualityResponse]
     issues: list[PreFlightIssueResponse]
     duplicates: list[PreFlightDuplicateResponse]

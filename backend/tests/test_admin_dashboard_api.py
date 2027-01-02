@@ -3,9 +3,9 @@ Tests for Admin Dashboard API Endpoints — Route-level integration tests.
 
 Tests cover:
 - GET /admin/overview — org overview stats
-- GET /admin/team-activity — filterable team activity
-- GET /admin/usage-by-member — per-member upload counts
-- GET /admin/export-activity-csv — CSV export of team activity
+- GET /admin/team-activity — parked: 501 after the access checks
+- GET /admin/usage-by-member — per-member analysis runs
+- GET /admin/export-activity-csv — parked: 501 after the access checks
 - Auth/role/entitlement enforcement (401, 403)
 """
 
@@ -19,13 +19,14 @@ from tests.helpers.route_inventory import all_routes
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from auth import require_current_user
+from auth import require_current_user, require_verified_user
 from database import get_db
 from main import app
 from models import User, UserTier
 from organization_model import Organization, OrganizationMember, OrgRole
+from routes.admin_dashboard import TEAM_ACTIVITY_NOT_AVAILABLE
 
-# Sprint 812: exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
+# Exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
 pytestmark = pytest.mark.usefixtures("limiter_enabled")
 
 # =============================================================================
@@ -117,6 +118,7 @@ def free_user(db_session):
 def override_admin(db_session, admin_user):
     """Override auth + db to return admin_user."""
     app.dependency_overrides[require_current_user] = lambda: admin_user
+    app.dependency_overrides[require_verified_user] = lambda: admin_user
     app.dependency_overrides[get_db] = lambda: db_session
     yield admin_user
     app.dependency_overrides.clear()
@@ -126,6 +128,7 @@ def override_admin(db_session, admin_user):
 def override_member(db_session, member_user):
     """Override auth + db to return member_user (non-admin)."""
     app.dependency_overrides[require_current_user] = lambda: member_user
+    app.dependency_overrides[require_verified_user] = lambda: member_user
     app.dependency_overrides[get_db] = lambda: db_session
     yield member_user
     app.dependency_overrides.clear()
@@ -135,6 +138,7 @@ def override_member(db_session, member_user):
 def override_free(db_session, free_user):
     """Override auth + db to return free-tier user."""
     app.dependency_overrides[require_current_user] = lambda: free_user
+    app.dependency_overrides[require_verified_user] = lambda: free_user
     app.dependency_overrides[get_db] = lambda: db_session
     yield free_user
     app.dependency_overrides.clear()
@@ -182,7 +186,8 @@ class TestAdminOverview:
             assert response.status_code == 200
             data = response.json()
             assert "total_members" in data
-            assert "uploads_this_month" in data
+            assert "uploads_this_period" in data
+            assert "uploads_limit" in data
             assert "active_members_30d" in data
             assert "tool_usage" in data
             assert "organization_name" in data
@@ -221,20 +226,20 @@ class TestAdminTeamActivity:
     """Tests for GET /admin/team-activity."""
 
     @pytest.mark.asyncio
-    async def test_team_activity_success(self, override_admin):
-        """Admin gets team activity list."""
+    async def test_team_activity_not_available(self, override_admin):
+        """Team activity history is parked: an admin gets 501."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.get("/admin/team-activity")
-            assert response.status_code == 200
-            data = response.json()
-            assert isinstance(data, list)
+            assert response.status_code == 501
+            assert TEAM_ACTIVITY_NOT_AVAILABLE in response.text
 
     @pytest.mark.asyncio
-    async def test_team_activity_with_filters(self, override_admin):
-        """Admin can filter by days and tool_name."""
+    async def test_team_activity_with_filters_not_available(self, override_admin):
+        """Valid filters still get the 501, not a list."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.get("/admin/team-activity", params={"days": 7, "tool_name": "trial_balance"})
-            assert response.status_code == 200
+            assert response.status_code == 501
+            assert TEAM_ACTIVITY_NOT_AVAILABLE in response.text
 
     @pytest.mark.asyncio
     async def test_team_activity_forbidden_for_member(self, override_member):
@@ -280,23 +285,21 @@ class TestAdminExportActivityCsv:
     """Tests for GET /admin/export-activity-csv."""
 
     @pytest.mark.asyncio
-    async def test_export_csv_success(self, override_admin):
-        """Admin can export CSV."""
+    async def test_export_csv_not_available(self, override_admin):
+        """Team activity history is parked: no CSV, a 501."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.get("/admin/export-activity-csv")
-            assert response.status_code == 200
-            assert "text/csv" in response.headers.get("content-type", "")
-            # CSV should have header row
-            content = response.text
-            assert "Date" in content
-            assert "User" in content
+            assert response.status_code == 501
+            assert "text/csv" not in response.headers.get("content-type", "")
+            assert TEAM_ACTIVITY_NOT_AVAILABLE in response.text
 
     @pytest.mark.asyncio
-    async def test_export_csv_with_days_filter(self, override_admin):
-        """Admin can filter CSV export by days."""
+    async def test_export_csv_with_days_filter_not_available(self, override_admin):
+        """A valid days filter still gets the 501."""
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.get("/admin/export-activity-csv", params={"days": 30})
-            assert response.status_code == 200
+            assert response.status_code == 501
+            assert TEAM_ACTIVITY_NOT_AVAILABLE in response.text
 
     @pytest.mark.asyncio
     async def test_export_csv_forbidden_for_member(self, override_member):
@@ -311,3 +314,54 @@ class TestAdminExportActivityCsv:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             response = await client.get("/admin/export-activity-csv", params={"days": 999})
             assert response.status_code == 422
+
+
+# =============================================================================
+# Parked team activity history
+# =============================================================================
+
+
+@pytest.mark.usefixtures("bypass_csrf")
+class TestTeamActivityParked:
+    """The two routes answer 501 only after the access checks; the kept query code still works."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["/admin/team-activity", "/admin/export-activity-csv"])
+    async def test_no_auth_returns_401_not_501(self, path):
+        app.dependency_overrides.clear()
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.get(path)
+            assert response.status_code == 401
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", ["/admin/team-activity", "/admin/export-activity-csv"])
+    async def test_free_tier_gets_403_not_501(self, override_free, path):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.get(path)
+            assert response.status_code == 403
+
+    @pytest.mark.asyncio
+    async def test_kept_helpers_still_read_the_log(self, db_session, admin_user):
+        from routes.admin_dashboard import _team_activity_csv, _team_activity_rows
+        from team_activity_model import TeamActionType, TeamActivityLog
+
+        org = db_session.query(Organization).filter(Organization.owner_user_id == admin_user.id).one()
+        db_session.add(
+            TeamActivityLog(
+                organization_id=org.id,
+                user_id=admin_user.id,
+                action_type=TeamActionType.UPLOAD,
+                tool_name="journal_entry_testing",
+            )
+        )
+        db_session.flush()
+
+        rows = _team_activity_rows(db_session, org, 30, None, None)
+        assert [(r["tool_name"], r["user_name"]) for r in rows] == [("journal_entry_testing", "Admin User")]
+        assert _team_activity_rows(db_session, org, 30, "other_tool", None) == []
+
+        response = _team_activity_csv(db_session, org, 90)
+        chunks = [c if isinstance(c, bytes) else c.encode("utf-8") async for c in response.body_iterator]
+        csv_text = b"".join(chunks).decode("utf-8-sig")
+        assert csv_text.splitlines()[0] == "Date,User,Action,Tool"
+        assert "Admin User,upload,journal_entry_testing" in csv_text

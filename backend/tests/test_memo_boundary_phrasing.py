@@ -1,4 +1,4 @@
-"""Sprint 721 — ISA 265 boundary phrasing guardrail.
+"""ISA 265 boundary phrasing guardrail.
 
 Memo generators (`backend/*_memo_generator.py`) produce workpaper-style
 PDF/text content. Language that drifts toward auditor-judgment territory
@@ -17,11 +17,9 @@ content producers in EXTRA_SCANNED_FILES. The test scans Python source
 the PDF; that's a more expensive integration test and the source-string
 check catches the same phrases without the PDF runtime.
 
-Sprint 779 widened the scope. The glob-only version is why
-``generate_sample_reports.py`` still emitted "systemic review of
-procure-to-pay controls recommended" months after the shipped generators
-were cleaned of it: the sample generator produces the output a prospect
-is most likely to read first, and nothing held it to the same rules.
+The scope is wider than the shipped generators: samples are the output a prospect is most likely to read
+first. ``generate_sample_reports.py`` holds no memo text; the samples it writes are scanned as rendered text
+in ``test_sample_reports_current.py``.
 
 Pattern selection: deny patterns are word-boundary regex matches against
 the lexicon table. Adding/removing a pattern requires updating both this
@@ -87,7 +85,7 @@ ALLOW_ANNOTATION: re.Pattern[str] = re.compile(r"#\s*allow-deny-phrase\s*:")
 # Content producers that match neither memo glob but emit the
 # same practitioner-facing narrative text. Paths are relative to backend/.
 EXTRA_SCANNED_FILES: tuple[str, ...] = (
-    "generate_sample_reports.py",
+    "tests/fixtures/memo_render_inputs.py",
     "anomaly_summary_generator.py",
     "shared/follow_up_procedures.py",
     "shared/memo_base.py",
@@ -98,8 +96,7 @@ EXTRA_SCANNED_FILES: tuple[str, ...] = (
 def _memo_generator_files() -> list[Path]:
     """Every backend/*_memo_generator.py and *_memo.py, plus the named extra producers.
 
-    Sprint 813: the ``*_memo.py`` half was missing, so the accrual, expense,
-    flux and population-profile memos were never scanned.
+    The ``*_memo.py`` files are the accrual, expense, flux and population-profile memos.
     """
     files = sorted({*BACKEND_DIR.glob("*_memo_generator.py"), *BACKEND_DIR.glob("*_memo.py")})
     files.extend(BACKEND_DIR / rel for rel in EXTRA_SCANNED_FILES if (BACKEND_DIR / rel).is_file())
@@ -183,8 +180,7 @@ def test_memo_generator_uses_allowed_phrasing(path: Path):
 def test_extra_scanned_files_all_exist():
     """Every path in EXTRA_SCANNED_FILES must resolve.
 
-    A renamed or moved producer would otherwise drop out of the scan
-    silently, which is the failure mode Sprint 779 was fixing.
+    A renamed or moved producer would otherwise drop out of the scan silently.
     """
     missing = [rel for rel in EXTRA_SCANNED_FILES if not (BACKEND_DIR / rel).is_file()]
     assert not missing, (

@@ -19,7 +19,7 @@ from shared.safe_paragraph import Paragraph
 def build_workpaper_signoff_rows(
     prepared_by: Optional[str], reviewed_by: Optional[str], workpaper_date: Optional[str]
 ) -> list[list[str]]:
-    """Rows for the names the firm supplied (Sprint 887 / OUT-29).
+    """Rows for the names the firm supplied.
 
     The supplied date goes beside the preparer; the reviewer's date is left blank.
     No date is invented: today's date was printed for both when none was supplied.

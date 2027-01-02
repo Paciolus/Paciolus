@@ -1,6 +1,6 @@
 """
-Sampling Memo PDF Generator — Sprint 269, enriched Sprint 506/508
-Phase XXXVI: Statistical Sampling (Tool 12)
+Sampling Memo PDF Generator
+Statistical Sampling (Tool 12)
 
 Custom PDF structure (NOT using testing_memo_template — different workflow):
   Design report ("STATISTICAL SAMPLING MEMO — DESIGN"):
@@ -11,14 +11,16 @@ Custom PDF structure (NOT using testing_memo_template — different workflow):
   Evaluation report ("STATISTICAL SAMPLING MEMO — EVALUATION"):
     I. Scope, II. Design Parameters, III. Stratification,
     IV. Evaluation Results (+ Error Details + Summary + UEL Derivation),
-    V. Methodology, VI. Evaluation Result (UEL vs TM visual — Sprint 843, was PASS/FAIL),
+    V. Methodology, VI. Evaluation Result (UEL vs TM visual),
     VII. Next Steps (evaluation-phase), Signoff, Disclaimer
 """
 
+import math
+from collections.abc import Callable
 from typing import Any, Optional
 
 from reportlab.lib.units import inch
-from reportlab.platypus import Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, Spacer, Table, TableStyle
 
 from pdf import (
     ClassicalColors,
@@ -28,6 +30,8 @@ from pdf import (
 from sampling_engine import _get_incremental_factors
 from security_utils import log_secure_operation
 from shared import audit_figure_registry as _registry
+from shared.drill_down import cell_text
+from shared.file_notes import build_file_notes
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
     MemoContext,
@@ -39,6 +43,9 @@ from shared.memo_base import (
     source_line,
 )
 from shared.memo_template import _roman
+from shared.methodology_record import standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.monetary import quantize_monetary
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -68,20 +75,38 @@ _FIGURE_SOURCE: str = (
     f"{_registry.POISSON_RELIABILITY_FACTORS[0.05].edition} edition"
 )
 
-# Sprint 805 (finding A-1): this module used to hold a third copy of the
-# incremental-factor table — hardcoded to 95% regardless of the engagement's
-# actual confidence level, and carrying the same mistabulated literals as the
-# engine. The memo is the artifact that reaches the workpaper, citing a Poisson
-# table to the practitioner, so a wrong factor here is a wrong figure under a
-# citation. Both the values and the confidence level now come from the engine's
-# own accessor, so the memo cannot disagree with the computation it documents.
+# The values and the confidence level come from the engine's own accessor, so the memo cannot disagree with
+# the computation it documents. The memo is the artifact that reaches the workpaper, citing a Poisson table
+# to the practitioner, so a wrong factor here would be a wrong figure under a citation.
+
+
+def _usd(value: Any) -> str:
+    """An amount as the memo prints it: half-up to the cent, with separators.
+
+    ``f"{x:,.2f}"`` rounds an exact binary tie half-to-even
+    (2.125 -> "2.12"); the workpaper rule is half-up ("2.13"). A non-finite
+    float (the export payload does not refuse one) prints unrounded.
+    """
+    if isinstance(value, float) and not math.isfinite(value):
+        return f"{value:,.2f}"
+    return f"{quantize_monetary(value):,.2f}"
+
+
+def _dollars(value: Any) -> str:
+    return f"${_usd(value)}"
+
+
+def _given(source: dict[str, Any], key: str, fmt: Callable[[Any], str]) -> str:
+    """The figure as printed, or "Not provided" when the request did not carry it; never a zero in its place."""
+    value = source.get(key)
+    return "Not provided" if value is None else fmt(value)
 
 
 def _has_understatement_bound(evaluation_result: dict[str, Any]) -> bool:
-    """Sprint 825 (S6): whether the result carries the separate understatement bound.
+    """Whether the result carries the separate understatement bound.
 
-    Results from before Sprint 825 (or an older client's export payload) do not,
-    and the memo then keeps its single-bound layout rather than printing $0.
+    An older client's export payload does not, and the memo then uses its single-bound layout rather than
+    printing $0.
     """
     return evaluation_result.get("understatement_upper_error_limit") is not None
 
@@ -135,7 +160,7 @@ _NEXT_STEPS_AR: list[dict[str, str]] = [
         "body": (
             "For each selected item, confirm: (a) the recorded amount agrees to the "
             "supporting invoice; (b) the transaction date falls within the period tested; "
-            # Sprint 976: "the period under examination" (attest language, L-12) -> "the period tested".
+            # "the period under examination" (attest language) -> "the period tested".
             "(c) goods or services were delivered prior to period end "
             "(cut-off assertion); (d) the customer has been billed and the receivable "
             "is valid (existence assertion); (e) the balance is collectible at the "
@@ -363,12 +388,12 @@ def _build_evaluation_next_steps(
 
     # Intro text (ISA 530-compliant — no "population accepted" language per §14)
     if _has_understatement_bound(evaluation_result):
-        # Sprint 825 (S6): two bounds, each compared with TM; never netted.
+        # Two bounds, each compared with TM; never netted.
         under_uel = evaluation_result.get("understatement_upper_error_limit") or 0
         sides = (
-            f"The overstatement upper error limit of ${uel:,.2f} "
+            f"The overstatement upper error limit of ${_usd(uel)} "
             f"{'does not exceed' if uel <= tm else 'exceeds'} the tolerable misstatement of "
-            f"${tm:,.2f}, and the understatement upper error limit of ${under_uel:,.2f} "
+            f"${_usd(tm)}, and the understatement upper error limit of ${_usd(under_uel)} "
             f"{'does not exceed' if under_uel <= tm else 'exceeds'} it, at the "
             f"{conf_level:.0%} confidence level (the two directions are evaluated separately "
             "and not netted, per the AICPA Audit Sampling Guide). "
@@ -389,8 +414,8 @@ def _build_evaluation_next_steps(
             )
     elif conclusion == "pass":
         intro = (
-            f"Sampling evaluation is complete. The upper error limit of ${uel:,.2f} does not exceed "
-            f"the tolerable misstatement of ${tm:,.2f} at the "
+            f"Sampling evaluation is complete. The upper error limit of ${_usd(uel)} does not exceed "
+            f"the tolerable misstatement of ${_usd(tm)} at the "
             f"{conf_level:.0%} confidence level. "
             "The auditor should evaluate this result in the context of other audit evidence "
             "obtained and the overall engagement risk assessment before concluding on the "
@@ -399,8 +424,8 @@ def _build_evaluation_next_steps(
         )
     else:
         intro = (
-            f"Sampling evaluation is complete. The upper error limit of ${uel:,.2f} exceeds "
-            f"the tolerable misstatement of ${tm:,.2f} at the "
+            f"Sampling evaluation is complete. The upper error limit of ${_usd(uel)} exceeds "
+            f"the tolerable misstatement of ${_usd(tm)} at the "
             f"{conf_level:.0%} confidence level. "
             "The auditor should consider expanding the sample, performing alternative "
             "procedures, or evaluating the implications for the overall audit approach "
@@ -420,7 +445,7 @@ def _build_evaluation_next_steps(
             "title": "Step 1 — Communicate Identified Errors to Management",
             "body": (
                 f"Present the {errors_found} identified errors "
-                f"(${total_misstatement:,.2f} total) to management for their response. "
+                f"(${_usd(total_misstatement)} total) to management for their response. "
                 "Request confirmation of whether management agrees the items are "
                 "misstated and whether correcting entries will be posted. Document "
                 "management's response in the engagement file."
@@ -547,7 +572,7 @@ def _generate_sampling_memo(
 
     is_evaluation = evaluation_result is not None
 
-    # ─── BUG-01: Phase-specific title ─────────────────────────
+    # ─── Phase-specific title ─────────────────────────
     if is_evaluation:
         report_title = "STATISTICAL SAMPLING MEMO \u2014 EVALUATION"
     else:
@@ -578,6 +603,8 @@ def _generate_sampling_memo(
             method=method,
             resolved_framework=resolved_framework,
         )
+        build_file_notes(story, styles, design_result or {})
+        build_file_notes(story, styles, evaluation_result or {})
 
         # ─── 3. Design Parameters ────────────────────────────────
         if design_result:
@@ -585,14 +612,14 @@ def _generate_sampling_memo(
             story.append(LedgerRule(doc_width))
 
             scope_lines = [
-                create_leader_dots("Population Size", f"{design_result.get('population_size', 0):,}"),
-                create_leader_dots("Population Value", f"${design_result.get('population_value', 0):,.2f}"),
+                create_leader_dots("Population Size", _given(design_result, "population_size", "{:,}".format)),
+                create_leader_dots("Population Value", _given(design_result, "population_value", _dollars)),
             ]
 
             for line in scope_lines:
                 story.append(Paragraph(line, styles["MemoLeader"]))
 
-            # ─── BUG-02: Population value clarifying note ──────────
+            # ─── Population value clarifying note ──────────
             pop_note = design_result.get("population_value_note")
             if pop_note:
                 story.append(
@@ -604,21 +631,19 @@ def _generate_sampling_memo(
                 story.append(Spacer(1, 4))
 
             confidence_lines = [
-                create_leader_dots("Confidence Level", f"{design_result.get('confidence_level', 0):.0%}"),
-                create_leader_dots("Confidence Factor", f"{design_result.get('confidence_factor', 0):.4f}"),
+                create_leader_dots("Confidence Level", _given(design_result, "confidence_level", "{:.0%}".format)),
+                create_leader_dots("Confidence Factor", _given(design_result, "confidence_factor", "{:.4f}".format)),
             ]
             for line in confidence_lines:
                 story.append(Paragraph(line, styles["MemoLeader"]))
 
-            # ─── BUG-04: Confidence factor derivation note ──────────
-            conf_level = design_result.get("confidence_level", 0)
-            conf_note = CONFIDENCE_FACTOR_NOTES.get(conf_level)
-            if conf_note:
-                conf_factor = design_result.get("confidence_factor", 0)
+            # ─── Confidence factor derivation note ──────────
+            conf_note = CONFIDENCE_FACTOR_NOTES.get(design_result.get("confidence_level") or 0)
+            conf_factor = design_result.get("confidence_factor")
+            if conf_note and conf_factor is not None:
                 story.append(
                     Paragraph(
-                        f"<i>Confidence factor of {conf_factor:.4f} corresponds to the "
-                        f"{user_text(conf_note)}. Per the Poisson distribution table used in MUS, "
+                        f"<i>Confidence factor: {user_text(conf_note)}. Per the Poisson distribution table used in MUS, "
                         f"the factor is derived as -ln(1 - confidence level).</i>",
                         styles["MemoBodySmall"],
                     )
@@ -626,8 +651,8 @@ def _generate_sampling_memo(
                 story.append(Spacer(1, 4))
 
             tm_em_lines = [
-                create_leader_dots("Tolerable Misstatement", f"${design_result.get('tolerable_misstatement', 0):,.2f}"),
-                create_leader_dots("Expected Misstatement", f"${design_result.get('expected_misstatement', 0):,.2f}"),
+                create_leader_dots("Tolerable Misstatement", _given(design_result, "tolerable_misstatement", _dollars)),
+                create_leader_dots("Expected Misstatement", _given(design_result, "expected_misstatement", _dollars)),
             ]
             for line in tm_em_lines:
                 story.append(Paragraph(line, styles["MemoLeader"]))
@@ -635,25 +660,25 @@ def _generate_sampling_memo(
             interval = design_result.get("sampling_interval")
             if interval is not None:
                 story.append(
-                    Paragraph(create_leader_dots("Sampling Interval", f"${interval:,.2f}"), styles["MemoLeader"])
+                    Paragraph(create_leader_dots("Sampling Interval", f"${_usd(interval)}"), styles["MemoLeader"])
                 )
 
             story.append(
                 Paragraph(
-                    create_leader_dots("Calculated Sample Size", str(design_result.get("calculated_sample_size", 0))),
+                    create_leader_dots("Calculated Sample Size", _given(design_result, "calculated_sample_size", str)),
                     styles["MemoLeader"],
                 )
             )
             story.append(
                 Paragraph(
-                    create_leader_dots("Actual Sample Size", str(design_result.get("actual_sample_size", 0))),
+                    create_leader_dots("Actual Sample Size", _given(design_result, "actual_sample_size", str)),
                     styles["MemoLeader"],
                 )
             )
 
-            # ─── BUG-03: Sample size gap explanation ───────────────
-            calc_size = design_result.get("calculated_sample_size", 0)
-            actual_size = design_result.get("actual_sample_size", 0)
+            # ─── Sample size gap explanation ───────────────
+            calc_size = design_result.get("calculated_sample_size") or 0
+            actual_size = design_result.get("actual_sample_size") or 0
             if actual_size != calc_size and actual_size > 0 and calc_size > 0:
                 diff = actual_size - calc_size
                 hv_count = design_result.get("high_value_count", 0)
@@ -667,8 +692,8 @@ def _generate_sampling_memo(
                 if sample_size_note:
                     note_text = sample_size_note
                 elif hv_count > 0:
-                    # Sprint 904 (AE-4/AE-6): the direction follows the sign; this
-                    # printed "increased from 291 to 207 (+-84 items)".
+                    # The direction follows the sign, so a decrease from 291 to 207 never prints as an
+                    # increase.
                     direction = "increased" if diff > 0 else "decreased"
                     note_text = (
                         f"Actual sample size {direction} from calculated {calc_size} to {actual_size} "
@@ -688,11 +713,12 @@ def _generate_sampling_memo(
             story.append(Spacer(1, 8))
 
             # ─── TM Derivation Note (CONTENT-10) ──────────────────
-            tm_value = design_result.get("tolerable_misstatement", 0)
+            tm_value = design_result.get("tolerable_misstatement") or 0
+            tm_text = f"The tolerable misstatement of ${_usd(tm_value)}" if tm_value else "The tolerable misstatement"
             story.append(Paragraph("<b>Tolerable Misstatement Derivation</b>", styles["MemoBody"]))
             story.append(
                 Paragraph(
-                    f"The tolerable misstatement of ${tm_value:,.2f} was entered by the practitioner "
+                    f"{tm_text} was entered by the practitioner "
                     "based on the engagement's overall materiality assessment. ISA 530 defines "
                     "tolerable misstatement as a monetary amount set by the auditor in respect of which "
                     "the auditor seeks an appropriate level of assurance that it is not exceeded by the "
@@ -704,8 +730,8 @@ def _generate_sampling_memo(
             )
             story.append(Spacer(1, 8))
 
-            # ─── IMP-01: Expected Misstatement Derivation ──────────
-            em_value = design_result.get("expected_misstatement", 0)
+            # ─── Expected Misstatement Derivation ──────────
+            em_value = design_result.get("expected_misstatement") or 0
             if em_value > 0:
                 story.append(Paragraph("<b>Expected Misstatement Derivation</b>", styles["MemoBody"]))
                 em_note = design_result.get("expected_misstatement_note")
@@ -714,8 +740,8 @@ def _generate_sampling_memo(
                 elif tm_value > 0:
                     em_pct = em_value / tm_value * 100
                     em_text = (
-                        f"The expected misstatement of ${em_value:,.2f} was entered by the practitioner. "
-                        f"This represents {em_pct:.1f}% of tolerable misstatement (${tm_value:,.2f}), "
+                        f"The expected misstatement of ${_usd(em_value)} was entered by the practitioner. "
+                        f"This represents {em_pct:.1f}% of tolerable misstatement (${_usd(tm_value)}), "
                         "which is a common planning estimate when no prior year misstatement history is "
                         "available. ISA 530 application material indicates that the expected misstatement "
                         "be based on the auditor's knowledge of the client, including misstatements "
@@ -723,7 +749,7 @@ def _generate_sampling_memo(
                         "available, it should be used to refine this estimate."
                     )
                 else:
-                    em_text = f"The expected misstatement of ${em_value:,.2f} was entered by the practitioner."
+                    em_text = f"The expected misstatement of ${_usd(em_value)} was entered by the practitioner."
                 story.append(Paragraph(em_text, styles["MemoBody"]))
                 story.append(
                     Paragraph(
@@ -735,7 +761,7 @@ def _generate_sampling_memo(
                 )
                 story.append(Spacer(1, 8))
 
-            # ─── Sprint 898 (A-F1): credit balances outside the MUS selection ───
+            # ─── Credit balances outside the MUS selection ───
             neg_count = design_result.get("mus_negative_excluded_count", 0) or 0
             if neg_count:
                 neg_value = float(design_result.get("mus_negative_excluded_value", 0) or 0)
@@ -743,7 +769,7 @@ def _generate_sampling_memo(
                 story.append(
                     Paragraph(
                         f"{neg_count:,} item{'s' if neg_count != 1 else ''} with credit balances totalling "
-                        f"${neg_value:,.2f} could not be selected: monetary unit sampling selects in proportion "
+                        f"${_usd(neg_value)} could not be selected: monetary unit sampling selects in proportion "
                         "to debit value. They are included in the population value above, but no sample item "
                         "represents them. The practitioner determines how to test them, for example as a "
                         "separate stratum for understatement.",
@@ -765,7 +791,7 @@ def _generate_sampling_memo(
                             s.get("stratum", ""),
                             s.get("threshold", ""),
                             str(s.get("count", 0)),
-                            f"${s.get('total_value', 0):,.2f}",
+                            f"${_usd(s.get('total_value', 0))}",
                             str(s.get("sample_size", 0)),
                         ]
                     )
@@ -800,60 +826,60 @@ def _generate_sampling_memo(
             story.append(Paragraph(f"{user_text(section_num)}. Evaluation Results", styles["MemoSection"]))
             story.append(LedgerRule(doc_width))
 
-            # Sprint 825 (S6): when the understatement bound is present, label the
-            # legacy fields as the overstatement side and print both. Absent (an
-            # older client), keep the legacy labels rather than printing a $0 bound.
+            # When the understatement bound is present, label the un-suffixed fields as the overstatement
+            # side and print both. Absent (an older client), keep the single-bound labels rather than
+            # printing a $0 bound.
             has_under = _has_understatement_bound(evaluation_result)
             side = " — Overstatements" if has_under else ""
 
             eval_lines = [
                 create_leader_dots("Sample Size", str(evaluation_result.get("sample_size", 0))),
                 create_leader_dots("Errors Found", str(evaluation_result.get("errors_found", 0))),
-                create_leader_dots("Total Misstatement", f"${evaluation_result.get('total_misstatement', 0):,.2f}"),
+                create_leader_dots("Total Misstatement", f"${_usd(evaluation_result.get('total_misstatement', 0))}"),
                 create_leader_dots(
-                    f"Projected Misstatement{side}", f"${evaluation_result.get('projected_misstatement', 0):,.2f}"
+                    f"Projected Misstatement{side}", f"${_usd(evaluation_result.get('projected_misstatement', 0))}"
                 ),
-                create_leader_dots("Basic Precision", f"${evaluation_result.get('basic_precision', 0):,.2f}"),
+                create_leader_dots("Basic Precision", f"${_usd(evaluation_result.get('basic_precision', 0))}"),
             ]
 
             if evaluation_result.get("incremental_allowance", 0) > 0:
                 eval_lines.append(
                     create_leader_dots(
                         f"Incremental Allowance{side}",
-                        f"${evaluation_result.get('incremental_allowance', 0):,.2f}",
+                        f"${_usd(evaluation_result.get('incremental_allowance', 0))}",
                     )
                 )
 
             eval_lines.append(
                 create_leader_dots(
                     f"Upper Error Limit (UEL){side}",
-                    f"${evaluation_result.get('upper_error_limit', 0):,.2f}",
+                    f"${_usd(evaluation_result.get('upper_error_limit', 0))}",
                 )
             )
             if has_under:
                 eval_lines.append(
                     create_leader_dots(
                         "Projected Misstatement — Understatements",
-                        f"${evaluation_result.get('understatement_projected_misstatement') or 0:,.2f}",
+                        f"${_usd(evaluation_result.get('understatement_projected_misstatement') or 0)}",
                     )
                 )
                 if (evaluation_result.get("understatement_incremental_allowance") or 0) > 0:
                     eval_lines.append(
                         create_leader_dots(
                             "Incremental Allowance — Understatements",
-                            f"${evaluation_result.get('understatement_incremental_allowance') or 0:,.2f}",
+                            f"${_usd(evaluation_result.get('understatement_incremental_allowance') or 0)}",
                         )
                     )
                 eval_lines.append(
                     create_leader_dots(
                         "Upper Error Limit (UEL) — Understatements",
-                        f"${evaluation_result.get('understatement_upper_error_limit') or 0:,.2f}",
+                        f"${_usd(evaluation_result.get('understatement_upper_error_limit') or 0)}",
                     )
                 )
             eval_lines.append(
                 create_leader_dots(
                     "Tolerable Misstatement",
-                    f"${evaluation_result.get('tolerable_misstatement', 0):,.2f}",
+                    f"${_usd(evaluation_result.get('tolerable_misstatement', 0))}",
                 )
             )
 
@@ -870,8 +896,17 @@ def _generate_sampling_memo(
                     )
                 )
             story.append(Spacer(1, 8))
+            if evaluation_result.get("missing_audited_warning"):
+                story.append(
+                    Paragraph(
+                        f"<b>Unassessed items:</b> {user_text(evaluation_result['missing_audited_warning'])}",
+                        styles["MemoBody"],
+                    )
+                )
+                story.append(Spacer(1, 8))
+            _build_evaluated_strata(story, styles, doc_width, evaluation_result)
 
-            # ─── BUG-05: Error Details Table (with Nature + Direction) ──
+            # ─── Error Details Table (with Nature + Direction) ──
             errors = evaluation_result.get("errors", [])
             if errors:
                 story.append(Paragraph("Error Details", styles["MemoSection"]))
@@ -904,9 +939,9 @@ def _generate_sampling_memo(
                             [
                                 str(i),
                                 Paragraph(user_text(str(err.get("item_id", ""))), styles["MemoTableCell"]),
-                                f"${err.get('recorded_amount', 0):,.2f}",
-                                f"${err.get('audited_amount', 0):,.2f}",
-                                f"${err.get('misstatement', 0):,.2f}",
+                                f"${_usd(err.get('recorded_amount', 0))}",
+                                f"${_usd(err.get('audited_amount', 0))}",
+                                f"${_usd(err.get('misstatement', 0))}",
                                 f"{err.get('tainting', 0):.1%}",
                                 Paragraph(user_text(str(nature)), styles["MemoTableCell"]),
                                 Paragraph(user_text(str(direction)), styles["MemoTableCell"]),
@@ -925,7 +960,7 @@ def _generate_sampling_memo(
                             Paragraph("<b>Total</b>", styles["MemoTableCell"]),
                             "",
                             "",
-                            f"${total_misstatement_sum:,.2f}",
+                            f"${_usd(total_misstatement_sum)}",
                             "",
                             "",
                             Paragraph(f"<b>{user_text(dir_summary)}</b>", styles["MemoTableCell"]),
@@ -970,7 +1005,7 @@ def _generate_sampling_memo(
                         )
                     )
                 else:
-                    # 6-column table (legacy — no nature/direction)
+                    # 6-column table (no nature/direction)
                     error_data = [["#", "Item ID", "Recorded", "Audited", "Misstatement", "Tainting"]]
                     total_misstatement_sum = 0.0
                     for i, err in enumerate(errors[:20], 1):
@@ -979,9 +1014,9 @@ def _generate_sampling_memo(
                             [
                                 str(i),
                                 Paragraph(user_text(str(err.get("item_id", ""))), styles["MemoTableCell"]),
-                                f"${err.get('recorded_amount', 0):,.2f}",
-                                f"${err.get('audited_amount', 0):,.2f}",
-                                f"${err.get('misstatement', 0):,.2f}",
+                                f"${_usd(err.get('recorded_amount', 0))}",
+                                f"${_usd(err.get('audited_amount', 0))}",
+                                f"${_usd(err.get('misstatement', 0))}",
                                 f"{err.get('tainting', 0):.1%}",
                             ]
                         )
@@ -993,7 +1028,7 @@ def _generate_sampling_memo(
                             Paragraph("<b>Total</b>", styles["MemoTableCell"]),
                             "",
                             "",
-                            f"${total_misstatement_sum:,.2f}",
+                            f"${_usd(total_misstatement_sum)}",
                             "",
                         ]
                     )
@@ -1038,10 +1073,10 @@ def _generate_sampling_memo(
                     )
                 story.append(Spacer(1, 8))
 
-                # ─── IMP-01: Error Summary Statistics ────────────────
+                # ─── Error Summary Statistics ────────────────
                 _build_error_summary(story, styles, doc_width, evaluation_result)
 
-            # ─── BUG-03: UEL Derivation ─────────────────────────────
+            # ─── UEL Derivation ─────────────────────────────
             _build_uel_derivation(story, styles, doc_width, evaluation_result, design_result)
 
         # ─── 5. Methodology ──────────────────────────────────────
@@ -1088,6 +1123,22 @@ def _generate_sampling_memo(
                 "misstatements found, are Paciolus conventions, not prescribed by the standard."
             )
 
+        if evaluation_result and _strata_by_key(evaluation_result):
+            methodology_text += (
+                " The sample was stratified: items at or above the threshold were all tested and their "
+                "misstatements enter each limit as found; projection, basic precision and the additional "
+                "allowance apply to the sampled remainder only."
+            )
+
+        # Which methodology each step ran; the full records are the appendices.
+        records = [
+            (step, result["methodology"])
+            for step, result in (("Sample design", design_result), ("Sample evaluation", evaluation_result))
+            if result and result.get("methodology")
+        ]
+        for step, record in records:
+            build_methodology_identity(story, styles, record, step=step if len(records) > 1 else "")
+
         story.append(Paragraph(methodology_text, styles["MemoBody"]))
         story.append(Spacer(1, 8))
 
@@ -1099,19 +1150,6 @@ def _generate_sampling_memo(
             framework=resolved_framework,
             domain_label="statistical sampling",
         )
-
-        # ─── IMP-02: ASC 450-20 relevance footnote ────────────────
-        if is_evaluation:
-            story.append(
-                Paragraph(
-                    "<i>\u2020 ASC 450-20 applies when identified misstatements indicate a "
-                    "probable loss contingency meeting recognition criteria under "
-                    "ASC 450-20-25. Relevant if projected misstatements suggest a probable "
-                    "loss contingency requiring accrual or disclosure.</i>",
-                    styles["MemoBodySmall"],
-                )
-            )
-            story.append(Spacer(1, 8))
 
         # ─── 6. Conclusion / Status ───────────────────────────────
         if evaluation_result:
@@ -1126,7 +1164,7 @@ def _generate_sampling_memo(
             conf_level = evaluation_result.get("confidence_level", 0.95)
             errors_found = evaluation_result.get("errors_found", 0)
 
-            # ─── BUG-04: PASS/FAIL Visual Conclusion Block ──────────
+            # ─── PASS/FAIL Visual Conclusion Block ──────────
             is_pass = conclusion == "pass"
             under_uel = (
                 evaluation_result.get("understatement_upper_error_limit")
@@ -1154,7 +1192,7 @@ def _generate_sampling_memo(
             story.append(Paragraph(user_text(detail), styles["MemoBody"]))
             story.append(Spacer(1, 6))
 
-            # ─── BUG-06: Conditional correction status ───────────────
+            # ─── Conditional correction status ───────────────
             correction_status = evaluation_result.get("correction_status")
             if correction_status == "confirmed":
                 correction_note = evaluation_result.get("correction_note", "")
@@ -1199,7 +1237,7 @@ def _generate_sampling_memo(
             if selected_items:
                 preview_num = _roman_after(next_num2)
 
-                actual_size = design_result.get("actual_sample_size", len(selected_items))
+                actual_size = design_result.get("actual_sample_size") or len(selected_items)
                 story.append(Paragraph(f"{user_text(preview_num)}. Sample Selection Preview", styles["MemoSection"]))
                 story.append(LedgerRule(doc_width))
 
@@ -1216,15 +1254,12 @@ def _generate_sampling_memo(
 
                 preview_data = [["#", "Item Ref", "Description", "Amount", "Stratum"]]
                 for i, item in enumerate(selected_items[:10], 1):
-                    desc = str(item.get("description", ""))[:40]
-                    if len(str(item.get("description", ""))) > 40:
-                        desc += "..."
                     preview_data.append(
                         [
                             str(i),
                             Paragraph(user_text(str(item.get("item_id", ""))), styles["MemoTableCell"]),
-                            Paragraph(desc, styles["MemoTableCell"]),
-                            f"${item.get('recorded_amount', 0):,.2f}",
+                            Paragraph(user_text(cell_text(item.get("description"))), styles["MemoTableCell"]),
+                            f"${_usd(item.get('recorded_amount', 0))}",
                             _format_stratum(item.get("stratum", "")),
                         ]
                     )
@@ -1244,7 +1279,7 @@ def _generate_sampling_memo(
                         "provided to the client as a document request. Items are listed in "
                         "systematic selection order \u2014 the random start was generated using a "
                         "cryptographically secure method (Python secrets module) to ensure "
-                        "defensible randomness per ISA 530.</i>",
+                        "a random selection; ISA 530 requires each sampling unit to have a chance of selection.</i>",
                         styles["MemoBodySmall"],
                     )
                 )
@@ -1262,7 +1297,7 @@ def _generate_sampling_memo(
         story.append(Paragraph(f"{user_text(next_steps_num)}. Next Steps", styles["MemoSection"]))
         story.append(LedgerRule(doc_width))
 
-        # ─── BUG-02: Evaluation-phase next steps ─────────────────
+        # ─── Evaluation-phase next steps ─────────────────
         if is_evaluation and evaluation_result is not None:
             eval_steps, intro_text = _build_evaluation_next_steps(evaluation_result, design_result)
             story.append(Paragraph(intro_text, styles["MemoBody"]))
@@ -1281,8 +1316,8 @@ def _generate_sampling_memo(
             actual_size = 0
             tm_value = 0.0
             if design_result:
-                actual_size = design_result.get("actual_sample_size", 0)
-                tm_value = design_result.get("tolerable_misstatement", 0)
+                actual_size = design_result.get("actual_sample_size") or 0
+                tm_value = design_result.get("tolerable_misstatement") or 0
 
             if pop_type and actual_size > 0:
                 story.append(
@@ -1301,7 +1336,7 @@ def _generate_sampling_memo(
                 if tm_value > 0 and "Tolerable Misstatement" in body:
                     body = body.replace(
                         "exceeds Tolerable Misstatement",
-                        f"exceeds ${tm_value:,.2f} (Tolerable Misstatement)",
+                        f"exceeds ${_usd(tm_value)} (Tolerable Misstatement)",
                     )
                 story.append(Paragraph(body, styles["MemoBody"]))
                 story.append(Spacer(1, 4))
@@ -1328,8 +1363,15 @@ def _generate_sampling_memo(
             styles,
             sources_tool="statistical_sampling",
             domain="statistical sampling",
-            isa_reference="ISA 530 (Audit Sampling) and PCAOB AS 2315",
+            isa_reference=(
+                f"{standard_label('ISA 530')} ({standard_from_registry('ISA 530').title}) "
+                f"and {standard_label('AS 2315')}"
+            ),
         )
+
+        # ─── Appendix ──────────────────────────────────────────────
+        for step, record in records:
+            build_methodology_appendix(story, styles, doc_width, record, step=step if len(records) > 1 else "")
 
     pdf_bytes = render_memo(
         report_title,
@@ -1352,8 +1394,7 @@ def _generate_sampling_memo(
 # ═══════════════════════════════════════════════════════════════
 # Section Builders
 # ---------------------------------------------------------------------------
-# Sprint 892 (17D): sections moved out of _generate_sampling_memo one at a time,
-# each a builder over the same story; the final renderer is unchanged.
+# Sections built outside _generate_sampling_memo, each a builder over the same story.
 
 
 def _sampling_method_label(design_result: Optional[dict[str, Any]], evaluation_result: Optional[dict[str, Any]]) -> str:
@@ -1379,14 +1420,15 @@ def _build_scope_section(
     story.append(Paragraph("I. Scope", styles["MemoSection"]))
     story.append(LedgerRule(doc_width))
 
-    # Source document transparency (Sprint 6)
+    # Source document transparency
     source = source_line(source_document_title, filename)
     if source:
         story.append(Paragraph(source, styles["MemoLeader"]))
 
     scope_text = (
         "This memo documents statistical sampling procedures designed with reference to "
-        "ISA 530 (Audit Sampling) and PCAOB AS 2315 (Audit Sampling). "
+        f"{standard_label('ISA 530')} ({standard_from_registry('ISA 530').title}) and "
+        f"{standard_label('AS 2315')} ({standard_from_registry('AS 2315').title}). "
     )
     if period_tested:
         scope_text += f"Period (entered by user): {user_text(period_tested)}. "
@@ -1407,6 +1449,81 @@ def _build_scope_section(
 # ═══════════════════════════════════════════════════════════════
 
 
+def _is_high_value(error: dict[str, Any]) -> bool:
+    """An error of the high-value stratum: tested in full, so it is not projected."""
+    return error.get("stratum") == "high_value"
+
+
+def _strata_by_key(evaluation_result: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """The evaluated strata by key; empty for a sample that was not stratified."""
+    return {row.get("stratum", ""): row for row in evaluation_result.get("strata") or []}
+
+
+def _build_evaluated_strata(story: list, styles: dict, doc_width: float, evaluation_result: dict[str, Any]) -> None:
+    """The two strata of a stratified sample: what each held, what was found, what it adds to each limit."""
+    strata = _strata_by_key(evaluation_result)
+    if not strata:
+        return
+    threshold = _usd(evaluation_result.get("stratification_threshold") or 0)
+    labels = {
+        "high_value": f"High value, ${threshold} or more (all tested)",
+        "remainder": f"Remainder, below ${threshold} (sampled)",
+    }
+    header = [
+        "Stratum",
+        "Population",
+        "Items",
+        "Tested",
+        "Over found",
+        "Under found",
+        "Over projected",
+        "Under projected",
+    ]
+    data: list[list[Any]] = [[Paragraph(f"<b>{h}</b>", styles["MemoTableCell"]) for h in header]]
+    for key, label in labels.items():
+        row = strata.get(key, {})
+        data.append(
+            [
+                Paragraph(user_text(label), styles["MemoTableCell"]),
+                f"${_usd(row.get('population_value', 0))}",
+                str(row.get("items_evaluated", 0)),
+                f"${_usd(row.get('sample_value', 0))}",
+                f"${_usd(row.get('overstatement_found', 0))}",
+                f"${_usd(row.get('understatement_found', 0))}",
+                f"${_usd(row.get('overstatement_projected', 0))}",
+                f"${_usd(row.get('understatement_projected', 0))}",
+            ]
+        )
+    table = Table(
+        data, colWidths=[doc_width * w for w in (0.18, 0.13, 0.08, 0.13, 0.12, 0.12, 0.12, 0.12)], repeatRows=1
+    )
+    table.setStyle(
+        TableStyle(
+            [
+                ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("LINEBELOW", (0, 0), (-1, 0), 1, ClassicalColors.OBSIDIAN_DEEP),
+                ("LINEBELOW", (0, 1), (-1, -1), 0.25, ClassicalColors.LEDGER_RULE),
+                ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ("LEFTPADDING", (0, 0), (0, -1), 0),
+            ]
+        )
+    )
+    story.append(KeepTogether([Paragraph("Results by Stratum", styles["MemoSection"]), LedgerRule(doc_width), table]))
+    story.append(
+        Paragraph(
+            "<i>Every item of the high-value stratum was tested, so its misstatements enter each limit as "
+            "found, with no projection. Only the misstatements of the sampled items are projected, to the "
+            "value of the remainder.</i>",
+            styles["MemoBodySmall"],
+        )
+    )
+    story.append(Spacer(1, 8))
+
+
 def _build_pass_fail_block(
     story: list,
     styles: dict,
@@ -1418,9 +1535,9 @@ def _build_pass_fail_block(
     errors_found: int,
     under_uel: Optional[float] = None,
 ) -> None:
-    """BUG-04: Render a prominent PASS/FAIL visual conclusion block.
+    """Render a prominent PASS/FAIL visual conclusion block.
 
-    Sprint 825 (S6): with ``under_uel`` supplied, both directions' limits are
+    With ``under_uel`` supplied, both directions' limits are
     shown, each against TM. The comparison operator is computed per side
     (``<=`` passes, matching the engine) rather than inferred from the overall
     conclusion, which may be driven by the other side.
@@ -1440,11 +1557,11 @@ def _build_pass_fail_block(
         border_color = ClassicalColors.CLAY
         text_color = ClassicalColors.CLAY
     if under_uel is None:
-        comparison = f"UEL ${uel:,.2f}  {_cmp(uel)}  TM ${tm:,.2f}"
+        comparison = f"UEL ${_usd(uel)}  {_cmp(uel)}  TM ${_usd(tm)}"
     else:
         comparison = (
-            f"Overstatement UEL ${uel:,.2f}  {user_text(_cmp(uel))}  TM ${tm:,.2f}<br/>"
-            f"Understatement UEL ${under_uel:,.2f}  {user_text(_cmp(under_uel))}  TM ${tm:,.2f}"
+            f"Overstatement UEL ${_usd(uel)}  {_cmp(uel)}  TM ${_usd(tm)}<br/>"
+            f"Understatement UEL ${_usd(under_uel)}  {_cmp(under_uel)}  TM ${_usd(tm)}"
         )
 
     conclusion_line = f"EVALUATION RESULT:  {symbol} {label}"
@@ -1457,7 +1574,8 @@ def _build_pass_fail_block(
                 styles["MemoBody"],
             )
         ],
-        [Paragraph(f'<font size="10">{user_text(comparison)}</font>', styles["MemoBody"])],
+        # Built above from figures and two operators, with its own line break: no user text.
+        [Paragraph(f'<font size="10">{comparison}</font>', styles["MemoBody"])],
         [
             Paragraph(
                 f'<font size="9" color="{user_text(ClassicalColors.OBSIDIAN_500.hexval())}">{user_text(detail_line)}</font>',
@@ -1499,7 +1617,7 @@ def _build_error_summary(
     doc_width: float,
     evaluation_result: dict[str, Any],
 ) -> None:
-    """IMP-01: Error summary statistics block below error detail table."""
+    """Error summary statistics block below error detail table."""
     errors = evaluation_result.get("errors", [])
     if not errors:
         return
@@ -1546,7 +1664,7 @@ def _build_error_summary(
         create_leader_dots(
             "Errors Found", f"{errors_found} of {sample_size} items tested   ({error_rate:.1f}% error rate)"
         ),
-        create_leader_dots("Total Actual Misstatement", f"${total_misstatement:,.2f}"),
+        create_leader_dots("Total Actual Misstatement", f"${_usd(total_misstatement)}"),
         create_leader_dots("All errors", dir_text),
     ]
 
@@ -1560,14 +1678,14 @@ def _build_error_summary(
 
     # Largest single error
     if largest_error:
-        # Sprint 825 (S6): share of the gross (absolute) misstatement, so an
+        # Share of the gross (absolute) misstatement, so an
         # understatement does not shrink the denominator by netting.
         gross_misstatement = sum(abs(e.get("misstatement", 0) or 0) for e in errors)
         largest_pct = largest_amount / gross_misstatement * 100 if gross_misstatement > 0 else 0
         summary_lines.append(
             create_leader_dots(
                 "Largest single error",
-                f"{largest_error.get('item_id', '')}  ${largest_amount:,.2f}  "
+                f"{largest_error.get('item_id', '')}  ${_usd(largest_amount)}  "
                 f"({largest_pct:.1f}% of gross misstatement)",
             )
         )
@@ -1577,14 +1695,14 @@ def _build_error_summary(
     summary_lines.append(
         create_leader_dots(
             "Projected misstatement (overstatements)" if has_under else "Projected misstatement",
-            f"${projected:,.2f}",
+            f"${_usd(projected)}",
         )
     )
     if has_under:
         summary_lines.append(
             create_leader_dots(
                 "Projected misstatement (understatements)",
-                f"${evaluation_result.get('understatement_projected_misstatement') or 0:,.2f}",
+                f"${_usd(evaluation_result.get('understatement_projected_misstatement') or 0)}",
             )
         )
     if expected > 0:
@@ -1594,11 +1712,11 @@ def _build_error_summary(
         summary_lines.append(
             create_leader_dots(
                 "Projection vs. expected",
-                f"${abs(diff):,.2f} {direction_word} expected \u2014 {favorability}",
+                f"${_usd(abs(diff))} {direction_word} expected \u2014 {favorability}",
             )
         )
 
-    # UEL headroom. Sprint 825 (S6): measured against the larger of the two
+    # UEL headroom. Measured against the larger of the two
     # directions' limits — the one that governs the conclusion.
     if _has_understatement_bound(evaluation_result):
         uel = max(uel, evaluation_result.get("understatement_upper_error_limit") or 0)
@@ -1609,7 +1727,7 @@ def _build_error_summary(
         summary_lines.append(
             create_leader_dots(
                 "UEL headroom",
-                f"${tm:,.2f} - ${uel:,.2f} = ${headroom:,.2f}",
+                f"${_usd(tm)} - ${_usd(uel)} = ${_usd(headroom)}",
             )
         )
         summary_lines.append(
@@ -1631,21 +1749,21 @@ def _build_uel_derivation(
     evaluation_result: dict[str, Any],
     design_result: Optional[dict[str, Any]],
 ) -> None:
-    """BUG-03: UEL derivation block showing the upper-error-limit computation.
+    """UEL derivation block showing the upper-error-limit computation.
 
-    Sprint 825: derives each direction's limit separately when the result
-    carries the understatement bound (S6), and shows the random method's basic
-    precision formula, which is non-zero for a sample with no misstatement found (S3).
+    Derives each direction's limit separately when the result
+    carries the understatement bound, and shows the random method's basic
+    precision formula, which is non-zero for a sample with no misstatement found.
     """
     errors = evaluation_result.get("errors", [])
-    # Sprint 805 (A-1): the engagement's own confidence level. This block used to
-    # print factors from a hardcoded 95% table no matter what the engagement had
-    # selected.
+    # The engagement's own confidence level, never a fixed 95%.
     confidence_level = evaluation_result.get("confidence_level", 0.95) or 0.95
     bp = evaluation_result.get("basic_precision", 0)
     tm = evaluation_result.get("tolerable_misstatement", 0)
     is_random = evaluation_result.get("method", "mus") == "random"
     has_under = _has_understatement_bound(evaluation_result)
+    strata = _strata_by_key(evaluation_result)
+    remainder = strata.get("remainder", {})
 
     # Get sampling interval (MUS only — a simple random sample has none)
     si = 0.0
@@ -1669,11 +1787,17 @@ def _build_uel_derivation(
         population_value = evaluation_result.get("population_value", 0) or 0
         n = evaluation_result.get("sample_size", 0) or 0
         evaluated = evaluation_result.get("evaluated_count", 0) or 0
+        if remainder:
+            population_value = remainder.get("population_value", 0) or 0
+            evaluated = remainder.get("items_evaluated", 0) or 0
+            n = max(n - (strata.get("high_value", {}).get("items_evaluated", 0) or 0), 0)
         if evaluated and n:
             n = min(n, evaluated)
         story.append(
             Paragraph(
-                "Formula: Population Value × Confidence Factor at 0 errors ÷ Sample Size",
+                "Formula: Remainder Value × Confidence Factor at 0 errors ÷ Items Sampled from the Remainder"
+                if remainder
+                else "Formula: Population Value × Confidence Factor at 0 errors ÷ Sample Size",
                 styles["MemoBody"],
             )
         )
@@ -1683,12 +1807,12 @@ def _build_uel_derivation(
         if population_value > 0 and n > 0 and abs(population_value * conf_factor / n - bp) < 0.01:
             story.append(
                 Paragraph(
-                    f"Computation: ${population_value:,.2f} × {conf_factor:.4f} ÷ {user_text(n)} = ${bp:,.2f}",
+                    f"Computation: ${_usd(population_value)} × {conf_factor:.4f} ÷ {user_text(n)} = ${_usd(bp)}",
                     styles["MemoBody"],
                 )
             )
         else:
-            story.append(Paragraph(f"Basic Precision = ${bp:,.2f}", styles["MemoBody"]))
+            story.append(Paragraph(f"Basic Precision = ${_usd(bp)}", styles["MemoBody"]))
         story.append(
             Paragraph(
                 "<i>Sampling risk remains when no misstatement is found (ISA 530; PCAOB AS 2315), "
@@ -1711,7 +1835,7 @@ def _build_uel_derivation(
         )
         story.append(
             Paragraph(
-                f"Computation: ${si:,.2f} × {conf_factor:.4f} = ${bp_computed:,.2f}",
+                f"Computation: ${_usd(si)} × {conf_factor:.4f} = ${_usd(bp_computed)}",
                 styles["MemoBody"],
             )
         )
@@ -1724,7 +1848,7 @@ def _build_uel_derivation(
             )
         )
     else:
-        story.append(Paragraph(f"Basic Precision = ${bp:,.2f}", styles["MemoBody"]))
+        story.append(Paragraph(f"Basic Precision = ${_usd(bp)}", styles["MemoBody"]))
     if has_under:
         story.append(
             Paragraph(
@@ -1734,9 +1858,8 @@ def _build_uel_derivation(
         )
     story.append(Spacer(1, 6))
 
-    # One block per direction. A result without the understatement bound (from
-    # before Sprint 825) is derived as a single block over all errors, as it was
-    # computed.
+    # One block per direction. A result without the understatement bound (from an older client) is derived
+    # as a single block over all errors.
     if has_under:
         sides = [
             (
@@ -1775,20 +1898,36 @@ def _build_uel_derivation(
         )
         step += 1
         if is_random and side_errors:
-            total = sum(abs(e.get("misstatement", 0) or 0) for e in side_errors)
-            sample_value = evaluation_result.get("sample_value", 0) or 0
-            population_value = evaluation_result.get("population_value", 0) or 0
+            found_in_full = sum(abs(e.get("misstatement", 0) or 0) for e in side_errors if _is_high_value(e))
+            total = sum(abs(e.get("misstatement", 0) or 0) for e in side_errors if not _is_high_value(e))
+            sample_value = (remainder or evaluation_result).get("sample_value", 0) or 0
+            population_value = (remainder or evaluation_result).get("population_value", 0) or 0
             story.append(
                 Paragraph(
-                    "Formula: Σ |misstatement| ÷ Sample Value × Population Value",
+                    "Formula: misstatement found in the high-value stratum + Σ |sampled misstatement| ÷ Sampled "
+                    "Value × Remainder Value"
+                    if remainder
+                    else "Formula: Σ |misstatement| ÷ Sample Value × Population Value",
                     styles["MemoBody"],
                 )
             )
-            if sample_value > 0:
+            if remainder:
+                sampled_part = (
+                    f"${_usd(total)} ÷ ${_usd(sample_value)} × ${_usd(population_value)}"
+                    if sample_value > 0
+                    else "$0.00"
+                )
                 story.append(
                     Paragraph(
-                        f"Computation: ${total:,.2f} ÷ ${sample_value:,.2f} × "
-                        f"${population_value:,.2f} = ${projected:,.2f}",
+                        f"Computation: ${_usd(found_in_full)} + {sampled_part} = ${_usd(projected)}",
+                        styles["MemoBody"],
+                    )
+                )
+            elif sample_value > 0:
+                story.append(
+                    Paragraph(
+                        f"Computation: ${_usd(total)} ÷ ${_usd(sample_value)} × "
+                        f"${_usd(population_value)} = ${_usd(projected)}",
                         styles["MemoBody"],
                     )
                 )
@@ -1799,14 +1938,14 @@ def _build_uel_derivation(
             for i, err in enumerate(sorted_errors, 1):
                 tainting = err.get("tainting", 0)
                 item_id = err.get("item_id", f"Error {i}")
-                if abs(err.get("recorded_amount", 0) or 0) >= si:
-                    # Sprint 824: examined with certainty, not sampled — its
-                    # actual misstatement enters as-is.
+                if _is_high_value(err) or abs(err.get("recorded_amount", 0) or 0) >= si:
+                    # Examined with certainty, not sampled — its actual misstatement enters as-is.
                     proj_amount = abs(err.get("misstatement", 0) or 0)
+                    why = "high-value stratum" if _is_high_value(err) else "recorded amount at or above the interval"
                     story.append(
                         Paragraph(
-                            f"Error {user_text(i)} ({user_text(item_id)}, recorded amount at or above the interval, "
-                            f"examined rather than sampled): actual misstatement ${proj_amount:,.2f}",
+                            f"Error {user_text(i)} ({user_text(item_id)}, {user_text(why)}, "
+                            f"examined rather than sampled): actual misstatement ${_usd(proj_amount)}",
                             styles["MemoBody"],
                         )
                     )
@@ -1815,19 +1954,19 @@ def _build_uel_derivation(
                     story.append(
                         Paragraph(
                             f"Error {user_text(i)} ({user_text(item_id)}, tainting {tainting:.1%}): "
-                            f"{tainting:.4f} × ${si:,.2f} = ${proj_amount:,.2f}",
+                            f"{tainting:.4f} × ${_usd(si)} = ${_usd(proj_amount)}",
                             styles["MemoBody"],
                         )
                     )
                 projected_sum += proj_amount
             story.append(
                 Paragraph(
-                    f"Total Projected Misstatement{user_text(suffix)}: ${projected_sum:,.2f}",
+                    f"Total Projected Misstatement{user_text(suffix)}: ${_usd(projected_sum)}",
                     styles["MemoBody"],
                 )
             )
         else:
-            story.append(Paragraph(f"Projected Misstatement = ${projected:,.2f}", styles["MemoBody"]))
+            story.append(Paragraph(f"Projected Misstatement = ${_usd(projected)}", styles["MemoBody"]))
         story.append(Spacer(1, 6))
 
         # Incremental Allowance
@@ -1839,13 +1978,15 @@ def _build_uel_derivation(
             if is_random:
                 story.append(
                     Paragraph(
-                        "Formula: Projected Misstatement × Confidence Factor ÷ √(Sample Size)",
+                        "Formula: Misstatement Projected to the Remainder × Confidence Factor ÷ √(Items Sampled)"
+                        if remainder
+                        else "Formula: Projected Misstatement × Confidence Factor ÷ √(Sample Size)",
                         styles["MemoBody"],
                     )
                 )
                 story.append(
                     Paragraph(
-                        f"Incremental Allowance = ${incremental:,.2f}. <i>This allowance for "
+                        f"Incremental Allowance = ${_usd(incremental)}. <i>This allowance for "
                         "misstatements found is a Paciolus convention, not prescribed by the "
                         "standard.</i>",
                         styles["MemoBody"],
@@ -1868,10 +2009,12 @@ def _build_uel_derivation(
                         styles["MemoBodySmall"],
                     )
                 )
-                sampled = [e for e in side_errors if abs(e.get("recorded_amount", 0) or 0) < si]
+                sampled = [
+                    e for e in side_errors if not _is_high_value(e) and abs(e.get("recorded_amount", 0) or 0) < si
+                ]
                 sorted_errors = sorted(sampled, key=lambda e: e.get("tainting", 0), reverse=True)
                 inc_sum = 0.0
-                # Sprint 805: the engagement's own confidence level, and the engine's
+                # The engagement's own confidence level, and the engine's
                 # own increments — not a hardcoded 95% table.
                 factors = _get_incremental_factors(confidence_level)
                 for i, err in enumerate(sorted_errors):
@@ -1883,15 +2026,15 @@ def _build_uel_derivation(
                     story.append(
                         Paragraph(
                             f"Error {user_text(i + 1)} ({user_text(item_id)}): factor {factor:.2f} − 1.0 = {factor - 1.0:.2f}; "
-                            f"{tainting:.4f} × ${si:,.2f} × {factor - 1.0:.2f} = ${inc_amount:,.2f}",
+                            f"{tainting:.4f} × ${_usd(si)} × {factor - 1.0:.2f} = ${_usd(inc_amount)}",
                             styles["MemoBody"],
                         )
                     )
                 story.append(
-                    Paragraph(f"Total Incremental Allowance{user_text(suffix)}: ${inc_sum:,.2f}", styles["MemoBody"])
+                    Paragraph(f"Total Incremental Allowance{user_text(suffix)}: ${_usd(inc_sum)}", styles["MemoBody"])
                 )
             else:
-                story.append(Paragraph(f"Incremental Allowance = ${incremental:,.2f}", styles["MemoBody"]))
+                story.append(Paragraph(f"Incremental Allowance = ${_usd(incremental)}", styles["MemoBody"]))
             story.append(Spacer(1, 6))
 
         # Upper Error Limit
@@ -1899,10 +2042,10 @@ def _build_uel_derivation(
         step += 1
         if incremental > 0:
             formula = "UEL = Basic Precision + Projected Misstatement + Incremental Allowance"
-            computation = f"UEL = ${bp:,.2f} + ${projected:,.2f} + ${incremental:,.2f} = ${uel:,.2f}"
+            computation = f"UEL = ${_usd(bp)} + ${_usd(projected)} + ${_usd(incremental)} = ${_usd(uel)}"
         else:
             formula = "UEL = Basic Precision + Projected Misstatement"
-            computation = f"UEL = ${bp:,.2f} + ${projected:,.2f} = ${uel:,.2f}"
+            computation = f"UEL = ${_usd(bp)} + ${_usd(projected)} = ${_usd(uel)}"
         story.append(Paragraph(formula, styles["MemoBody"]))
         story.append(Paragraph(computation, styles["MemoBody"]))
 
@@ -1915,7 +2058,7 @@ def _build_uel_derivation(
         operator = "≤" if within else "&gt;"
         story.append(
             Paragraph(
-                f'<font color="{user_text(color.hexval())}">UEL (${uel:,.2f}) {user_text(operator)} TM (${tm:,.2f}) → {user_text(verdict)}</font>',
+                f'<font color="{user_text(color.hexval())}">UEL (${_usd(uel)}) {user_text(operator)} TM (${_usd(tm)}) → {user_text(verdict)}</font>',
                 styles["MemoBody"],
             )
         )

@@ -1,12 +1,10 @@
 /**
  * Testing config field definitions for the practice settings page and the
- * per-tool settings drawer.
- * Sprint 519 Phase 4: Extracted from page.tsx to reduce page LOC.
- * Sprint 836: every key is the engine config field name the backend applies.
+ * per-tool settings drawer. Every key is the engine config field name the backend applies.
  */
 
 export const JE_THRESHOLDS = [
-  { key: 'round_amount_threshold', label: 'Round Amount Minimum', description: 'Only flag amounts above this', prefix: '$' },
+  { key: 'round_amount_threshold', label: 'Round Amount Minimum', description: 'Only flag amounts at or above this', prefix: '$' },
   { key: 'unusual_amount_stddev', label: 'Unusual Amount Sensitivity', description: 'Standard deviations from mean', step: 0.5, min: 1, max: 5 },
   { key: 'single_user_volume_pct', label: 'User Volume Threshold', description: 'Flag users posting more than this % of entries', suffix: '%', displayScale: 100, fallback: 25, min: 5, max: 80 },
   { key: 'backdate_days_threshold', label: 'Backdating Threshold', description: 'Days between posting and entry date', suffix: 'days', integer: true, fallback: 30, min: 7, max: 180 },
@@ -22,7 +20,7 @@ export const JE_TOGGLES = [
 ]
 
 export const AP_THRESHOLDS = [
-  { key: 'round_amount_threshold', label: 'Round Amount Minimum', description: 'Only flag amounts above this', prefix: '$' },
+  { key: 'round_amount_threshold', label: 'Round Amount Minimum', description: 'Only flag amounts at or above this', prefix: '$' },
   { key: 'duplicate_days_window', label: 'Duplicate Date Window', description: 'Days to check for fuzzy duplicates', suffix: 'days', integer: true, fallback: 30, min: 7, max: 90 },
   { key: 'unusual_amount_stddev', label: 'Unusual Amount Sensitivity', description: 'Standard deviations from vendor mean', step: 0.5, min: 1, max: 5 },
   { key: 'suspicious_keyword_threshold', label: 'Keyword Sensitivity', description: 'Minimum confidence for suspicious keywords', suffix: '%', displayScale: 100, fallback: 60, min: 30, max: 95 },
@@ -39,7 +37,7 @@ export const AP_TOGGLES = [
 ]
 
 export const PAYROLL_THRESHOLDS = [
-  { key: 'round_amount_threshold', label: 'Round Amount Minimum', description: 'Only flag salary amounts above this', prefix: '$' },
+  { key: 'round_amount_threshold', label: 'Round Amount Minimum', description: 'Only flag salary amounts at or above this', prefix: '$' },
   { key: 'unusual_pay_stddev', label: 'Unusual Pay Sensitivity', description: 'Standard deviations from department mean', step: 0.5, min: 1, max: 5 },
   { key: 'benford_min_entries', label: 'Benford Minimum Entries', description: 'Minimum entries for Benford analysis', integer: true, fallback: 500, min: 100, max: 5000, step: 100 },
   { key: 'ghost_min_indicators', label: 'Ghost Employee Min Indicators', description: 'Indicators needed to flag as ghost', integer: true, fallback: 1, min: 1, max: 4 },
@@ -55,7 +53,7 @@ export const PAYROLL_TOGGLES = [
 ]
 
 /**
- * Sprint 839: Three-Way Match engine fields that are not in the saved-settings
+ * Three-Way Match engine fields that are not in the saved-settings
  * drawer but can be set per run on the tool page. Labels and display scaling
  * for the results notice.
  */

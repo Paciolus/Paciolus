@@ -1,5 +1,5 @@
 """
-JE Testing Memo PDF Generator (Sprint 67, refactored Sprint 90, simplified Sprint 157)
+JE Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: PCAOB AS 2401 / ISA 240.
@@ -20,30 +20,34 @@ from pdf import (
 )
 from shared.drill_down import (
     build_drill_down_table,
+    cell_text,
     format_currency,
     safe_str_value,
 )
+from shared.flag_listing import preparer_population_label
 from shared.follow_up_procedures import get_follow_up_procedure
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import csv_note, high_detail_tests, high_heading_counts, high_total
 from shared.memo_template import (
     TestingMemoConfig,
     _roman,
     generate_testing_memo,
 )
+from shared.methodology_record import standard_citation, standard_from_registry, standard_label
 from shared.safe_paragraph import Paragraph, user_text
 
 TEST_DESCRIPTIONS = {
     "unbalanced_entries": "Identifies journal entries where total debits do not equal total credits.",
     "missing_fields": "Flags entries missing critical fields (account, date, or amount).",
     "duplicate_entries": "Detects entries with identical account, date, and amount combinations.",
-    "round_dollar_amounts": "Flags entries with suspiciously round dollar amounts ($10K+).",
+    "round_amounts": "Flags entries at round dollar amounts of {round_amount_threshold} or more.",
     "unusual_amounts": "Uses z-score analysis to identify statistically unusual amounts per account.",
     "benford_law": "Tests first-digit distribution against Benford's Law expected frequencies.",
     "weekend_postings": (
         "Flags entries posted on Saturdays or Sundays, weighted by amount. "
         "A Paciolus convention, not a test named by ISA 240."
     ),
-    # Sprint 831: month_end_clustering and holiday_postings are deliberately absent.
+    # month_end_clustering and holiday_postings are deliberately absent.
     # Their descriptions depend on the run (the auditor's holiday calendar, whether
     # the client-baseline comparison ran), so the memo prints the result's own
     # description instead of a fixed one.
@@ -52,9 +56,9 @@ TEST_DESCRIPTIONS = {
 _JE_CONFIG = TestingMemoConfig(
     title="Journal Entry Testing Memo",
     ref_prefix="JET",
-    # Sprint 869: the engine counts GL lines (one per row), not journal entries —
-    # a 204-entry file of 408 lines printed "Total Journal Entries Tested 408".
-    # Sprint 886: the flagged total counts each line once.
+    # The engine counts GL lines (one per row), not journal entries —
+    # a 204-entry file has 408 lines.
+    # The flagged total counts each line once.
     entry_label="Total GL Lines Tested",
     flagged_label="GL Lines Flagged (distinct lines)",
     flag_unit="GL line",
@@ -64,14 +68,19 @@ _JE_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the General Ledger extract "
         "with reference to professional auditing standards "
-        "(PCAOB AS 2401: Consideration of Fraud in a Financial Statement Audit, "
-        "ISA 240 (Revised): The Auditor's Responsibilities Relating to Fraud in an Audit of Financial Statements):"
+        # Standards are named from backend/standards_registry.py only.
+        f"({standard_citation('AS 2401')}, {standard_citation('ISA 240')}):"
     ),
-    isa_reference="PCAOB AS 2401 (Fraud) and ISA 240 (Revised, Fraud)",
-    standards_note="For periods beginning before 15 December 2026, the earlier versions apply.",
+    isa_reference=f"{standard_label('AS 2401')} and {standard_label('ISA 240')}",
+    standards_note=f"{standard_label('ISA 240')}: {standard_from_registry('ISA 240').applicability}",
     tool_domain="journal_entry_testing",
-    tool="journal_entry_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="journal_entry_testing",  # Procedure library key
 )
+
+
+def _line_amount(entry: dict) -> float:
+    """The size of a journal line. A reversal can be posted as a negative debit or credit."""
+    return float(max(abs(entry.get("debit") or 0), abs(entry.get("credit") or 0)))
 
 
 def _build_benford_section(
@@ -180,14 +189,12 @@ def _build_high_severity_detail(
     """Build detail tables for high-severity flagged entries (DRILL-01).
 
     Shows entry-level detail for unbalanced entries, holiday postings, and
-    other high-severity tests where drill-down aids investigation.
+    other tests where drill-down aids investigation. Each
+    entry's own severity decides; a test's table holds its HIGH entries and
+    its heading says how many of how many it flagged.
     """
     test_results = result.get("test_results", [])
-    high_sev_tests = [
-        tr
-        for tr in test_results
-        if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0 and tr.get("flagged_entries")
-    ]
+    high_sev_tests = high_detail_tests(test_results)
     if not high_sev_tests:
         return section_counter
 
@@ -195,11 +202,11 @@ def _build_high_severity_detail(
     story.append(Paragraph(f"{user_text(section_label)}. High Severity Entry Detail", styles["MemoSection"]))
     story.append(LedgerRule(doc_width))
 
-    for finding_idx, tr in enumerate(high_sev_tests):
+    for finding_idx, (tr, flagged) in enumerate(high_sev_tests):
         test_key = tr.get("test_key", "")
-        flagged = tr.get("flagged_entries", [])
-        if not flagged:
-            continue
+        counts = high_heading_counts(tr, flagged)
+        high_n = high_total(tr, flagged)
+        note = csv_note(tr)
 
         if test_key == "unbalanced_entries":
             rows = []
@@ -214,18 +221,20 @@ def _build_high_severity_detail(
                         format_currency(entry.get("debit", 0)),
                         format_currency(entry.get("credit", 0)),
                         format_currency(details.get("difference", entry.get("debit", 0) - entry.get("credit", 0))),
-                        safe_str_value(entry.get("description"), "")[:40],
+                        cell_text(entry.get("description")),
                     ]
                 )
             build_drill_down_table(
                 story,
                 styles,
                 doc_width,
-                title=f"Unbalanced Entries ({len(flagged)} flagged)",
+                title=f"Unbalanced Entries ({counts})",
                 headers=["JE #", "Date", "Account", "Debit", "Credit", "Difference", "Description"],
                 rows=rows,
-                total_flagged=len(flagged),
-                col_widths=[0.7 * inch, 0.7 * inch, 1.2 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch, 1.6 * inch],
+                total_flagged=high_n,
+                total_label="HIGH entries",
+                csv_note=note,
+                col_widths=[0.7 * inch, 0.85 * inch, 1.15 * inch, 0.8 * inch, 0.8 * inch, 0.8 * inch, 1.5 * inch],
                 right_align_cols=[3, 4, 5],
             )
             procedure = get_follow_up_procedure("journal_entry_testing", "unbalanced_entries")
@@ -237,7 +246,7 @@ def _build_high_severity_detail(
             for fe in flagged:
                 entry = fe.get("entry", {})
                 details = fe.get("details") or {}
-                amt = max(entry.get("debit", 0), entry.get("credit", 0))
+                amt = _line_amount(entry)
                 rows.append(
                     [
                         safe_str_value(entry.get("entry_id")),
@@ -245,7 +254,7 @@ def _build_high_severity_detail(
                         safe_str_value(entry.get("account")),
                         format_currency(amt),
                         safe_str_value(details.get("holiday"), ""),
-                        safe_str_value(entry.get("description"), "")[:30],
+                        cell_text(entry.get("description")),
                         safe_str_value(entry.get("posted_by"), ""),
                     ]
                 )
@@ -253,45 +262,177 @@ def _build_high_severity_detail(
                 story,
                 styles,
                 doc_width,
-                title=f"Holiday Postings ({len(flagged)} flagged)",
+                title=f"Holiday Postings ({counts})",
                 headers=["JE #", "Date", "Account", "Amount", "Holiday", "Description", "Posted By"],
                 rows=rows,
-                total_flagged=len(flagged),
-                col_widths=[0.6 * inch, 0.7 * inch, 1.0 * inch, 0.8 * inch, 1.0 * inch, 1.2 * inch, 1.3 * inch],
+                total_flagged=high_n,
+                total_label="HIGH entries",
+                csv_note=note,
+                col_widths=[0.65 * inch, 0.85 * inch, 1.0 * inch, 0.85 * inch, 0.95 * inch, 1.15 * inch, 1.15 * inch],
                 right_align_cols=[3],
             )
             procedure = get_follow_up_procedure("journal_entry_testing", "holiday_postings")
             if procedure:
                 story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
                 story.append(Spacer(1, 6))
+        elif test_key == "reciprocal_entries" and tr.get("pair_groups") is not None:
+            _build_reciprocal_detail(story, styles, doc_width, tr, high_rows=flagged)
         else:
             # Generic high-severity detail table
             rows = []
             for fe in flagged:
                 entry = fe.get("entry", {})
-                amt = max(entry.get("debit", 0), entry.get("credit", 0))
+                amt = _line_amount(entry)
                 rows.append(
                     [
                         safe_str_value(entry.get("entry_id")),
                         safe_str_value(entry.get("entry_date")),
                         safe_str_value(entry.get("account")),
                         format_currency(amt),
-                        safe_str_value(fe.get("issue"), "")[:50],
+                        cell_text(fe.get("issue")),
                     ]
                 )
             build_drill_down_table(
                 story,
                 styles,
                 doc_width,
-                title=f"{tr.get('test_name', test_key)} ({len(flagged)} flagged)",
+                title=f"{tr.get('test_name', test_key)} ({counts})",
                 headers=["JE #", "Date", "Account", "Amount", "Issue"],
                 rows=rows,
-                total_flagged=len(flagged),
-                col_widths=[0.7 * inch, 0.7 * inch, 1.2 * inch, 0.9 * inch, 3.1 * inch],
+                total_flagged=high_n,
+                total_label="HIGH entries",
+                csv_note=note,
+                col_widths=[0.7 * inch, 0.85 * inch, 1.2 * inch, 0.9 * inch, 2.95 * inch],
                 right_align_cols=[3],
             )
 
     return section_counter + 1
+
+
+def pair_flag_count(fe: dict) -> int:
+    """Flags a flagged entry stands for: its pair flags, else 1.
+
+    The reciprocal test reports each row once with ``pair_flags_by_severity``. Figures that count flags read
+    this, one flag per pair and row.
+    """
+    pair_flags = (fe.get("details") or {}).get("pair_flags_by_severity")
+    if isinstance(pair_flags, dict):
+        return sum(int(v) for v in pair_flags.values())
+    return 1
+
+
+def compress_rows(rows: list[int], limit_chars: int = 240) -> str:
+    """Row numbers as ranges ("2-6, 9, 12-20"); cut at ``limit_chars`` with a count."""
+    parts: list[str] = []
+    ordered = sorted(rows)
+    i = 0
+    while i < len(ordered):
+        j = i
+        while j + 1 < len(ordered) and ordered[j + 1] == ordered[j] + 1:
+            j += 1
+        parts.append(str(ordered[i]) if i == j else f"{ordered[i]}-{ordered[j]}")
+        i = j + 1
+    text = ", ".join(parts)
+    if len(text) > limit_chars:
+        text = text[:limit_chars].rsplit(", ", 1)[0] + f", ... ({len(ordered):,} rows; the CSV export lists every row)"
+    return text
+
+
+def _build_reciprocal_detail(
+    story: list, styles: dict, doc_width: float, tr: dict[str, Any], *, high_rows: list[dict]
+) -> None:
+    """Reciprocal entries: each HIGH row once, then the pair groups it belongs to.
+
+    Partners are not listed pair by pair: each row names its group and partner
+    count, and each group lists its rows once with the rule that pairs them.
+    A row is listed when its own severity (its most severe
+    pair) is HIGH; the groups shown are the ones those rows are in.
+    """
+    flagged = high_rows
+    shown_groups = {safe_str_value((fe.get("details") or {}).get("pair_group"), "") for fe in flagged}
+    groups = [g for g in (tr.get("pair_groups") or []) if safe_str_value(g.get("group_id"), "") in shown_groups]
+    pair_total = sum(int(g.get("pair_count", 0)) for g in groups)
+    rows = []
+    for fe in flagged:
+        entry = fe.get("entry", {})
+        details = fe.get("details") or {}
+        amt = _line_amount(entry)
+        rows.append(
+            [
+                safe_str_value(entry.get("entry_id")),
+                str(entry.get("row_number", "")),
+                safe_str_value(entry.get("posting_date") or entry.get("entry_date")),
+                safe_str_value(entry.get("account")),
+                format_currency(amt),
+                f"{int(details.get('partner_count', 0)):,}",
+                safe_str_value(details.get("pair_group"), ""),
+                safe_str_value(details.get("reversal_category"), "").replace("_", "-"),
+            ]
+        )
+    build_drill_down_table(
+        story,
+        styles,
+        doc_width,
+        title=(
+            f"{tr.get('test_name', 'Reciprocal Entries')} ({high_heading_counts(tr, flagged)}; "
+            f"{pair_total:,} pairs in {len(groups):,} group{'' if len(groups) == 1 else 's'})"
+        ),
+        headers=["JE #", "Row", "Date", "Account", "Amount", "Partners", "Group", "Most severe pair"],
+        rows=rows,
+        total_flagged=high_total(tr, flagged),
+        total_label="HIGH entries",
+        csv_note=csv_note(tr),
+        col_widths=[
+            0.7 * inch,
+            0.45 * inch,
+            0.85 * inch,
+            1.05 * inch,
+            0.85 * inch,
+            0.65 * inch,
+            0.5 * inch,
+            1.55 * inch,
+        ],
+        right_align_cols=[1, 4, 5],
+    )
+    group_rows = []
+    for g in groups:
+        members = g.get("members") or []
+        debit_rows = [m.get("row_number", 0) for m in members if m.get("side") in ("debit", "both")]
+        credit_rows = [m.get("row_number", 0) for m in members if m.get("side") in ("credit", "both")]
+        dates = g.get("dates") or []
+        group_rows.append(
+            [
+                safe_str_value(g.get("group_id")),
+                format_currency(g.get("amount", 0)),
+                (f"{dates[0]} to {dates[-1]}" if len(dates) > 1 else (dates[0] if dates else "")),
+                compress_rows(debit_rows),
+                compress_rows(credit_rows),
+                f"{int(g.get('pair_count', 0)):,}",
+            ]
+        )
+    if group_rows:
+        story.append(
+            Paragraph(
+                f"<i>{user_text(groups[0].get('rule', ''))} Each group's pairs follow from its rows and this rule.</i>",
+                styles["MemoBodySmall"],
+            )
+        )
+        story.append(Spacer(1, 4))
+        build_drill_down_table(
+            story,
+            styles,
+            doc_width,
+            title="Reciprocal pair groups",
+            headers=["Group", "Amount", "Dates", "Debit rows", "Credit rows", "Pairs"],
+            rows=group_rows,
+            total_flagged=len(group_rows),
+            col_widths=[0.5 * inch, 0.9 * inch, 1.2 * inch, 1.9 * inch, 1.9 * inch, 0.6 * inch],
+            right_align_cols=[1, 5],
+        )
+    procedure = get_follow_up_procedure("journal_entry_testing", "reciprocal_entries")
+    if procedure:
+        story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
+        story.append(Spacer(1, 6))
 
 
 def _build_preparer_analysis(
@@ -315,11 +456,13 @@ def _build_preparer_analysis(
 
     for tr in test_results:
         for fe in tr.get("flagged_entries", []):
-            total_flagged_count += 1
+            # A reciprocal row counts as the pair flags it stands for.
+            weight = pair_flag_count(fe)
+            total_flagged_count += weight
             posted_by = (fe.get("entry") or {}).get("posted_by")
             if posted_by:
-                total_flagged_with_preparer += 1
-                preparer_flagged[posted_by] += 1
+                total_flagged_with_preparer += weight
+                preparer_flagged[posted_by] += weight
 
     # Only render if >60% of flagged entries have preparer info
     if total_flagged_count == 0 or total_flagged_with_preparer / total_flagged_count < 0.6:
@@ -331,7 +474,8 @@ def _build_preparer_analysis(
 
     story.append(
         Paragraph(
-            f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} flagged entries "
+            f"{user_text(total_flagged_with_preparer)} of {user_text(total_flagged_count)} "
+            f"{preparer_population_label(test_results)} "
             f"({total_flagged_with_preparer / total_flagged_count:.0%}) include preparer identification. "
             "The following table shows the top preparers by flagged entry count:",
             styles["MemoBody"],
@@ -407,6 +551,6 @@ def generate_je_testing_memo(
         source_context_note=source_context_note,
         fiscal_year_end=fiscal_year_end,
         build_extra_sections=_build_je_extra_sections,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

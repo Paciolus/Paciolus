@@ -1,14 +1,14 @@
 """
-Tests for Pre-Flight Report Memo Generator — Sprint 517
+Tests for Pre-Flight Report Memo Generator
 
 Covers:
 - PDF generation (basic, with options, edge cases)
-- Score breakdown rendering (IMP-01)
-- TB balance check section (BUG-04)
-- Column detection section with low-confidence notes (IMP-02)
-- Data quality issues table with tests_affected sort (IMP-04)
-- Affected items list (IMP-03)
-- Conclusion text generation (BUG-03)
+- Score breakdown rendering
+- TB balance check section
+- Column detection section with low-confidence notes
+- Data quality issues table with tests_affected sort
+- Affected items list
+- Conclusion text generation
 - Framework support (FASB/GASB)
 - Guardrail compliance (terminology, ISA references, disclaimer)
 - Export route registration
@@ -215,7 +215,7 @@ class TestPreflightMemoGeneration:
 
 
 class TestPreflightScoreBreakdown:
-    """Test score breakdown section (IMP-01)."""
+    """Test score breakdown section."""
 
     def test_score_breakdown_generates(self):
         result = _make_preflight_with_score_breakdown()
@@ -253,7 +253,7 @@ class TestPreflightScoreBreakdown:
 
 
 class TestPreflightBalanceCheck:
-    """Test TB balance check section (BUG-04)."""
+    """Test TB balance check section."""
 
     def test_balanced_generates(self):
         result = _make_preflight_with_balance_check(balanced=True)
@@ -280,7 +280,7 @@ class TestPreflightBalanceCheck:
 
 
 class TestPreflightColumnDetection:
-    """Test column detection section with low-confidence notes (IMP-02)."""
+    """Test column detection section with low-confidence notes."""
 
     def test_columns_render(self):
         result = _make_preflight_result()
@@ -332,7 +332,7 @@ class TestPreflightIssues:
 
 
 class TestPreflightConclusion:
-    """Test conclusion text generation (BUG-03)."""
+    """Test conclusion text generation."""
 
     def test_clean_conclusion(self):
         result = _make_preflight_result()
@@ -361,12 +361,12 @@ class TestPreflightConclusion:
         conclusion = _build_conclusion(result, "test.xlsx")
         assert "87.3" in conclusion
 
-    # ── Sprint 667 Issue 4: severity-keyed conclusion contract ────
+    # ── Severity-keyed conclusion contract ────
 
     _FORBIDDEN_PHRASE = "do not prevent diagnostic testing from proceeding"
 
-    def test_conclusion_high_severity_routes_to_review_required(self):
-        """Any high-severity issue must route to 'Review Required' and
+    def test_conclusion_high_severity_blocks_reliance(self):
+        """Any high-severity issue prints the engine's own assessment and
         must NOT contain the legacy 'do not prevent' phrase."""
         result = _make_preflight_result(readiness_score=72.0, readiness_label="Review Recommended")
         result["issues"] = [
@@ -382,24 +382,25 @@ class TestPreflightConclusion:
             }
         ]
         conclusion = _build_conclusion(result, "high_sev_tb.csv")
-        assert "Review Required" in conclusion
+        assert "assessed as Review Recommended" in conclusion
         assert self._FORBIDDEN_PHRASE not in conclusion
         assert "do not record conclusions" in conclusion
 
-    def test_conclusion_medium_only_routes_to_ready_with_caveats(self):
-        """Medium-only issues route to 'Ready with caveats' (never 'Review Required')."""
+    def test_conclusion_medium_only_lists_caveats(self):
+        """Medium-only issues are caveats, under the engine's own assessment."""
         result = _make_preflight_with_issues()  # null + duplicates medium, mixed_signs low
         conclusion = _build_conclusion(result, "med_only_tb.csv")
-        assert "Ready with caveats" in conclusion
+        assert f"assessed as {result['readiness_label']}" in conclusion
+        assert "subject to the following caveat" in conclusion
         assert "Review Required" not in conclusion
         assert self._FORBIDDEN_PHRASE not in conclusion
 
     def test_conclusion_skipped_balance_check_does_not_report_oob(self):
-        """Sprint 667 Issue 12: when balance check is skipped (multi-column TB),
+        """When balance check is skipped (multi-column TB),
         the conclusion must NOT report 'out of balance by $0.00'."""
         result = _make_preflight_with_balance_check(balanced=False)
         # Mark as skipped — sentinel returned by _check_tb_balance for
-        # multi-column layouts (Sprint 667).
+        # multi-column layouts.
         result["balance_check"]["skipped"] = True
         result["balance_check"]["difference"] = 0.0
         result["issues"] = [
@@ -419,7 +420,7 @@ class TestPreflightConclusion:
         ]
         conclusion = _build_conclusion(result, "multi_col_tb.pdf")
         assert "out of balance" not in conclusion
-        assert "Ready with caveats" in conclusion
+        assert "assessed as Ready. The file is suitable" in conclusion
 
 
 # =============================================================================
@@ -433,8 +434,7 @@ class TestPreflightMemoGuardrails:
     def test_isa_references_present(self):
         source = inspect.getsource(inspect.getmodule(generate_preflight_memo))
         assert "ISA 500" in source
-        assert "ISA 330" in source
-        assert "ISA 315" in source
+        assert "ISA 330" not in source and "ISA 315" not in source  # order 45: neither governs the checks
 
     def test_disclaimer_called(self):
         source = inspect.getsource(generate_preflight_memo)

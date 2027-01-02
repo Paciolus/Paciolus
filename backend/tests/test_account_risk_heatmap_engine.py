@@ -1,4 +1,4 @@
-"""Tests for account_risk_heatmap_engine (Sprint 627)."""
+"""Tests for account_risk_heatmap_engine."""
 
 from __future__ import annotations
 
@@ -248,7 +248,7 @@ class TestCsvExport:
 
 
 # =============================================================================
-# Sprint 889 (CEO brief 14A, review TQ-04): fixed expectations
+# Fixed expectations
 # =============================================================================
 # Worked by hand, not taken from the engine:
 #   high, materiality 90, confidence 0.5  -> 3 x log10(90 + 10) x 0.5 = 3 x 2 x 0.5 = 3.000

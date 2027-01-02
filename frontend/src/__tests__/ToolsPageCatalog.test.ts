@@ -1,5 +1,5 @@
 /**
- * Sprint 893 (16A follow-up): the tools page's table agrees with the generated catalog and
+ * The tools page's table agrees with the generated catalog and
  * the ledger. Its test counts are derived (testCountFor); this checks that no row types a
  * count in again, and that each row the catalog knows has the catalog's href and category.
  */

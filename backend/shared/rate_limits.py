@@ -1,26 +1,22 @@
 """
 Paciolus API — Rate Limiting Configuration
 
-Sprint 279: Custom key_func that only trusts X-Forwarded-For from
+Custom key_func that only trusts X-Forwarded-For from
 configured proxy IPs, preventing rate-limit bypass via header spoofing.
 
-Sprint 306: User-aware rate limiting with tiered policies.
+User-aware rate limiting with tiered policies.
 - Authenticated users keyed by user ID (independent buckets per user)
 - Anonymous requests keyed by client IP (existing behavior preserved)
 - TieredLimit str subclass: backward-compatible with existing == / .split()
   comparisons while also being callable for slowapi dynamic resolution
 - Tier policies: anonymous/free/solo/professional/enterprise x 5 categories (an unknown tier gets anonymous)
 
-Maintenance Status (Sprint 444, revised Sprint 786b):
-    slowapi (0.1.10) is maintained at low frequency, not unmaintained. The
-    Sprint 444 note here read "last release Oct 2022", which was wrong when
-    written: 0.1.8 shipped 2023-04-07 and 0.1.9 on 2024-02-05. Verified
-    against PyPI's release history on 2026-10-22, which also shows 0.1.10 on
-    2026-06-13 — during this repository's dormancy, after a two-year gap. The
-    wheel now declares support through Python 3.13.
+Maintenance Status:
+    slowapi (0.1.10) is maintained at low frequency, not unmaintained: its
+    releases can be two years apart. The wheel declares support through
+    Python 3.13.
 
-    The structural argument is unchanged and is what actually carries the
-    risk: slowapi is a thin wrapper around the `limits` library, which IS
+    What carries the risk is structural: slowapi is a thin wrapper around the `limits` library, which IS
     actively maintained (https://github.com/alisaifee/limits, v5.8.0). The
     rate-limiting logic — token bucket, sliding window, storage backends —
     lives in `limits`, not slowapi, which adds ~200 lines of Starlette glue.
@@ -30,9 +26,7 @@ Maintenance Status (Sprint 444, revised Sprint 786b):
     Decision: stay on slowapi, now pinned at 0.1.10. A migration to custom
     Starlette middleware wrapping `limits` directly is documented in
     docs/runbooks/rate-limiter-modernization.md but remains deferred until
-    slowapi becomes incompatible with a future Starlette version. The 2026
-    release makes that deadline less likely to arrive unannounced, but does
-    not change the plan.
+    slowapi becomes incompatible with a future Starlette version.
 
 Storage Backend:
     When REDIS_URL is configured, rate-limit counters are persisted in Redis
@@ -41,28 +35,28 @@ Storage Backend:
     horizontal scaling.  When REDIS_URL is empty (default), in-memory counters
     are used — suitable for single-instance development.
 
-Storage Outage Behavior (Sprint 774):
+Storage Outage Behavior:
     A Redis outage must never take the API down.  The limiter is built with
     ``in_memory_fallback_enabled=True``, so a storage failure degrades to
     in-process counters (same limit values) and self-heals when Redis
-    returns.  Before Sprint 774 a storage error propagated out of the limit
-    check as HTTP 500 on every rate-limited route — i.e. the entire API,
-    health probes included — and strict mode additionally refused to boot,
-    leaving no recovery path without operator action.  That combination took
-    production down for ~5.5 months in 2026.
+    returns.  Without the fallback a storage error would propagate out of
+    the limit check as HTTP 500 on every rate-limited route — i.e. the
+    entire API, health probes included.
 
     ``RATE_LIMIT_STORAGE_FAILURE_POLICY`` (config.py) selects the boot
-    posture: ``degrade`` (default) or ``fail_closed`` (old behavior).
+    posture: ``degrade`` (default) or ``fail_closed``.
     Live state is reported by get_storage_health() and surfaced on
     /health/ready.
 """
 
 import logging
+import re
 from collections.abc import Callable, Sequence
 from contextvars import ContextVar
 from typing import Any
 
 from fastapi.routing import iter_route_contexts
+from limits import parse as parse_limit
 from slowapi import Limiter
 from slowapi.middleware import SlowAPIMiddleware, _should_exempt, sync_check_limits
 from starlette.middleware.base import RequestResponseEndpoint
@@ -72,6 +66,7 @@ from starlette.routing import BaseRoute, Match
 from starlette.types import Scope
 
 from security_middleware import get_client_ip as _canonical_get_client_ip
+from shared.error_responses import send_error
 
 _logger = logging.getLogger(__name__)
 
@@ -180,6 +175,17 @@ class TieredLimit(str):
         return tier_limits.get(self._category, str(self))
 
 
+class AnonymousTierLimit(TieredLimit):
+    """The anonymous tier's limit, whoever is signed in.
+
+    For routes keyed by IP address: the amount is part of the counter's key, so a limit that changed
+    with the caller's plan would give one address a separate counter per plan.
+    """
+
+    def __call__(self) -> str:
+        return get_tier_policies()["anonymous"].get(self._category, str(self))
+
+
 # ---------------------------------------------------------------------------
 # Key function — user-aware
 # ---------------------------------------------------------------------------
@@ -202,20 +208,29 @@ def _get_rate_limit_key(request: Request) -> str:
     return key
 
 
+def get_ip_rate_limit_key(request: Request) -> str:
+    """The client's IP address, signed in or not.
+
+    For the routes a person uses before signing in: they are limited per address, so holding a
+    session does not give the caller another counter.
+    """
+    key = _get_client_ip(request)
+    _probe_key_derivation(request, key)
+    return key
+
+
 def _get_client_ip(request: Request) -> str:
     """Delegate to canonical get_client_ip() in security_middleware."""
     return _canonical_get_client_ip(request)
 
 
 # ---------------------------------------------------------------------------
-# Key-derivation probe (Sprint 870, issue #274)
+# Key-derivation probe
 # ---------------------------------------------------------------------------
-# Production returned zero 429s since 2026-10-01 while the same commit limits
-# correctly locally. A 300-request burst on 2026-11-16 got 300 x 200, which
-# rules out per-worker memory counters and points at the key: if the anonymous
-# key changes per request, no bucket ever fills. Nothing in the logs records
-# the key, so this probe does — for the first _KEY_PROBE_LIMIT anonymous
-# derivations per worker process, then it goes quiet.
+# If the anonymous key changes per request, no bucket ever fills and no limit
+# fires. Nothing else in the logs records the key, so this probe does — for the
+# first _KEY_PROBE_LIMIT anonymous derivations per worker process, then it goes
+# quiet.
 #
 # Privacy: addresses that are not globally routable (RFC 1918, CGNAT
 # 100.64/10, loopback, link-local) are infrastructure — Render's proxies — and
@@ -308,7 +323,7 @@ def _resolve_storage_uri() -> str:
       a bad URI cannot recover on its own anyway.
 
     Under ``RATE_LIMIT_STORAGE_FAILURE_POLICY=fail_closed`` an unreachable
-    backend raises RuntimeError instead (pre-Sprint-774 behavior).
+    backend raises RuntimeError instead.
     """
     global _storage_reachable_at_boot
 
@@ -345,14 +360,11 @@ def _resolve_storage_uri() -> str:
     # Probe reachability so a dead backend is visible at startup rather than
     # on the first user request.
     #
-    # IMPORTANT: limits' Storage.check() signals failure by RETURNING False,
-    # not by raising — its body is `try: return ping() except: return False`.
-    # Code that only catches exceptions therefore treats a dead backend as
-    # healthy. The pre-Sprint-774 implementation made exactly that mistake,
-    # so its "fail-closed" guarantee never actually fired: the app booted
-    # against a dead Redis and then raised on the first incr(), surfacing as
-    # HTTP 500 on every rate-limited route. The old tests passed only because
-    # they mocked check() to raise, which real RedisStorage never does.
+    # IMPORTANT: limits' Storage.check() signals failure by RETURNING False, not by raising — its body is
+    # `try: return ping() except: return False`. Code that only catches exceptions therefore treats a dead
+    # backend as healthy. The app would then boot against a dead Redis and raise on the first incr(),
+    # surfacing as HTTP 500 on every rate-limited route. A test must mock check() to return False: real
+    # RedisStorage never raises from it.
     try:
         reachable = bool(storage.check())
         probe_error: str = "" if reachable else "storage.check() returned False (ping failed)"
@@ -391,10 +403,7 @@ _storage_uri = _resolve_storage_uri()
 def _installed_slowapi_version() -> str:
     """The slowapi version actually installed, or "unknown".
 
-    Read from package metadata rather than hardcoded. Sprint 786b found the
-    version written out by hand in six places, every one of which the 0.1.9 ->
-    0.1.10 bump falsified. A banner that states a version should not become a
-    seventh.
+    Read from package metadata rather than hardcoded, so a version bump cannot falsify the banner.
     """
     try:
         from importlib.metadata import version as _pkg_version
@@ -413,15 +422,7 @@ def _emit_slowapi_dependency_notice() -> None:
       maintenance, not an incident).
     - Non-production: INFO (developer awareness).
 
-    Sprint 786b corrected the wording. This previously told operators slowapi
-    was "unmaintained (last release Oct 2022)", which was wrong by two
-    releases when it was written (0.1.8 2023-04-07, 0.1.9 2024-02-05) and is
-    now wrong by three: 0.1.10 shipped 2026-06-13. Verified against PyPI's
-    release history. An on-call engineer reading the old banner was being told
-    something false about the dependency they had just been paged near.
-
-    The notice is kept rather than removed — the accepted risk is real, just
-    smaller than stated. Low-frequency maintenance after a two-year gap is not
+    The notice states an accepted risk. Low-frequency maintenance is not
     abandonment, and the load-bearing mitigation is structural: the
     rate-limiting logic lives in `limits`, not in slowapi's thin Starlette
     wrapper.
@@ -436,7 +437,7 @@ def _emit_slowapi_dependency_notice() -> None:
     # The version is live; the release cadence is a dated historical claim.
     # Keep them separable — "slowapi 0.1.11 (0.1.10 released 2026-06-13)"
     # would read as a live value glued to a stale one the moment upstream
-    # ships again, which is the drift this sprint spent its time undoing.
+    # ships again.
     message = (
         f"rate-limiter dependency notice: slowapi {_installed_slowapi_version()} is maintained at "
         "low frequency — upstream went two years between releases as of 2026-06-13. The "
@@ -463,9 +464,9 @@ limiter = Limiter(
     storage_uri=_storage_uri,
     # Note: headers_enabled=True requires every rate-limited endpoint to
     # accept a Response parameter. Enabling it would require updating all
-    # ~100 endpoint signatures. Left as False for now.
+    # ~100 endpoint signatures. Left as False.
     #
-    # Sprint 774: without this, ANY storage-layer error propagates out of the
+    # Without this, ANY storage-layer error propagates out of the
     # limit check and surfaces as HTTP 500 — on every rate-limited route,
     # which is effectively the whole API including the health probes. With it
     # enabled, slowapi flips to an in-process MemoryStorage on the first
@@ -508,15 +509,13 @@ def get_storage_health() -> dict[str, object]:
         "active_backend": "memory" if (configured == "memory" or storage_dead) else "redis",
         "degraded": degraded,
         "reachable_at_boot": _storage_reachable_at_boot,
-        # Sprint 870 (#274): a count, never the values. Zero behind Render's
+        # A count, never the values. Zero behind Render's
         # proxy means every anonymous key is the proxy's address.
         "trusted_proxies_configured": len(TRUSTED_PROXY_IPS),
-        # Sprint 870 part B: in production the app always sits behind
-        # Cloudflare and Render's rotating internal proxies. With no trusted
-        # proxies the anonymous key is whichever proxy carried the request, so
-        # one client is spread over many buckets and no limit ever fires (zero
-        # 429s from 2026-10-01 to 2026-11-25). Reported so readiness says
-        # "degraded" instead of hiding it.
+        # In production the app always sits behind Cloudflare and Render's rotating internal proxies. With
+        # no trusted proxies the anonymous key is whichever proxy carried the request, so one client is
+        # spread over many buckets and no limit ever fires. Reported so readiness says "degraded" instead of
+        # hiding it.
         "client_key_unreliable": _production() and not TRUSTED_PROXY_IPS,
     }
 
@@ -529,22 +528,26 @@ def _production() -> bool:
 
 RATE_LIMIT_AUDIT = TieredLimit("audit", "10/minute")
 RATE_LIMIT_AUTH = TieredLimit("auth", "5/minute")
+# Sign-in, registration, verification and password reset. Used with key_func=get_ip_rate_limit_key.
+RATE_LIMIT_SIGN_IN = AnonymousTierLimit("auth", "5/minute")
 RATE_LIMIT_EXPORT = TieredLimit("export", "20/minute")
 RATE_LIMIT_WRITE = TieredLimit("write", "30/minute")
 RATE_LIMIT_DEFAULT = TieredLimit("default", "60/minute")
 
-# Fixed-rate limits for infrastructure endpoints (no tiered escalation)
-# AUDIT-07: unauthenticated, signature-verified. Sprint 896 (council G-03): 10/minute was
-# per source address, and Stripe sends from a small shared pool, about six events per
-# checkout — two checkouts in a minute would 429 Stripe (retries, late upgrades) once
-# Sprint 870 made limits fire. Signature checks and ProcessedWebhookEvent dedup guard abuse.
+# Fixed-rate limits for infrastructure endpoints (no tiered escalation) Unauthenticated, signature-verified.
+# 10/minute was per source address, and Stripe sends from a small shared pool, about six events per checkout
+# — two checkouts in a minute would 429 Stripe (retries, late upgrades). Signature checks and
+# ProcessedWebhookEvent dedup guard abuse.
 RATE_LIMIT_WEBHOOK = "300/minute"
-RATE_LIMIT_HEALTH = "60/minute"  # AUDIT-07: health probes
-RATE_LIMIT_METRICS = "30/minute"  # AUDIT-07: Prometheus scrape endpoint
+RATE_LIMIT_HEALTH = "60/minute"  # Health probes
+RATE_LIMIT_METRICS = "30/minute"  # Prometheus scrape endpoint
+# Requests per address to one public form, counted before the body is read. Above every per-route limit
+# on those routes, which still apply once the request is parsed.
+RATE_LIMIT_PUBLIC_FORM = "120/minute"
 
 
 # ---------------------------------------------------------------------------
-# Default-limit middleware (Sprint 840, made FastAPI 0.137+ aware in 786b)
+# Default-limit middleware
 # ---------------------------------------------------------------------------
 
 
@@ -599,3 +602,59 @@ class DefaultLimitMiddleware(SlowAPIMiddleware):
         if should_inject_headers:
             response = app_limiter._inject_headers(response, request.state.view_rate_limit)
         return response
+
+
+# ---------------------------------------------------------------------------
+# Public forms: limited before the body is read
+# ---------------------------------------------------------------------------
+
+# POST routes a person can use without a session. A decorator's limit runs after the body has been read and
+# parsed; this one runs first. The Stripe webhook is not a form and keeps its own limit
+# (RATE_LIMIT_WEBHOOK). /auth/refresh needs a session cookie and reads no body.
+_PUBLIC_FORM_ROUTES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(
+            r"^/auth/(register|login|verify-email|forgot-password|reset-password|cancel-email-change)$"
+            r"|^/contact/submit$|^/waitlist$"
+        ),
+        "",
+    ),
+    # One counter for every link: the token is the caller's choice.
+    (re.compile(r"^/export-sharing/[^/]+/download$"), "/export-sharing/{token}/download"),
+)
+
+
+def _public_form_scope(method: str, path: str) -> str | None:
+    """The counter a request belongs to, or None when it is not a public form."""
+    if method != "POST":
+        return None
+    for pattern, scope_name in _PUBLIC_FORM_ROUTES:
+        if pattern.match(path):
+            return scope_name or path
+    return None
+
+
+class PublicFormLimitMiddleware:
+    """Refuse an address over ``RATE_LIMIT_PUBLIC_FORM`` with 429 before reading the request body."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+        self._limit = parse_limit(RATE_LIMIT_PUBLIC_FORM)
+
+    async def __call__(self, scope: Scope, receive: Any, send: Any) -> None:
+        if scope["type"] != "http" or not limiter.enabled:
+            await self.app(scope, receive, send)
+            return
+        form = _public_form_scope(scope["method"], scope["path"])
+        if form is not None and not self._admit(Request(scope), form):
+            await send_error(send, scope, 429, "Too many requests. Please try again later.")
+            return
+        await self.app(scope, receive, send)
+
+    def _admit(self, request: Request, form: str) -> bool:
+        try:
+            return limiter.limiter.hit(self._limit, "public-form", _get_client_ip(request), form)
+        except Exception as exc:  # noqa: BLE001 — a counter outage must not close the sign-in page
+            # The route's own limit runs next; it switches the limiter to its in-process counters.
+            _logger.warning("public form limit skipped: %s", type(exc).__name__)
+            return True

@@ -1,5 +1,5 @@
 /**
- * Icon Registry — Sprint 384
+ * Icon Registry
  *
  * Merged registry combining legacy single-path icons with bespoke multi-element icons.
  */
@@ -7,7 +7,7 @@
 import { LEGACY_PATHS } from './legacyPaths'
 import type { BrandIconName, IconDefinition } from './types'
 
-/** Bespoke icon definitions — extracted from inline SVGs across the codebase */
+/** Bespoke icon definitions */
 const BESPOKE_ICONS: Partial<Record<BrandIconName, IconDefinition>> = {
   'chevron-down': 'M19 9l-7 7-7-7',
 
@@ -42,8 +42,3 @@ export const ICON_REGISTRY: Record<string, IconDefinition> = {
   ...LEGACY_PATHS,
   ...BESPOKE_ICONS,
 } as Record<string, IconDefinition>
-
-/** Check if an icon name exists in the registry */
-export function hasIcon(name: string): name is BrandIconName {
-  return name in ICON_REGISTRY
-}

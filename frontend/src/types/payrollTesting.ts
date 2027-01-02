@@ -1,5 +1,5 @@
 /**
- * Payroll & Employee Testing Types (Sprint 87)
+ * Payroll & Employee Testing Types
  *
  * TypeScript interfaces matching the backend PayrollTestingResult.to_dict() shape.
  */
@@ -10,6 +10,7 @@ import {
   TESTING_SEVERITY_COLORS,
 } from './testingShared'
 import type {
+  MethodologyRecord,
   SavedSettingsDisclosure,
   TestingRiskTier,
   TestingTestTier,
@@ -47,7 +48,23 @@ export type PayrollEntryData = {
 
 export interface FlaggedPayrollEntry extends BaseFlaggedEntry<PayrollEntryData> {}
 
-export interface PayrollTestResult extends BaseTestResult<FlaggedPayrollEntry> {}
+/**
+ * One bank account used by more than one employee name (PR-T10), listed
+ * once. Each PR-T10 bank-account flag names its group in `details.account_group`.
+ */
+export interface PayrollSharedAccountGroup {
+  group_id: string
+  match_type: 'bank_account'
+  account_masked: string
+  employees: string[]
+  employee_count: number
+  flagged_rows: number
+  rule: string
+}
+
+export interface PayrollTestResult extends BaseTestResult<FlaggedPayrollEntry> {
+  shared_account_groups?: PayrollSharedAccountGroup[] | null
+}
 
 export interface PayrollTopFinding {
   employee: string
@@ -94,7 +111,9 @@ export interface PayrollTestingResult extends SavedSettingsDisclosure {
   data_quality: PayrollDataQuality
   column_detection: PayrollColumnDetection
   filename: string
-  /** Sprint 886 (OUT-12): supplemental schedules the memo prints. */
+  /** What this run applied. */
+  methodology?: MethodologyRecord | null
+  /** Supplemental schedules the memo prints. */
   payroll_register_total?: number | null
   department_summary?: Array<{ department: string; employee_count: number; total_gross_pay: number; pct_of_total: number }> | null
   headcount_rollforward?: {

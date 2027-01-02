@@ -31,7 +31,7 @@ MERIDIAN_TIMEOUT_S = 600
 
 def _run_meridian_tests() -> tuple[int, int, list[str], str]:
     """Run pytest filtered to Meridian tests. Returns (passed, failed, failures, raw_output)."""
-    # Sprint 854: run in the synced venv like QA Warden (Sprint 712), not the
+    # Run in the synced venv like QA Warden, not the
     # system interpreter, which matches neither the pins nor production.
     python_bin = PYTHON_BIN if PYTHON_BIN.exists() else SYSTEM_PYTHON
     cmd = [
@@ -160,10 +160,9 @@ def _save_to_baseline(bug_tracker: dict) -> None:
 
 
 def _classify(passed: int, failed: int, open_count: int) -> str:
-    """Overall status. Sprint 854: 0 passed / 0 failed is UNVERIFIED, never GREEN.
+    """Overall status. 0 passed / 0 failed is UNVERIFIED, never GREEN.
 
-    The 2026-10-28 brief showed "Meridian Tests: 0/0 passing" under a GREEN
-    badge — the smoke run checked nothing, and the badge said all was well.
+    A smoke run that shows "0/0 passing" checked nothing, so it must not get a GREEN badge.
     """
     if failed > 0:
         return "red"

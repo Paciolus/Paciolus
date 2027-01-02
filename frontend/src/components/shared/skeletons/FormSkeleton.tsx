@@ -4,7 +4,7 @@
  * Renders stacked form sections with animated input field placeholders.
  * Each section has a title + configurable number of input rows.
  *
- * Sprint 209: Phase XXVII — Shared Skeleton Components
+ * Shared Skeleton Components
  */
 
 interface FormSkeletonProps {

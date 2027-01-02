@@ -1,6 +1,6 @@
 """
 Tests for Financial Statement Builder, PDF, and Excel export.
-Sprint 71: Financial Statements — Backend Builder + Export
+Financial Statements — Backend Builder + Export
 """
 
 from decimal import Decimal
@@ -29,10 +29,7 @@ def sample_lead_sheet_grouping():
     Revenue: L=-$150K, COGS: M=$60K, OpEx: N=$40K, Other: O=-$5K
     Net Income = $150K - $60K - $40K + $5K = $55K
 
-    Debits 230K = credits 230K. Total Equity = $20K + $55K unclosed = $75K,
-    Total L+E = $130K (balanced). Sprint 882 (TQ-01): this fixture used to
-    carry K=-$75K, i.e. debits 230K against credits 285K, and still asserted
-    a balanced statement.
+    Debits 230K = credits 230K. Total Equity = $20K + $55K unclosed = $75K, Total L+E = $130K (balanced).
     """
     return {
         "summaries": [
@@ -718,11 +715,8 @@ def grouping_with_accounts():
                         "matched_keywords": ["rent"],
                     },
                     {
-                        # Sprint 803: was keyed "name" — the only account in this
-                        # fixture keyed differently from its siblings, and the one
-                        # account the depreciation test reads. That mismatch is why
-                        # finding A-5 passed its own test while returning 0.0 in
-                        # production, where the key is always "account".
+                        # Keyed "account", as production always is. An account keyed "name" would let the
+                        # depreciation test pass while production returned 0.0.
                         "account": "Depreciation Expense",
                         "debit": 10000.0,
                         "credit": 0.0,
@@ -744,7 +738,7 @@ def grouping_with_accounts():
 
 
 class TestMappingTrace:
-    """Tests for Account-to-Statement Mapping Trace (Sprint 284)."""
+    """Tests for Account-to-Statement Mapping Trace."""
 
     def test_mapping_trace_populated(self, grouping_with_accounts):
         """Verify non-empty list with entries for populated lead sheets."""
@@ -846,8 +840,8 @@ class TestMappingTracePDF:
 # =============================================================================
 
 
-class TestSprint488Ratios:
-    """Tests for Sprint 488: new ratio fields and prior period support."""
+class TestAdditionalRatios:
+    """Tests for ratio fields and prior period support."""
 
     def test_depreciation_extraction(self, grouping_with_accounts):
         """Depreciation detected from account names in lead sheet N."""
@@ -991,7 +985,7 @@ class TestMappingTraceExcel:
 
 
 # =============================================================================
-# Sprint 803 — finding A-5: the depreciation add-back and EBITDA
+# The depreciation add-back and EBITDA
 # =============================================================================
 
 
@@ -999,13 +993,9 @@ def _production_grouping(accounts: list[dict]) -> dict:
     """
     Build a grouping dict the way production does.
 
-    Every test below goes through `group_by_lead_sheet` →
-    `lead_sheet_grouping_to_dict` rather than hand-writing the dict, because
-    finding A-5 survived for the life of the product behind a hand-written
-    fixture: `grouping_with_accounts` keys its depreciation account `name`
-    while both of its siblings are keyed `account`, so the one account the
-    old depreciation test read was the only one in the fixture keyed the way
-    production never emits. The test passed; the product returned 0.0.
+    Every test below goes through `group_by_lead_sheet` → `lead_sheet_grouping_to_dict` rather than
+    hand-writing the dict, because a hand-written fixture can key an account in a way production never
+    emits: the test passes and the product returns 0.0.
     """
     from lead_sheet_mapping import group_by_lead_sheet, lead_sheet_grouping_to_dict
 
@@ -1016,8 +1006,8 @@ def _tb(*rows: tuple[str, float, float]) -> list[dict]:
     return [{"account": name, "debit": Decimal(str(dr)), "credit": Decimal(str(cr))} for name, dr, cr in rows]
 
 
-class TestSprint803DepreciationAddBack:
-    """A-5: `_extract_depreciation` read a key the serialized grouping never carries."""
+class TestDepreciationAddBack:
+    """`_extract_depreciation` reads the keys a serialized grouping carries."""
 
     def test_add_back_appears_on_a_production_shaped_grouping(self):
         """The regression pin: a TB with a depreciation account produces an add-back."""

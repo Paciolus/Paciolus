@@ -1,4 +1,4 @@
-/** Sprint 844: download-your-data and delete-account controls. */
+/** Download-your-data and delete-account controls. */
 import { AccountDataSection } from '@/components/settings/AccountDataSection'
 import { render, screen, fireEvent, waitFor } from '@/test-utils'
 

@@ -5,11 +5,10 @@ import { scrollRegion } from '@/utils/scrollRegion'
 import { TERMS_SECTIONS } from './sections'
 
 /**
- * Terms of Service. Sprint 954 put them in the shared legal layout: the markup
- * was restructured and restyled, the text was not touched (legal pages change
- * only through counsel). The title, the effective-date line and the opening
- * notice are the document's own lines, passed to the layout. The Terms have no
- * summary lines, so there is no "In brief" box, and no version number to show.
+ * Terms of Service. They are shown in the shared legal layout. Their text changes only through
+ * counsel. The title, the effective-date line and the opening notice are the document's own lines,
+ * passed to the layout. The Terms have no summary lines, so there is no "In brief" box, and no
+ * version number to show.
  */
 
 export default function TermsPage() {
@@ -18,7 +17,7 @@ export default function TermsPage() {
     <LegalLayout
       href="/terms"
       title="Terms of Service"
-      meta={[<Fragment key="effective"><b>Effective Date:</b> February 4, 2026</Fragment>]}
+      meta={[<Fragment key="effective"><b>Effective Date:</b> December 24, 2026</Fragment>]}
       preamble={
         <div className="ps-legal-note">
           <p>
@@ -45,7 +44,7 @@ export default function TermsPage() {
             <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
             </svg>
-            <span>Eighteen diagnostic tools for trial balances, ledgers and registers, accepting ten file formats (CSV, Excel, TSV, TXT, OFX, QBO, IIF, PDF, ODS)</span>
+            <span>Eighteen diagnostic tools for trial balances, ledgers and registers, accepting the file formats listed on our pricing page</span>
           </li>
           <li>
             <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">
@@ -285,7 +284,7 @@ export default function TermsPage() {
         </ul>
       </section>
 
-      {/* Section 5: How We Handle Your Data (Sprint 841: facts corrected; counsel reviews the wording) */}
+      {/* Section 5: How We Handle Your Data (counsel reviews the wording) */}
       <section id="section-5" className="ps-legal-section">
         <h2>
           5. How We Handle Your Data
@@ -379,6 +378,12 @@ export default function TermsPage() {
             </svg>
             <span>Reports you choose to share by link, stored encrypted with our storage provider for up to 48 hours and then deleted</span>
           </li>
+          <li>
+            <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+            </svg>
+            <span>A daily backup of the stored data above (not shared reports), kept as 30 daily and 3 monthly copies; data you delete leaves the backups within 90 days</span>
+          </li>
         </ul>
         <h3>
           5.3 What We Do Not Store
@@ -394,7 +399,7 @@ export default function TermsPage() {
             <svg className="ps-legal-icon ps-legal-no" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
             </svg>
-            <span>The line-level rows in your uploads: individual account balances, journal entries, invoices, payments or payroll records</span>
+            <span>The line-level rows in your uploads: individual account balances, journal entries, invoices, payments or payroll records (the one exception: the rates in a currency rate table you load are kept so the conversion can be re-run, usable for 2 hours and then deleted within 30 minutes)</span>
           </li>
           <li>
             <svg className="ps-legal-icon ps-legal-no" fill="currentColor" viewBox="0 0 20 20">
@@ -554,7 +559,7 @@ export default function TermsPage() {
             <tr>
               <td className="ps-legal-k">Enterprise</td>
               <td className="ps-legal-num">$1,000/mo or $10,000/yr</td>
-              <td>All 18 tools, all exports, unlimited uploads/clients, 20 seats included (up to 100), custom PDF branding, bulk upload</td>
+              <td>All 18 tools, all exports, unlimited uploads/clients, 20 seats included (up to 100), custom PDF branding</td>
             </tr>
           </tbody>
         </table>
@@ -581,6 +586,12 @@ export default function TermsPage() {
               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
             </svg>
             <span>You may cancel at any time with no penalty</span>
+          </li>
+          <li>
+            <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+            </svg>
+            <span>When you cancel, your paid plan stays on until the end of the period you have paid for; your account then continues on the Free plan</span>
           </li>
           <li>
             <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">
@@ -800,6 +811,9 @@ export default function TermsPage() {
           12.3 Effect of Termination
         </h3>
         <p>
+          Cancelling your subscription, or a subscription that ends after failed payments, is not termination: your account continues on the Free plan with your stored data.
+        </p>
+        <p>
           Upon termination:
         </p>
         <ul className="ps-legal-icons">
@@ -813,7 +827,7 @@ export default function TermsPage() {
             <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
             </svg>
-            <span>Your stored data (account, clients, settings, analysis summaries and engagement entries) will be deleted within 30 days</span>
+            <span>Your stored data (account, clients, settings, analysis summaries and engagement entries) will be deleted within 30 days of termination, and removed from our database backups within 90 days after it is deleted</span>
           </li>
           <li>
             <svg className="ps-legal-icon ps-legal-yes" fill="currentColor" viewBox="0 0 20 20">

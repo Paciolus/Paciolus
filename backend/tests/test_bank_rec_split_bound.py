@@ -1,4 +1,4 @@
-"""Sprint 833 — bank-rec split-match search bound (CEO decision 2, Sprint 815 item 2).
+"""Bank-rec split-match search bound.
 
 The split pass combines 2-4 ledger items per open bank item. With every row on
 one day (or undated) the old pool was unbounded: ~2s per bank item at 80
@@ -62,14 +62,14 @@ class TestPerformanceBound:
             box["matches"] = match_transactions(bank, ledger, BankRecConfig())
             box["elapsed"] = time.perf_counter() - start
 
-        # Daemon thread so the pre-Sprint-833 engine (hours at this size)
-        # fails the test instead of hanging the suite.
+        # Daemon thread so an unbounded engine (hours at this size) fails the test instead of hanging the
+        # suite.
         worker = threading.Thread(target=_run, daemon=True)
         worker.start()
         worker.join(timeout=20)
         # The bound guards against the unbounded search (hours), not a speed
         # target: ~1.3s locally, but 5.8s on a CI runner under coverage
-        # instrumentation, which failed an earlier 5s assertion (PR #228).
+        # instrumentation.
         assert not worker.is_alive(), "split-match pass did not finish within 20s"
 
         matches = box["matches"]
@@ -158,8 +158,8 @@ class TestEndToEndDisclosure:
         assert payload["active_thresholds"]["split_match_max_candidates"] == DEFAULT_SPLIT_MATCH_MAX_CANDIDATES
         assert [m["match_type"] for m in payload["summary"]["matches"]] == ["split"]
 
-        # Before Sprint 833 the response model rejected "split", so the
-        # endpoint 500'd on any reconciliation containing a split match.
+        # The response model must accept "split", or the endpoint 500s on any reconciliation containing a
+        # split match.
         validated = BankRecResponse.model_validate(payload)
         assert validated.split_search is not None
         assert validated.summary.matches[0].match_type == "split"

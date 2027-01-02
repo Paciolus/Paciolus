@@ -1,17 +1,16 @@
 """
-Billing routes — Sprints 365-366 + Phase LIX Sprint E-F + Self-Serve Checkout.
+Billing routes, including self-serve checkout.
 
 Stripe checkout, subscription management, billing portal, and webhook handler.
 All checkout/management endpoints require authentication.
 Webhook endpoint uses Stripe signature verification (no auth, CSRF-exempt).
-Sprint E adds: seat management endpoints (add-seats, remove-seats), seat_count in checkout.
-Sprint F adds: PRICING_V2_ENABLED feature flag gating seat/promo endpoints.
-Self-Serve Checkout: Base Plan + Seat Add-On dual line items, seat validation.
+Seat management endpoints: add-seats, remove-seats. Checkout uses Base Plan + Seat Add-On
+line items and validates the seat count.
 """
 
 import asyncio
 import logging
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
@@ -34,17 +33,22 @@ from schemas.billing_schemas import (  # noqa: F401 — backward compat re-expor
 )
 from shared.rate_limits import RATE_LIMIT_DEFAULT, RATE_LIMIT_WEBHOOK, RATE_LIMIT_WRITE, limiter
 
+if TYPE_CHECKING:
+    from subscription_model import Subscription
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/billing", tags=["billing"])
 
 
 # ---------------------------------------------------------------------------
-# Shared Stripe endpoint guard (Sprint 519 Phase 1C)
+# Shared Stripe endpoint guard
 # ---------------------------------------------------------------------------
 
 from collections.abc import Generator
 from contextlib import contextmanager
+
+from shared.utc_time import utc_iso
 
 
 @contextmanager
@@ -134,7 +138,7 @@ def change_plan_endpoint(
     user: Annotated[User, Depends(require_verified_user)],
     db: Session = Depends(get_db),
 ) -> BillingMessageResponse:
-    """Move the existing subscription to another plan or interval (Sprint 881, AZ-09).
+    """Move the existing subscription to another plan or interval.
 
     Updates the existing Stripe subscription — effective now, prorated on the next
     invoice — instead of opening a second subscription through Checkout.
@@ -173,11 +177,14 @@ def get_subscription_status(
     """Get the current user's subscription details."""
     from billing.subscription_manager import get_subscription
 
+    trial_days = _trial_days_for(user)
     sub = get_subscription(db, user.id)
     if sub is None:
         return SubscriptionResponse(
             tier=user.tier.value if user.tier else "free",
             status="active",
+            trial_eligible=trial_days > 0,
+            trial_days=trial_days,
         )
 
     return SubscriptionResponse(
@@ -185,15 +192,43 @@ def get_subscription_status(
         tier=sub.tier,
         status=sub.status.value if sub.status else "active",
         billing_interval=sub.billing_interval.value if sub.billing_interval else None,
-        current_period_start=sub.current_period_start.isoformat() if sub.current_period_start else None,
-        current_period_end=sub.current_period_end.isoformat() if sub.current_period_end else None,
+        current_period_start=utc_iso(sub.current_period_start),
+        current_period_end=utc_iso(sub.current_period_end),
         cancel_at_period_end=sub.cancel_at_period_end,
         seat_count=sub.seat_count or 1,
         additional_seats=sub.additional_seats or 0,
         total_seats=sub.total_seats,
-        dpa_accepted_at=sub.dpa_accepted_at.isoformat() if sub.dpa_accepted_at else None,
+        dpa_accepted_at=utc_iso(sub.dpa_accepted_at),
         dpa_version=sub.dpa_version,
+        trial_eligible=trial_days > 0,
+        trial_days=trial_days,
+        can_manage_payment=can_manage_payment(request, sub),
     )
+
+
+def _trial_days_for(user: User) -> int:
+    """Trial days the next checkout would grant.
+
+    The same account rule as ``orchestrate_checkout`` step 7: one introductory trial
+    per account, recorded in ``users.trial_used_at``. Every self-serve tier is in
+    ``TRIAL_ELIGIBLE_TIERS``, so the account answer is the answer for any plan the
+    checkout page can sell. Checkout still decides for itself.
+    """
+    from billing.price_config import TRIAL_PERIOD_DAYS
+
+    return 0 if user.trial_used_at is not None else TRIAL_PERIOD_DAYS
+
+
+def can_manage_payment(request: Request, sub: "Subscription | None") -> bool:
+    """True when GET /billing/portal-session would open the portal.
+
+    Mirrors that route's refusals: a subscription row of the account's own with a
+    payment-provider customer, and not an impersonation session. A firm member
+    without billing authority has no subscription row of their own, so False.
+    """
+    if sub is None or not sub.stripe_customer_id:
+        return False
+    return not getattr(request.state, "impersonation", False)
 
 
 @router.post("/cancel", response_model=BillingMessageResponse)
@@ -216,7 +251,7 @@ def cancel_subscription_endpoint(
     if result is None:
         raise HTTPException(status_code=404, detail="No active subscription found.")
 
-    # Phase LX: Record cancellation event with optional reason
+    # Record cancellation event with optional reason
     from billing.analytics import record_billing_event
     from subscription_model import BillingEventType
 
@@ -269,8 +304,8 @@ def add_seats_endpoint(
     from billing.price_config import SALES_ONLY_MESSAGE, get_max_self_serve_seats, is_self_serve_purchasable
     from billing.subscription_manager import add_seats, get_subscription
 
-    # Sprint 858: seats are bought on Professional/Enterprise only, and those
-    # tiers are sales-only until Sprint 853 — so a seat add-on is refused too.
+    # Seats are bought on Professional/Enterprise only, and those tiers are sales-only — so a seat add-on is
+    # refused too.
     sub = get_subscription(db, user.id)
     if sub is not None and not is_self_serve_purchasable(sub.tier):
         raise HTTPException(status_code=403, detail=SALES_ONLY_MESSAGE)
@@ -278,7 +313,7 @@ def add_seats_endpoint(
     with stripe_endpoint_guard(user.id, "add-seats"):
         result = add_seats(db, user.id, body.seats)
     if result is None:
-        # Sprint 881: the sales threshold is the tier's configured maximum + 1 (was a literal "26+").
+        # The sales threshold is the tier's configured maximum + 1.
         sales_from = get_max_self_serve_seats(sub.tier if sub else "professional") + 1
         raise HTTPException(
             status_code=400,
@@ -328,7 +363,7 @@ def remove_seats_endpoint(
 @limiter.limit(RATE_LIMIT_WRITE)
 def get_portal_session(
     request: Request,
-    # Sprint 848 (M9): the portal URL can cancel or change the plan, so an
+    # The portal URL can cancel or change the plan, so an
     # impersonation session (read-only, but this is a GET) may not have it.
     user: Annotated[User, Depends(reject_impersonation)],
     db: Session = Depends(get_db),
@@ -372,7 +407,7 @@ def get_usage(
 
 
 # ---------------------------------------------------------------------------
-# Analytics (Phase LX — post-launch control)
+# Analytics
 # ---------------------------------------------------------------------------
 
 
@@ -408,7 +443,7 @@ async def stripe_webhook(
 
     CSRF-exempt (added to CSRF_EXEMPT_PATHS in security_middleware.py).
 
-    Sprint 890 (15E): only the body is read on the event loop. Signature verification,
+    Only the body is read on the event loop. Signature verification,
     de-duplication, the handler (which may call Stripe) and the commit run in
     ``billing.webhook_service.handle_stripe_webhook`` through the thread pool, with a session it
     opens and closes itself.

@@ -1,7 +1,7 @@
 """
 Organization model for team/firm management.
 
-Phase LXIX: Pricing Restructure v3 — Organization entity model.
+Pricing Restructure v3 — Organization entity model.
 
 Supports Professional (7 seats) and Enterprise (20 seats) tiers.
 Organization owns a single subscription; members inherit the org's tier.
@@ -21,6 +21,7 @@ from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
+from shared.utc_time import utc_iso
 
 
 class OrgRole(str, PyEnum):
@@ -49,7 +50,7 @@ class Organization(Base):
 
     __tablename__ = "organizations"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     slug: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
 
@@ -73,8 +74,12 @@ class Organization(Base):
     )
 
     # Relationships
-    members: Mapped[list["OrganizationMember"]] = relationship("OrganizationMember", back_populates="organization", cascade="all, delete-orphan")
-    invites: Mapped[list["OrganizationInvite"]] = relationship("OrganizationInvite", back_populates="organization", cascade="all, delete-orphan")
+    members: Mapped[list["OrganizationMember"]] = relationship(
+        "OrganizationMember", back_populates="organization", cascade="all, delete-orphan"
+    )
+    invites: Mapped[list["OrganizationInvite"]] = relationship(
+        "OrganizationInvite", back_populates="organization", cascade="all, delete-orphan"
+    )
 
     def __repr__(self) -> str:
         return f"<Organization(id={self.id}, name={self.name}, slug={self.slug})>"
@@ -87,8 +92,8 @@ class Organization(Base):
             "slug": self.slug,
             "owner_user_id": self.owner_user_id,
             "subscription_id": self.subscription_id,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }
 
 
@@ -100,9 +105,11 @@ class OrganizationMember(Base):
 
     __tablename__ = "organization_members"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
-    organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    organization_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     organization: Mapped["Organization"] = relationship("Organization", back_populates="members")
 
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), unique=True, nullable=False, index=True)
@@ -123,7 +130,7 @@ class OrganizationMember(Base):
             "organization_id": self.organization_id,
             "user_id": self.user_id,
             "role": self.role.value if self.role else None,
-            "joined_at": self.joined_at.isoformat() if self.joined_at else None,
+            "joined_at": utc_iso(self.joined_at),
             "invited_by_user_id": self.invited_by_user_id,
         }
 
@@ -141,9 +148,11 @@ class OrganizationInvite(Base):
 
     __tablename__ = "organization_invites"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
-    organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    organization_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     organization: Mapped["Organization"] = relationship("Organization", back_populates="invites")
 
     # Token stored as SHA-256 hash
@@ -192,7 +201,7 @@ class OrganizationInvite(Base):
             "invitee_email": self.invitee_email,
             "role": self.role.value if self.role else None,
             "status": self.status.value if self.status else None,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "expires_at": self.expires_at.isoformat() if self.expires_at else None,
-            "accepted_at": self.accepted_at.isoformat() if self.accepted_at else None,
+            "created_at": utc_iso(self.created_at),
+            "expires_at": utc_iso(self.expires_at),
+            "accepted_at": utc_iso(self.accepted_at),
         }

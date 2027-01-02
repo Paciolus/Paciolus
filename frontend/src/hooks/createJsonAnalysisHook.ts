@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * JSON Analysis Hook Factory — Sprint 820.
+ * JSON Analysis Hook Factory.
  *
  * The six promoted tools (SoD, Form 1099, W-2/W-3, Book-to-Tax, Intercompany,
  * Cash Flow Projector) post a JSON body and get a JSON result back, plus a CSV
@@ -9,7 +9,7 @@
  * per-tool hooks pass endpoint config and add their own extras (rules lists,
  * method names) on top. The upload-based testing tools use `createTestingHook`.
  *
- * Sprint 791: the engagement link is injected here, not declared on the
+ * The engagement link is injected here, not declared on the
  * request type — the page supplies the analysis inputs and the hook owns the
  * workspace link. Same split as useAuditUpload (which appends engagement_id to
  * FormData) and useStatisticalSampling.
@@ -18,7 +18,9 @@
 import { useCallback, useState } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
+import type { MethodologyRecord } from '@/types/testingShared'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
+import { useResultInputs } from './useResultInputs'
 
 export type JsonAnalysisStatus = 'idle' | 'loading' | 'success' | 'error'
 
@@ -42,13 +44,17 @@ export interface JsonAnalysisHookReturn<TRequest, TResponse> {
   result: TResponse | null
   error: string
   analyze: (payload: TRequest) => Promise<boolean>
+  /** Export the result on screen; the current payload is used only when there is no result. */
   exportCsv: (payload: TRequest) => Promise<boolean>
   reset: () => void
   /** Bearer token, exposed so wrapping hooks can make their own calls. */
   token: string | null
 }
 
-export function createJsonAnalysisHook<TRequest extends object, TResponse>(
+export function createJsonAnalysisHook<
+  TRequest extends object,
+  TResponse extends object,
+>(
   config: JsonAnalysisHookConfig<TRequest>,
 ): () => JsonAnalysisHookReturn<TRequest, TResponse> {
   const { endpoint, exportEndpoint, toolName, analyzeErrorMessage, exportFilename, describeError } = config
@@ -62,6 +68,7 @@ export function createJsonAnalysisHook<TRequest extends object, TResponse>(
     const [status, setStatus] = useState<JsonAnalysisStatus>('idle')
     const [result, setResult] = useState<TResponse | null>(null)
     const [error, setError] = useState('')
+    const { remember, forExport } = useResultInputs<TRequest>()
 
     const analyze = useCallback(async (payload: TRequest): Promise<boolean> => {
       setStatus('loading')
@@ -73,8 +80,9 @@ export function createJsonAnalysisHook<TRequest extends object, TResponse>(
       )
       if (response.ok && response.data) {
         setResult(response.data)
+        remember(payload)
         setStatus('success')
-        // Sprint 791: mirror useAuditUpload's follow-through so the
+        // Mirror useAuditUpload's follow-through so the
         // workspace reflects the new workpaper entry instead of going stale.
         if (engagement && engagementId) {
           engagement.refreshToolRuns()
@@ -85,12 +93,15 @@ export function createJsonAnalysisHook<TRequest extends object, TResponse>(
       setStatus('error')
       setError(describe(response.error, payload) || analyzeErrorMessage)
       return false
-    }, [token, engagement, engagementId])
+    }, [token, engagement, engagementId, remember])
 
-    const exportCsv = useCallback(async (payload: TRequest): Promise<boolean> => {
+    const exportCsv = useCallback(async (current: TRequest): Promise<boolean> => {
+      const payload = forExport(current)
+      // The file prints what the analysis on the page applied.
+      const analysis: { methodology?: MethodologyRecord | null } | null = result
       const response = await apiDownload(exportEndpoint, token, {
         method: 'POST',
-        body: payload,
+        body: { ...payload, methodology: analysis?.methodology ?? null },
       })
       if (response.ok && response.blob) {
         const fallback = typeof exportFilename === 'function' ? exportFilename(payload) : exportFilename
@@ -99,13 +110,14 @@ export function createJsonAnalysisHook<TRequest extends object, TResponse>(
       }
       setError(describe(response.error, payload) || 'Failed to export CSV')
       return false
-    }, [token])
+    }, [token, result, forExport])
 
     const reset = useCallback(() => {
       setStatus('idle')
       setResult(null)
+      remember(null)
       setError('')
-    }, [])
+    }, [remember])
 
     return { status, result, error, analyze, exportCsv, reset, token }
   }

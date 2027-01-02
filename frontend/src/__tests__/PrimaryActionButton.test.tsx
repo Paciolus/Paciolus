@@ -1,5 +1,5 @@
 /**
- * Sprint 940: the main action on a tool screen stays recognisably primary.
+ * The main action on a tool screen stays recognisably primary.
  */
 import { PrimaryActionButton } from '@/components/shared/PrimaryActionButton'
 import { render, screen, fireEvent } from '@/test-utils'

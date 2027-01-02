@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * History Layout — Sprint 475
+ * History Layout
  *
  * Wraps /history with AuthenticatedShell.
  * Replaces bespoke inline header.

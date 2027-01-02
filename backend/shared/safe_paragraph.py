@@ -1,5 +1,5 @@
 """
-Markup-safe ReportLab Paragraph — Sprint 846 (security review M1).
+Markup-safe ReportLab Paragraph.
 
 ReportLab's ``Paragraph`` parses its text as markup. Memo and report
 templates interpolate account names, descriptions and client names from
@@ -18,11 +18,10 @@ arriving inside user data is printed as text:
 - ``<font>`` with only ``size`` (6–72) and ``color`` (``#rrggbb`` or ReportLab's ``0xrrggbb``)
 - the named entities in ``_ALLOWED_ENTITIES`` and numeric entities
 
-Sprint 885 (review OUT-24): that filter alone let user data use those
-formatting tags. Every value from an upload or a user is now escaped with
-``user_text()`` before it is joined to template markup
-(``tests/test_sprint885_pdf_markup_escape.py`` renders every memo with
-markup in each free-text input); this filter stays as the second layer.
+That filter alone would let user data use those formatting tags, so every value from an upload or a user is
+escaped with ``user_text()`` before it is joined to template markup
+(``tests/test_pdf_markup_escape.py`` renders every memo with markup in each free-text input); this
+filter stays as the second layer.
 
 If ReportLab still cannot parse the sanitized text (for example an
 unbalanced ``<b>`` arriving in user data), the paragraph falls back to the
@@ -38,7 +37,7 @@ from xml.sax.saxutils import escape as _xml_escape
 
 from reportlab.platypus import Paragraph as _ReportLabParagraph
 
-from shared.pdf_fonts import symbol_fallback  # registers the embedded fonts (Sprint 885, OUT-25)
+from shared.pdf_fonts import symbol_fallback  # registers the embedded fonts
 
 logger = logging.getLogger(__name__)
 
@@ -73,12 +72,10 @@ class EscapedText(str):
 def user_text(value: Any) -> EscapedText:
     """Escape a value from an upload or a user before it is joined to template markup.
 
-    Sprint 885 (review OUT-24): ``sanitize_markup`` keeps the template
-    vocabulary (``<b>``, ``<font color/size>`` …) — but it runs *after* user
-    values are joined into the template, so an uploaded account name could
-    still restyle the memo (white text, tiny text). Every value that comes
-    from an upload or a user goes through ``user_text`` first; its tags then
-    print literally while the template's own emphasis still renders.
+    ``sanitize_markup`` keeps the template vocabulary (``<b>``, ``<font color/size>`` …) — but it runs
+    *after* user values are joined into the template, so on its own it would let an uploaded account name
+    restyle the memo (white text, tiny text). Every value that comes from an upload or a user goes through
+    ``user_text`` first; its tags then print literally while the template's own emphasis still renders.
     Idempotent: escaping an ``EscapedText`` again returns it unchanged.
     """
     if isinstance(value, EscapedText):

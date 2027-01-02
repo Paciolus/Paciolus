@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ENGAGEMENT_FIELD_MAX_LENGTH } from '@/utils/engagementCoverFields';
 
 export interface EngagementMetadata {
   entityName: string;
@@ -28,7 +29,7 @@ interface EngagementDetailsPanelProps {
 /**
  * EngagementDetailsPanel — Optional collapsible section for engagement metadata.
  *
- * Sprint 525: Provides UI entry for cover page metadata fields (entity, FYE,
+ * Provides UI entry for cover page metadata fields (entity, FYE,
  * prepared by, reviewed by, report status). Values populate PDF report cover pages.
  */
 export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPanelProps) {
@@ -74,6 +75,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-entity-name"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.entityName}
                 onChange={(e) => update('entityName', e.target.value)}
                 placeholder="e.g., Acme Corporation"
@@ -89,6 +91,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-fiscal-year"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.fiscalYearEnd}
                 onChange={(e) => update('fiscalYearEnd', e.target.value)}
                 placeholder="e.g., December 31, 2025"
@@ -104,6 +107,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-period"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.engagementPeriod}
                 onChange={(e) => update('engagementPeriod', e.target.value)}
                 placeholder="e.g., Year ended December 31, 2025"
@@ -127,7 +131,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               </select>
             </div>
 
-            {/* Engagement Practitioner (formerly Prepared By) */}
+            {/* Engagement Practitioner */}
             <div>
               <label htmlFor="eng-practitioner" className="block text-xs font-sans font-medium text-content-secondary mb-1">
                 Prepared by (shown on the memo cover)
@@ -135,6 +139,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-practitioner"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.preparedBy}
                 onChange={(e) => update('preparedBy', e.target.value)}
                 placeholder="Your name"
@@ -142,7 +147,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               />
             </div>
 
-            {/* Engagement Reviewer (formerly Reviewed By) */}
+            {/* Engagement Reviewer */}
             <div>
               <label htmlFor="eng-reviewer" className="block text-xs font-sans font-medium text-content-secondary mb-1">
                 Reviewer (shown on the memo cover)
@@ -150,6 +155,7 @@ export function EngagementDetailsPanel({ value, onChange }: EngagementDetailsPan
               <input
                 id="eng-reviewer"
                 type="text"
+                maxLength={ENGAGEMENT_FIELD_MAX_LENGTH}
                 value={value.reviewedBy}
                 onChange={(e) => update('reviewedBy', e.target.value)}
                 placeholder="Reviewer name"

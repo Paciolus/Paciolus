@@ -1,5 +1,5 @@
 """
-Tests for Users API Endpoints — Sprint 285
+Tests for Users API Endpoints
 
 Tests cover:
 - PUT /users/me — update name

@@ -1,4 +1,4 @@
-"""Tests for sod_engine (Sprint 630)."""
+"""Tests for sod_engine."""
 
 from __future__ import annotations
 
@@ -199,9 +199,8 @@ class TestAggregation:
         result = analyze_segregation_of_duties(users, roles)
         assert result.users_evaluated == 2
         assert result.users_with_conflicts == 1
-        # u1 has only JE-01 (one HIGH conflict, score 3). Sprint 833 changed
-        # this from "moderate" (score band) to "high": any HIGH conflict
-        # floors the tier at high (CEO decision on Sprint 827 item D2).
+        # u1 has only JE-01 (one HIGH conflict, score 3). The score band alone says "moderate", but any HIGH
+        # conflict floors the tier at high.
         u1_summary = next(s for s in result.user_summaries if s.user_id == "u1")
         assert u1_summary.risk_score == 3
         assert u1_summary.risk_tier == "high"
@@ -209,7 +208,7 @@ class TestAggregation:
 
 
 # =============================================================================
-# HIGH-conflict tier floor (Sprint 833)
+# HIGH-conflict tier floor
 # =============================================================================
 
 

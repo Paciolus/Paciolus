@@ -1,6 +1,6 @@
 """
 Paciolus Serialization Utilities
-Sprint 41: Centralized dataclass serialization
+Centralized dataclass serialization
 
 Provides a mixin for automatic dictionary serialization of dataclasses,
 handling common cases like enums, dates, and nested dataclasses.
@@ -52,11 +52,11 @@ class SerializableMixin:
             raise TypeError(f"{self.__class__.__name__} must be a dataclass to use SerializableMixin")
 
         result = {}
-        round_fields = getattr(self.__class__, '_round_fields', {})
-        exclude_fields = getattr(self.__class__, '_exclude_fields', set())
+        round_fields = getattr(self.__class__, "_round_fields", {})
+        exclude_fields = getattr(self.__class__, "_exclude_fields", set())
 
         for field in fields(self):
-            if field.name.startswith('_') or field.name in exclude_fields:
+            if field.name.startswith("_") or field.name in exclude_fields:
                 continue
 
             value = getattr(self, field.name)
@@ -64,12 +64,7 @@ class SerializableMixin:
 
         return result
 
-    def _serialize_value(
-        self,
-        value: Any,
-        field_name: str,
-        round_fields: dict[str, int]
-    ) -> Any:
+    def _serialize_value(self, value: Any, field_name: str, round_fields: dict[str, int]) -> Any:
         """Recursively serialize a value to a JSON-compatible type."""
         if value is None:
             return None
@@ -90,22 +85,26 @@ class SerializableMixin:
             return value
 
         # Nested dataclass with SerializableMixin
-        if is_dataclass(value) and hasattr(value, 'to_dict'):
+        if is_dataclass(value) and hasattr(value, "to_dict"):
             return value.to_dict()
 
         # List of items (e.g., list of dataclasses)
         if isinstance(value, list):
             return [
-                item.to_dict() if is_dataclass(item) and hasattr(item, 'to_dict')
-                else self._serialize_value(item, '', round_fields)
+                item.to_dict()
+                if is_dataclass(item) and hasattr(item, "to_dict")
+                else self._serialize_value(item, "", round_fields)
                 for item in value
             ]
 
         # Dict of items
         if isinstance(value, dict):
             return {
-                k: (v.to_dict() if is_dataclass(v) and hasattr(v, 'to_dict')
-                    else self._serialize_value(v, '', round_fields))
+                k: (
+                    v.to_dict()
+                    if is_dataclass(v) and hasattr(v, "to_dict")
+                    else self._serialize_value(v, "", round_fields)
+                )
                 for k, v in value.items()
             }
 
@@ -114,9 +113,7 @@ class SerializableMixin:
 
 
 def serialize_dataclass(
-    obj: Any,
-    round_fields: Optional[dict[str, int]] = None,
-    exclude_fields: Optional[set[str]] = None
+    obj: Any, round_fields: Optional[dict[str, int]] = None, exclude_fields: Optional[set[str]] = None
 ) -> dict[str, Any]:
     """
     Standalone function to serialize any dataclass to a dictionary.
@@ -160,18 +157,18 @@ def serialize_dataclass(
                 return round(value, precision)
             return value
         if is_dataclass(value):
-            if hasattr(value, 'to_dict'):
+            if hasattr(value, "to_dict"):
                 return value.to_dict()
             return serialize_dataclass(value, round_fields)
         if isinstance(value, list):
-            return [serialize_value(item, '') for item in value]
+            return [serialize_value(item, "") for item in value]
         if isinstance(value, dict):
-            return {k: serialize_value(v, '') for k, v in value.items()}
+            return {k: serialize_value(v, "") for k, v in value.items()}
         return value
 
     result = {}
     for field in fields(obj):
-        if field.name.startswith('_') or field.name in exclude_fields:
+        if field.name.startswith("_") or field.name in exclude_fields:
             continue
         value = getattr(obj, field.name)
         result[field.name] = serialize_value(value, field.name)

@@ -1,5 +1,5 @@
 /*
- * Product Stage — shared marketing styles (Sprint 950).
+ * Product Stage — shared marketing styles.
  *
  * The marketing pages present the real product, staged: light app screens in a
  * thin browser frame on a near-black stage with a soft sage glow. Every class is
@@ -167,6 +167,35 @@
 .ps-top-sheen {
   position: absolute; left: 50%; top: -1px; width: min(900px, 90%); height: 1px; transform: translateX(-50%);
   background: linear-gradient(90deg, transparent, rgba(111, 168, 130, 0.6), transparent);
+}
+
+/* Home page video (HeroVideo). Anchored to the top at its own 16:10 shape: the
+   section is taller than a screen, so filling it would zoom the papers in behind
+   the headline. Below 1300px the layer is wider than the page, which moves the
+   papers outward and keeps the headline clear. */
+.ps-hero-video {
+  position: absolute; top: 0; left: 50%; width: max(100%, min(100% + 270px, 1300px)); aspect-ratio: 16 / 10;
+  transform: translateX(-50%); pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent);
+          mask-image: linear-gradient(180deg, #000 78%, transparent);
+}
+.ps-hero-video img, .ps-hero-video video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; }
+/* Hidden until it plays: a refused start would show the browser's own play mark. */
+.ps-hero-video video { opacity: 0; transition: opacity 0.6s; }
+.ps-hero-video video[data-started] { opacity: 1; }
+.ps-hero-pause {
+  position: absolute; z-index: 6; right: 24px; top: min(calc(100svh - 140px), 50vw);
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(22, 22, 22, 0.88); color: var(--ps-t1); box-shadow: inset 0 0 0 1px var(--ps-line-3);
+}
+.ps-hero-pause:hover { background: var(--ps-raise); }
+@media (max-width: 767px) {
+  /* The phone framing: pages across the top only, ending above the headline. */
+  .ps-hero-video { top: min(0px, calc(125px - 47.4vw)); width: 100%; aspect-ratio: 1080 / 2338; }
+  /* A 28px mark in a 40px target, in the gap between the header and the offer pill. */
+  .ps-hero-pause { top: 0; right: 14px; width: 40px; height: 40px; background: radial-gradient(circle, rgba(22, 22, 22, 0.88) 14px, transparent 14.5px); box-shadow: none; }
+  .ps-hero-pause:hover { background: radial-gradient(circle, var(--ps-raise) 14px, transparent 14.5px); }
+  .ps-hero-pause svg { width: 11px; height: 11px; }
 }
 
 /* ---------- Product frames ---------- */
@@ -399,6 +428,31 @@
   .ps-footer-cols > :first-child { grid-column: 1 / -1; }
   .ps-footer-base { grid-template-columns: 1fr; }
   .ps-btn-lg { height: 50px; padding: 0 22px; font-size: 15px; }
+}
+
+/* Overview video: a still and a play button until the visitor starts it. */
+.ps-video { max-width: 1120px; margin: 64px auto 0; text-align: center; }
+.ps-video-frame {
+  position: relative; border-radius: 16px; overflow: hidden; background: #161616;
+  box-shadow: 0 0 0 1px rgba(235, 233, 228, 0.12), 0 40px 90px -30px rgba(0, 0, 0, 0.9);
+}
+.ps-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.ps-video-play { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+.ps-video-play > span {
+  width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: #4A7C59; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); transition: transform 0.2s;
+}
+.ps-video-play:hover > span { transform: scale(1.05); }
+.ps-video-play:focus-visible { outline: none; }
+.ps-video-play:focus-visible > span { outline: 3px solid #EBE9E4; outline-offset: 4px; }
+.ps-video figcaption { margin-top: 18px; font-size: 14.5px; color: var(--ps-t3); }
+.ps-video-text { max-width: 720px; margin: 10px auto 0; font-size: 14.5px; line-height: 1.6; color: var(--ps-t3); }
+.ps-video-text summary { display: inline-block; padding: 10px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ps-video-text p { margin-top: 10px; text-align: left; }
+@media (max-width: 640px) {
+  .ps-video { margin-top: 44px; }
+  .ps-video-frame { border-radius: 10px; }
+  .ps-video-play > span { width: 64px; height: 64px; }
 }
 
 /* Mobile crop overrides for a ProductFrame (set by the component). */

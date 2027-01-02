@@ -1,5 +1,5 @@
 """
-Multi-Period Comparison Memo PDF Generator (Sprint 128 / Sprint 505)
+Multi-Period Comparison Memo PDF Generator
 
 Auto-generated analytical procedures memo per ISA 520 (Analytical Procedures) /
 PCAOB AS 2305 (Substantive Analytical Procedures).
@@ -22,13 +22,14 @@ from typing import Any, Optional
 from reportlab.lib.units import inch
 from reportlab.platypus import Spacer, Table, TableStyle
 
-from classification_rules import AccountCategory, is_contra_account
 from pdf import (
     ClassicalColors,
     LedgerRule,
     create_leader_dots,
 )
 from security_utils import log_secure_operation
+from shared.analytical_procedures_score import compute_apc_diagnostic_score, derive_score_inputs
+from shared.drill_down import ECONOMIC_BASIS_NOTE, format_balance
 from shared.follow_up_procedures import get_follow_up_procedure
 from shared.framework_resolution import ResolvedFramework
 from shared.memo_base import (
@@ -42,6 +43,9 @@ from shared.memo_base import (
     render_memo,
     source_line,
 )
+from shared.methodology_record import standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.plurals import counted
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.scope_methodology import (
@@ -59,15 +63,8 @@ def _format_currency(value: float) -> str:
     return f"-${abs(value):,.2f}"
 
 
-def _format_balance(value: float) -> str:
-    """Sprint 917 (MP-4): a debit-positive balance as "$x Dr" / "$x Cr"."""
-    if abs(value) < 0.005:
-        return "$0.00"
-    return f"${abs(value):,.2f} {'Dr' if value > 0 else 'Cr'}"
-
-
 def _display_change(movement: dict[str, Any]) -> tuple[float, Optional[float]]:
-    """Sprint 917 (MP-4): change amount and % on the economic basis (raw when absent)."""
+    """Change amount and % on the economic basis (raw when absent)."""
     amount = movement.get("display_change_amount")
     if amount is None:
         return float(movement.get("change_amount", 0) or 0), movement.get("change_percent")
@@ -79,131 +76,8 @@ def _display_change(movement: dict[str, Any]) -> tuple[float, Optional[float]]:
 # =============================================================================
 
 
-def compute_apc_diagnostic_score(
-    material_movement_count: int,
-    sign_change_count: int,
-    cash_increase_pct: float,
-    cogs_growth_vs_revenue: bool,
-    single_account_revenue_pct: float,
-    high_growth_accounts: int,
-    dormant_count: int,
-    new_closed_count: int,
-) -> float:
-    """Compute a composite diagnostic score (0-100) for analytical procedures.
-
-    Args:
-        material_movement_count: Number of material-tier movements.
-        sign_change_count: Number of accounts that changed sign.
-        cash_increase_pct: Cash increase as decimal (e.g., 0.603 for 60.3%).
-        cogs_growth_vs_revenue: True if COGS grew faster than revenue.
-        single_account_revenue_pct: Highest single account as % of total revenue (decimal).
-        high_growth_accounts: Accounts with >25% YOY change.
-        dormant_count: Number of dormant accounts.
-        new_closed_count: Number of new + closed accounts.
-
-    Returns:
-        Score from 0 to 100.
-    """
-    score = 0.0
-    score += min(material_movement_count * 3, 20)
-    score += sign_change_count * 8
-    if cash_increase_pct > 0.50:
-        score += 6
-    if cogs_growth_vs_revenue:
-        score += 5
-    if single_account_revenue_pct > 0.50:
-        score += 8
-    score += min(high_growth_accounts * 2, 10)
-    score += dormant_count * 3
-    score += min(new_closed_count * 2, 8)
-    return min(score, 100)
-
-
 # Backward-compatible alias
 compute_apc_risk_score = compute_apc_diagnostic_score
-
-
-def _is_variance_or_contra(movement: dict[str, Any]) -> bool:
-    """A cost-variance account, or a contra account — a sign change is normal for either."""
-    name = str(movement.get("account_name", ""))
-    if "variance" in name.lower():
-        return True
-    try:
-        category = AccountCategory(str(movement.get("account_type", "unknown")).lower())
-    except ValueError:
-        category = AccountCategory.UNKNOWN
-    return is_contra_account(name, category)
-
-
-def derive_score_inputs(
-    significant_movements: list[dict[str, Any]],
-    lead_sheet_summaries: list[dict[str, Any]],
-    ratio_trends: Optional[dict[str, Any]],
-    active_thresholds: Optional[dict[str, Any]],
-    *,
-    material_count: int,
-    dormant_count: int,
-) -> dict[str, Any]:
-    """The composite score's inputs (Sprint 917, MP-13 — CEO 2026-12-05).
-
-    * A movement whose absolute change is under the de minimis floor (the
-      clearly-trivial amount the comparison applied, ``active_thresholds``)
-      contributes no points. Dormant accounts are zero in both periods, so with a
-      floor they contribute none either.
-    * The cash signal is the change in lead sheet A (cash and cash equivalents) as
-      a whole — not the largest % on any account whose name contains "cash".
-    * Cost-variance and contra accounts changing sign is normal; no points.
-    * COGS-vs-revenue growth and revenue concentration come from the engine's
-      ``ratio_trends`` (every account, by type), not from name keywords.
-    """
-    floor = float((active_thresholds or {}).get("de_minimis_amount") or 0.0)
-
-    def above_floor(amount: float) -> bool:
-        return abs(amount) >= floor
-
-    movements = [m for m in significant_movements if above_floor(float(m.get("change_amount") or 0.0))]
-    sign_change_count = sum(
-        1 for m in movements if m.get("movement_type") == "sign_change" and not _is_variance_or_contra(m)
-    )
-    high_growth_count = sum(
-        1 for m in movements if m.get("change_percent") is not None and abs(float(m["change_percent"])) > 25
-    )
-    new_closed_count = sum(1 for m in movements if m.get("movement_type") in ("new_account", "closed_account"))
-
-    cash_increase_pct = 0.0
-    for ls in lead_sheet_summaries:
-        if ls.get("lead_sheet") != "A":
-            continue
-        prior = float(ls.get("prior_total") or 0.0)
-        current = float(ls.get("current_total") or 0.0)
-        if prior > 0 and above_floor(current - prior):
-            cash_increase_pct = (current - prior) / prior
-
-    cogs_growth_vs_revenue = False
-    single_account_revenue_pct = 0.0
-    if ratio_trends:
-        prior_p = ratio_trends.get("prior") or {}
-        current_p = ratio_trends.get("current") or {}
-        prior_sales = float(prior_p.get("net_sales") or 0.0)
-        current_sales = float(current_p.get("net_sales") or 0.0)
-        prior_cogs = float(prior_p.get("cost_of_goods_sold") or 0.0)
-        current_cogs = float(current_p.get("cost_of_goods_sold") or 0.0)
-        if prior_sales > 0 and prior_cogs > 0:
-            cogs_growth_vs_revenue = (current_cogs - prior_cogs) / prior_cogs > (
-                current_sales - prior_sales
-            ) / prior_sales
-        single_account_revenue_pct = float(current_p.get("largest_sales_account_share") or 0.0)
-
-    return {
-        "material_movement_count": material_count,
-        "sign_change_count": sign_change_count,
-        "cash_increase_pct": cash_increase_pct,
-        "cogs_growth_vs_revenue": cogs_growth_vs_revenue,
-        "single_account_revenue_pct": single_account_revenue_pct,
-        "high_growth_accounts": high_growth_count,
-        "dormant_count": 0 if floor > 0 else dormant_count,
-        "new_closed_count": new_closed_count,
-    }
 
 
 def _build_results_summary_text(
@@ -212,7 +86,7 @@ def _build_results_summary_text(
     counts: dict[str, int],
     thresholds: Optional[dict[str, Any]],
 ) -> str:
-    """State the score, the movement counts and the thresholds applied (Sprint 887 / OUT-07).
+    """State the score, the movement counts and the thresholds applied.
 
     The software reports what its tests flagged; the auditor evaluates it. The
     summary therefore says nothing about whether further procedures are needed,
@@ -230,7 +104,7 @@ def _build_results_summary_text(
         pct = float(thresholds["significant_variance_percent"])
         amt = float(thresholds["significant_variance_amount"])
         parts.append(
-            f"Thresholds applied: a movement is significant at a change of {pct:.1f}% or "
+            f"Thresholds applied: a movement is significant at a change of {pct:g}% or "
             f"{_format_currency(amt)} or more; new, closed and sign-changing accounts are always at least significant."
         )
         materiality = thresholds.get("materiality_threshold")
@@ -270,9 +144,9 @@ def _build_significant_movements_table(
 
     for m in sorted_movements:
         name = m.get("account_name", "")
-        prior = _format_balance(m.get("prior_balance", 0))
-        current = _format_balance(m.get("current_balance", 0))
-        # Sprint 917 (MP-4): the change on the economic basis the Type column uses.
+        prior = format_balance(m.get("prior_balance", 0))
+        current = format_balance(m.get("current_balance", 0))
+        # The change on the economic basis the Type column uses.
         change_amount, pct = _display_change(m)
         change = _format_currency(change_amount)
         pct_str = f"{pct:+.1f}%" if pct is not None else "N/A"
@@ -290,8 +164,7 @@ def _build_significant_movements_table(
     story.append(table)
     story.append(
         Paragraph(
-            "Balances show Dr or Cr. Change and % Change are on the economic basis: for a liability, "
-            "equity or revenue account, growth in the credit balance is a positive change.",
+            ECONOMIC_BASIS_NOTE,
             styles["MemoBodySmall"],
         )
     )
@@ -343,9 +216,9 @@ _MOVEMENT_PROCEDURES: dict[tuple[str, str], str] = {
     ("expense", "closed"): "apc_expense_decrease",
 }
 
-# Sprint 945: the classifier's type (as the comparison placed the account) picks the
-# procedure; the account name no longer does ("Accrued Rent" read as an expense,
-# "Deferred Revenue" as revenue, anything unmatched as an asset).
+# The classifier's type (as the comparison placed the account) picks the procedure, not the account name: by
+# name "Accrued Rent" would read as an expense, "Deferred Revenue" as revenue, and anything unmatched as an
+# asset.
 _PROCEDURE_CATEGORY_BY_TYPE: dict[str, str] = {
     "asset": "asset",
     "liability": "liability",
@@ -429,7 +302,7 @@ def _build_suggested_procedures(
         procedure_text = get_follow_up_procedure("multi_period", procedure_key)
         if not procedure_text:
             procedure_text = get_follow_up_procedure("multi_period", "significant_movement")
-        _, pct = _display_change(m)  # Sprint 917 (MP-4): the economic basis
+        _, pct = _display_change(m)  # The economic basis
         pct_str = f" ({pct:+.1f}%)" if pct is not None else ""
 
         story.append(
@@ -444,7 +317,7 @@ def _build_suggested_procedures(
 
 
 # =============================================================================
-# CONTENT: Ratio Trends (Sprint 917, MP-1)
+# CONTENT: Ratio Trends
 # =============================================================================
 
 
@@ -462,16 +335,13 @@ def _build_ratio_trends_table(
     prior_label: str,
     current_label: str,
 ) -> None:
-    """Ratio trends from every account in each period (Sprint 917, MP-1).
+    """Ratio trends from every account in each period.
 
     The inputs are the comparison engine's ``ratio_trends``: each period run
     through the trial balance tool's ``extract_category_totals`` and
     ``RatioEngine`` over every account, by account type and signed balance — so
     returns and discounts net against sales, and gross margin is the trial balance
-    tool's own figure. Before Sprint 917 this section summed absolute balances of
-    the *significant* movements matched by name keyword ("Salaries - Sales" as
-    revenue, "Bank Service Charges" as cash) and printed a 50.8% gross margin for
-    a 33.6% business. With no ``ratio_trends`` (an older payload) the section is
+    tool's own figure. With no ``ratio_trends`` the section is
     omitted rather than estimated.
     """
     if not ratio_trends:
@@ -607,7 +477,7 @@ def _build_sign_change_detail(
     story.append(Spacer(1, 2))
     story.append(
         Paragraph(
-            "The following account(s) changed sign during the comparison period. A sign change "
+            "The following accounts changed sign during the comparison period. A sign change "
             "indicates a shift from debit to credit balance (or vice versa), which may indicate "
             "a misclassification, an unusual transaction, or a legitimate business change "
             "requiring disclosure:",
@@ -734,7 +604,7 @@ def _build_dormant_accounts_detail(
 
 
 # =============================================================================
-# CONTENT: New and Closed Account Detail
+# New and Closed Account Detail
 # =============================================================================
 
 
@@ -756,7 +626,7 @@ def _build_new_closed_account_detail(
         has_detail = isinstance(new_accounts[0], dict) if new_accounts else False
         story.append(
             Paragraph(
-                f"<b>New Accounts ({len(new_accounts)} items)</b> — accounts present "
+                f"<b>New Accounts ({counted(len(new_accounts), 'item')})</b> — accounts present "
                 "in the current period but not in the prior period:",
                 styles["MemoBodySmall"],
             )
@@ -795,7 +665,7 @@ def _build_new_closed_account_detail(
         has_detail = isinstance(closed_accounts[0], dict) if closed_accounts else False
         story.append(
             Paragraph(
-                f"<b>Closed Accounts ({len(closed_accounts)} items)</b> — accounts present "
+                f"<b>Closed Accounts ({counted(len(closed_accounts), 'item')})</b> — accounts present "
                 "in the prior period but not in the current period:",
                 styles["MemoBodySmall"],
             )
@@ -844,7 +714,7 @@ def _build_new_closed_account_detail(
 
 
 # =============================================================================
-# CONTENT: Reclassified Accounts (Sprint 945)
+# CONTENT: Reclassified Accounts
 # =============================================================================
 
 _RECLASSIFIED_NAMES_SHOWN = 20
@@ -863,6 +733,32 @@ def _build_reclassified_accounts(story: list, styles: dict, names: list, count: 
             f"<b>Reclassified Between Periods ({total})</b> — accounts typed differently in the two "
             "periods are presented on the current period's classification, with the prior balance in "
             f"the same lead sheet (comparatives on the current basis): {listing}.",
+            styles["MemoBodySmall"],
+        )
+    )
+    story.append(Spacer(1, 8))
+
+
+_COMBINED_ACCOUNTS_SHOWN = 20
+
+
+def _build_combined_accounts(story: list, styles: dict, combined: list[dict], count: int, labels: dict) -> None:
+    """The lines of each file that were added together because they carry the same account name."""
+    total = max(count, len(combined))
+    if total <= 0:
+        return
+    shown = combined[:_COMBINED_ACCOUNTS_SHOWN]
+    listing = "; ".join(
+        f"{user_text(labels.get(c.get('period')) or c.get('period') or 'File')}: "
+        f"{user_text(', '.join(str(n) or '(no name)' for n in c.get('original_accounts') or []))} "
+        f"({counted(int(c.get('line_count') or 0), 'line')})"
+        for c in shown
+    )
+    more = f"; and {total - len(shown)} more" if total > len(shown) else ""
+    story.append(
+        Paragraph(
+            f"<b>Combined Accounts ({total})</b> — lines of one file that carry the same account name, apart from "
+            f"capitals, punctuation and common abbreviations, were added together before comparison: {listing}{more}.",
             styles["MemoBodySmall"],
         )
     )
@@ -905,7 +801,7 @@ def _build_lead_sheet_table(
         count = str(ls.get("account_count", 0))
         prior_total = ls.get("prior_total", 0)
         current_total = ls.get("current_total", 0)
-        # Sprint 917 (MP-4): the economic basis when the payload carries it.
+        # The economic basis when the payload carries it.
         net_change = ls.get("display_net_change")
         if net_change is None:
             net_change = ls.get("net_change", 0)
@@ -922,8 +818,8 @@ def _build_lead_sheet_table(
                 code,
                 Paragraph(user_text(name), styles["MemoTableCell"]),
                 count,
-                _format_balance(prior_total),
-                _format_balance(current_total),
+                format_balance(prior_total),
+                format_balance(current_total),
                 _format_currency(net_change),
                 pct_str,
             ]
@@ -946,7 +842,7 @@ def _build_cash_context(
 ) -> None:
     """Add cross-reference note for large cash increases.
 
-    Sprint 945: an account is cash when the comparison placed it on lead sheet A (cash
+    An account is cash when the comparison placed it on lead sheet A (cash
     and cash equivalents) — not when its name contains "cash" or "bank".
     """
     cash_movements = [
@@ -1073,7 +969,7 @@ def generate_multi_period_memo(
             scope_lines.append(create_leader_dots("Dormant Accounts", str(dormant_count)))
         if reclassified_count > 0:
             scope_lines.append(create_leader_dots("Reclassified Between Periods", str(reclassified_count)))
-        # Sprint 917 (MP-8): say whether each period's trial balance balanced.
+        # Say whether each period's trial balance balanced.
         period_balances = comparison_result.get("period_balances") or []
         out_of_balance = [pb for pb in period_balances if not pb.get("balanced", True)]
         for pb in out_of_balance:
@@ -1112,7 +1008,7 @@ def generate_multi_period_memo(
             "increase": "Increases",
             "decrease": "Decreases",
             "unchanged": "Unchanged",
-            # Sprint 917 (MP-3): budget lines with no actuals in either period.
+            # Budget lines with no actuals in either period.
             "budget_only": "Budget Lines Without Actuals",
         }
         for type_key, type_label in type_labels.items():
@@ -1194,14 +1090,23 @@ def generate_multi_period_memo(
         # Dormant Account Detail
         _build_dormant_accounts_detail(story, styles, dormant_accounts)
         if dormant_count > 0 and not dormant_accounts:
-            # Sprint 886: a count without the names — say so, never an empty list.
+            # A count without the names — say so, never an empty list.
             story.append(Paragraph(create_leader_dots("Dormant account names", "Not available"), styles["MemoLeader"]))
 
         # New and Closed Account Detail
         _build_new_closed_account_detail(story, styles, new_accounts, closed_accounts)
 
-        # Sprint 945: accounts typed differently in the two periods
+        # Accounts typed differently in the two periods
         _build_reclassified_accounts(story, styles, reclassified_accounts, reclassified_count)
+
+        # Lines added together under one name
+        _build_combined_accounts(
+            story,
+            styles,
+            comparison_result.get("duplicate_account_warnings") or [],
+            int(comparison_result.get("combined_account_count") or 0),
+            {"prior": prior_label, "current": current_label, "budget": comparison_result.get("budget_label")},
+        )
 
         # Ratio Trends (computed from full TB population)
         _build_ratio_trends_table(story, styles, comparison_result.get("ratio_trends"), prior_label, current_label)
@@ -1228,7 +1133,7 @@ def generate_multi_period_memo(
             story.append(Paragraph(f"{user_text(section_num)}. Lead Sheet Summary", styles["MemoSection"]))
             story.append(LedgerRule(doc_width))
             _build_lead_sheet_table(story, styles, stripped_summaries)
-            # Sprint 886: the screen lists each lead sheet's accounts; the memo does not.
+            # The screen lists each lead sheet's accounts; the memo does not.
             story.append(
                 Paragraph(
                     "Account-level detail for each lead sheet is not reproduced in this memo. It is shown on "
@@ -1242,6 +1147,8 @@ def generate_multi_period_memo(
         # ================================================================
         # METHODOLOGY & AUTHORITATIVE REFERENCES
         # ================================================================
+        # Which methodology ran; the full record is the appendix.
+        build_methodology_identity(story, styles, comparison_result.get("methodology"))
         build_methodology_statement(
             story,
             styles,
@@ -1299,8 +1206,14 @@ def generate_multi_period_memo(
             styles,
             sources_tool="multi_period",
             domain="analytical procedures and trend analysis",
-            isa_reference="ISA 520 (Analytical Procedures) and PCAOB AS 2305 (Substantive Analytical Procedures)",
+            isa_reference=(
+                f"{standard_label('ISA 520')} ({standard_from_registry('ISA 520').title}) "
+                f"and {standard_label('AS 2305')} ({standard_from_registry('AS 2305').title})"
+            ),
         )
+
+        # APPENDIX
+        build_methodology_appendix(story, styles, doc_width, comparison_result.get("methodology"))
 
     pdf_bytes = render_memo(
         "Analytical Procedures Memo",

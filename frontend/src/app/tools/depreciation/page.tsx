@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Depreciation Calculator (Sprint 626)
+ * Depreciation Calculator
  *
  * Form-input only — nothing is uploaded. Generates book and MACRS tax
  * depreciation schedules with a book/tax timing reconciliation.
@@ -12,6 +12,7 @@ import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { DisclaimerBox } from '@/components/shared/DisclaimerBox'
 import { PrimaryActionButton } from '@/components/shared/PrimaryActionButton'
 import { Reveal } from '@/components/ui/Reveal'
+import { useResultInputs } from '@/hooks/useResultInputs'
 import { apiDownload, apiPost, downloadBlob } from '@/utils/apiClient'
 
 type BookMethod = 'straight_line' | 'declining_balance' | 'sum_of_years_digits' | 'units_of_production'
@@ -21,12 +22,10 @@ type MacrsConvention = 'half_year' | 'mid_quarter'
 /**
  * Property classes each MACRS system can actually be computed for.
  *
- * Sprint 795: the backend used to accept `gds_sl` and `gds_150db` for any
- * class and return the 200% declining-balance table regardless — the selected
- * system never reached the percentage lookup. It now rejects combinations it
- * has no published table for, so this form must not offer them. The lists
- * below mirror `backend/depreciation_engine.py::_macrs_percentages`; adding a
- * table there is what unlocks an option here.
+ * The backend rejects combinations of system, class and convention it has no published table for,
+ * so this form must not offer them. The lists below mirror
+ * `backend/depreciation_engine.py::_macrs_percentages`; adding a table there is what unlocks an
+ * option here.
  */
 const MACRS_CLASSES: Record<Exclude<MacrsSystem, ''>, { value: string; label: string }[]> = {
   gds_200db: [
@@ -97,11 +96,12 @@ export default function DepreciationPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<DepreciationResponse | null>(null)
+  const { remember, forExport } = useResultInputs<ReturnType<typeof buildPayload>>()
 
   /**
    * Keep the three MACRS selects mutually consistent.
    *
-   * Sprint 795: the backend now rejects combinations it has no table for, so
+   * The backend rejects combinations it has no table for, so
    * the form must never be able to assemble one. Switching system resets the
    * class to that system's first valid option; mid-quarter is only reachable
    * for 200% DB 5-year property and resets otherwise.
@@ -164,14 +164,13 @@ export default function DepreciationPage() {
       setSubmitting(true)
       setError(null)
       setResult(null)
+      remember(null)
+      const payload = buildPayload()
       try {
-        const response = await apiPost<DepreciationResponse>(
-          '/audit/depreciation',
-          token,
-          buildPayload()
-        )
+        const response = await apiPost<DepreciationResponse>('/audit/depreciation', token, payload)
         if (response.ok && response.data) {
           setResult(response.data)
+          remember(payload)
         } else {
           setError(response.error || 'Calculation failed')
         }
@@ -181,26 +180,27 @@ export default function DepreciationPage() {
         setSubmitting(false)
       }
     },
-    [buildPayload, token]
+    [buildPayload, remember, token]
   )
 
   const onDownloadCsv = useCallback(async () => {
     if (!token) return
+    const payload = forExport(buildPayload())
     try {
       const result = await apiDownload(
         '/audit/depreciation/export.csv',
         token,
-        { method: 'POST', body: buildPayload() },
+        { method: 'POST', body: payload },
       )
       if (!result.ok || !result.blob) {
         throw new Error(result.error ?? 'Failed to download CSV.')
       }
-      const filename = result.filename ?? `depreciation_${assetName.replace(/\W+/g, '_')}.csv`
+      const filename = result.filename ?? `depreciation_${payload.asset_name.replace(/\W+/g, '_')}.csv`
       downloadBlob(result.blob, filename)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to download CSV.')
     }
-  }, [assetName, buildPayload, token])
+  }, [buildPayload, forExport, token])
 
   const summaryCards = useMemo(() => {
     if (!result) return null
@@ -496,7 +496,7 @@ export default function DepreciationPage() {
             )}
           </Reveal>
         )}
-        {/* Sprint 843 (claims review M8): the standard tax-tool disclaimer */}
+        {/* The standard tax-tool disclaimer */}
         <DisclaimerBox sourcesFor="depreciation" tax />
       </div>
     </div>

@@ -1,5 +1,5 @@
 """
-Paciolus API — Analytical Expectations Routes (Sprint 728a, ISA 520).
+Paciolus API — Analytical Expectations Routes (ISA 520).
 
 CRUD endpoints for the AnalyticalExpectation engagement-layer entity.
 Mirrors the follow_up_items route layout: engagement-scoped list/create,
@@ -183,7 +183,7 @@ def capture_actuals(
     current_user: User = Depends(require_current_user),
     db: Session = Depends(get_db),
 ) -> CaptureActualsResponse:
-    """Save proposed actuals into the workpaper (Sprint 879b, review DH-04).
+    """Save proposed actuals into the workpaper.
 
     An analysis run only proposes actuals. This is the explicit action that
     saves them — one token for one account, or every token from a run. Every

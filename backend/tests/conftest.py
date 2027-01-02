@@ -1,7 +1,6 @@
 """
-Shared pytest fixtures for Paciolus backend tests.
-Sprint 96.5: Database test infrastructure for Phase X engagement layer.
-Sprint 302: Dialect-aware engine — reads TEST_DATABASE_URL env var.
+Shared pytest fixtures for Paciolus backend tests. Database test infrastructure for the engagement layer.
+Dialect-aware engine — reads TEST_DATABASE_URL env var.
 
 Provides:
 - Dialect-aware database engine (SQLite in-memory or PostgreSQL)
@@ -9,7 +8,7 @@ Provides:
 - Factory fixtures for User and Client models
 
 CI runs both:
-- backend-tests: SQLite in-memory (Python 3.12; 3.11 weekly in backend-py311-weekly.yml)
+- backend-tests: SQLite in-memory (Python 3.15; 3.12 weekly in backend-oldest-python-weekly.yml)
 - backend-tests-postgres: PostgreSQL 15 (TEST_DATABASE_URL set)
 """
 
@@ -28,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 
 # ---------------------------------------------------------------------------
-# Sprint 971 (council O-11): pytest-xdist isolation.
+# pytest-xdist isolation.
 #
 # Under ``pytest -n auto`` each worker (gw0, gw1, ...) is its own process. Two
 # databases would otherwise be shared between them:
@@ -88,11 +87,11 @@ from hypothesis import settings as _hypothesis_settings  # noqa: E402
 _hypothesis_settings.register_profile("paciolus", deadline=None)
 _hypothesis_settings.load_profile("paciolus")
 
-from admin_audit_model import AdminAuditLog  # noqa: F401 — Sprint 590: admin audit trail
-from analytical_expectations_model import AnalyticalExpectation  # noqa: F401 — Sprint 728a (ISA 520)
+from admin_audit_model import AdminAuditLog  # noqa: F401 — admin audit trail
+from analytical_expectations_model import AnalyticalExpectation  # noqa: F401 — ISA 520
 from database import Base
 from db_url import normalize_database_url
-from dunning_model import DunningEpisode  # noqa: F401 — Sprint 591: dunning state machine
+from dunning_model import DunningEpisode  # noqa: F401 — dunning state machine
 from engagement_model import Engagement, EngagementStatus, MaterialityBasis, ToolName, ToolRun, ToolRunStatus
 from export_share_model import ExportShare  # noqa: F401 — needed for FK resolution in create_all
 from follow_up_items_model import FollowUpDisposition, FollowUpItem, FollowUpItemComment, FollowUpSeverity
@@ -105,14 +104,14 @@ from subscription_model import (  # noqa: F401 — needed for FK resolution in c
     Subscription,
 )
 from tool_session_model import ToolSession  # noqa: F401 — needed for FK resolution in create_all
-from uncorrected_misstatements_model import UncorrectedMisstatement  # noqa: F401 — Sprint 729a (ISA 450)
+from uncorrected_misstatements_model import UncorrectedMisstatement  # noqa: F401 — ISA 450
 from upload_dedup_model import UploadDedup  # noqa: F401 — AUDIT-06 FIX 4
 
 # ---------------------------------------------------------------------------
 # Dialect detection — used by fixtures and test skip conditions
 # ---------------------------------------------------------------------------
 
-# Sprint 786b: CI's PostgreSQL job sets a driverless postgresql:// URL, which
+# CI's PostgreSQL job sets a driverless postgresql:// URL, which
 # SQLAlchemy 2.1 would resolve to psycopg 3 (not installed). Same normalizer
 # as config.DATABASE_URL.
 _TEST_DATABASE_URL = normalize_database_url(os.environ.get("TEST_DATABASE_URL", "sqlite:///:memory:"))
@@ -132,7 +131,7 @@ def db_engine():
     - PostgreSQL: pool_pre_ping=True, no SQLite-specific connect_args
 
     CI runs both:
-    - backend-tests: SQLite in-memory (Python 3.12; 3.11 weekly in backend-py311-weekly.yml)
+    - backend-tests: SQLite in-memory (Python 3.15; 3.12 weekly in backend-oldest-python-weekly.yml)
     - backend-tests-postgres: PostgreSQL 15 (TEST_DATABASE_URL set)
     """
     if _is_test_sqlite:
@@ -157,7 +156,7 @@ def db_engine():
 
     Base.metadata.create_all(bind=engine)
 
-    # Sprint 345: Register ORM deletion guard for audit-trail tables (matches main.py)
+    # Register ORM deletion guard for audit-trail tables (matches main.py)
     from admin_audit_model import AdminAuditLog
 
     register_deletion_guard([ActivityLog, DiagnosticSummary, ToolRun, FollowUpItem, FollowUpItemComment, AdminAuditLog])
@@ -175,12 +174,6 @@ def db_engine():
             conn.commit()
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
-
-
-@pytest.fixture(scope="session")
-def test_dialect(db_engine):
-    """Return the dialect name of the test database ('sqlite' or 'postgresql')."""
-    return db_engine.dialect.name
 
 
 @pytest.fixture()
@@ -240,11 +233,10 @@ def _disable_rate_limiter():
 def limiter_enabled(_disable_rate_limiter):
     """Run a test with the rate limiter ON, starting from zero recorded hits.
 
-    Sprint 812: the global disable above hid 19 routes that 500'd on every
-    call — slowapi only inspects the ``request`` argument when enabled, so a
-    handler declaring ``request: Any = None`` passed every test while failing
-    every production request. Route modules opt in with
-    ``pytestmark = pytest.mark.usefixtures("limiter_enabled")``.
+    The global disable above can hide a route that 500s on every call — slowapi only inspects the
+    ``request`` argument when enabled, so a handler declaring ``request: Any = None`` passes every test
+    while failing every production request. Route modules opt in with ``pytestmark =
+    pytest.mark.usefixtures("limiter_enabled")``.
     """
     from shared.rate_limits import limiter
 
@@ -265,7 +257,7 @@ def _no_stripe_cancel_on_dunning_expiry(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _no_network_billing_mode_check():
-    """Keep `/health/ready` off the network (Sprint 903).
+    """Keep `/health/ready` off the network.
 
     With a Stripe key in a developer's ``.env`` the readiness probe's billing
     key-mode check would call Stripe. Seed its per-process cache with a passing
@@ -282,7 +274,7 @@ def _no_network_billing_mode_check():
 def _disable_cleanup_scheduler():
     """Disable the APScheduler cleanup scheduler during tests.
 
-    Sprint 307: Prevents background threads from firing cleanup jobs
+    Prevents background threads from firing cleanup jobs
     (which create their own DB sessions) while tests are running.
     """
     import cleanup_scheduler as cs
@@ -307,12 +299,11 @@ def _clear_analytics_caches():
 
 @pytest.fixture(autouse=True)
 def _tax_tables_in_grace(monkeypatch):
-    """Sprint 860: pin the tax gate's clock to the last day unsigned tables run.
+    """Pin the tax gate's clock to the last day unsigned tables run.
 
-    Otherwise every W-2 / 1099 route test would start failing on 2026-12-16 while
-    a table awaits sign-off. The real-date check is the season test in
-    ``test_sprint860_tax_tables.py``. A test that needs another date patches
-    ``tax_figures_status._today`` itself (its patch wins).
+    Otherwise every W-2 / 1099 route test would fail after 2026-12-15 while a table awaits sign-off. The
+    real-date check is the season test in ``test_tax_tables.py``. A test that needs another date
+    patches ``tax_figures_status._today`` itself (its patch wins).
     """
     import tax_figures_status as tfs
 
@@ -320,17 +311,17 @@ def _tax_tables_in_grace(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# CSRF token fixture (Sprint 200, refactored Sprint 245)
+# CSRF token fixture
 # ---------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="session", autouse=True)
 def _allow_openpyxl_tempfiles_for_fixtures():
-    """Sprint 879e: production forbids openpyxl temp files (shared/xlsx_in_memory).
+    """Production forbids openpyxl temp files (shared/xlsx_in_memory).
 
     Test fixtures build XLSX *uploads* with ``wb.save()`` / pandas ``to_excel``,
     which go through openpyxl's temp files. That is harmless here, so the guard
-    is lifted for the session. ``tests/test_sprint_879_xlsx_no_disk.py``
+    is lifted for the session. ``tests/test_xlsx_no_disk.py``
     re-enables it to prove it raises, proves the generators write nothing with
     it lifted, and scans production code for any save that bypasses the helper.
     """
@@ -362,8 +353,7 @@ def _init_app_db():
 def bypass_csrf():
     """Bypass CSRF middleware validation in API integration tests.
 
-    Sprint 200: CSRF middleware blocks mutation requests without a valid token.
-    Sprint 245: Made opt-in (removed autouse=True). Apply via:
+    CSRF middleware blocks mutation requests without a valid token. Opt-in (no autouse=True). Apply via:
         @pytest.mark.usefixtures("bypass_csrf")
 
     API tests that make POST/PUT/DELETE via httpx.AsyncClient need this.
@@ -380,7 +370,7 @@ def bypass_csrf():
 
 @pytest.fixture
 def self_serve_team_tiers(monkeypatch):
-    """Turn on self-serve Professional/Enterprise purchase (Sprint 858).
+    """Turn on self-serve Professional/Enterprise purchase.
 
     Launch ships with ``SELF_SERVE_TEAM_TIERS_ENABLED`` off, so checkout and
     seat add-ons refuse those tiers. Tests of the Pro/Enterprise checkout and
@@ -393,7 +383,7 @@ def self_serve_team_tiers(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# Auth override fixture (Sprint 245)
+# Auth override fixture
 # ---------------------------------------------------------------------------
 
 
@@ -421,8 +411,8 @@ def override_auth_verified(db_session):
     db_session.flush()
 
     app.dependency_overrides[require_verified_user] = lambda: user
-    # Sprint 678: export/tool gates depend on require_current_user; override
-    # both so existing test suites don't 401 on the new entitlement checks.
+    # export/tool gates depend on require_current_user; override
+    # both so test suites don't 401 on the entitlement checks.
     app.dependency_overrides[require_current_user] = lambda: user
     app.dependency_overrides[get_db] = lambda: db_session
     yield user

@@ -1,4 +1,4 @@
-"""Sprint 883 (review ST-01): one amount-parsing policy for every path.
+"""One amount-parsing policy for every path.
 
 The testing engines (``safe_decimal``), preflight's balance check, the intake
 totals-row detector and the trial balance's pandas ingestion each parsed
@@ -6,8 +6,8 @@ amounts their own way, so the same cell could be -2000 in one place and 0 in
 another — and preflight sums its values into the balance check. Every path
 must now read a cell the same way.
 
-Decided (CEO, 2026-11-18): "$(2,000.00)" is -2000, "1,234.56-" is -1234.56,
-"€1,234.56" is 1234.56, and "Infinity" / "NaN" are invalid, never numbers.
+"$(2,000.00)" is -2000, "1,234.56-" is -1234.56, "€1,234.56" is 1234.56, and "Infinity" / "NaN" are invalid,
+never numbers.
 """
 
 from __future__ import annotations

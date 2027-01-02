@@ -1,8 +1,7 @@
 /**
- * Analytics Components - Sprint 19
+ * Analytics Components
  *
- * Key Metrics. (The Sprint 34/36/37 trend, industry and rolling-window
- * sections were never mounted and were removed in Sprint 817.)
+ * Key Metrics.
  */
 
 export { MetricCard } from './MetricCard'

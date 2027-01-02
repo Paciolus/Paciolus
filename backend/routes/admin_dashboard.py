@@ -1,7 +1,8 @@
 """
-Admin Dashboard Routes — Phase LXIX: Pricing v3 (Phase 7).
+Admin Dashboard Routes.
 
-Team activity overview, member usage, and activity export.
+Team overview and member usage. Team activity history (list and CSV export) is
+parked: both routes answer 501.
 Gated to Professional+ tiers with admin_dashboard entitlement.
 
 Route group prefix: /admin
@@ -17,19 +18,26 @@ from fastapi.responses import Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from auth import require_current_user
+from auth import require_verified_user
 from database import get_db
-from models import ActivityLog, User
+from models import ToolActivity, User
 from organization_model import Organization, OrganizationMember
-from shared.entitlement_checks import check_admin_dashboard_access
+from routes.activity import TOOL_LABELS
+from shared.engagement_lock import ENGAGEMENT_EVENT_LABELS
+from shared.entitlement_checks import (
+    check_admin_dashboard_access,
+    get_effective_entitlements,
+    upload_window_start_for,
+    uploads_used_this_period,
+)
 from shared.export_helpers import MEDIA_CSV, attachment_response
 from shared.filenames import safe_csv_writer, sanitize_csv_value
 from shared.organization_schemas import (
     AdminOverviewResponse,
-    TeamActivityEntryResponse,
     UsageByMemberResponse,
 )
 from shared.rate_limits import RATE_LIMIT_DEFAULT, RATE_LIMIT_EXPORT, limiter
+from shared.utc_time import utc_iso
 from team_activity_model import TeamActivityLog
 
 logger = logging.getLogger(__name__)
@@ -43,7 +51,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 def _get_admin_org(db: Session, user: User) -> Organization:
     """Get the user's org and verify admin_dashboard access."""
-    # AUDIT-08: pass db so subscription status is checked (not sessionless fallback)
+    # Pass db so subscription status is checked (not sessionless fallback)
     check_admin_dashboard_access(user, db)
 
     member = db.query(OrganizationMember).filter(OrganizationMember.user_id == user.id).first()
@@ -79,28 +87,22 @@ def _org_member_ids(db: Session, org_id: int) -> list[int]:
 @limiter.limit(RATE_LIMIT_DEFAULT)
 def get_overview(
     request: Request,
-    user: User = Depends(require_current_user),
+    user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Overview: seats, uploads this month, active members."""
+    """Overview: seats, the firm's metered uploads this allowance period, active members."""
     org = _get_admin_org(db, user)
     member_ids = _org_member_ids(db, org.id)
 
     # Seat count
     total_members = len(member_ids)
 
-    # Uploads this month (from ActivityLog — uses .timestamp, not .created_at)
+    # The firm has one upload counter, on its owner's subscription. Show that number, the one billing
+    # enforces, not browser-written ActivityLog rows.
+    owner = db.query(User).filter(User.id == org.owner_user_id).one()
+
     now = datetime.now(UTC)
     month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    uploads_this_month = (
-        db.query(func.count(ActivityLog.id))
-        .filter(
-            ActivityLog.user_id.in_(member_ids),
-            ActivityLog.timestamp >= month_start,
-        )
-        .scalar()
-        or 0
-    )
 
     # Active members (any activity in last 30 days)
     thirty_days_ago = now - timedelta(days=30)
@@ -127,26 +129,43 @@ def get_overview(
 
     return {
         "total_members": total_members,
-        "uploads_this_month": uploads_this_month,
+        "uploads_this_period": uploads_used_this_period(db, owner.id),
+        "uploads_limit": get_effective_entitlements(owner, db).uploads_per_month,
         "active_members_30d": active_members,
         "tool_usage": {name: count for name, count in tool_usage if name},
         "organization_name": org.name,
     }
 
 
-@router.get("/team-activity", response_model=list[TeamActivityEntryResponse])
+# Team activity history is parked: nothing records a TeamActivityLog row, so these two routes answer 501
+# after the access checks (401 / 403 / 422 still come first). The query code stays in the helpers below.
+TEAM_ACTIVITY_NOT_AVAILABLE = "Team activity history is not available yet."
+
+
+@router.get(
+    "/team-activity",
+    status_code=501,
+    responses={501: {"description": TEAM_ACTIVITY_NOT_AVAILABLE}},
+)
 @limiter.limit(RATE_LIMIT_DEFAULT)
 def get_team_activity(
     request: Request,
-    user: User = Depends(require_current_user),
+    user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
     days: int = Query(default=30, ge=1, le=90),
     tool_name: str | None = Query(default=None),
     member_id: int | None = Query(default=None),
-) -> list[dict[str, Any]]:
-    """Filterable team activity log."""
-    org = _get_admin_org(db, user)
+) -> None:
+    """Not available yet: nothing records team activity, so there is no history to list."""
+    _get_admin_org(db, user)
+    raise HTTPException(status_code=501, detail=TEAM_ACTIVITY_NOT_AVAILABLE)
 
+
+# Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
+def _team_activity_rows(
+    db: Session, org: Organization, days: int, tool_name: str | None, member_id: int | None
+) -> list[dict[str, Any]]:
+    """Filterable team activity log (the body of GET /admin/team-activity before it was parked)."""
     query = db.query(TeamActivityLog).filter(
         TeamActivityLog.organization_id == org.id,
         TeamActivityLog.created_at >= datetime.now(UTC) - timedelta(days=days),
@@ -177,49 +196,77 @@ def get_team_activity(
 @limiter.limit(RATE_LIMIT_DEFAULT)
 def get_usage_by_member(
     request: Request,
-    user: User = Depends(require_current_user),
+    user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    """Per-member upload counts for the current month."""
+    """Per-member analysis runs in the firm's current allowance period.
+
+    Counted from ToolActivity, which the server writes
+    for each tool run, failed ones included; the metered count is not split by member.
+    Every member has a row, with 0 for no runs; most runs first, then by name.
+    """
     org = _get_admin_org(db, user)
     member_ids = _org_member_ids(db, org.id)
 
-    now = datetime.now(UTC)
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-    usage = (
-        db.query(ActivityLog.user_id, func.count(ActivityLog.id))
-        .filter(
-            ActivityLog.user_id.in_(member_ids),
-            ActivityLog.timestamp >= month_start,
+    runs = (
+        db.query(
+            ToolActivity.user_id,
+            ToolActivity.tool_name,
+            func.count(ToolActivity.id),
+            func.max(ToolActivity.timestamp),
         )
-        .group_by(ActivityLog.user_id)
+        .filter(
+            ToolActivity.user_id.in_(member_ids),
+            ToolActivity.timestamp >= upload_window_start_for(db, org.owner_user_id),
+            ToolActivity.tool_name.notin_(ENGAGEMENT_EVENT_LABELS),
+        )
+        .group_by(ToolActivity.user_id, ToolActivity.tool_name)
         .all()
     )
 
+    by_member: dict[int, list[tuple[int, datetime, str]]] = {}
+    for uid, tool_name, count, latest in runs:
+        by_member.setdefault(uid, []).append((count, latest, tool_name))
+
     users = {u.id: u for u in db.query(User).filter(User.id.in_(member_ids)).all()}
 
-    return [
-        {
-            "user_id": uid,
-            "user_name": users[uid].name or users[uid].email if uid in users else "Unknown",
-            "uploads": count,
-        }
-        for uid, count in usage
-    ]
+    usage: list[dict[str, Any]] = []
+    for uid in member_ids:
+        tools = by_member.get(uid, [])
+        # Most runs; between equals, the tool used last.
+        top_tool = max(tools)[2] if tools else None
+        usage.append(
+            {
+                "user_id": uid,
+                "user_name": users[uid].name or users[uid].email if uid in users else "Unknown",
+                "analyses_run": sum(count for count, _, _ in tools),
+                "top_tool": TOOL_LABELS.get(top_tool, top_tool) if top_tool else None,
+                "last_active": max(latest for _, latest, _ in tools) if tools else None,
+            }
+        )
+    return sorted(usage, key=lambda row: (-row["analyses_run"], row["user_name"].casefold()))
 
 
-@router.get("/export-activity-csv")
+@router.get(
+    "/export-activity-csv",
+    status_code=501,
+    responses={501: {"description": TEAM_ACTIVITY_NOT_AVAILABLE}},
+)
 @limiter.limit(RATE_LIMIT_EXPORT)
 def export_activity_csv(
     request: Request,
-    user: User = Depends(require_current_user),
+    user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
     days: int = Query(default=90, ge=1, le=90),
-) -> Response:
-    """Export team activity as CSV."""
-    org = _get_admin_org(db, user)
+) -> None:
+    """Not available yet: nothing records team activity, so there is nothing to export."""
+    _get_admin_org(db, user)
+    raise HTTPException(status_code=501, detail=TEAM_ACTIVITY_NOT_AVAILABLE)
 
+
+# Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
+def _team_activity_csv(db: Session, org: Organization, days: int) -> Response:
+    """Team activity as CSV (the body of GET /admin/export-activity-csv before it was parked)."""
     activities = (
         db.query(TeamActivityLog)
         .filter(
@@ -241,7 +288,7 @@ def export_activity_csv(
         u = users.get(act.user_id)
         writer.writerow(
             [
-                act.created_at.isoformat() if act.created_at else "",
+                utc_iso(act.created_at) or "",
                 sanitize_csv_value(u.name or u.email if u else "Unknown"),
                 sanitize_csv_value(act.action_type.value if act.action_type else ""),
                 sanitize_csv_value(act.tool_name or ""),

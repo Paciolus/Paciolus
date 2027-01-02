@@ -1,12 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { changeBandLabel, type ExpenseCategoryReport } from '@/types/expenseCategoryAnalytics'
+import type { ShareFormat } from '@/types/exportSharing'
+import type { ApiDownloadResult } from '@/utils/downloadAdapter'
 
 interface ExpenseCategorySectionProps {
   data: ExpenseCategoryReport
   onExportPDF?: () => void
   onExportCSV?: () => void
+  /** Runs this section's export for the Share link control (Professional+). */
+  shareExport?: (format: ShareFormat) => Promise<ApiDownloadResult>
 }
 
 function formatCurrency(value: number): string {
@@ -18,7 +23,7 @@ function formatPercent(value: number | null): string {
   return `${value.toFixed(2)}%`
 }
 
-export function ExpenseCategorySection({ data, onExportPDF, onExportCSV }: ExpenseCategorySectionProps) {
+export function ExpenseCategorySection({ data, onExportPDF, onExportCSV, shareExport }: ExpenseCategorySectionProps) {
   const [expanded, setExpanded] = useState(false)
 
   const hasPrior = data.prior_available && data.categories.some(c => c.prior_amount !== null)
@@ -207,6 +212,17 @@ export function ExpenseCategorySection({ data, onExportPDF, onExportCSV }: Expen
                 >
                   Export CSV
                 </button>
+              )}
+              {shareExport && (
+                <ShareLinkControl
+                  toolName="expense_category"
+                  size="sm"
+                  options={[
+                    { format: 'pdf', label: 'Expense category memo (PDF)' },
+                    { format: 'csv', label: 'Expense categories (CSV)' },
+                  ]}
+                  runExport={shareExport}
+                />
               )}
             </div>
           )}

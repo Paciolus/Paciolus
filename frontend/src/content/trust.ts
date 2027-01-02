@@ -1,9 +1,9 @@
 /**
- * Trust page content (Sprint 820): the data behind `/trust`, split out of
+ * Trust page content: the data behind `/trust`, split out of
  * the page so copy edits do not touch the rendering code. The page and the
  * `components/trust/*` blocks import from here.
  *
- * Sprint 834/861: `weStore` / `weDontKeep` (from content/storage-statement.ts) must say exactly what the database
+ * `weStore` / `weDontKeep` (from content/storage-statement.ts) must say exactly what the database
  * holds — keep them in step with the models.
  */
 
@@ -133,9 +133,8 @@ export const securityControls: SecurityControl[] = [
 ]
 
 /**
- * Sprint 861 (CEO decision 2026-11-14): three plain sentences replace the
- * four-phase playbook, which published commitments ("immediate isolation")
- * a one-person operation could fail to meet. Say only what is true.
+ * Three plain sentences. A response playbook would publish commitments ("immediate isolation") a
+ * one-person operation could fail to meet. Say only what is true.
  */
 export const incidentStatements = [
   'Errors are reported to Sentry and the site is checked for uptime every 15 minutes.',
@@ -150,7 +149,7 @@ export const downloadableArtifacts: DownloadableArtifact[] = [
   { label: 'Request DPA', description: 'Data Processing Addendum available on request while counsel finalizes it.', href: '/contact?inquiry_type=organization', icon: 'file-download', type: 'Organization' },
 ]
 
-// Sprint 861: the lists live in `content/storage-statement.ts` so the Trust
+// The lists live in `content/storage-statement.ts` so the Trust
 // and Approach pages cannot drift apart.
 export const weStore = WE_KEEP
 export const weDontKeep = WE_DONT_KEEP
@@ -180,7 +179,7 @@ export const FLOW_STAGES = [
   },
 ]
 
-/* ─── Published documents (Sprint 862) ───────────────────── */
+/* ─── Published documents ───────────────────── */
 
 /** The compliance documents published on the site from docs/04-compliance/. */
 export const policyDocuments = [
@@ -203,9 +202,8 @@ export const vendorFacts: { term: string; detail: string }[] = [
 ]
 
 /**
- * Trust FAQ (Sprint 862). The CEO brief allows AU-C 230 and PCAOB AS 1215 to be
- * named only here, in answer to a direct question, AU-C 230 first;
- * `backend/tests/test_marketing_claims.py` allows exactly these lines.
+ * Trust FAQ. AU-C 230 and PCAOB AS 1215 may be named only here, in answer to a direct question,
+ * AU-C 230 first; `backend/tests/test_marketing_claims.py` allows exactly these lines.
  */
 export const trustFaq: { question: string; answer: string }[] = [
   {

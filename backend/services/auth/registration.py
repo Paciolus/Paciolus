@@ -1,5 +1,5 @@
 """
-Registration service (Sprint 746c).
+Registration service.
 
 Extracts the registration / email verification / resend lifecycle from
 `routes/auth_routes.py`. Cookies + HTTP-shaped 429 detail dicts stay in
@@ -26,6 +26,7 @@ from auth import (
     create_access_token,
     create_refresh_token,
     create_user,
+    discard_pending_email_change,
     get_user_by_email,
     hash_token,
 )
@@ -41,6 +42,7 @@ from security_middleware import generate_csrf_token
 from security_utils import log_secure_operation
 from services.auth.identity import IdentityIssuance
 from shared.db_unit_of_work import db_transaction
+from shared.email_change_token import EmailChangeTokenError, verify_email_change_cancel
 from shared.log_sanitizer import mask_email
 
 
@@ -179,7 +181,7 @@ def complete_email_verification(db: Session, token: str) -> User:
     Consume an email verification token.
 
     Raises `EmailVerificationError` for unknown / used / expired tokens.
-    Handles the Sprint 203 pending-email swap (when a verified user
+    Handles the pending-email swap (when a verified user
     initiates an email change, the new email is held in `pending_email`
     until verification consumes the token).
     """
@@ -197,16 +199,14 @@ def complete_email_verification(db: Session, token: str) -> User:
     verification.used_at = datetime.now(UTC)
     user = verification.user
 
-    # Sprint 203: pending email swap on verification.
+    # Pending email swap on verification.
     email_changed = bool(user.pending_email)
     if user.pending_email:
         now = datetime.now(UTC)
         user.email = user.pending_email
         user.pending_email = None
-        # Sprint 847 (security review M4/L4): the account's recovery address
-        # just changed — end every existing session (refresh and access
-        # tokens) and every outstanding password-reset link, in the same
-        # transaction as the swap.
+        # The account's recovery address just changed: end every existing session (refresh and access
+        # tokens) and every outstanding password-reset link, in the same transaction as the swap.
         user.sessions_revoked_at = now
         db.query(RefreshToken).filter(
             RefreshToken.user_id == user.id,
@@ -228,18 +228,45 @@ def complete_email_verification(db: Session, token: str) -> User:
         pass
 
     if email_changed:
-        # Sprint 840: logged after the commit, so the persisted event cannot
+        # Logged after the commit, so the persisted event cannot
         # commit half of the verification.
         log_secure_operation("email_changed", "Email swapped from pending", db=db, user_id=user.id)
     log_secure_operation("email_verified", f"User {user.id} email verified")
     return user
 
 
+def cancel_email_change(db: Session, token: str) -> None:
+    """
+    Cancel the pending email change named by a link sent to the current address.
+
+    Raises `EmailVerificationError` when the link is not valid, has expired, or
+    the change it names is no longer pending.
+    """
+    no_longer_valid = (
+        "This link no longer works. The email change was already completed, cancelled or replaced, or the link expired."
+    )
+    try:
+        claim = verify_email_change_cancel(token)
+    except EmailChangeTokenError as e:
+        raise EmailVerificationError(no_longer_valid) from e
+
+    user = db.get(User, claim.user_id)
+    if user is None or not claim.is_for(user.pending_email):
+        raise EmailVerificationError(no_longer_valid)
+
+    with db_transaction(
+        db,
+        log_label="db_cancel_email_change",
+        log_message="Database error cancelling an email change",
+    ):
+        discard_pending_email_change(db, user)
+    log_secure_operation("email_change_cancelled", "Cancelled from the current address", db=db, user_id=user.id)
+
+
 @dataclass(frozen=True)
 class ResendVerificationResult:
     """Outcome of `resend_verification_email` — caller schedules the email
-    using `token` and routes it to `target_email` (handles Sprint 203's
-    pending-email override)."""
+    using `token` and routes it to `target_email` (which honours the pending-email override)."""
 
     token: str
     target_email: str
@@ -254,7 +281,7 @@ def resend_verification_email(db: Session, current_user: User) -> ResendVerifica
     - Otherwise: invalidates outstanding tokens, mints a new one, commits,
       and returns the token + target email.
 
-    Sprint 203: when `pending_email` is set, the verification email goes to
+    When `pending_email` is set, the verification email goes to
     the pending address (the address being verified into).
     """
     if current_user.is_verified and not current_user.pending_email:

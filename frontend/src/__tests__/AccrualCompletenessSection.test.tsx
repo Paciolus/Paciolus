@@ -1,5 +1,5 @@
 /**
- * Sprint 298: AccrualCompletenessSection component tests
+ * AccrualCompletenessSection component tests
  *
  * Tests the accrual completeness estimator display section.
  * Covers: expand/collapse, metrics display, accrual accounts table,

@@ -157,7 +157,7 @@ def test_testing_tools_cover_every_test():
     assert not short, short
 
 
-# ───────────────────────── Sprint 835: authorities ─────────────────────────
+# ───────────────────────── Authorities ─────────────────────────
 
 AUTHORITIES_PATH = REPO_ROOT / "frontend" / "src" / "content" / "authorities.ts"
 _PREFIXES = re.compile(r"^\s*prefixes:\s*\[([^\]]*)\]", re.MULTILINE)
@@ -179,3 +179,43 @@ def test_every_cited_source_has_an_authority_on_the_sources_page():
         }
     )
     assert not orphans, f"cited codes with no authority in authorities.ts: {orphans}"
+
+
+# ───────────────────────── Published minimums ─────────────────────────
+
+_RULE = re.compile(r"^\s*rule:\s*'((?:[^'\\]|\\.)*)'", re.MULTILINE)
+_NOTE = re.compile(r"^\s*note:\s*'((?:[^'\\]|\\.)*)'", re.MULTILINE)
+JE_GUIDE_PATH = REPO_ROOT / "frontend" / "src" / "content" / "tool-guides" / "journal-entry-testing.ts"
+
+
+def _je_rule(test_prefix: str) -> str:
+    block = _tool_blocks(_text())["journal_entry_testing"]
+    for rule in _rule_blocks(block):
+        if _TEST.search(rule).group(1).startswith(test_prefix):
+            return rule
+    raise AssertionError(f"no {test_prefix} rule in methodology-sources.ts")
+
+
+def test_t18_published_minimum_is_the_engine_minimum():
+    """If the sources page published a lower minimum than the engine needs, a ledger
+    in between would meet the published rule, go untested and be counted clear."""
+    from services.audit.je_testing.analysis import JETestingConfig
+
+    minimum = JETestingConfig().unusual_combo_min_total_entries
+    rule_block = _je_rule("T18 ")
+    rule = _RULE.search(rule_block).group(1)
+    note = _NOTE.search(rule_block).group(1)
+    m = re.search(r"When at least ([\d,]+) distinct entry IDs are present", rule)
+    assert m, f"T18 rule no longer states its minimum: {rule!r}"
+    assert int(m.group(1).replace(",", "")) == minimum
+    assert f"{minimum}-entry" in note
+    assert "20-entry" not in note
+
+
+def test_je_guide_minimums_are_the_engine_minimums():
+    from services.audit.je_testing.analysis import JETestingConfig
+
+    cfg = JETestingConfig()
+    guide = JE_GUIDE_PATH.read_text(encoding="utf-8")
+    assert f"Benford's Law needs at least {cfg.benford_min_entries} eligible amounts" in guide.replace("\\'", "'")
+    assert f"at least {cfg.unusual_combo_min_total_entries} journal entries with an entry ID" in guide

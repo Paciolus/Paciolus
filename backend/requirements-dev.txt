@@ -4,16 +4,20 @@
 pytest>=9.2.0
 pytest-asyncio>=1.5.0
 pytest-cov>=7.1.0
-pytest-xdist>=3.8.0  # Sprint 971: CI runs pytest -n auto
+pytest-xdist>=3.8.0  # CI runs pytest -n auto
 freezegun>=1.5.0
 hypothesis>=6.170.23
-psutil>=5.9.0
-httpx>=0.28.0
+httpx>=0.29.0
 
 # Linting
-ruff>=0.17.6
+ruff>=0.17.8
 
 # Type checking
 mypy>=2.4.1
 # PyJWT ships inline type stubs — no separate types package needed
 # bcrypt ships inline type stubs — no separate types package needed
+
+# Test fixtures — legacy Excel (.xls) writer. Dev only: xlwt is unmaintained (last
+# release 2017), so only scripts/generate_xls_fixtures.py and the tests import it,
+# never application code (tests/test_xls_fixtures.py enforces this).
+xlwt==1.3.0

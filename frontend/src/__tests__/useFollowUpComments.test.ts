@@ -1,5 +1,5 @@
 /**
- * Sprint 276: useFollowUpComments hook tests
+ * useFollowUpComments hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

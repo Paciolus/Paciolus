@@ -1,4 +1,4 @@
-"""Sprint 897 (O-9): destructive Alembic migrations must follow expand/contract."""
+"""Destructive Alembic migrations must follow expand/contract."""
 
 from __future__ import annotations
 

@@ -1,11 +1,11 @@
 """
 Paciolus PDF generation package.
 
-Re-exports the public surface that was previously provided by the monolithic
-``pdf_generator`` module so that ``from pdf import ...`` works identically.
+Re-exports the public surface, so that ``from pdf import ...`` and the ``pdf_generator`` module give the
+same names.
 """
 
-import shared.pdf_fonts  # noqa: F401  (registers the embedded fonts — Sprint 885, OUT-25)
+import shared.pdf_fonts  # noqa: F401  (registers the embedded fonts)
 from pdf.components import (
     DoubleRule,
     LedgerRule,

@@ -1,5 +1,5 @@
 """
-Currency Conversion Engine — Sprint 257
+Currency Conversion Engine
 
 Converts multi-currency trial balance amounts to a single presentation currency
 for diagnostic analysis. Implements the closing-rate MVP defined in RFC.
@@ -7,7 +7,7 @@ for diagnostic analysis. Implements the closing-rate MVP defined in RFC.
 Key design decisions:
 - Closing rate only (average/historical deferred)
 - Vectorized Pandas operations for 500K-row TBs
-- Decimal precision: rates inverted at 4dp; converted amounts rounded half-up to cents (Sprint 884)
+- Decimal precision: rates inverted at 4dp; converted amounts rounded half-up to cents
 - Zero-Storage: rate tables session-scoped, never persisted
 """
 
@@ -22,9 +22,9 @@ import pandas as pd
 from shared.column_detector import ColumnFieldConfig, ColumnPattern, detect_columns
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import parse_date, safe_decimal
+from shared.utc_time import utc_iso
 
-# ISO 4217 currency codes (common subset for validation). Sprint 975: reviewed
-# 2026-12-16 against the SIX amendment archive; XCG and ZWG added. Withdrawn codes
+# ISO 4217 currency codes (common subset for validation). Withdrawn codes
 # (ANG, ZWL, HRK, BGN) stay so historical rates still validate.
 ISO_4217_CODES: set[str] = {
     "AED",
@@ -189,8 +189,8 @@ ISO_4217_CODES: set[str] = {
 
 # Maximum rows in a rate table upload
 MAX_RATE_TABLE_ROWS = 10_000
-# The rate-table headers, matched exactly (case-insensitive, trimmed). Sprint 942:
-# shared with the input template (``shared/input_templates.py``).
+# The rate-table headers, matched exactly (case-insensitive, trimmed). Shared with the input template
+# (``shared/input_templates.py``).
 RATE_TABLE_REQUIRED_COLUMNS: tuple[str, ...] = ("effective_date", "from_currency", "to_currency", "rate")
 
 # Stale rate threshold (days)
@@ -198,7 +198,6 @@ STALE_RATE_DAYS = 90
 
 # Decimal precision for internal calculations
 INTERNAL_PRECISION = Decimal("0.0001")
-DISPLAY_PRECISION = Decimal("0.01")
 
 # Severity thresholds (percentage of category total)
 SEVERITY_HIGH_THRESHOLD = Decimal("0.05")  # > 5%
@@ -206,7 +205,7 @@ SEVERITY_MEDIUM_THRESHOLD = Decimal("0.01")  # > 1%
 
 
 # =============================================================================
-# Sprint 700: generator ↔ engine contract
+# Generator ↔ engine contract
 # =============================================================================
 # Declarative contract the anomaly-framework meta-test uses to verify each
 # multi-currency generator produces data the engine actually inspects.
@@ -300,15 +299,11 @@ CURRENCY_FIELD_CONFIG = ColumnFieldConfig(
 class ExchangeRate:
     """A single exchange rate entry.
 
-    Sprint 699: validate-at-construction. Previously this was an unvalidated
-    dataclass — any path that bypassed ``parse_rate_table`` (programmatic
-    construction, ``from_storage_dict`` DB hydration, test fixtures) could
-    admit zero, negative, or malformed rates into a ``CurrencyRateTable``,
-    which the conversion engine then used as-is, silently producing bad
-    output. Validation here is the first line of defense; ``convert_trial_
-    balance`` adds a second (defense-in-depth) check in case a malformed
-    rate still slips through via unsafe reflection or a future attribute
-    mutation.
+    Validate-at-construction, so a path that bypasses ``parse_rate_table`` (programmatic construction,
+    ``from_storage_dict`` DB hydration, test fixtures) cannot admit zero, negative, or malformed rates into
+    a ``CurrencyRateTable``. Validation here is the first line of defense; ``convert_trial_ balance`` adds a
+    second (defense-in-depth) check in case a malformed rate still slips through via unsafe reflection or a
+    future attribute mutation.
     """
 
     effective_date: date
@@ -368,22 +363,20 @@ class ExchangeRate:
 class CurrencyRateTable:
     """Session-scoped rate table (Zero-Storage compliant).
 
-    Sprint 699: ``staleness_threshold_days`` promoted from a module-level
-    constant to a first-class configurable field. The table can now detect
+    ``staleness_threshold_days`` is configurable. The table can detect
     stale rates against its own cohort (newest rate in the table) even when
-    the caller hasn't supplied an as-of-date — which the prior implementation
-    required. Set to 0 to disable the cohort-based staleness check.
+    the caller hasn't supplied an as-of-date. Set to 0 to disable the cohort-based staleness check.
     """
 
     rates: list[ExchangeRate] = field(default_factory=list)
     uploaded_at: Optional[datetime] = None
     presentation_currency: str = "USD"
-    staleness_threshold_days: int = STALE_RATE_DAYS  # Sprint 699: configurable
+    staleness_threshold_days: int = STALE_RATE_DAYS  # Configurable
 
     def to_dict(self) -> dict:
         return {
             "rate_count": len(self.rates),
-            "uploaded_at": self.uploaded_at.isoformat() if self.uploaded_at else None,
+            "uploaded_at": utc_iso(self.uploaded_at),
             "presentation_currency": self.presentation_currency,
             "currency_pairs": list({f"{r.from_currency}/{r.to_currency}" for r in self.rates}),
             "staleness_threshold_days": self.staleness_threshold_days,
@@ -393,18 +386,17 @@ class CurrencyRateTable:
         """Full serialization for DB session storage (includes all rates)."""
         return {
             "rates": [r.to_dict() for r in self.rates],
-            "uploaded_at": self.uploaded_at.isoformat() if self.uploaded_at else None,
+            "uploaded_at": utc_iso(self.uploaded_at),
             "presentation_currency": self.presentation_currency,
             "staleness_threshold_days": self.staleness_threshold_days,
         }
 
     @classmethod
     def from_storage_dict(cls, data: dict) -> "CurrencyRateTable":
-        """Reconstruct from DB session storage dict (Sprint 262).
+        """Reconstruct from DB session storage dict.
 
-        Sprint 699: every reconstructed ExchangeRate now runs through
-        ``__post_init__`` validation, so a corrupted DB row can no longer
-        silently re-admit a zero/negative rate.
+        Every reconstructed ExchangeRate runs through ``__post_init__`` validation, so a corrupted DB row
+        cannot silently re-admit a zero/negative rate.
         """
         rates = []
         for r in data.get("rates", []):
@@ -429,7 +421,7 @@ class CurrencyRateTable:
     def newest_rate_date(self) -> Optional[date]:
         """Return the latest ``effective_date`` across all rates.
 
-        Sprint 699: used by the cohort-based staleness check — a rate from
+        Used by the cohort-based staleness check — a rate from
         2024-01-01 is "stale" relative to a 2024-12-31 entry in the same
         table even when the caller hasn't supplied a target_date.
         """
@@ -446,8 +438,8 @@ class ConversionFlag:
     account_name: str
     original_amount: Decimal
     original_currency: str
-    # Sprint 699: added "invalid_rate" for use-time defense-in-depth rejection
-    # (zero/negative rates that leaked through parse-time validation).
+    # "invalid_rate" is the use-time defense-in-depth rejection (zero/negative rates that leaked through
+    # parse-time validation).
     issue: str  # "missing_rate" | "missing_currency_code" | "invalid_currency" | "stale_rate" | "invalid_rate"
     severity: str  # "high" | "medium" | "low"
 
@@ -572,7 +564,7 @@ def parse_rate_table(rows: list[dict]) -> list[ExchangeRate]:
         # Parse date
         raw_date = str(normalized_row.get("effective_date", "")).strip()
         # Exactly one form per separator, as the error message says — narrower
-        # than the shared default on purpose (Sprint 819 item 4).
+        # than the shared default on purpose.
         if "/" in raw_date:
             parsed_date = parse_date(raw_date, formats=("%m/%d/%Y",))
         elif "-" in raw_date:
@@ -702,15 +694,14 @@ def find_rate(
         from_currency: Source currency.
         to_currency: Target currency.
         target_date: Date to match (None = use latest available).
-        newest_cohort_date: Sprint 699 — the newest ``effective_date`` across
-            the entire rate table. Used as a fallback staleness reference
-            when ``target_date`` is None. Without this, a rate from 2024-01
-            alongside a rate from 2024-12 would never be flagged stale on a
-            ``target_date=None`` call because the "most recent" rate wins by
-            default.
+        newest_cohort_date: The newest ``effective_date`` across
+        the entire rate table. Used as a fallback staleness reference
+        when ``target_date`` is None. Without this, a rate from 2024-01
+        alongside a rate from 2024-12 would never be flagged stale on a
+        ``target_date=None`` call because the "most recent" rate wins by
+        default.
         staleness_threshold_days: Days beyond the reference date after which
-            a rate is considered stale. Sprint 699: was a hardcoded 90;
-            now plumbed through so callers can tune per engagement.
+        a rate is considered stale. Callers can tune it per engagement.
 
     Returns:
         Tuple of (rate, issue_or_None). ``issue`` is ``"stale_rate"`` when
@@ -754,7 +745,7 @@ def _find_best_rate(
 ) -> tuple[Optional[Decimal], Optional[str]]:
     """Find the best matching rate from a sorted (desc) list.
 
-    Sprint 699: staleness is now checked in two independent modes:
+    Staleness is checked in two independent modes:
       * If ``target_date`` is supplied, staleness = days between the matched
         rate's date and ``target_date`` (the original behaviour).
       * If ``target_date`` is None but ``newest_cohort_date`` is supplied,
@@ -771,7 +762,7 @@ def _find_best_rate(
     if target_date is None:
         # Use the most recent rate
         best = sorted_rates[0]
-        # Sprint 699: cohort-based staleness check when no target_date.
+        # Cohort-based staleness check when no target_date.
         if newest_cohort_date is not None and staleness_threshold_days > 0:
             days_diff = abs((newest_cohort_date - best.effective_date).days)
             if days_diff > staleness_threshold_days:
@@ -859,7 +850,7 @@ def _resolve_currency_rates(
     """
     presentation_currency = rate_table.presentation_currency
     rate_lookup = _build_rate_lookup(rate_table.rates)
-    # Sprint 699: cohort-based staleness check — when no target_date is
+    # Cohort-based staleness check — when no target_date is
     # supplied, we still want to catch "stale rate alongside a fresh one"
     # by comparing each matched rate to the table's newest entry.
     newest_cohort_date = rate_table.newest_rate_date()
@@ -879,11 +870,9 @@ def _resolve_currency_rates(
             newest_cohort_date=newest_cohort_date,
             staleness_threshold_days=staleness_threshold,
         )
-        # Sprint 699: defense-in-depth at use time. ExchangeRate
-        # __post_init__ enforces rate > 0, but a future attribute
-        # mutation or an unvalidated construction path could still
-        # leak a bad rate into rate_lookup. Reject it here so the
-        # engine never produces silent 0 or negative conversions.
+        # Defense-in-depth at use time. ExchangeRate __post_init__ enforces rate > 0, but a future attribute
+        # mutation or an unvalidated construction path could still leak a bad rate into rate_lookup. Reject
+        # it here so the engine never produces silent 0 or negative conversions.
         if rate is not None and rate <= 0:
             rate, issue = None, "invalid_rate"
         currency_rates[curr] = (rate, issue)
@@ -958,10 +947,8 @@ def convert_trial_balance(
     # One lookup per currency, not per row.
     currency_rates, rates_applied = _resolve_currency_rates(currencies_found, rate_table, target_date)
 
-    # Sprint 819 item 10: read each column once instead of a per-cell ``df.at``
-    # in the row loop. ``to_numpy()`` yields the same element objects ``df.at``
-    # returned (numpy scalars for numeric columns), so values and their string
-    # forms are unchanged.
+    # Read each column once instead of a per-cell ``df.at`` in the row loop. ``to_numpy()`` yields the same
+    # element objects as ``df.at`` (numpy scalars for numeric columns).
     n_rows = len(df)
     row_currencies = df["_currency_normalized"].to_numpy()
     raw_amounts = df[amount_column].to_numpy() if amount_column in df.columns else [None] * n_rows
@@ -990,10 +977,9 @@ def convert_trial_balance(
     for idx in range(n_rows):
         row_currency = row_currencies[idx]
 
-        # Parse amount. Sprint 816: through safe_decimal — ``Decimal(str(x))``
-        # turned an empty cell (float NaN) into Decimal("NaN"), which raised
-        # InvalidOperation in the severity pass whenever that row was also
-        # unconvertible, and turned "$1,234.56" / "(1,234.56)" into a silent 0.
+        # Parse amount. Through safe_decimal: ``Decimal(str(x))`` would turn an empty cell (float NaN) into
+        # Decimal("NaN"), which raises InvalidOperation in the severity pass, and fail on "$1,234.56" /
+        # "(1,234.56)".
         amount = safe_decimal(raw_amounts[idx])
 
         if not row_currency or len(row_currency) != 3:
@@ -1006,12 +992,10 @@ def convert_trial_balance(
 
         rate_info = currency_rates.get(row_currency)
         if rate_info is None or rate_info[0] is None:
-            # No rate available — either the pair wasn't in the table
-            # ("missing_rate") or the matched rate failed use-time validation
-            # ("invalid_rate") — Sprint 699 defense-in-depth. Carry the specific
-            # issue through so downstream memos / reports can distinguish "data
-            # wasn't there" from "data was there but invalid" — different
-            # remediation for the auditor.
+            # No rate available — either the pair wasn't in the table ("missing_rate") or the matched rate
+            # failed use-time validation ("invalid_rate"). Carry the specific issue through so downstream
+            # memos / reports can distinguish "data wasn't there" from "data was there but invalid" —
+            # different remediation for the auditor.
             carried_issue = rate_info[1] if rate_info and rate_info[1] else "missing_rate"
             severity = "high" if carried_issue == "invalid_rate" else "medium"
             flags.append(_flag(idx, amount, row_currency, carried_issue, severity))
@@ -1021,7 +1005,7 @@ def convert_trial_balance(
 
         rate, issue = rate_info
         assert rate is not None  # guarded by rate_info[0] is None check above
-        # Sprint 884 (TQ-13): straight from the exact product to cents, half-up
+        # Straight from the exact product to cents, half-up
         # (shared/monetary.py). Rounding to 4dp first and then to cents
         # double-rounded (1.00 x 1.00495 → 1.0050 → 1.01), and half-even made
         # 1.00 x 1.005 USD 1.00 here and 1.01 everywhere else. Cents per row

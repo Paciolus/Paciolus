@@ -1,5 +1,5 @@
 /**
- * Sprint 276: useAuditUpload hook tests
+ * useAuditUpload hook tests
  */
 import { renderHook, act } from '@testing-library/react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -217,6 +217,18 @@ describe('useAuditUpload', () => {
 
     expect(result.current.status).toBe('error')
     expect(result.current.error).toContain('Unable to connect')
+  })
+
+  it('a reset during a run keeps the page empty when the run finishes', async () => {
+    let answer: (value: unknown) => void = () => {}
+    mockFetch.mockReturnValue(new Promise(resolve => { answer = resolve }))
+    const { result } = renderHook(() => useAuditUpload(defaultOptions))
+    act(() => { void result.current.run(new File(['data'], 'clientA.csv')) })
+    expect(result.current.status).toBe('loading')
+    act(() => result.current.reset())
+    await act(async () => { answer({ ok: true, status: 200, json: async () => ({ score: 95 }) }) })
+    expect(result.current.status).toBe('idle')
+    expect(result.current.result).toBeNull()
   })
 
   it('reset clears status and result', async () => {

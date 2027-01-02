@@ -1,5 +1,5 @@
 /**
- * Sources of the built-in statutory figures — Sprint 860.
+ * Sources of the built-in statutory figures.
  *
  * Mirrors `TaxFigureSourcesResponse` (`backend/shared/tax_figure_sources_schema.py`),
  * served by `GET /audit/w2-reconciliation/sources` and `GET /audit/form-1099/sources`.

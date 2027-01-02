@@ -1,5 +1,5 @@
 /**
- * Sprint 890 (CEO brief 15C, review ST-10): check a response before treating it as its type.
+ * Check a response before treating it as its type.
  *
  * The upload hooks cast `data as T` without looking at it. This checks the top-level keys the
  * backend's published schema marks required (generated into types/generated/responseRequiredKeys.ts)

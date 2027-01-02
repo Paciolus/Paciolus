@@ -1,5 +1,5 @@
 /**
- * Branding Types — Sprint 545b
+ * Branding Types
  *
  * Interfaces for PDF branding configuration (Enterprise tier).
  */

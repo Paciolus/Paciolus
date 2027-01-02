@@ -1,4 +1,4 @@
-"""Shapes of a tax-year table — Sprint 860.
+"""Shapes of a tax-year table.
 
 Plain data only: the engines (``w2_reconciliation_engine``, ``form_1099_engine``)
 import these tables and build their own types from them, so nothing here imports
@@ -67,7 +67,7 @@ class W2Figures:
     # Summary text the engine prints as the statutory set's provenance.
     source: str
     verified_by: str
-    # Optional catch-ups (Sprint 826): a year may leave them out.
+    # Optional catch-ups: a year may leave them out.
     hsa_catchup_55: Figure | None = None
     limit_simple_catchup_50: Figure | None = None
     limit_simple_catchup_60_63: Figure | None = None
@@ -76,6 +76,10 @@ class W2Figures:
     def figures(self) -> dict[str, Figure]:
         """Every figure this year holds, by field name."""
         return {f.name: getattr(self, f.name) for f in fields(self) if isinstance(getattr(self, f.name), Figure)}
+
+
+# The payer whose interest is reportable under IRC §6041 rather than §6049.
+TRADE_OR_BUSINESS = "trade or business"
 
 
 @dataclass(frozen=True)
@@ -87,10 +91,13 @@ class ThresholdFigure:
     description: str
     amount: Figure
     needs_confirmation: bool = False
+    # Set when the threshold holds for one kind of payer only ("trade or business"); empty for the box's
+    # other figure, and for a box that has one figure.
+    payer: str = ""
 
     @property
     def key(self) -> str:
-        return f"{self.form} box {self.box}"
+        return f"{self.form} box {self.box}" + (f", {self.payer}" if self.payer else "")
 
 
 @dataclass(frozen=True)

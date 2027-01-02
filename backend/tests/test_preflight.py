@@ -1,7 +1,7 @@
 """
-Tests for the Pre-Flight Data Quality Engine — Sprint 283, Sprint 510
+Tests for the Pre-Flight Data Quality Engine
 
-Original 7 tests + Sprint 510 additions:
+What the pre-flight checks cover:
 - Balance check (3 tests)
 - Score breakdown (2 tests)
 - Affected items (2 tests)
@@ -22,10 +22,8 @@ class TestPreflightCleanFile:
 
     def test_clean_file_high_readiness(self):
         column_names = ["Account Name", "Debit", "Credit"]
-        # Sprint 631: TB must include every GAAP category or the
-        # completeness check reduces readiness. Expense of 500 kept
-        # but named "Cost of Goods Sold" so the Revenue/COGS gap
-        # secondary check also stays silent.
+        # TB must include every GAAP category or the completeness check reduces readiness. Expense of 500
+        # kept but named "Cost of Goods Sold" so the Revenue/COGS gap secondary check also stays silent.
         rows = [
             {"Account Name": "Cash", "Debit": 2000.0, "Credit": 0.0},
             {"Account Name": "Accounts Payable", "Debit": 0.0, "Credit": 400.0},
@@ -204,7 +202,7 @@ class TestPreflightToDict:
         assert isinstance(d["columns"], list)
         assert isinstance(d["issues"], list)
 
-        # Sprint 510: new fields
+        # New fields
         assert "balance_check" in d
         assert "score_breakdown" in d
 
@@ -232,12 +230,12 @@ class TestPreflightRouteRegistration:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Sprint 510: New tests
+# New tests
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestPreflightBalanceCheck:
-    """Sprint 510: TB balance verification."""
+    """TB balance verification."""
 
     def test_balanced_tb(self):
         """Balanced TB → balance_check.balanced = True, no tb_balance issue."""
@@ -297,12 +295,12 @@ class TestPreflightBalanceCheck:
 
 
 class TestPreflightScoreBreakdown:
-    """Sprint 510: Score breakdown components."""
+    """Score breakdown components."""
 
     def test_clean_file_all_components_100(self):
         """Clean file → all component scores should be 100."""
         column_names = ["Account Name", "Debit", "Credit"]
-        # Sprint 631: include every GAAP category so the completeness
+        # Include every GAAP category so the completeness
         # component also scores 100.
         rows = [
             {"Account Name": "Cash", "Debit": 1000, "Credit": 0},
@@ -346,7 +344,7 @@ class TestPreflightScoreBreakdown:
 
 
 class TestPreflightAffectedItems:
-    """Sprint 510: Affected item identifiers."""
+    """Affected item identifiers."""
 
     def test_encoding_affected_items(self):
         """Encoding issues should list affected account names."""
@@ -380,7 +378,7 @@ class TestPreflightAffectedItems:
 
 
 class TestPreflightTestsAffected:
-    """Sprint 510: Tests affected count."""
+    """Tests affected count."""
 
     def test_issues_have_tests_affected(self):
         """All issues should have a tests_affected count > 0."""
@@ -397,8 +395,8 @@ class TestPreflightTestsAffected:
             assert issue.tests_affected > 0, f"Issue {issue.category} has 0 tests_affected"
 
 
-class TestPreflightToDictSprint510:
-    """Sprint 510: Enhanced to_dict serialization."""
+class TestPreflightToDictFields:
+    """Enhanced to_dict serialization."""
 
     def test_to_dict_has_new_issue_fields(self):
         """Issues in to_dict should have affected_items and tests_affected."""
@@ -458,12 +456,12 @@ class TestPreflightToDictSprint510:
 
 
 # ═══════════════════════════════════════════════════════════════
-# Sprint 631 — GAAP category completeness check
+# GAAP category completeness check
 # ═══════════════════════════════════════════════════════════════
 
 
 class TestCategoryCompleteness:
-    """Sprint 631: Balance-sheet-assertion completeness checker."""
+    """Balance-sheet-assertion completeness checker."""
 
     def _full_tb(self) -> tuple[list[str], list[dict]]:
         columns = ["Account Name", "Debit", "Credit"]
@@ -570,11 +568,10 @@ class TestCategoryCompleteness:
 
 
 class TestPreflightResponseSchemaAcceptsEngineOutput:
-    """2026-11-25: Sprint 668's "inferred" column status was never added to the response schema.
+    """The response schema must know the "inferred" column status.
 
-    Every file whose columns were inferred rather than matched by header (generic headers,
-    header-less files) failed response validation, so ``/audit/preflight`` returned a 500.
-    Found by the Sprint 889 end-to-end spec.
+    Otherwise every file whose columns are inferred rather than matched by header (generic headers,
+    header-less files) fails response validation, and ``/audit/preflight`` returns a 500.
     """
 
     def test_generic_header_file_validates(self):

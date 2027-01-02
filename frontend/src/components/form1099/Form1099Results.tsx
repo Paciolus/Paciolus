@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Form 1099 results — Sprint 689e.
+ * Form 1099 results.
  */
 
 import type { Form1099Response } from '@/types/form1099'

@@ -1,6 +1,6 @@
 """
-Price configuration tests — Phase LIX Sprint A.
-Updated Pricing v3: 4-tier system (Free/Solo/Professional/Enterprise).
+Price configuration tests.
+The 4-tier system (Free/Solo/Professional/Enterprise).
 
 Validates price table structure, discount math, and tier pricing.
 """

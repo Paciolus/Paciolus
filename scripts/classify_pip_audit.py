@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Decide what a `pip-audit` run actually told us — Sprint 794b.
+"""Decide what a `pip-audit` run actually told us.
 
-The Python half of Sprint 794a. `pip-audit` exits 1 when it finds a
+The Python counterpart of `classify_npm_audit.py`. `pip-audit` exits 1 when it finds a
 vulnerability **and** when it cannot reach the service it needs, exactly as
 `npm audit` does. Captured from pip-audit 2.10.1:
 
@@ -32,7 +32,7 @@ convention rather than code. Unifying the retry shell would have meant
 rewiring three CI call sites that are already verified green, for no change
 in behaviour.
 
-Whether UNVERIFIED should block is not decided here (Sprint 794 step 3); the
+Whether UNVERIFIED should block is not decided here; the
 caller decides. This module's only job is to stop the two from being confused.
 """
 
@@ -98,11 +98,8 @@ def classify(raw: str, pip_exit: int) -> tuple[str, str]:
         # editable install, a URL requirement, something absent from PyPI. It
         # still exits 0; only `--strict` turns a skip into a failure.
         #
-        # Treating the missing `vulns` key as a broken schema (as the first
-        # draft did — PR #193 review) made every such run UNVERIFIED, retried
-        # it three times, and failed the blocking gates. That is `--strict`
-        # behaviour smuggled in under a change that claimed to leave the
-        # gating policy alone.
+        # A missing `vulns` key is not a broken schema. Treating it as one would make every such run
+        # UNVERIFIED, retry it three times, and fail the blocking gates. That is `--strict` behaviour.
         if "skip_reason" in dep:
             skipped.append(
                 f"{dep.get('name', '<unnamed>')} ({dep.get('skip_reason', 'no reason given')})"
@@ -170,7 +167,7 @@ def classify(raw: str, pip_exit: int) -> tuple[str, str]:
 
     # Skips do not fail the gate — but a report in which *everything* was
     # skipped establishes nothing, and calling that CLEAN would be the exact
-    # failure this sprint exists to prevent: reporting safety that was never
+    # failure this script exists to prevent: reporting safety that was never
     # checked. This is a narrow rule, not `--strict`: any single audited
     # package is enough to keep the normal verdict.
     if audited == 0 and skipped:

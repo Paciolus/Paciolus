@@ -1,5 +1,5 @@
 /**
- * Multi-period memo PDF export hook (Sprint 750).
+ * Multi-period memo PDF export hook.
  *
  * Owns the memo PDF download workflow: assembles the export payload from a
  * `MovementSummaryResponse` + engagement metadata, calls `apiDownload`,
@@ -33,7 +33,7 @@ export interface UseMultiPeriodMemoExportReturn {
 
 export function useMultiPeriodMemoExport(token: string | null): UseMultiPeriodMemoExportReturn {
   const [exporting, setExporting] = useState(false)
-  // Sprint 886 (OUT-18): the memo resolves the client's reporting framework from it.
+  // The memo resolves the client's reporting framework from it.
   const engagementId = useOptionalEngagementContext()?.engagementId ?? null
   const toast = useToast()
 
@@ -49,7 +49,7 @@ export function useMultiPeriodMemoExport(token: string | null): UseMultiPeriodMe
           prior_total: ls.prior_total,
           current_total: ls.current_total,
           net_change: ls.net_change,
-          // Sprint 917 (MP-4): the memo prints the economic basis, as the screen does.
+          // The memo prints the economic basis, as the screen does.
           display_net_change: ls.display_net_change ?? null,
         }))
 
@@ -65,25 +65,36 @@ export function useMultiPeriodMemoExport(token: string | null): UseMultiPeriodMe
             significant_movements: comparison.significant_movements,
             lead_sheet_summaries: strippedSummaries,
             dormant_account_count: comparison.dormant_accounts.length,
-            // Sprint 886: the names the screen lists, not only their count.
+            // The names the screen lists, not only their count.
             dormant_accounts: comparison.dormant_accounts,
-            // Sprint 945: accounts typed differently in the two periods (a short memo section).
+            // Accounts typed differently in the two periods (a short memo section).
             reclassified_accounts: comparison.reclassified_accounts ?? [],
             reclassified_account_count: comparison.reclassified_account_count ?? 0,
-            // Sprint 887: the summary states the thresholds applied.
+            // The summary states the thresholds applied.
             active_thresholds: comparison.active_thresholds ?? null,
-            // Sprint 917: MP-1 ratio trends over every account (the engine computes them);
+            // What the comparison applied.
+            methodology: comparison.methodology ?? null,
+            // MP-1 ratio trends over every account (the engine computes them);
             // MP-8 each period's balance check for the memo scope.
             ratio_trends: comparison.ratio_trends ?? null,
             period_balances: comparison.period_balances ?? [],
-            client_name: metadata.clientName || 'Not specified',
-            period_tested: metadata.fiscalYearEnd || 'Not specified',
-            prepared_by: metadata.practitioner || 'Not specified',
-            reviewed_by: metadata.reviewer || 'Not specified',
+            // Lines added together under one name: the first 500, and how many there are.
+            duplicate_account_warnings: (comparison.duplicate_account_warnings ?? []).slice(0, 500).map(c => ({
+              period: c.period,
+              original_accounts: c.original_accounts.slice(0, 500),
+              line_count: c.line_count,
+            })),
+            combined_account_count: comparison.duplicate_account_warnings?.length ?? 0,
+            // A blank field is left out, so the server can fill the client and the
+            // period from the linked engagement; with none linked the cover shows a dash.
+            ...(metadata.clientName ? { client_name: metadata.clientName } : {}),
+            ...(metadata.fiscalYearEnd ? { period_tested: metadata.fiscalYearEnd } : {}),
+            ...(metadata.practitioner ? { prepared_by: metadata.practitioner } : {}),
+            ...(metadata.reviewer ? { reviewed_by: metadata.reviewer } : {}),
           }, engagementId),
         })
 
-        // Sprint 893: a failed export says so (the toast pipe the old comment waited for exists).
+        // A failed export says so.
         deliverDownload(result, 'MultiPeriod_Memo.pdf', 'PDF memo', toast)
       } catch {
         toast.error('Export failed', 'Unable to generate PDF memo. Please try again.')

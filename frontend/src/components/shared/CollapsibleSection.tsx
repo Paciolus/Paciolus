@@ -32,7 +32,7 @@ interface CollapsibleSectionProps {
  * - AnimatePresence for smooth height transitions
  * - Consistent styling across all sections
  *
- * Sprint 41: High Priority - Shared Component Extraction
+ * High Priority - Shared Component Extraction
  */
 export const CollapsibleSection = memo(function CollapsibleSection({
   label,

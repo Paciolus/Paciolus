@@ -1,9 +1,8 @@
 """
-1099 Vendor Threshold Review Routes (Sprint 634).
+1099 Vendor Threshold Review Routes.
 
 Form-input only — zero-storage. Accepts a vendor list and a payment
-list, returns filing candidates. CSV export is shipped in this sprint;
-PDF is deferred to the downstream section framework follow-up.
+list, returns filing candidates. CSV is the only export format.
 """
 
 from __future__ import annotations
@@ -23,6 +22,7 @@ from form_1099_engine import (
     EntityType,
     Form1099Config,
     Form1099InputError,
+    InterestPayer,
     PaymentCategory,
     PaymentMethod,
     VendorPayment,
@@ -32,15 +32,18 @@ from form_1099_engine import (
 from shared.entitlement_checks import check_export_access
 from shared.export_helpers import MEDIA_CSV, attachment_response
 from shared.filenames import number_cell, safe_csv_writer
+from shared.methodology_render import write_methodology_csv
+from shared.methodology_schemas import MethodologyCarrier
 from shared.promoted_tool_response_schemas import Form1099Response
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.request_decimal import parse_request_decimal as _to_decimal
-from shared.tax_figure_sources_schema import TaxFigureSourcesResponse
+from shared.tax_figure_sources_schema import TaxFigureSourcesResponse, TaxYearOptionsResponse
 from shared.testing_route import enforce_tool_access, run_json_tool
 from tax_figures_status import (
     FORM_1099_TAX_FIGURES_BANNER,
     enforce_tax_year_signed_off,
     figure_sources,
+    tax_year_options,
     write_sources_csv_block,
 )
 
@@ -91,8 +94,20 @@ class Form1099Request(BaseModel):
     tax_year: int = Field(..., ge=2000, le=2099)
     vendors: list[VendorRequest] = Field(default_factory=list, max_length=5000)
     payments: list[PaymentRequest] = Field(default_factory=list, max_length=50000)
-    # Sprint 787b: optional engagement link so a run lands in the workpaper trail.
+    interest_payer: Literal["trade_or_business", "bank_or_similar"] = Field(
+        "trade_or_business",
+        description=(
+            "Who pays any interest in the payments: a business in the course of its trade (the year's general "
+            "threshold), or a bank, broker, insurer or similar payer or issuer of publicly offered or registered "
+            "debt ($10)."
+        ),
+    )
+    # Optional engagement link so a run lands in the workpaper trail.
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
+
+
+class Form1099ExportRequest(Form1099Request, MethodologyCarrier):
+    """The analysis inputs, and the methodology record the analysis returned."""
 
 
 def _build_config(payload: Form1099Request) -> Form1099Config:
@@ -124,16 +139,29 @@ def _build_config(payload: Form1099Request) -> Form1099Config:
         tax_year=payload.tax_year,
         vendors=vendors,
         payments=payments,
+        interest_payer=InterestPayer(payload.interest_payer),
+    )
+
+
+@router.get("/audit/form-1099/supported-years", response_model=TaxYearOptionsResponse)
+def get_supported_tax_years() -> TaxYearOptionsResponse:
+    """The tax years the page offers. Public reference data, like the W-2 list."""
+    return TaxYearOptionsResponse(
+        **tax_year_options("form_1099"),
+        note=(
+            "Each year's reporting thresholds are built in from the IRS documents and need a practitioner's "
+            "sign-off. Years before 2025 use the 2025 thresholds."
+        ),
     )
 
 
 @router.get("/audit/form-1099/sources", response_model=TaxFigureSourcesResponse)
 def get_threshold_sources(
-    tax_year: Optional[int] = Query(None, ge=2000, le=2099, description="Defaults to the latest built-in year."),
+    tax_year: Optional[int] = Query(None, ge=2000, le=2099, description="Defaults to the latest year a run can use."),
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> TaxFigureSourcesResponse:
-    """Where each built-in threshold for ``tax_year`` was read, and its sign-off (Sprint 860).
+    """Where each built-in threshold for ``tax_year`` was read, and its sign-off.
 
     Each threshold's value, citation, IRS document URL and the sentence that
     states it. Years before the first table use it (``figures_from_tax_year``).
@@ -152,11 +180,11 @@ def prepare_1099_candidates(
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Form1099Response:
-    # Sprint 689e: gate promoted tool at tier + upload-limit level;
-    # Sprint 787b: run recorded on the engagement workpaper trail (success
-    # synchronously, before the response). Sprint 819: the sequence lives in
+    # Gate promoted tool at tier + upload-limit level;
+    # the run is recorded on the engagement workpaper trail (success
+    # synchronously, before the response). The sequence lives in
     # shared/testing_route.py::run_json_tool.
-    enforce_tax_year_signed_off("form_1099", payload.tax_year)  # Sprint 860: per-year sign-off
+    enforce_tax_year_signed_off("form_1099", payload.tax_year)  # Per-year sign-off
     result = run_json_tool(
         db=db,
         current_user=current_user,
@@ -175,12 +203,12 @@ def prepare_1099_candidates(
 @limiter.limit(RATE_LIMIT_AUDIT)
 def export_1099_csv(
     request: Request,
-    payload: Form1099Request,
+    payload: Form1099ExportRequest,
     current_user: User = Depends(require_verified_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    # Sprint 689e: gate promoted tool (export mirrors analyze-route gating).
-    enforce_tax_year_signed_off("form_1099", payload.tax_year)  # Sprint 860: per-year sign-off
+    # Gate promoted tool (export mirrors analyze-route gating).
+    enforce_tax_year_signed_off("form_1099", payload.tax_year)  # Per-year sign-off
     enforce_tool_access(current_user, "form_1099", db)
 
     try:
@@ -188,15 +216,17 @@ def export_1099_csv(
     except Form1099InputError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except ArithmeticError:
-        # Sprint 827: a huge-but-finite amount ("1e400") passes parsing, then
+        # A huge-but-finite amount ("1e400") passes parsing, then
         # quantize() raises InvalidOperation — an input problem, not a 500.
         raise HTTPException(status_code=400, detail="An amount is too large to process.")
 
     buffer = io.StringIO()
     writer = safe_csv_writer(buffer)
-    # Sprint 856: the export is what gets filed, so it carries the same
+    # The export is what gets filed, so it carries the same
     # tax-figures banner as the page, as its first line.
     writer.writerow([FORM_1099_TAX_FIGURES_BANNER])
+    writer.writerow([])
+    writer.writerow([f"Tax year {result.tax_year}"])
     writer.writerow([])
     writer.writerow(
         [
@@ -229,7 +259,7 @@ def export_1099_csv(
             ]
         )
 
-    # Sprint 837: the CSV carries the same transparency as the API response —
+    # The CSV carries the same transparency as the API response —
     # payees below the year's threshold, any notice, and the thresholds applied.
     if result.below_threshold_payees:
         writer.writerow([])
@@ -273,8 +303,10 @@ def export_1099_csv(
             )
         writer.writerow([result.thresholds.confirm_against()])
 
-    # Sprint 860: where each built-in threshold came from, after the data.
+    # Where each built-in threshold came from, after the data.
     write_sources_csv_block(writer, "form_1099", result.tax_year)
+
+    write_methodology_csv(writer, payload.record_for(result.methodology))
 
     buffer.seek(0)
     return attachment_response(

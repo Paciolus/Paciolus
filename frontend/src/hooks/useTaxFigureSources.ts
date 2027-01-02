@@ -1,10 +1,10 @@
 'use client'
 
 /**
- * Sources of a tool's built-in statutory figures for one tax year — Sprint 860.
+ * Sources of a tool's built-in statutory figures for one tax year.
  *
  * Reads `GET /audit/<tool>/sources`. `taxYear` null asks for the latest
- * built-in year; the response lists every built-in year for the selector.
+ * year a run can use.
  */
 
 import { useEffect, useState } from 'react'

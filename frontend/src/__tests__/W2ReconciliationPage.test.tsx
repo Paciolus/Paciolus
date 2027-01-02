@@ -1,12 +1,12 @@
 /**
- * Sprint 689d: W2ReconciliationPage gating + happy-path render tests.
+ * W2ReconciliationPage gating + happy-path render tests.
  */
 import W2ReconciliationPage from '@/app/tools/w2-reconciliation/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useTaxFigureSources } from '@/hooks/useTaxFigureSources'
 import { useW2Reconciliation } from '@/hooks/useW2Reconciliation'
 import { W2_TAX_FIGURES_BANNER } from '@/content/tax-figures'
-import { fireEvent, render, screen } from '@/test-utils'
+import { render, screen } from '@/test-utils'
 
 jest.mock('@/contexts/AuthSessionContext', () => ({
   useAuthSession: jest.fn(),
@@ -14,14 +14,25 @@ jest.mock('@/contexts/AuthSessionContext', () => ({
 
 jest.mock('@/hooks/useW2Reconciliation', () => ({
   useW2Reconciliation: jest.fn(),
-  // Sprint 839: supported tax years come from the backend.
-  useW2SupportedYears: jest.fn(() => ({
-    supported: { tax_years: [2025], note: 'Other years are refused rather than reconciled with the limits of another year.' },
-    loaded: true,
+}))
+
+// The tax years come from the backend; the page tests set them.
+jest.mock('@/hooks/useTaxYear', () => ({
+  useBuiltInTaxYear: jest.fn(() => ({
+    status: 'ready',
+    options: [
+      { year: 2027, label: '2027 (awaiting sign-off)', disabled: true },
+      { year: 2026, label: '2026', disabled: false },
+      { year: 2025, label: '2025', disabled: false },
+    ],
+    year: 2025,
+    setYear: jest.fn(),
+    note: 'Each year needs a sign-off.',
+    retry: jest.fn(),
   })),
 }))
 
-// Sprint 860: the Sources panel reads its own endpoint.
+// The Sources panel reads its own endpoint.
 jest.mock('@/hooks/useTaxFigureSources', () => ({
   useTaxFigureSources: jest.fn(() => ({ sources: null, error: '', loading: true })),
 }))
@@ -89,7 +100,7 @@ describe('W2ReconciliationPage', () => {
     expect(screen.getByText(/candidates for review before filing W-2/i)).toBeInTheDocument()
   })
 
-  // Sprint 856 (793b): the tax-figures banner is shown and cannot be dismissed.
+  // The tax-figures banner is shown and cannot be dismissed.
   it('shows the non-dismissible tax-figures banner for paid tiers', () => {
     mockUseAuthSession.mockReturnValue({
       user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
@@ -100,45 +111,13 @@ describe('W2ReconciliationPage', () => {
     expect(banner.querySelector('button')).toBeNull()
   })
 
-  // Sprint 839
-  describe('supported tax years', () => {
-    beforeEach(() => {
-      mockUseAuthSession.mockReturnValue({
-        user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
-      })
-    })
-
-    it('states the supported tax years before upload', () => {
-      render(<W2ReconciliationPage />)
-      const notice = screen.getByTestId('w2-supported-years')
-      expect(notice).toHaveTextContent('Tax year supported in the app: 2025')
-      expect(notice).toHaveTextContent(/refused rather than reconciled/)
-    })
-
-    it('explains an unsupported tax year before the run and blocks it', () => {
-      render(<W2ReconciliationPage />)
-      fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2026' } })
-      const alert = screen.getByTestId('w2-unsupported-year')
-      expect(alert).toHaveTextContent('Tax year 2026 cannot be reconciled in the app yet')
-      expect(alert).toHaveTextContent('only for tax year 2025')
-      expect(screen.getByRole('button', { name: /Run Reconciliation/i })).toBeDisabled()
-      expect(screen.getByRole('button', { name: /Download CSV/i })).toBeDisabled()
-    })
-
-    it('shows no year message for a supported year', () => {
-      render(<W2ReconciliationPage />)
-      fireEvent.change(screen.getByLabelText('Tax year'), { target: { value: '2025' } })
-      expect(screen.queryByTestId('w2-unsupported-year')).not.toBeInTheDocument()
-    })
-  })
-
-  // Sprint 860: each figure's source is on the page, for the selected tax year.
+  // Each figure's source is on the page, for the selected tax year.
   it('shows the Sources panel for paid tiers', () => {
     mockUseAuthSession.mockReturnValue({
       user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
     })
     render(<W2ReconciliationPage />)
     expect(screen.getByText('Sources of the statutory figures')).toBeInTheDocument()
-    expect(useTaxFigureSources).toHaveBeenCalledWith('w2_reconciliation', null)
+    expect(useTaxFigureSources).toHaveBeenCalledWith('w2_reconciliation', 2025)
   })
 })

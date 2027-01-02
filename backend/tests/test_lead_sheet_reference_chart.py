@@ -1,19 +1,14 @@
 """
-Sprint 804 — findings A-3 and A-4: measure the lead-sheet classifier against a
-population, not against spot checks.
+Measure the lead-sheet classifier against a population, not against spot checks.
 
-The full-spectrum review of 2026-10-22 drove `group_by_lead_sheet` with a chart
-of accounts built from standard names and found:
+Standard account names must reach the right lead sheet:
 
-- **19% unclassified** (13 of 68), including the entire compensation block.
-  Unclassified accounts are excluded from both statements, so on a balanced
-  trial balance carrying `Salaries and Wages Expense` of $300,000 the builder
-  returned net income $460,000 against a true $160,000.
-- **Four accounts filed to the wrong statement at confidence 0.80-0.90**, which
-  is worse, because `unclassified_count` does not count a confident wrong answer.
+- An unclassified account is excluded from both statements, so net income is wrong
+  by its balance on a trial balance that still balances.
+- An account filed to the wrong statement with high confidence is worse, because
+  `unclassified_count` does not count a confident wrong answer.
 
-Both defects had stood since the rules were written, because the rule table was
-only ever spot-checked. These tests measure it against
+A spot-checked rule table hides both. These tests measure it against
 `tests/reference_chart_of_accounts.py` instead, so a gap shows up as a number.
 """
 
@@ -30,14 +25,13 @@ from lead_sheet_mapping import (
 
 from .reference_chart_of_accounts import REFERENCE_CHART
 
-# The floor the review asked for. The reference chart currently classifies at
-# 100%; this is set at 98% so that adding a genuinely hard name to the chart
+# The reference chart classifies at 100%; the floor is set at 98% so that adding a genuinely hard name to the chart
 # does not fail the build, while any *regression* in the rule table does.
 CLASSIFICATION_FLOOR = 0.98
 
 
 class TestReferenceChartClassification:
-    """A-3: the population measurement."""
+    """The population measurement."""
 
     def test_classification_rate_meets_the_floor(self):
         unclassified = [
@@ -60,8 +54,8 @@ class TestReferenceChartClassification:
     @pytest.mark.parametrize(
         "account_name",
         [
-            # The compensation block. Every one of these was lead sheet Z before
-            # Sprint 804 — the largest expense line in a service business.
+            # The compensation block — the largest expense line in a service business. None of these may
+            # fall to lead sheet Z.
             "Salaries and Wages Expense",
             "Salaries Expense",
             "Wages Expense",
@@ -91,7 +85,7 @@ class TestReferenceChartClassification:
 
 
 class TestStatementClassArbitration:
-    """A-4: an expense must not be filed to the balance sheet."""
+    """An expense must not be filed to the balance sheet."""
 
     def test_no_expense_suffixed_account_lands_on_a_balance_sheet_lead_sheet(self):
         """
@@ -123,9 +117,8 @@ class TestStatementClassArbitration:
 
     def test_notes_payable_bank_reaches_long_term_debt(self):
         """
-        A fifth misfile, found by the reference-chart measurement rather than by
-        the review: the single-word "bank" rule (0.90) outweighed the
-        "notes payable" phrase (0.85), so long-term debt was filed as cash.
+        The single-word "bank" rule (0.90) must not outweigh the "notes payable"
+        phrase (0.85), or long-term debt is filed as cash.
         """
         assignment = assign_lead_sheet("Notes Payable - Bank")
         assert assignment.lead_sheet is LeadSheet.I
@@ -162,8 +155,7 @@ class TestStatementClassArbitration:
 
     def test_accrued_wages_remains_a_liability(self):
         """
-        The new bare "wages" rule (0.80) must not outrank "accrued" (0.85).
-        Sprint 804 added single-word compensation rules; this pins the ordering.
+        The bare "wages" rule (0.80) must not outrank "accrued" (0.85).
         """
         assert assign_lead_sheet("Accrued Wages").lead_sheet is LeadSheet.G
         assert assign_lead_sheet("Wages Payable").lead_sheet is LeadSheet.G

@@ -1,5 +1,5 @@
 /**
- * Sprint 922: after a manual column mapping is applied, the pre-flight panel
+ * After a manual column mapping is applied, the pre-flight panel
  * built before the mapping ("Debit: Not found", HIGH issues, its own
  * "Proceed to Full Analysis") must not stay above the results.
  *

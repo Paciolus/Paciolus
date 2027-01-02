@@ -1,9 +1,8 @@
-"""Sprint 846 (security review M1): user text cannot inject ReportLab markup.
+"""User text cannot inject ReportLab markup.
 
-ReportLab's ``Paragraph`` parses its text as markup, and memo templates
-interpolate account names and client names from uploaded files into it. A
-ledger description of ``<a href="https://evil.example">…</a>`` used to become
-a live, Paciolus-branded link in the exported PDF.
+ReportLab's ``Paragraph`` parses its text as markup, and memo templates interpolate account names and client
+names from uploaded files into it. A ledger description of ``<a href="https://evil.example">…</a>`` must not
+become a live, Paciolus-branded link in the exported PDF.
 
 The fix is structural: ``shared.safe_paragraph.Paragraph`` is the only
 ``Paragraph`` PDF code may use. It keeps the template vocabulary (``<b>``,

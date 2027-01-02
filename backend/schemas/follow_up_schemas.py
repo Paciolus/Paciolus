@@ -1,5 +1,5 @@
 """
-Follow-Up Item Schemas — extracted from routes/follow_up_items.py (Sprint 544).
+Follow-Up Item Schemas (used by routes/follow_up_items.py).
 """
 
 from typing import Literal, Optional

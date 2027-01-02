@@ -31,6 +31,7 @@ from shared.diagnostic_response_schemas import (
     MovementSummaryResponse,
     ThreeWayMovementSummaryResponse,
 )
+from shared.engagement_lock import ensure_run_can_link
 from shared.entitlement_checks import check_export_access
 from shared.error_messages import sanitize_error
 from shared.expectation_evaluation import (
@@ -38,6 +39,7 @@ from shared.expectation_evaluation import (
     propose_expectation_actuals,
 )
 from shared.export_helpers import csv_response
+from shared.methodology_schemas import MethodologyCarrier
 from shared.rate_limits import RATE_LIMIT_AUDIT, RATE_LIMIT_EXPORT, limiter
 from shared.testing_route import enforce_tool_access
 from shared.tool_run_recorder import maybe_record_tool_run
@@ -45,15 +47,23 @@ from shared.tool_run_recorder import maybe_record_tool_run
 router = APIRouter(tags=["multi_period"])
 
 
+# The shape the trial-balance tool produces, so no comparison of a file that tool accepts is refused. Debit
+# and credit are signed (a negative cell or a parenthesised amount stays negative); an empty name is
+# accepted (a name of spaces only is stripped to "").
 class AccountEntry(BaseModel):
-    """Single account entry in a trial balance."""
+    """One trial-balance account. Debit and credit are finite JSON numbers and may be negative."""
 
-    account: str = Field(..., min_length=1, max_length=500)
-    debit: float = Field(0.0, ge=0)
-    credit: float = Field(0.0, ge=0)
+    account: str = Field(..., max_length=500)
+    debit: float = Field(..., strict=True, allow_inf_nan=False)
+    credit: float = Field(..., strict=True, allow_inf_nan=False)
     type: str = "unknown"
-    # Sprint 945: the file's subtype ("Current Asset" ...); decides current / non-current.
+    # The file's subtype ("Current Asset" ...); decides current / non-current.
     subtype: Optional[str] = Field(None, max_length=200)
+
+
+def _engine_accounts(entries: list[AccountEntry]) -> list[dict]:
+    """Validated entries as the dictionaries the comparison engine reads."""
+    return [entry.model_dump() for entry in entries]
 
 
 # Significance-threshold bounds for the multi-period RPT-02 override.
@@ -89,7 +99,7 @@ def _resolve_sig_thresholds(
 
 
 def _engagement_clearly_trivial(engagement_id: Optional[int], user_id: int, db: Session) -> Optional[float]:
-    """Sprint 917 (MP-15): the linked engagement's clearly-trivial threshold, if it has one.
+    """The linked engagement's clearly-trivial threshold, if it has one.
 
     None when the run is not linked, the engagement is not the user's, or it has no
     materiality — the engine then uses 5% of the materiality supplied.
@@ -109,12 +119,12 @@ def _engagement_clearly_trivial(engagement_id: Optional[int], user_id: int, db: 
 class ComparePeriodAccountsRequest(BaseModel):
     """Request to compare two trial balance datasets at the account level."""
 
-    prior_accounts: list[dict] = Field(..., description="Prior period account list")
-    current_accounts: list[dict] = Field(..., description="Current period account list")
+    prior_accounts: list[AccountEntry] = Field(..., description="Prior period account list")
+    current_accounts: list[AccountEntry] = Field(..., description="Current period account list")
     prior_label: str = Field("Prior Period", min_length=1, max_length=100, description="Label for prior period")
     current_label: str = Field("Current Period", min_length=1, max_length=100, description="Label for current period")
     materiality_threshold: float = Field(0.0, ge=0, description="Materiality threshold in dollars")
-    # RPT-02 configurable thresholds (2026-04-20).  Optional: when omitted,
+    # Configurable thresholds.  Optional: when omitted,
     # engine defaults (10% / $10,000) apply.
     significant_variance_percent: Optional[float] = Field(
         None, ge=0, le=100, description="Override for significance variance percent (default 10%)"
@@ -128,9 +138,9 @@ class ComparePeriodAccountsRequest(BaseModel):
 class ThreeWayComparisonRequest(BaseModel):
     """Request to compare three trial balance datasets (prior + current + budget)."""
 
-    prior_accounts: list[dict] = Field(..., description="Prior period account list")
-    current_accounts: list[dict] = Field(..., description="Current period account list")
-    budget_accounts: list[dict] = Field(..., description="Budget/forecast account list")
+    prior_accounts: list[AccountEntry] = Field(..., description="Prior period account list")
+    current_accounts: list[AccountEntry] = Field(..., description="Current period account list")
+    budget_accounts: list[AccountEntry] = Field(..., description="Budget/forecast account list")
     prior_label: str = Field("Prior Year", min_length=1, max_length=100, description="Label for prior period")
     current_label: str = Field("Current Year", min_length=1, max_length=100, description="Label for current period")
     budget_label: str = Field("Budget", min_length=1, max_length=100, description="Label for budget/forecast")
@@ -144,19 +154,19 @@ class ThreeWayComparisonRequest(BaseModel):
     engagement_id: Optional[int] = Field(None, description="Optional engagement to link this run to")
 
 
-class MovementExportRequest(BaseModel):
+class MovementExportRequest(MethodologyCarrier):
     """Request to export movement comparison as CSV."""
 
-    prior_accounts: list[dict] = Field(..., description="Prior period account list")
-    current_accounts: list[dict] = Field(..., description="Current period account list")
-    budget_accounts: Optional[list[dict]] = Field(None, description="Optional budget account list")
+    prior_accounts: list[AccountEntry] = Field(..., description="Prior period account list")
+    current_accounts: list[AccountEntry] = Field(..., description="Current period account list")
+    budget_accounts: Optional[list[AccountEntry]] = Field(None, description="Optional budget account list")
     prior_label: str = Field("Prior Period", min_length=1, max_length=100, description="Label for prior period")
     current_label: str = Field("Current Period", min_length=1, max_length=100, description="Label for current period")
     budget_label: str = Field("Budget", min_length=1, max_length=100, description="Label for budget/forecast")
     materiality_threshold: float = Field(0.0, ge=0, description="Materiality threshold in dollars")
     significant_variance_percent: Optional[float] = Field(None, ge=0, le=100)
     significant_variance_amount: Optional[float] = Field(None, ge=0)
-    # Sprint 917 (MP-15): the export applies the same de minimis floor as the screen.
+    # The export applies the same de minimis floor as the screen.
     engagement_id: Optional[int] = Field(None, description="Optional engagement (its clearly-trivial threshold)")
 
 
@@ -169,8 +179,9 @@ def compare_period_trial_balances(
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Compare two trial balance datasets at the account level."""
-    # Sprint 678: multi-period is a paid tool — gate Free tier
+    # Multi-period is a paid tool — gate Free tier
     enforce_tool_access(current_user, "multi_period", db)
+    ensure_run_can_link(db, current_user.id, payload.engagement_id)
     log_secure_operation(
         "compare_period_trial_balances",
         f"User {current_user.id} comparing {len(payload.prior_accounts)} vs {len(payload.current_accounts)} accounts",
@@ -178,8 +189,8 @@ def compare_period_trial_balances(
 
     thresholds = _resolve_sig_thresholds(payload.significant_variance_percent, payload.significant_variance_amount)
     result = compare_trial_balances(
-        prior_accounts=payload.prior_accounts,
-        current_accounts=payload.current_accounts,
+        prior_accounts=_engine_accounts(payload.prior_accounts),
+        current_accounts=_engine_accounts(payload.current_accounts),
         prior_label=payload.prior_label,
         current_label=payload.current_label,
         materiality_threshold=payload.materiality_threshold,
@@ -190,7 +201,7 @@ def compare_period_trial_balances(
 
     result_dict = result.to_dict()
     flagged = extract_multi_period_accounts(result_dict)
-    # Sprint 887 (OUT-20): material + significant movements are the run's flagged items.
+    # Material + significant movements are the run's flagged items.
     by_sig = result_dict.get("movements_by_significance") or {}
     tool_run_id = maybe_record_tool_run(
         db,
@@ -203,7 +214,7 @@ def compare_period_trial_balances(
         flag_count=int(by_sig.get("material", 0)) + int(by_sig.get("significant", 0)),
     )
 
-    # Sprint 879b (DH-04): propose actuals for open ISA 520 expectations;
+    # Propose actuals for open ISA 520 expectations;
     # nothing is saved until the auditor captures them.
     if payload.engagement_id is not None:
         result_dict["proposed_actuals"] = propose_expectation_actuals(
@@ -228,6 +239,7 @@ def compare_three_way_trial_balances(
 ) -> dict[str, object]:
     """Compare three trial balance datasets: Prior vs Current vs Budget/Forecast."""
     enforce_tool_access(current_user, "multi_period", db)
+    ensure_run_can_link(db, current_user.id, payload.engagement_id)
     log_secure_operation(
         "compare_three_way_trial_balances",
         f"User {current_user.id} three-way: {len(payload.prior_accounts)} vs "
@@ -236,9 +248,9 @@ def compare_three_way_trial_balances(
 
     thresholds = _resolve_sig_thresholds(payload.significant_variance_percent, payload.significant_variance_amount)
     result = compare_three_periods(
-        prior_accounts=payload.prior_accounts,
-        current_accounts=payload.current_accounts,
-        budget_accounts=payload.budget_accounts,
+        prior_accounts=_engine_accounts(payload.prior_accounts),
+        current_accounts=_engine_accounts(payload.current_accounts),
+        budget_accounts=_engine_accounts(payload.budget_accounts),
         prior_label=payload.prior_label,
         current_label=payload.current_label,
         budget_label=payload.budget_label,
@@ -250,7 +262,7 @@ def compare_three_way_trial_balances(
 
     result_dict = result.to_dict()
     flagged = extract_multi_period_accounts(result_dict)
-    # Sprint 887 (OUT-20): material + significant movements are the run's flagged items.
+    # Material + significant movements are the run's flagged items.
     by_sig = result_dict.get("movements_by_significance") or {}
     tool_run_id = maybe_record_tool_run(
         db,
@@ -263,7 +275,7 @@ def compare_three_way_trial_balances(
         flag_count=int(by_sig.get("material", 0)) + int(by_sig.get("significant", 0)),
     )
 
-    # Sprint 879b (DH-04): propose actuals for open ISA 520 expectations;
+    # Propose actuals for open ISA 520 expectations;
     # nothing is saved until the auditor captures them.
     if payload.engagement_id is not None:
         result_dict["proposed_actuals"] = propose_expectation_actuals(
@@ -296,9 +308,9 @@ def export_csv_movements(
 
         if has_budget:
             three_way = compare_three_periods(
-                prior_accounts=payload.prior_accounts,
-                current_accounts=payload.current_accounts,
-                budget_accounts=payload.budget_accounts or [],
+                prior_accounts=_engine_accounts(payload.prior_accounts),
+                current_accounts=_engine_accounts(payload.current_accounts),
+                budget_accounts=_engine_accounts(payload.budget_accounts or []),
                 prior_label=payload.prior_label,
                 current_label=payload.current_label,
                 budget_label=payload.budget_label,
@@ -311,11 +323,12 @@ def export_csv_movements(
                 three_way,  # type: ignore[arg-type]
                 include_budget=True,
                 budget_data=True,  # type: ignore[arg-type]
+                methodology=payload.record_for(three_way.methodology),
             )
         else:
             two_way = compare_trial_balances(
-                prior_accounts=payload.prior_accounts,
-                current_accounts=payload.current_accounts,
+                prior_accounts=_engine_accounts(payload.prior_accounts),
+                current_accounts=_engine_accounts(payload.current_accounts),
                 prior_label=payload.prior_label,
                 current_label=payload.current_label,
                 materiality_threshold=payload.materiality_threshold,
@@ -323,7 +336,7 @@ def export_csv_movements(
                 de_minimis=clearly_trivial,
                 de_minimis_basis=DE_MINIMIS_BASIS_ENGAGEMENT,
             )
-            csv_content = export_movements_csv(two_way)
+            csv_content = export_movements_csv(two_way, methodology=payload.record_for(two_way.methodology))
 
         csv_bytes = csv_content.encode("utf-8-sig")
 

@@ -1,9 +1,11 @@
 /**
- * 1099 Vendor Threshold Review — Sprint 689e.
+ * 1099 Vendor Threshold Review.
  *
  * Shapes mirror backend/routes/form_1099.py Pydantic contracts and
  * backend/form_1099_engine.py dataclasses.
  */
+
+import type { MethodologyRecord } from './testingShared'
 
 export type VendorEntity =
   | 'individual'
@@ -54,10 +56,14 @@ export interface PaymentRequest {
   invoice_number?: string | null
 }
 
+/** Who pays the interest in the payments: it decides the 1099-INT threshold. */
+export type InterestPayer1099 = 'trade_or_business' | 'bank_or_similar'
+
 export interface Form1099Request {
   tax_year: number
   vendors: VendorRequest[]
   payments: PaymentRequest[]
+  interest_payer: InterestPayer1099
 }
 
 export interface VendorBoxAmount {
@@ -96,7 +102,7 @@ export interface W9CollectionRow {
   reason: string
 }
 
-/** Sprint 837: one reporting threshold applied to the run, with its basis. */
+/** One reporting threshold applied to the run, with its basis. */
 export interface ThresholdItem1099 {
   form_type: string
   box: number
@@ -113,7 +119,7 @@ export interface ThresholdSchedule1099 {
   confirm_against: string
 }
 
-/** Sprint 837: a payee at or above $600 but below the year's threshold. */
+/** A payee at or above $600 but below the year's threshold. */
 export interface BelowThresholdPayee {
   vendor_id: string
   vendor_name: string
@@ -132,4 +138,6 @@ export interface Form1099Response {
   thresholds?: ThresholdSchedule1099 | null
   notices?: string[]
   below_threshold_payees?: BelowThresholdPayee[]
+  /** What this run applied. */
+  methodology?: MethodologyRecord | null
 }

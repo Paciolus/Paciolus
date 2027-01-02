@@ -1,20 +1,16 @@
-"""Tax year 2026 — Sprint 860, read from primary sources on 2026-11-24.
+"""Tax year 2026 — read from primary sources on 2026-11-24.
 
 Every figure was read from an IRS page or document. The excerpt is the sentence
 it came from. ssa.gov refused automated reads (HTTP 403), so the Social Security
 wage base was first quoted from IRS Tax Topic 751; a reviewer may also check it
 at https://www.ssa.gov/oact/cola/cbb.html.
 
-Re-cited 2026-12-16 (Sprint 971, council O-10): Tax Topic 751 is
-a live page and now states the 2027 base ($192,300), so the 2026 base
-($184,500, unchanged) cites the archived IRS Publication 15 (2026), which
-cannot move on to another year. The rates and the $200,000 threshold still cite
-Tax Topic 751: they are fixed by statute, so next year's page states them too.
-Only the citation moved: the figure is the one signed off below, and
-``--check-built-in`` read the same $184,500 from Publication 15 (2026) on
-2026-12-16.
+Tax Topic 751 is a live page and states the 2027 base ($192,300), so the 2026 base ($184,500, unchanged)
+cites the archived IRS Publication 15 (2026), which cannot move on to another year. The rates and the
+$200,000 threshold still cite Tax Topic 751: they are fixed by statute, so next year's page states them too.
+``--check-built-in`` read the same $184,500 from Publication 15 (2026) on 2026-12-16.
 
-Signed off by Collin McGee on 2026-12-05. The sources are final documents.
+Signed off by Paciolus on 2026-12-05. The sources are final documents.
 Every figure was read again from its cited URL on 2026-12-05
 (``scripts/fetch_tax_tables.py --check-built-in``): all matched.
 
@@ -23,8 +19,7 @@ cited Rev. January 2024 when it was read on 2026-11-24); both state the $10
 sentence quoted below. The
 new revision adds "or at least $2,000 of interest paid in the course of your
 trade or business" — interest a business (not a bank) pays, reportable under
-IRC §6041. The tool applies the $10 figure to all interest, so that threshold
-never hides such a payee; it may list one below $2,000.
+IRC §6041. The table holds both figures, one per kind of payer.
 
 Not modelled, as in 2025: the higher SIMPLE limits for employers with 25 or
 fewer employees or that elect them (IRC §408(p)(2)(E)(i); $18,100 deferral and
@@ -37,7 +32,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from tax_tables._schema import Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
+from tax_tables._schema import TRADE_OR_BUSINESS, Figure, SignOff, TaxYearTable, ThresholdFigure, W2Figures
 
 TAX_YEAR = 2026
 
@@ -209,7 +204,7 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
     ThresholdFigure(
         "1099-INT",
         1,
-        "Interest income",
+        "Interest paid by a bank, broker, insurer or similar payer, or on publicly offered or registered debt",
         Figure(
             Decimal("10"),
             "IRC §6049; IRS Instructions for Forms 1099-INT and 1099-OID (Rev. December 2026)",
@@ -217,9 +212,21 @@ FORM_1099: tuple[ThresholdFigure, ...] = (
             "To whom you paid amounts reportable in boxes 1, 3, or 8 of at least $10",
         ),
     ),
+    ThresholdFigure(
+        "1099-INT",
+        1,
+        "Other interest paid in the course of a trade or business",
+        Figure(
+            Decimal("2000"),
+            "IRC §6041 as amended (2025); IRS Instructions for Forms 1099-INT and 1099-OID (Rev. December 2026)",
+            _I1099INT,
+            "at least $2,000 of interest paid in the course of your trade or business",
+        ),
+        payer=TRADE_OR_BUSINESS,
+    ),
 )
 
-_SIGN_OFF = SignOff(signed_off_by="Collin McGee", signed_off_on=date(2026, 12, 5), sources_final=True)
+_SIGN_OFF = SignOff(signed_off_by="Paciolus", signed_off_on=date(2026, 12, 5), sources_final=True)
 
 TABLE = TaxYearTable(
     tax_year=TAX_YEAR,
@@ -231,6 +238,7 @@ TABLE = TaxYearTable(
         "form_1099": _SIGN_OFF,
     },
     acknowledged_large_moves={
+        "1099-INT box 1, trade or business": "One Big Beautiful Bill Act (2025): $600 → $2,000 for payments after 2025.",
         "limit_simple_catchup_50": "Notice 2025-67: increased from $3,500 to $4,000 (14%).",
         "1099-NEC box 1": "One Big Beautiful Bill Act (2025): $600 → $2,000 for payments after 2025.",
         "1099-MISC box 1": "One Big Beautiful Bill Act (2025): $600 → $2,000 for payments after 2025.",

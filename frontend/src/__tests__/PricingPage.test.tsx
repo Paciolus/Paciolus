@@ -6,6 +6,7 @@
  */
 import React from 'react'
 import PricingPage from '@/app/(marketing)/pricing/page'
+import { comparisonRows, faqItems, tiers } from '@/domain/pricing'
 import { render, screen, within, fireEvent } from '@/test-utils'
 
 jest.mock('framer-motion', () => {
@@ -84,8 +85,8 @@ describe('PricingPage', () => {
     expect(screen.getByText('$1,000')).toBeInTheDocument()
   })
 
-  // Sprint 858: Professional/Enterprise are sales-only while
-  // SELF_SERVE_TEAM_TIERS_ENABLED is off — their cards say "Contact us".
+  // Professional/Enterprise are sales-only while SELF_SERVE_TEAM_TIERS_ENABLED is off — their cards
+  // say "Contact us".
   it('Enterprise card CTA is Contact us, not a self-serve sign-up', () => {
     render(<PricingPage />)
     const trialHrefs = screen.getAllByRole('link', { name: 'Start Free Trial' }).map(l => l.getAttribute('href'))
@@ -124,6 +125,17 @@ describe('PricingPage', () => {
     expect(container.textContent).not.toMatch(/forever free/i)
   })
 
+  // ── Team activity history is parked (owner decision) ──
+
+  it('does not sell activity logs anywhere on the page or in the plan data', () => {
+    const { container } = render(<PricingPage />)
+    expect(container.textContent).not.toMatch(/activity log/i)
+    const planText = JSON.stringify({ tiers: tiers.map(t => t.features), comparisonRows, faqItems })
+    expect(planText).not.toMatch(/activity log/i)
+    const pro = tiers.find(t => t.name === 'Professional')!
+    expect(pro.features.map(f => f.text)).toContain('Admin dashboard')
+  })
+
   // ── Comparison table ──────────────────────────────
 
   it('comparison table has correct 5-column headers (Feature, Free, Solo, Professional, Enterprise)', () => {
@@ -138,7 +150,7 @@ describe('PricingPage', () => {
     expect(headerTexts).not.toContain('Organization')
   })
 
-  it('comparison table promises no unstaffed support tiers (Sprint 842)', () => {
+  it('comparison table promises no unstaffed support tiers', () => {
     render(<PricingPage />)
     expect(screen.queryByText('Dedicated Account Manager')).not.toBeInTheDocument()
     expect(screen.queryByText(/Custom SLA/)).not.toBeInTheDocument()
@@ -158,9 +170,9 @@ describe('PricingPage', () => {
     expect(container.textContent).not.toMatch(/exceed the free tier/i)
   })
 
-  // ── Cut in Sprint 953 ─────────────────────────────
+  // ── Not on the page ─────────────────────────────
 
-  it('has no "Plan your cost" wizard or seat calculators (Sprint 953)', () => {
+  it('has no "Plan your cost" wizard or seat calculators', () => {
     const { container } = render(<PricingPage />)
     expect(container.textContent).not.toMatch(/Plan Your Cost/i)
     expect(container.textContent).not.toMatch(/Seat Calculator/i)
@@ -199,15 +211,14 @@ describe('PricingPage', () => {
 
   // ── Hero copy ─────────────────────────────────────
 
-  // Sprint 953: the first sentence became the h1 (approved Product Stage heading);
-  // the second opens the lead.
+  // The first sentence is the h1; the second opens the lead.
   it('hero says every paid plan includes all 18 tools and keeps the sub-line', () => {
     render(<PricingPage />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Every paid plan includes all 18 tools.')
     expect(screen.getByText(/^Pick the plan that matches your practice\./)).toBeInTheDocument()
   })
 
-  it('hero trial line discloses that a card is required (Sprint 842)', () => {
+  it('hero trial line discloses that a card is required', () => {
     render(<PricingPage />)
     expect(
       screen.getByText(/7-day free trial\. A card is required/)

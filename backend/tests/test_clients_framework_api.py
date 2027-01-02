@@ -1,5 +1,5 @@
 """
-Tests for Client Framework Metadata API — Sprint 1
+Tests for Client Framework Metadata API
 
 Tests cover:
 - POST /clients with new framework metadata fields

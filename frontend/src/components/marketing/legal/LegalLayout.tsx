@@ -5,8 +5,7 @@ import { LegalToc, type LegalTocItem } from './LegalToc'
 import './legal.css'
 
 /**
- * LegalLayout — Sprint 954 (Product Stage). One layout for Privacy, Terms,
- * Security Policy, Data Handling and Subprocessors.
+ * LegalLayout. One layout for Privacy, Terms, Security Policy, Data Handling and Subprocessors.
  *
  * The layout adds chrome only — crumbs, the section count, the contents list and
  * links to the other documents. Everything else it shows is the document's own

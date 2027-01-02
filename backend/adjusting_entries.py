@@ -1,5 +1,7 @@
 """
-Adjusting Entry Module - Sprint 52
+Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
+
+Adjusting Entry Module
 
 Provides functionality for creating, validating, and applying adjusting journal entries
 to trial balance data. Supports proposed adjustments workflow for audit adjustments.
@@ -268,7 +270,7 @@ class AdjustingEntry:
             for l in data.get("lines", [])
         ]
 
-        # Parse approved_at if present (backward-compatible with legacy data)
+        # Parse approved_at if present (older saved data has none)
         approved_at_raw = data.get("approved_at")
         approved_at = None
         if approved_at_raw:
@@ -396,7 +398,7 @@ class AdjustmentSet:
 
     @classmethod
     def from_dict(cls, data: dict) -> "AdjustmentSet":
-        """Reconstruct an AdjustmentSet from a dictionary (Sprint 262)."""
+        """Reconstruct an AdjustmentSet from a dictionary."""
         entries = [AdjustingEntry.from_dict(e) for e in data.get("entries", [])]
         return cls(
             entries=entries,

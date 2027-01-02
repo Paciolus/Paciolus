@@ -1,5 +1,5 @@
 """
-Tests for Sprint 311: Composite Score Trend.
+Tests for the Composite Score Trend.
 
 Covers:
 - EngagementManager.get_tool_run_trends() logic

@@ -1,5 +1,5 @@
 /**
- * Sprint 728b — AnalyticalExpectationsPanel component tests.
+ * AnalyticalExpectationsPanel component tests.
  */
 import userEvent from '@testing-library/user-event';
 import { AnalyticalExpectationsPanel } from '@/components/engagement/AnalyticalExpectationsPanel';
@@ -178,7 +178,7 @@ describe('AnalyticalExpectationsPanel', () => {
     expect(screen.getByText(/new analytical expectation/i)).toBeInTheDocument();
   });
 
-  it('create form is a named dialog that Escape closes (Sprint 969, D-12)', async () => {
+  it('create form is a named dialog that Escape closes', async () => {
     const user = userEvent.setup();
     render(<AnalyticalExpectationsPanel {...defaultProps} />);
     await user.click(screen.getByRole('button', { name: /\+ add expectation/i }));

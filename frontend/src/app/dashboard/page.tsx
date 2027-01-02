@@ -3,13 +3,10 @@
 /**
  * Authenticated Dashboard — "Mission Control"
  *
- * Sprint 579: Redesigned from TB-centric launcher to tool-agnostic mission control.
- * Sprint 751: Decomposed per ADR-017 — composition root over useDashboardStats +
- * useActivityFeed + useUserPreferences. Tool catalog moved to
- * `content/dashboard-tools.ts`; SVG paths moved to `components/dashboard/ToolIcon.tsx`.
- * Sprint 963 (E2 "Annual Report" look): masthead, the counts as serif headline
- * figures between a 4px rule and a 1px rule, Quick Launch as a ruled list and
- * Recent Activity as a ledger table. Labels, links and aria names unchanged.
+ * Tool-agnostic mission control (ADR-017): composition root over useDashboardStats +
+ * useActivityFeed + useUserPreferences. The tool catalog lives in `content/dashboard-tools.ts`.
+ * Layout: masthead, the counts as serif headline figures between a 4px rule and a 1px rule, Quick
+ * Launch as a ruled list and Recent Activity as a ledger table.
  */
 
 import { useEffect, useMemo, type ReactNode } from 'react'
@@ -41,7 +38,7 @@ function formatRelativeTime(dateString: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
-/* ─── Stat figure (Sprint 922, restyled Sprint 963) ────────────────── */
+/* ─── Stat figure ────────────────── */
 
 interface StatLinkCardProps {
   label: string
@@ -103,7 +100,7 @@ export default function DashboardPage() {
     }
   }, [authLoading, isAuthenticated, router])
 
-  // Sprint 752 render-perf guards: memoize derivations so unrelated renders
+  // Render-perf guards: memoize derivations so unrelated renders
   // (e.g., a stats retry mid-session) don't reallocate these arrays/strings.
   // Hooks must run in the same order on every render \u2014 declared BEFORE the
   // early return below.
@@ -115,7 +112,7 @@ export default function DashboardPage() {
     return parts.length > 0 ? parts.join(' \u00B7 ') : 'Get started by launching any diagnostic tool below'
   }, [stats])
 
-  // Sprint 924 (QA-8): "Welcome back" only once the account has been used; a brand-new
+  // "Welcome back" only once the account has been used; a brand-new
   // account (no clients, no tool runs) is greeted with "Welcome".
   const hasUsedBefore = !!stats && (stats.total_clients > 0 || stats.tools_used > 0 || stats.total_assessments > 0 || !!stats.last_assessment_date)
 
@@ -191,7 +188,7 @@ export default function DashboardPage() {
             animate="visible"
             className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 sm:gap-x-0 mt-8 border-t-4 border-b border-obsidian-800"
           >
-            {/* Sprint 922: each figure opens the page behind its number. */}
+            {/* Each figure opens the page behind its number. */}
             <StatLinkCard
               label="Runs Today"
               ariaName="Tool runs today"
@@ -368,7 +365,7 @@ export default function DashboardPage() {
                       })}
                     </tbody>
                   </LedgerTable>
-                  {/* Sprint 924 (QA-8): the rows are summaries, not links to the results. */}
+                  {/* The rows are summaries, not links to the results. */}
                   <p className="text-xs font-sans text-content-secondary mt-3" data-testid="activity-summary-note">
                     Summary only — re-upload to see detail.
                   </p>
@@ -379,7 +376,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* First-run onboarding — Sprint 583 */}
+      {/* First-run onboarding */}
       <WelcomeModal />
     </main>
   )

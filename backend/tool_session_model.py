@@ -1,8 +1,8 @@
 """
-Tool Session model — Sprint 262, Packet 2
+Tool Session model
 
 DB-backed session storage for tool state (adjustments, currency rates).
-Replaces in-memory dicts that break across Gunicorn workers.
+In-memory dicts would break across Gunicorn workers.
 
 ZERO-STORAGE: Sessions expire via TTL (lazy + startup cleanup).
 Financial line data (account names, debit/credit amounts) is stripped
@@ -120,8 +120,6 @@ def _sanitize_adjustments_data(data: dict) -> dict:
 
     Stripped: lines array, total_debits, total_credits, entry_total,
     total_adjustment_amount, and any future unlisted keys.
-
-    See Sprint 262 (DB-backed sessions) and Sprint 279 (defense-in-depth).
     """
     sanitized = {k: v for k, v in data.items() if k in ALLOWED_ADJUSTMENT_SET_KEYS}
     if "entries" in sanitized:
@@ -158,8 +156,7 @@ def _sanitize_session_data(tool_name: str, data: dict[str, Any]) -> dict[str, An
     2. Recursive FORBIDDEN_FINANCIAL_KEYS check: Catches any remaining
        financial content in any tool's payload (defense-in-depth).
 
-    History: Sprint 262 (DB-backed sessions), Sprint 279 (defense-in-depth),
-    Sprint 301 (allowlist enforcement).
+    Sessions are DB-backed; the allowlist is enforced as defense-in-depth.
     """
     if tool_name == "adjustments":
         sanitized = _sanitize_adjustments_data(data)
@@ -175,12 +172,12 @@ class ToolSession(Base):
 
     __tablename__ = "tool_sessions"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # No index=True: uq_tool_session_user_tool (user_id, tool_name) serves it.
     user_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     tool_name: Mapped[str] = mapped_column(String(50), nullable=False)
     session_data: Mapped[str] = mapped_column(Text, nullable=False)

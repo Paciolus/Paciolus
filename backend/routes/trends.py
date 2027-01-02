@@ -20,6 +20,7 @@ from ratio_engine import (
 )
 from security_utils import log_secure_operation
 from shared.client_access import require_client_owner
+from shared.utc_time import utc_iso
 
 router = APIRouter(tags=["trends"])
 
@@ -41,7 +42,7 @@ class IndustryRatiosResponse(BaseModel):
     ratios: dict
     summary_date: Optional[str] = None
     available_industries: list
-    proposed_actuals: list[dict] = []  # Sprint 879b (was expectations_evaluated)
+    proposed_actuals: list[dict] = []
 
 
 class RollingAnalysisResponse(BaseModel):
@@ -214,7 +215,7 @@ def get_client_industry_ratios(
         "industry_ratios_complete", f"Calculated {industry_result['industry']} ratios for client {client_id}"
     )
 
-    # Sprint 879b (DH-04): propose ratio actuals for open ISA 520
+    # Propose ratio actuals for open ISA 520
     # expectations; nothing is saved until the auditor captures them. Ratios
     # come from stored client summaries, so there is no tool run.
     proposed_actuals: list[dict[str, Any]] = []
@@ -222,9 +223,9 @@ def get_client_industry_ratios(
         from engagement_manager import EngagementManager
         from shared.expectation_evaluation import extract_ratio_measurements, propose_expectation_actuals
 
-        # Sprint 876: the engagement must belong to THIS client. Without the
+        # The engagement must belong to THIS client. Without the
         # check, ?engagement_id= of another client's engagement (reachable via
-        # the org-wide fallback) recorded client A's ratios against client B's
+        # the org-wide fallback) would record client A's ratios against client B's
         # ISA 520 expectations, which can satisfy B's completion gate.
         engagement = EngagementManager(db).get_engagement(current_user.id, engagement_id)
         if engagement is None or engagement.client_id != client_id:
@@ -246,7 +247,7 @@ def get_client_industry_ratios(
         "industry_display": industry_result["industry"],
         "industry_type": industry_result["industry_type"],
         "ratios": industry_result["ratios"],
-        "summary_date": latest_summary.timestamp.isoformat() if latest_summary.timestamp else None,
+        "summary_date": utc_iso(latest_summary.timestamp),
         "available_industries": get_available_industries(),
         "proposed_actuals": proposed_actuals,
     }

@@ -1,6 +1,5 @@
 """
 Paciolus — Statistical Sampling Engine (Tool 12)
-Sprint 268: Phase XXXVI
 
 ISA 530 / PCAOB AS 2315 compliant statistical sampling:
 - MUS (Monetary Unit Sampling) size calculation using Poisson confidence factors
@@ -8,8 +7,8 @@ ISA 530 / PCAOB AS 2315 compliant statistical sampling:
 - Simple random selection via Fisher-Yates with secrets
 - Basic 2-tier stratification (high-value 100% + remainder MUS)
 - Stringer bound evaluation (basic precision + projected + incremental)
-- Overstatements and understatements bounded separately, never netted (Sprint 825)
-- Basic precision reported for a zero-error sample on both methods (Sprint 825)
+- Overstatements and understatements bounded separately, never netted
+- Basic precision reported for a zero-error sample on both methods
 - Pass/Fail conclusion (each direction's UEL vs tolerable misstatement)
 
 Zero-Storage: All data ephemeral — processed in-memory, never persisted.
@@ -18,7 +17,7 @@ Zero-Storage: All data ephemeral — processed in-memory, never persisted.
 import logging
 import math
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from decimal import Decimal
 from typing import Optional
 
@@ -28,6 +27,9 @@ from shared.column_detector import (
     DetectionResult,
     detect_columns,
 )
+from shared.file_reading import reading_notes, unreadable_amount_notes
+from shared.methodology_record import MethodologyRecord, RanTest, build_methodology_record
+from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 from shared.upload_pipeline import parse_uploaded_file
 
@@ -37,9 +39,8 @@ logger = logging.getLogger(__name__)
 # Constants — ISA 530 / PCAOB AS 2315 Confidence Factors
 # ═══════════════════════════════════════════════════════════════
 
-# Sprint 805 (findings A-1, A-2, A-9): every published figure below now comes
-# from `shared/audit_figure_registry.py`, which carries the source, edition and
-# verification stamp with the value and derives the Stringer increments from the
+# Every published figure below comes from `shared/audit_figure_registry.py`, which carries the source,
+# edition and verification stamp with the value and derives the Stringer increments from the
 # reliability-factor series instead of tabulating them separately.
 #
 # What was here before, and why it mattered:
@@ -59,6 +60,11 @@ logger = logging.getLogger(__name__)
 # Minimum non-zero population size for a statistically meaningful sample
 MIN_POPULATION_SIZE = 5
 
+# Rules no setting changes, named so the engine and the
+# methodology record read the same value. Both are Paciolus conventions.
+MISSTATEMENT_BELOW = 0.005  # a smaller difference between recorded and audited is rounding
+MISSING_AUDITED_THRESHOLD = 0.10  # warn above this share of items without an audited amount
+
 # Poisson confidence factors for zero expected misstatements, by confidence
 # level. Derived from the registry so there is one series, not two.
 CONFIDENCE_FACTORS: dict[float, float] = {
@@ -77,6 +83,21 @@ def _get_incremental_factors(confidence_level: float) -> list[float]:
     return list(_registry.stringer_increments(confidence_level))
 
 
+def _money(value: float) -> float:
+    """An amount leaving the engine: half-up to the cent.
+
+    Built-in round() is half-to-even on an exact binary tie (round(2.125, 2) is
+    2.12); the workpaper rule is half-up (2.13). Only outputs go through this;
+    sample size, factors and bounds are computed from unrounded values.
+    """
+    return float(quantize_monetary(value))
+
+
+def _usd(value: float) -> str:
+    """An amount printed in engine text, half-up to the cent, with separators."""
+    return f"{quantize_monetary(value):,.2f}"
+
+
 # ═══════════════════════════════════════════════════════════════
 # Data Classes
 # ═══════════════════════════════════════════════════════════════
@@ -92,6 +113,30 @@ class SamplingConfig:
     expected_misstatement: float = 0.0
     stratification_threshold: Optional[float] = None  # None = no stratification
     sample_size_override: Optional[int] = None  # Manual override for random sampling
+
+
+@dataclass
+class SamplingRun(SamplingConfig):
+    """What one step applied: the configuration, and the figures the evaluation was given."""
+
+    population_value: Optional[float] = None
+    sample_size: Optional[int] = None
+    sampling_interval: Optional[float] = None
+    high_value_total: Optional[float] = None
+
+
+DESIGN_STEP = "sample_design"
+EVALUATION_STEP = "sample_evaluation"
+
+
+def _methodology(config: SamplingConfig, step: str, **evaluated: Optional[float]) -> MethodologyRecord:
+    """The record of one step. The other step is a run of its own, with a record of its own."""
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
+    other = EVALUATION_STEP if step == DESIGN_STEP else DESIGN_STEP
+    steps = (RanTest(step), RanTest(other, skipped=True, skip_reason="A separate step with its own record."))
+    run = SamplingRun(**asdict(config), **evaluated)  # type: ignore[arg-type]
+    return build_methodology_record(SPECS["statistical_sampling"], run, steps)
 
 
 @dataclass
@@ -125,11 +170,12 @@ class SampleError:
     misstatement: float  # recorded - audited: > 0 overstatement, < 0 understatement
     # |misstatement| / |recorded_amount|. Capped at 1.0 for overstatements (an
     # item cannot be overstated by more than its recorded amount); NOT capped
-    # for understatements (Sprint 825, S6) — an item recorded at $1,000 and
+    # for understatements — an item recorded at $1,000 and
     # audited at $3,000 is understated by 200%, and capping it at 100% would
     # understate the upper limit. Paciolus convention, chosen as the
     # conservative reading; not prescribed by the standard.
     tainting: float
+    stratum: str = "remainder"  # "high_value": tested in full, so its misstatement is not projected
 
 
 @dataclass
@@ -153,11 +199,13 @@ class SampleDesignResult:
     selected_items: list[SelectedSample]
     random_start: Optional[float] = None  # For MUS: the CSPRNG random start
     strata_summary: list[dict] = field(default_factory=list)
-    # Sprint 898 (council A-F1): MUS cannot select credit balances (selection is
+    # MUS cannot select credit balances (selection is
     # proportional to debit value). They stay in the population value; these say
     # how many and how much were outside the selection, so the memo discloses it.
     mus_negative_excluded_count: int = 0
     mus_negative_excluded_value: float = 0.0
+    reading_notes: list[str] = field(default_factory=list)  # How the file was read
+    methodology: Optional[MethodologyRecord] = None  # What this step applied
 
 
 @dataclass
@@ -173,10 +221,9 @@ class SampleEvaluationResult:
     sample_value: float
     errors_found: int
     total_misstatement: float  # signed sum of known misstatements (factual, not an evaluation input)
-    # Sprint 825 (S6): projected_misstatement, basic_precision,
-    # incremental_allowance, upper_error_limit and taintings_ranked are the
-    # OVERSTATEMENT evaluation (basic precision applies to both directions).
-    # Their names predate the split and are kept for API compatibility.
+    # projected_misstatement, basic_precision, incremental_allowance, upper_error_limit and taintings_ranked
+    # are the OVERSTATEMENT evaluation (basic precision applies to both directions). Their names do not say
+    # so; they are kept for API compatibility.
     projected_misstatement: float
     basic_precision: float
     incremental_allowance: float
@@ -189,7 +236,7 @@ class SampleEvaluationResult:
     skipped_missing_audited: int = 0
     evaluated_count: int = 0
     missing_audited_warning: Optional[str] = None
-    # Sprint 825 (S6): overstatements and understatements are evaluated
+    # Overstatements and understatements are evaluated
     # separately, each with its own upper limit, and are never netted against
     # each other (AICPA Audit Sampling Guide, MUS evaluation).
     overstatement_errors_found: int = 0
@@ -201,6 +248,11 @@ class SampleEvaluationResult:
     understatement_incremental_allowance: float = 0.0
     understatement_upper_error_limit: float = 0.0
     understatement_taintings_ranked: list[float] = field(default_factory=list)
+    # A stratified sample: the threshold, and one row per stratum. The figures above are the totals of both.
+    stratification_threshold: Optional[float] = None
+    strata: list[dict] = field(default_factory=list)
+    reading_notes: list[str] = field(default_factory=list)  # How the file was read
+    methodology: Optional[MethodologyRecord] = None  # What this step applied
 
 
 @dataclass
@@ -212,6 +264,7 @@ class InsufficientPopulationResult:
     minimum_required: int = MIN_POPULATION_SIZE
     total_row_count: int = 0
     message: str = ""
+    reading_notes: list[str] = field(default_factory=list)  # How the file was read
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -274,9 +327,8 @@ def get_confidence_factor(confidence_level: float) -> float:
     """
     Poisson reliability factor for zero expected misstatements.
 
-    Sprint 805 (A-1): refuses an untabulated confidence level rather than
-    snapping to the nearest one. Silent substitution is how a 99% engagement
-    came to be planned and evaluated on 95% figures.
+    Refuses an untabulated confidence level rather than snapping to the nearest one. With silent
+    substitution a 99% engagement could be planned and evaluated on 95% figures.
     """
     return _registry.reliability_factor(confidence_level)
 
@@ -305,21 +357,16 @@ def calculate_mus_sample_size(
 
     confidence_factor = get_confidence_factor(confidence_level)
 
-    # Sprint 805 (finding A-2): the published expansion factor depends on the
+    # The published expansion factor depends on the
     # risk of incorrect acceptance *alone*, and it scales **expected
     # misstatement** in the denominator:
     #
     #     n = BV x RF / (TM - EM x EF)
     #
-    # Sprint 684 had tabulated it two-dimensionally by (confidence level,
-    # expected/tolerable), rising to 3.00, and multiplied it into the
-    # reliability factor. That oversized samples by up to 1.40x — the
-    # conservative direction, so no audit conclusion was endangered, but the
-    # client was billed for up to 40% more items than the standard requires,
-    # under a citation that does not support the figure. Sprint 684's own commit
-    # message argued the *previous* `1 + e/TM` approximation under-sized
-    # samples; at e/TM = 0.25 that approximation reproduced the AICPA formula
-    # exactly, so 684 replaced a correct result with an incorrect one.
+    # A two-dimensional table by (confidence level, expected/tolerable) that rises to 3.00 and multiplies
+    # the reliability factor would oversize samples by up to 1.40x: the conservative direction, but more
+    # items than the standard requires, under a citation that does not support the figure. At e/TM = 0.25
+    # the approximation `1 + e/TM` reproduces the AICPA formula exactly.
     if expected_misstatement > 0:
         net_tolerable = tolerable_misstatement - expected_misstatement * _registry.expansion_factor(confidence_level)
     else:
@@ -355,7 +402,7 @@ def select_mus_sample(
     Uses cumulative dollar tracking with CSPRNG random start.
     Each item containing a selection point is selected.
 
-    Sprint 684: negative-balance items are excluded from MUS selection
+    Negative-balance items are excluded from MUS selection
     (AICPA Audit Sampling Guide §5.06) — MUS applies to positive-balance
     populations only because the proportional-to-size selection
     mechanism assumes monotonic dollar coverage. Negative balances
@@ -374,7 +421,7 @@ def select_mus_sample(
         if random_start == 0:
             random_start = 0.01  # Avoid zero start
 
-    # Sprint 684: separate negative-balance items up front — MUS is not
+    # Separate negative-balance items up front — MUS is not
     # valid on them. ``item.recorded_amount`` is Decimal or float; do the
     # comparison against zero to catch both.
     negative_items: list[PopulationItem] = [item for item in items if float(item.recorded_amount) < 0]
@@ -459,13 +506,117 @@ def apply_stratification(
     return high_value, remainder
 
 
+@dataclass
+class _Strata:
+    """A stratified population, and what the completed sample covered of each stratum.
+
+    The high-value stratum is examined in full: its misstatements are known, so they enter each limit as
+    found, without projection or an allowance for sampling risk. Only the remainder was sampled, so only
+    its misstatements are projected, and only over its own value.
+    """
+
+    threshold: Decimal
+    high_value_total: Decimal
+    remainder_total: Decimal
+    high_value_items: int = 0
+    high_value_evaluated: Decimal = Decimal("0")
+    remainder_items: int = 0
+    remainder_evaluated: Decimal = Decimal("0")
+
+    def add(self, recorded: Decimal) -> str:
+        """Count one evaluated item and return its stratum (the design's rule, at or above the threshold)."""
+        if abs(recorded) >= self.threshold:
+            self.high_value_items += 1
+            self.high_value_evaluated += abs(recorded)
+            return "high_value"
+        self.remainder_items += 1
+        self.remainder_evaluated += abs(recorded)
+        return "remainder"
+
+    def require_complete(self) -> None:
+        """Refuse a sample whose strata do not agree with the population's."""
+        # Each amount in a completed sample file is rounded to the cent.
+        tolerance = Decimal("0.01") * (self.high_value_items + 1)
+        if abs(self.high_value_evaluated - self.high_value_total) > tolerance:
+            raise ValueError(
+                f"The high-value stratum does not agree with the sample: items of ${_usd(float(self.threshold))} or "
+                f"more total ${_usd(float(self.high_value_total))} in the population, but the file has "
+                f"${_usd(float(self.high_value_evaluated))} with audited amounts. Every high-value item is tested, so "
+                "enter an audited amount for each one, or correct the threshold or the high-value total."
+            )
+        if self.remainder_total > tolerance and self.remainder_items == 0:
+            raise ValueError(
+                f"The sample has no item below the ${_usd(float(self.threshold))} threshold, so nothing can be "
+                f"projected to the ${_usd(float(self.remainder_total))} remainder of the population."
+            )
+
+    def rows(self, errors: list[SampleError], projected: tuple[float, float]) -> list[dict]:
+        """One row per stratum: what was tested, what was found, what it projects to (over, under)."""
+        out = []
+        for key, value, items, evaluated in (
+            ("high_value", self.high_value_total, self.high_value_items, self.high_value_evaluated),
+            ("remainder", self.remainder_total, self.remainder_items, self.remainder_evaluated),
+        ):
+            over, under = _split_by_direction([e for e in errors if e.stratum == key])
+            found = (math.fsum(e.misstatement for e in over), math.fsum(-e.misstatement for e in under))
+            to_population = found if key == "high_value" else projected
+            out.append(
+                {
+                    "stratum": key,
+                    "population_value": _money(float(value)),
+                    "items_evaluated": items,
+                    "sample_value": _money(float(evaluated)),
+                    "errors_found": len(over) + len(under),
+                    "overstatement_found": _money(found[0]),
+                    "understatement_found": _money(found[1]),
+                    "overstatement_projected": _money(to_population[0]),
+                    "understatement_projected": _money(to_population[1]),
+                }
+            )
+        return out
+
+
+def _evaluation_strata(
+    config: SamplingConfig,
+    population_value: float,
+    high_value_total: Optional[float],
+    rows: list[dict],
+    column_names: list[str],
+) -> Optional[_Strata]:
+    """The population's strata, or None for a sample that was not stratified.
+
+    Pooling a stratum tested in full with a sampled one misstates the projection, so a stratified sample
+    whose strata are not known is refused.
+    """
+    threshold = config.stratification_threshold
+    if not threshold or threshold <= 0:
+        column = next((c for c in column_names if str(c).strip().lower() == "stratum"), None)
+        marked = column is not None and any(
+            str(row.get(column) or "").strip().lower().replace("_", " ").startswith("high value") for row in rows
+        )
+        if marked or high_value_total:
+            raise ValueError(
+                "This sample has a high-value stratum. Enter the stratification threshold and the total recorded "
+                "value of the items at or above it, so that only the sampled items are projected."
+            )
+        return None
+    if high_value_total is None or high_value_total < 0:
+        raise ValueError(
+            "A stratification threshold is set, so the evaluation also needs the total recorded value of the "
+            "population's items at or above it (0 if there are none)."
+        )
+    if high_value_total > population_value + 0.01:
+        raise ValueError("The high-value total cannot be more than the population value.")
+    high = Decimal(str(high_value_total))
+    return _Strata(Decimal(str(threshold)), high, max(Decimal(str(population_value)) - high, Decimal("0")))
+
+
 def _split_by_direction(errors: list[SampleError]) -> tuple[list[SampleError], list[SampleError]]:
     """Separate overstatements (recorded > audited) from understatements.
 
-    Sprint 825 (S6). The AICPA Audit Sampling Guide evaluates the two directions
-    separately, each with its own upper limit; they are never netted. Before
-    this, the tainting was ``abs(misstatement) / recorded``, so an understatement
-    was scored as an overstatement of the same size.
+    The AICPA Audit Sampling Guide evaluates the two directions separately, each with its own upper limit;
+    they are never netted. A tainting of ``abs(misstatement) / recorded`` would score an understatement as
+    an overstatement of the same size.
     """
     over = [e for e in errors if e.misstatement > 0]
     under = [e for e in errors if e.misstatement < 0]
@@ -486,15 +637,20 @@ def _stringer_side(
     Guide; the guide computes the understatement limit the same way as the
     overstatement limit, using the understatement taintings.
     """
-    # Sprint 824: an item whose recorded amount is at or above the sampling
+
+    # An item whose recorded amount is at or above the sampling
     # interval is selected with certainty — it is examined, not sampled. Its
     # actual misstatement enters the projection as-is, with no tainting
     # projection and no sampling-risk allowance (AICPA Audit Sampling Guide).
     # Projecting it as tainting x interval understated a $50,000 error on a
     # $250,000 item at a $70,000 interval as $14,000 — enough to turn a "fail"
-    # into a "pass".
-    sampled = [e for e in side_errors if abs(e.recorded_amount) < sampling_interval]
-    top_stratum = [e for e in side_errors if abs(e.recorded_amount) >= sampling_interval]
+    # into a "pass". An item of the high-value stratum is examined for the
+    # same reason, whatever the interval.
+    def _examined(e: SampleError) -> bool:
+        return e.stratum == "high_value" or abs(e.recorded_amount) >= sampling_interval
+
+    sampled = [e for e in side_errors if not _examined(e)]
+    top_stratum = [e for e in side_errors if _examined(e)]
 
     # Rank taintings from largest to smallest (Stringer method)
     taintings_ranked = sorted((e.tainting for e in sampled), reverse=True)
@@ -504,7 +660,7 @@ def _stringer_side(
 
     # Incremental allowance.
     #
-    # Sprint 805 (A-1): `increments` holds the first differences of the Poisson
+    # `increments` holds the first differences of the Poisson
     # reliability-factor series, derived in the figure registry. The `- 1.0`
     # stays, and it is not cosmetic: the projected-misstatement term above
     # already contributes `tainting x interval` per misstatement, so the
@@ -544,16 +700,16 @@ def _two_sided_conclusion(
 ) -> tuple[str, str]:
     """Pass only if NEITHER direction's upper limit exceeds tolerable misstatement.
 
-    Sprint 825 (S6). Each direction is compared with tolerable misstatement on
+    Each direction is compared with tolerable misstatement on
     its own; the bounds are never netted (AICPA Audit Sampling Guide). Comparing
     the upper limit with tolerable misstatement is how sampling risk is
     evaluated under ISA 530 / PCAOB AS 2315.
     """
     tm = tolerable_misstatement
     bounds = (
-        f"The upper misstatement limit is ${over_uel:,.2f} for overstatements and "
-        f"${under_uel:,.2f} for understatements, against tolerable misstatement of "
-        f"${tm:,.2f} at the {confidence_level:.0%} confidence level. "
+        f"The upper misstatement limit is ${_usd(over_uel)} for overstatements and "
+        f"${_usd(under_uel)} for understatements, against tolerable misstatement of "
+        f"${_usd(tm)} at the {confidence_level:.0%} confidence level. "
         "Overstatements and understatements are evaluated separately and are not "
         "netted against each other (AICPA Audit Sampling Guide). "
     )
@@ -593,14 +749,12 @@ def evaluate_mus_sample_stringer(
     Incremental Allowance = sum(tainting_i × interval × increment_i)
         where taintings are ranked largest to smallest
 
-    Sprint 684: ``sample_items`` is the new optional full selected-sample
-    list (including non-error items). When supplied, ``sample_value`` is
-    computed as the sum of recorded amounts across ALL selected items —
-    the auditor-facing "dollar coverage" of the test. Previously
-    ``sample_value`` was only the sum of error items' recorded amounts,
-    which under-stated coverage for any sample with < 100% error rate.
+    ``sample_items`` is the optional full selected-sample list (including non-error items). When supplied,
+    ``sample_value`` is computed as the sum of recorded amounts across ALL selected items — the
+    auditor-facing "dollar coverage" of the test. Summing only the error items' recorded amounts would
+    understate coverage for any sample with < 100% error rate.
 
-    Sprint 825 (S6): overstatements and understatements are evaluated
+    Overstatements and understatements are evaluated
     separately, each with its own upper limit, and never netted (AICPA Audit
     Sampling Guide). Both limits include basic precision. The existing
     ``projected_misstatement`` / ``incremental_allowance`` /
@@ -608,10 +762,10 @@ def evaluate_mus_sample_stringer(
     side; the ``understatement_*`` fields carry the other. The conclusion fails
     if either limit exceeds tolerable misstatement.
 
-    Sprint 825 (S3): basic precision is reported even when no misstatement is
+    Basic precision is reported even when no misstatement is
     found — it is the sampling-risk allowance of a clean sample (AICPA Audit
     Sampling Guide, basic precision with zero misstatements = zero-error
-    confidence factor x sampling interval). This path already did so.
+    confidence factor x sampling interval).
     """
     confidence_factor = get_confidence_factor(confidence_level)
     incremental_factors = _get_incremental_factors(confidence_level)
@@ -634,8 +788,8 @@ def evaluate_mus_sample_stringer(
     upper_error_limit = basic_precision + projected_misstatement + incremental_allowance
     under_upper_error_limit = basic_precision + under_projected + under_incremental
 
-    # Sample value — Sprint 684: prefer the full selected-sample sum when
-    # supplied. Sprint 824: ``evaluate_sample`` now passes the evaluated
+    # Sample value: prefer the full selected-sample sum when
+    # supplied. ``evaluate_sample`` passes the evaluated
     # sample's total directly; the error-only fallback remains for callers
     # that supply neither.
     if sample_value is not None:
@@ -705,6 +859,7 @@ def _parse_population(
     id_col = detection.get_column("item_id")
     desc_col = detection.get_column("description")
 
+    detection.detection_notes += [*reading_notes(rows), *unreadable_amount_notes(rows, [amount_col])]
     items: list[PopulationItem] = []
     skipped = 0
 
@@ -758,7 +913,7 @@ def design_sample(
     5. Select sample items
     6. Return result with all selected items
     """
-    column_names, rows = parse_uploaded_file(file_bytes, filename)
+    column_names, rows = parse_uploaded_file(file_bytes, filename, tool="statistical_sampling")
     items, detection = _parse_population(rows, column_names, column_mapping)
 
     # Check minimum viable population size after zero-amount filtering
@@ -773,6 +928,7 @@ def design_sample(
                 f"total rows before filtering: {len(rows)}). "
                 f"Consider expanding the population or using alternative audit procedures."
             ),
+            reading_notes=detection.detection_notes,
         )
 
     population_value = math.fsum(abs(item.recorded_amount) for item in items)
@@ -790,16 +946,16 @@ def design_sample(
         strata_summary = [
             {
                 "stratum": "High Value (100%)",
-                "threshold": f">= ${config.stratification_threshold:,.2f}",
+                "threshold": f">= ${_usd(config.stratification_threshold)}",
                 "count": len(high_value_items),
-                "total_value": round(hv_total, 2),
+                "total_value": _money(hv_total),
                 "sample_size": len(high_value_items),
             },
             {
                 "stratum": "Remainder (Sampled)",
-                "threshold": f"< ${config.stratification_threshold:,.2f}",
+                "threshold": f"< ${_usd(config.stratification_threshold)}",
                 "count": len(remainder_items),
-                "total_value": round(rem_total, 2),
+                "total_value": _money(rem_total),
                 "sample_size": 0,  # Updated below
             },
         ]
@@ -830,7 +986,7 @@ def design_sample(
                 remainder_items, sampling_interval
             )
             if mus_negative_excluded:
-                # Sprint 684: surface the negative-balance exclusion so the
+                # Surface the negative-balance exclusion so the
                 # memo can disclose that MUS didn't cover them. AICPA
                 # Audit Sampling Guide §5.06.
                 logger.info(
@@ -875,19 +1031,21 @@ def design_sample(
         tolerable_misstatement=config.tolerable_misstatement,
         expected_misstatement=config.expected_misstatement,
         population_size=population_size,
-        population_value=round(population_value, 2),
-        sampling_interval=round(sampling_interval, 2) if sampling_interval else None,
+        population_value=_money(population_value),
+        sampling_interval=_money(sampling_interval) if sampling_interval else None,
         calculated_sample_size=calculated_sample_size,
         actual_sample_size=len(all_selected),
         high_value_count=len(high_value_items),
-        high_value_total=round(math.fsum(abs(i.recorded_amount) for i in high_value_items), 2),
+        high_value_total=_money(math.fsum(abs(i.recorded_amount) for i in high_value_items)),
         remainder_count=len(remainder_items),
         remainder_sample_size=len(remainder_selected),
         selected_items=all_selected,
-        random_start=round(random_start, 2) if random_start is not None else None,
+        random_start=_money(random_start) if random_start is not None else None,
         strata_summary=strata_summary,
         mus_negative_excluded_count=len(mus_negative_excluded),
-        mus_negative_excluded_value=round(math.fsum(abs(i.recorded_amount) for i in mus_negative_excluded), 2),
+        mus_negative_excluded_value=_money(math.fsum(abs(i.recorded_amount) for i in mus_negative_excluded)),
+        reading_notes=detection.detection_notes,
+        methodology=_methodology(config, DESIGN_STEP),
     )
 
 
@@ -895,7 +1053,8 @@ def _parse_evaluation_errors(
     rows: list[dict],
     column_names: list[str],
     column_mapping: Optional[dict[str, str]] = None,
-) -> tuple[list[SampleError], int, int]:
+    strata: Optional[_Strata] = None,
+) -> tuple[list[SampleError], int, int, float, list[str]]:
     """Parse completed sample file into SampleError list.
 
     Expects columns: item_id, recorded_amount, audited_amount.
@@ -941,9 +1100,8 @@ def _parse_evaluation_errors(
                 skipped_missing_audited += 1
                 continue
 
-            # Sprint 824: parse with no default. An audited value that is not a
-            # number ("see note", "Infinity") used to become 0 and be scored as a
-            # 100% misstatement; it is an unassessed item, not an error.
+            # Parse with no default. An audited value that is not a number ("see note", "Infinity") is an
+            # unassessed item, not an error; read as 0 it would be scored as a 100% misstatement.
             recorded = safe_decimal(raw_recorded, default=None)
             audited = safe_decimal(raw_audited, default=None)
         except (ValueError, TypeError):
@@ -956,14 +1114,15 @@ def _parse_evaluation_errors(
 
         evaluated_count += 1
         evaluated_recorded_total += abs(recorded)
+        stratum = strata.add(recorded) if strata is not None else "remainder"
 
         misstatement = recorded - audited
-        if abs(misstatement) < 0.005:  # Tolerance for rounding
+        if abs(misstatement) < MISSTATEMENT_BELOW:
             continue
 
         # Tainting = |misstatement| / |recorded|. Capped at 1.0 for overstatements
         # only (an item cannot be overstated by more than its recorded amount).
-        # Sprint 825 (S6): understatement taintings are not capped — capping a
+        # Understatement taintings are not capped — capping a
         # 200% understatement at 100% would understate its upper limit.
         # Paciolus convention (the conservative reading); not prescribed by the
         # standard. Direction is carried by the sign of `misstatement`.
@@ -983,10 +1142,20 @@ def _parse_evaluation_errors(
                 audited_amount=float(audited),
                 misstatement=float(misstatement),
                 tainting=float(tainting),
+                stratum=stratum,
             )
         )
 
-    return errors, evaluated_count, skipped_missing_audited, float(evaluated_recorded_total)
+    notes = [*reading_notes(rows), *_not_assessed_notes(rows, [recorded_col, audited_col])]
+    return errors, evaluated_count, skipped_missing_audited, float(evaluated_recorded_total), notes
+
+
+def _not_assessed_notes(rows: list[dict], columns: list[str]) -> list[str]:
+    """The unreadable amounts of a completed sample. The item is left out, not counted as zero."""
+    return [
+        note.replace("counts as zero", "was not assessed").replace("count as zero", "were not assessed")
+        for note in unreadable_amount_notes(rows, columns)
+    ]
 
 
 def _evaluate_random_sample(
@@ -999,6 +1168,7 @@ def _evaluate_random_sample(
     evaluated_value: float,
     skipped_missing_audited: int,
     missing_audited_warning: Optional[str],
+    strata: Optional[_Strata] = None,
 ) -> SampleEvaluationResult:
     """Evaluate a simple-random (non-MUS) sample, one direction at a time.
 
@@ -1013,38 +1183,35 @@ def _evaluate_random_sample(
 
     and the conclusion fails if either UEL_d exceeds tolerable misstatement.
 
+    For a stratified sample every term above is computed over the sampled remainder alone (its items, its
+    value), and the misstatement found in the high-value stratum is added to ``projected`` as found. That
+    stratum is examined in full, so it carries no sampling risk and is not projected.
+
     Provenance of each term (read before changing any of them):
 
-    * **Basic precision (Sprint 825, S3).** ISA 530 / PCAOB AS 2315 require the
-      auditor to consider sampling risk when evaluating a sample, and a sample
-      with no misstatements still carries it. Before Sprint 825 this path
-      computed precision as ``projected x CF/sqrt(n)``, which is 0 when nothing
-      is found, so a clean sample of 5 read exactly like a clean sample of 200:
-      UEL $0, "pass". The AICPA Audit Sampling Guide's basic precision for a
-      monetary-unit sample with zero misstatements is the zero-error confidence
-      factor x the sampling interval. A simple random sample has no sampling
-      interval, so Paciolus uses the average dollars per sampled item,
-      ``population_value / n``, in its place. **That substitution is a Paciolus
-      convention, not prescribed by the standard.** It was chosen because it is
-      consistent with how this tool *designs* a random sample: the size comes
-      from the same formula, ``n = BV x CF / TM``, so a clean sample of at
-      least the designed size passes and a smaller clean sample fails. The
-      tool must never report more assurance than the data supports.
+    * **Basic precision.** ISA 530 / PCAOB AS 2315 require the auditor to consider sampling risk when
+      evaluating a sample, and a sample with no misstatements still carries it. Precision computed as
+      ``projected x CF/sqrt(n)`` alone is 0 when nothing is found, so a clean sample of 5 would read exactly
+      like a clean sample of 200: UEL $0, "pass". The AICPA Audit Sampling Guide's basic precision for a
+      monetary-unit sample with zero misstatements is the zero-error confidence factor x the sampling
+      interval. A simple random sample has no sampling interval, so Paciolus uses the average dollars per
+      sampled item, ``population_value / n``, in its place. **That substitution is a Paciolus convention,
+      not prescribed by the standard.** It was chosen because it is consistent with how this tool *designs*
+      a random sample: the size comes from the same formula, ``n = BV x CF / TM``, so a clean sample of at
+      least the designed size passes and a smaller clean sample fails. The tool must never report more
+      assurance than the data supports.
     * **n = min(sample_size, evaluated_count).** Items whose audited amount was
       missing or unreadable were not assessed and give no assurance. Paciolus
       convention (the conservative reading).
     * **Ratio projection.** Misstatement rate of the evaluated sample's dollars,
-      applied to the population (Sprint 824 fixed its denominator).
-    * **Allowance ``projected x CF/sqrt(n)``.** Retained from the engine's
-      pre-Sprint-825 evaluation, which reported it as "basic precision". It is a
-      Paciolus convention, not a formula prescribed by the standard; it is kept
-      (and now reported as ``incremental_allowance``) so that no sample with
-      misstatements reports a lower upper limit than before.
-    * **Two directions (Sprint 825, S6).** Overstatements and understatements are
-      projected and bounded separately and never netted; previously the ratio
-      used ``abs(sum of misstatements)``, so a $1,000 overstatement and a $1,000
-      understatement projected to $0. Separate evaluation follows the AICPA
-      Audit Sampling Guide's treatment of the two directions.
+      applied to the population.
+    * **Allowance ``projected x CF/sqrt(n)``.** Reported as ``incremental_allowance``. It is a Paciolus
+      convention, not a formula prescribed by the standard; without it a sample with misstatements could
+      report too low an upper limit.
+    * **Two directions.** Overstatements and understatements are projected and bounded separately and never
+      netted: with ``abs(sum of misstatements)`` a $1,000 overstatement and a $1,000 understatement would
+      project to $0. Separate evaluation follows the AICPA Audit Sampling Guide's treatment of the two
+      directions.
     """
     confidence_factor = get_confidence_factor(config.confidence_level)
 
@@ -1053,24 +1220,36 @@ def _evaluate_random_sample(
     total_over = math.fsum(e.misstatement for e in over_errors)
     total_under = math.fsum(-e.misstatement for e in under_errors)
 
-    # Sprint 824: the ratio estimate's denominator is the whole evaluated
-    # sample, not the error rows. One $1,000 error on an $8,372 item in a
-    # $1.03M sample projected to $597,198 instead of ~$4,868.
+    # The ratio estimate's denominator is the whole evaluated sample, not the error rows. Over the error
+    # rows alone, one $1,000 error on an $8,372 item in a $1.03M sample would project to $597,198 instead of
+    # ~$4,868.
     sample_value = evaluated_value
 
+    sampled_value, projected_to = sample_value, population_value
     n_effective = min(sample_size, evaluated_count) if evaluated_count > 0 else sample_size
-    if n_effective <= 0:
-        raise ValueError("Sample size must be positive to evaluate a random sample.")
+    if strata is not None:
+        sampled_value, projected_to = float(strata.remainder_evaluated), float(strata.remainder_total)
+        n_effective = min(sample_size - strata.high_value_items, strata.remainder_items)
+    nothing_sampled = strata is not None and strata.remainder_items == 0  # the whole population was examined
+    if n_effective <= 0 and not nothing_sampled:
+        raise ValueError(
+            "Sample size must be positive to evaluate a random sample."
+            if strata is None
+            else "Sample size must count the high-value items as well as the items sampled from the remainder."
+        )
 
-    basic_precision = population_value * confidence_factor / n_effective
+    basic_precision = 0.0 if nothing_sampled else projected_to * confidence_factor / n_effective
 
-    def _side(total: float) -> tuple[float, float]:
-        projected = total / sample_value * population_value if sample_value > 0 else 0.0
-        allowance = projected * (confidence_factor / math.sqrt(n_effective))
-        return projected, allowance
+    def _side(side_errors: list[SampleError]) -> tuple[float, float, float]:
+        """(projected with what was found in full, allowance, projected from the sampled items alone)."""
+        examined = math.fsum(abs(e.misstatement) for e in side_errors if e.stratum == "high_value")
+        sampled = math.fsum(abs(e.misstatement) for e in side_errors if e.stratum != "high_value")
+        projected = sampled / sampled_value * projected_to if sampled_value > 0 else 0.0
+        allowance = 0.0 if nothing_sampled else projected * (confidence_factor / math.sqrt(n_effective))
+        return examined + projected, allowance, projected
 
-    over_projected, over_allowance = _side(total_over)
-    under_projected, under_allowance = _side(total_under)
+    over_projected, over_allowance, over_sampled = _side(over_errors)
+    under_projected, under_allowance, under_sampled = _side(under_errors)
 
     over_uel = basic_precision + over_projected + over_allowance
     under_uel = basic_precision + under_projected + under_allowance
@@ -1109,6 +1288,8 @@ def _evaluate_random_sample(
         understatement_incremental_allowance=under_allowance,
         understatement_upper_error_limit=under_uel,
         understatement_taintings_ranked=sorted((e.tainting for e in under_errors), reverse=True),
+        stratification_threshold=float(strata.threshold) if strata is not None else None,
+        strata=strata.rows(errors, (over_sampled, under_sampled)) if strata is not None else [],
     )
 
 
@@ -1120,8 +1301,12 @@ def evaluate_sample(
     sample_size: int,
     sampling_interval: Optional[float] = None,
     column_mapping: Optional[dict[str, str]] = None,
+    high_value_total: Optional[float] = None,
 ) -> SampleEvaluationResult:
     """Main entry point for Phase 2 — Evaluate completed sample.
+
+    A stratified sample needs ``config.stratification_threshold`` and ``high_value_total``, the recorded
+    value of every population item at or above it; ``population_value`` is still both strata.
 
     1. Parse completed sample file (with audited amounts)
     2. Identify misstatements (recorded - audited)
@@ -1129,23 +1314,25 @@ def evaluate_sample(
        for overstatements and understatements
     4. Determine Pass/Fail: fail if either direction's bound exceeds TM
     """
-    column_names, rows = parse_uploaded_file(file_bytes, filename)
-    errors, evaluated_count, skipped_missing_audited, evaluated_value = _parse_evaluation_errors(
-        rows, column_names, column_mapping
+    column_names, rows = parse_uploaded_file(file_bytes, filename, tool="statistical_sampling")
+    strata = _evaluation_strata(config, population_value, high_value_total, rows, column_names)
+    errors, evaluated_count, skipped_missing_audited, evaluated_value, notes = _parse_evaluation_errors(
+        rows, column_names, column_mapping, strata
     )
 
-    # A conclusion needs at least one assessed item. Since unreadable audited
-    # amounts became "unassessed" rather than 100% misstatements, a file in
-    # which none could be read would otherwise evaluate an empty sample and
-    # report "pass" (PR #205 review).
+    # A conclusion needs at least one assessed item. Unreadable audited amounts are "unassessed", not 100%
+    # misstatements, so a file in which none could be read would otherwise evaluate an empty sample and
+    # report "pass".
     if evaluated_count == 0:
         raise ValueError(
             "No sample item could be evaluated: every row is missing a readable recorded or audited "
             "amount. Check the audited amount column before drawing a conclusion."
         )
 
+    if strata is not None:
+        strata.require_complete()
+
     # Build missing audited amount warning if threshold exceeded
-    MISSING_AUDITED_THRESHOLD = 0.10  # 10% of evaluated population
     missing_audited_warning: Optional[str] = None
     total_assessable = evaluated_count + skipped_missing_audited
     if total_assessable > 0 and skipped_missing_audited / total_assessable > MISSING_AUDITED_THRESHOLD:
@@ -1155,21 +1342,16 @@ def evaluate_sample(
         )
 
     if config.method == "mus":
+        if strata is not None and strata.remainder_items == 0:
+            sampling_interval = 0.0  # every item was examined: no interval, so no basic precision
         # For MUS, need sampling interval
-        if sampling_interval is None or sampling_interval <= 0:
-            # Recalculate from parameters
-            if config.tolerable_misstatement > 0 and population_value > 0:
-                _, sampling_interval, _ = calculate_mus_sample_size(
-                    confidence_level=config.confidence_level,
-                    tolerable_misstatement=config.tolerable_misstatement,
-                    expected_misstatement=config.expected_misstatement,
-                    population_value=population_value,
-                )
-            else:
-                raise ValueError(
-                    "Sampling interval required for MUS evaluation. "
-                    "Provide tolerable_misstatement and population_value."
-                )
+        elif sampling_interval is None or sampling_interval <= 0:
+            # It cannot be worked out afterwards. Tolerable misstatement alone gives one that makes basic
+            # precision equal tolerable misstatement, so any error at all would fail; the count of items tested
+            # leaves out that a large item was selected more than once.
+            raise ValueError(
+                "Enter the sampling interval the sample was selected with. It is on the selection file and the design memo."
+            )
 
         result = evaluate_mus_sample_stringer(
             errors=errors,
@@ -1184,10 +1366,25 @@ def evaluate_sample(
         result.skipped_missing_audited = skipped_missing_audited
         result.evaluated_count = evaluated_count
         result.missing_audited_warning = missing_audited_warning
+        if strata is not None:
+            result.stratification_threshold = float(strata.threshold)
+            remainder = [e for e in errors if e.stratum == "remainder"]
+            over, under = _split_by_direction(remainder)
+            projected = tuple(_stringer_side(side, sampling_interval, [])[0] for side in (over, under))
+            result.strata = strata.rows(errors, (projected[0], projected[1]))
+        result.reading_notes = notes
+        result.methodology = _methodology(
+            config,
+            EVALUATION_STEP,
+            population_value=population_value,
+            sample_size=sample_size,
+            sampling_interval=sampling_interval,
+            high_value_total=high_value_total,
+        )
         return result
 
     elif config.method == "random":
-        return _evaluate_random_sample(
+        result = _evaluate_random_sample(
             errors=errors,
             config=config,
             population_value=population_value,
@@ -1196,7 +1393,16 @@ def evaluate_sample(
             evaluated_value=evaluated_value,
             skipped_missing_audited=skipped_missing_audited,
             missing_audited_warning=missing_audited_warning,
+            strata=strata,
         )
-
+        result.reading_notes = notes
+        result.methodology = _methodology(
+            config,
+            EVALUATION_STEP,
+            population_value=population_value,
+            sample_size=sample_size,
+            high_value_total=high_value_total,
+        )
+        return result
     else:
         raise ValueError(f"Unsupported evaluation method: {config.method}")

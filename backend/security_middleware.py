@@ -1,8 +1,7 @@
 """
 Security Middleware Module
-Sprint 49: Security Hardening
-Sprint 261: Stateless HMAC CSRF + DB-backed account lockout
-Sprint 306: RateLimitIdentityMiddleware for user-aware rate limiting
+Security headers, stateless HMAC CSRF, DB-backed account lockout, and RateLimitIdentityMiddleware for
+user-aware rate limiting
 
 Provides security headers, CSRF protection, request ID correlation,
 rate-limit identity resolution, and account lockout functionality.
@@ -29,6 +28,7 @@ from starlette.responses import Response
 from logging_config import request_id_var
 from security_utils import log_secure_operation
 from shared.error_responses import error_response, send_error
+from shared.utc_time import utc_iso
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 def _issue_export_token(request: Request, response: Response) -> None:
     """Swap the internal export-digest header for a signed token, or drop it.
 
-    Sprint 880 (OUT-03): ``shared.export_helpers`` marks each generated export
+    ``shared.export_helpers`` marks each generated export
     with its digest; the token is issued only to the signed-in user recorded by
     ``require_current_user``. The digest header itself never leaves the server.
     """
@@ -92,7 +92,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "magnetometer=(), microphone=(), payment=(), usb=()"
         )
 
-        # Sprint 819: a downloaded export is client financial data. Without
+        # A downloaded export is client financial data. Without
         # Cache-Control a browser or an intermediate cache may keep a copy on
         # disk — at odds with the zero-storage promise. Only the export-share
         # download set no-store; this covers every attachment, without
@@ -122,7 +122,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 
 # =============================================================================
-# REQUEST ID MIDDLEWARE (Sprint 211)
+# REQUEST ID MIDDLEWARE
 # =============================================================================
 
 # Alphanumeric + hyphens, 1-64 chars — rejects log injection payloads
@@ -141,7 +141,7 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         client_rid = request.headers.get("X-Request-ID")
         rid = client_rid if client_rid and _REQUEST_ID_RE.match(client_rid) else uuid.uuid4().hex[:12]
         request_id_var.set(rid)
-        # Sprint 872 (AZ-14): also on the scope, so error responses rendered
+        # Also on the scope, so error responses rendered
         # outside this middleware (unhandled 500s) carry the same ID.
         request.state.request_id = rid
         response: Response = await call_next(request)
@@ -153,19 +153,21 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
 # REQUEST BODY SIZE LIMIT
 # =============================================================================
 
-# 110 MB — slightly above the per-file 100 MB limit to allow multipart overhead
+# 110 MB — slightly above the per-file 100 MB limit to allow multipart overhead. The limit for file
+# uploads; every other kind of request has a smaller one (shared/request_limits.py).
 MAX_REQUEST_BODY_BYTES = 110 * 1024 * 1024
 
 
 class MaxBodySizeMiddleware:
-    """Reject requests whose body exceeds a global threshold.
+    """Reject requests whose body exceeds the limit for their route (``shared.request_limits``).
 
     Two-layer enforcement:
     1. Content-Length fast-reject — catches oversized requests before any
        body bytes are read.
     2. Streaming byte counter — wraps the ASGI ``receive`` callable to count
        bytes as they arrive, enforcing the limit even when Content-Length is
-       absent (e.g., chunked transfer encoding).
+       absent (e.g., chunked transfer encoding), and counts JSON values on the
+       routes that take a large JSON body.
     """
 
     def __init__(self, app: Any, max_bytes: int = MAX_REQUEST_BODY_BYTES) -> None:
@@ -177,13 +179,18 @@ class MaxBodySizeMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # --- Layer 1: Content-Length fast-reject (unchanged) ---
+        from shared.request_limits import body_limit, count_json_values
+
+        # --- Layer 1: Content-Length fast-reject ---
         headers = dict(
             (k.lower(), v) for k, v in ((k.decode("latin-1"), v.decode("latin-1")) for k, v in scope.get("headers", []))
         )
         content_length = headers.get("content-length")
         path = scope.get("path", "")
         method = scope.get("method", "")
+        limit = body_limit(method, path)
+        max_bytes = min(self.max_bytes, limit.max_bytes)
+        max_values = limit.max_json_values
 
         if content_length:
             try:
@@ -202,35 +209,35 @@ class MaxBodySizeMiddleware:
                 )
                 await send_error(send, scope, 400, "Invalid Content-Length header")
                 return
-            if length > self.max_bytes:
+            if length > max_bytes:
                 log_secure_operation(
                     "request_body_too_large",
-                    f"Rejected {method} {path}: Content-Length {content_length} exceeds {self.max_bytes}",
+                    f"Rejected {method} {path}: Content-Length {content_length} exceeds {max_bytes}",
                 )
                 await send_error(send, scope, 413, "Request body too large")
                 return
 
         # --- Layer 2: Streaming byte counter ---
         bytes_received = 0
-        max_bytes = self.max_bytes
+        values_received = 0
         exceeded = False
 
         async def checked_receive() -> dict:
-            nonlocal bytes_received, exceeded
+            nonlocal bytes_received, values_received, exceeded
             message: dict = dict(await receive())
             if message.get("type") == "http.request":
                 chunk = message.get("body", b"")
                 bytes_received += len(chunk)
-                if bytes_received > max_bytes:
+                if max_values is not None:
+                    values_received += count_json_values(chunk)
+                if bytes_received > max_bytes or (max_values is not None and values_received > max_values):
                     exceeded = True
                     log_secure_operation(
                         "streaming_body_too_large",
-                        f"Rejected {method} {path}: streamed body ({bytes_received} bytes) exceeds {max_bytes}",
+                        f"Rejected {method} {path}: streamed body ({bytes_received} bytes, {values_received} values) "
+                        f"exceeds {max_bytes} bytes or {max_values} values",
                     )
-                    raise HTTPException(
-                        status_code=413,
-                        detail=f"Request body exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MB.",
-                    )
+                    raise HTTPException(status_code=413, detail="Request body too large")
             return message
 
         try:
@@ -243,7 +250,7 @@ class MaxBodySizeMiddleware:
 
 
 # =============================================================================
-# RATE LIMIT IDENTITY MIDDLEWARE (Sprint 306)
+# RATE LIMIT IDENTITY MIDDLEWARE
 # =============================================================================
 
 
@@ -267,13 +274,10 @@ class RateLimitIdentityMiddleware(BaseHTTPMiddleware):
         user_id = None
         tier = "anonymous"
 
-        # Sprint 896 (council 2026-11-25, G-02): read the access token the way
-        # the auth dependency does — a Bearer header, else the HttpOnly
-        # ``paciolus_access`` cookie. Production browsers only send the cookie,
-        # so a header-only read put every signed-in user on the anonymous tier,
-        # keyed by IP: paid plans got anonymous limits and a firm behind one
-        # office address shared one bucket. Invisible until Sprint 870 made the
-        # limits fire.
+        # Read the access token the way the auth dependency does — a Bearer header, else the HttpOnly
+        # ``paciolus_access`` cookie. Production browsers only send the cookie, so a header-only read would
+        # put every signed-in user on the anonymous tier, keyed by IP: paid plans would get anonymous limits
+        # and a firm behind one office address would share one bucket.
         token = _extract_access_token(request)
         if token:
             import jwt as _pyjwt
@@ -305,7 +309,7 @@ class RateLimitIdentityMiddleware(BaseHTTPMiddleware):
 
 
 # =============================================================================
-# CSRF PROTECTION (Sprint 261: Stateless HMAC — no server-side storage)
+# CSRF PROTECTION (stateless HMAC — no server-side storage)
 # =============================================================================
 
 CSRF_TOKEN_EXPIRY_MINUTES = 30
@@ -318,7 +322,7 @@ CSRF_TOKEN_EXPIRY_MINUTES = 30
 #   2. Public forms with alternative protection (honeypot + rate limiting):
 #      /contact/submit, /waitlist
 #   3. Email-link triggered (no session context):
-#      /auth/verify-email
+#      /auth/verify-email, /auth/cancel-email-change
 #   4. Documentation/schema endpoints (read-only):
 #      /docs, /openapi.json, /redoc, /auth/csrf
 #
@@ -328,16 +332,17 @@ CSRF_TOKEN_EXPIRY_MINUTES = 30
 # (see CSRF_CUSTOM_HEADER_PATHS).
 #
 # NOTE: /auth/logout is NOT exempt — it is cookie-authenticated and
-# accepts the same custom-header fallback as /auth/refresh (Sprint 653).
+# accepts the same custom-header fallback as /auth/refresh.
 # ---------------------------------------------------------------------------
 CSRF_EXEMPT_PATHS = {
     "/auth/login",
     "/auth/register",
     "/auth/verify-email",
-    "/auth/forgot-password",  # Sprint 572: Pre-auth, no CSRF token available
-    "/auth/reset-password",  # Sprint 572: Pre-auth, token-authenticated via email link
+    "/auth/cancel-email-change",  # Token-authenticated via email link
+    "/auth/forgot-password",  # Pre-auth, no CSRF token available
+    "/auth/reset-password",  # Pre-auth, token-authenticated via email link
     "/auth/csrf",
-    "/billing/webhook",  # Sprint 366: Stripe signature verification, not cookie-authenticated
+    "/billing/webhook",  # Stripe signature verification, not cookie-authenticated
     "/contact/submit",
     "/waitlist",
     "/docs",
@@ -345,22 +350,19 @@ CSRF_EXEMPT_PATHS = {
     "/redoc",
 }
 
-# Sprint 896 (council 2026-11-25, G-01): the public passcode download. The
-# recipient has no account, so there is no session to forge and no way to get
-# a CSRF token (``/auth/csrf`` needs a signed-in user); the page sends it with
-# ``credentials: 'omit'``. Without this every passcode-protected share failed
-# with 403 for the person it was sent to. Protection is the passcode itself:
-# per-token and per-IP throttles (Sprints 697/698) and the export rate limit.
-# Exact shape only — ``/export-sharing/<token>/download``, nothing nested.
+# The public passcode download. The recipient has no account, so there is no session to forge and no way to
+# get a CSRF token (``/auth/csrf`` needs a signed-in user); the page sends it with ``credentials: 'omit'``.
+# Without this every passcode-protected share would fail with 403 for the person it was sent to. Protection
+# is the passcode itself: per-token and per-IP throttles and the export rate limit. Exact shape only —
+# ``/export-sharing/<token>/download``, nothing nested.
 CSRF_EXEMPT_PATTERNS: tuple[re.Pattern[str], ...] = (re.compile(r"^/export-sharing/[A-Za-z0-9_-]{1,128}/download$"),)
 
 # Paths that historically accepted X-Requested-With as an alternative CSRF
 # proof for cookie-authenticated bootstrap requests.
 #
-# 2026-04-20 hardening: in **production**, this fallback is no longer
-# accepted — callers must provide a valid ``X-CSRF-Token``.  The dev/test
-# path still honours it so local tooling that cannot mint a CSRF token
-# (e.g. quick curl requests during local development) keeps working.
+# In **production** this fallback is not accepted — callers must provide a valid ``X-CSRF-Token``. The
+# dev/test path honours it so local tooling that cannot mint a CSRF token (e.g. quick curl requests during
+# local development) works.
 #
 # The fetch frontend already mints a CSRF token on every refresh/logout
 # (see ``useAuth`` / ``authFetch``); this change removes the server-side
@@ -478,7 +480,7 @@ def csrf_token_user_id(token: Optional[str]) -> Optional[str]:
 
 
 def csrf_failed_response(request: Request) -> Response:
-    """The CSRF rejection, in the common error shape (Sprint 872, AZ-14)."""
+    """The CSRF rejection, in the common error shape."""
     return error_response(403, "CSRF validation failed", scope=request.scope, code="CSRF_FAILED")
 
 
@@ -492,15 +494,14 @@ class CSRFMiddleware(BaseHTTPMiddleware):
     - Binds token to the authenticated user extracted from the Bearer token
     - Exempt paths skip validation
 
-    Sprint 261: Migrated from in-memory dict to stateless HMAC.
-    Tokens are self-contained — no shared state between workers.
-    Security Sprint: Added Origin/Referer enforcement and user binding.
+    Stateless HMAC. Tokens are self-contained — no shared state between workers. Origin/Referer enforcement
+    and user binding apply.
     """
 
     def _validate_request_origin(self, request: Request) -> bool:
         """Return True if the request origin policy is satisfied.
 
-        Policy (2026-04-20 hardening):
+        Policy:
 
         1. If ``Origin`` or ``Referer`` is present, it must prefix-match a
            configured origin in ``CORS_ORIGINS``.  A mismatch is a hard reject.
@@ -536,12 +537,10 @@ class CSRFMiddleware(BaseHTTPMiddleware):
     def _extract_user_id_from_auth(self, request: Request) -> Optional[str]:
         """Decode access token to extract sub (user_id) for CSRF binding check.
 
-        Reads the token from Authorization: Bearer (API clients) OR the
-        ACCESS_COOKIE_NAME HttpOnly cookie (production browser path) — the
-        same precedence used by `auth.resolve_access_token`. Sprint 718
-        fix: pre-Sprint-718 this function read only the Authorization header,
-        which made `expected_user_id=None` for every browser POST/PUT/DELETE/
-        PATCH and silently disabled the CSRF user-binding check.
+        Reads the token from Authorization: Bearer (API clients) OR the ACCESS_COOKIE_NAME HttpOnly cookie
+        (production browser path) — the same precedence used by `auth.resolve_access_token`. Reading only
+        the Authorization header would make `expected_user_id=None` for every browser POST/PUT/DELETE/PATCH
+        and silently disable the CSRF user-binding check.
 
         Auth dependency handles expiry enforcement; we use verify_exp=False
         here to extract the user_id even for tokens approaching expiry within
@@ -556,7 +555,7 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         if auth.startswith("Bearer "):
             token = auth[7:]
         else:
-            # Sprint 718: production browser path uses HttpOnly cookies.
+            # Production browser path uses HttpOnly cookies.
             cookie_token = request.cookies.get(ACCESS_COOKIE_NAME)
             if cookie_token:
                 token = cookie_token
@@ -598,19 +597,13 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         # Extract user from Authorization header for binding check
         expected_user_id = self._extract_user_id_from_auth(request)
 
-        # Sprint 653: /auth/refresh and /auth/logout historically ran a
-        # per-request DB lookup to recover the user_id from the refresh
-        # cookie for CSRF binding, opening a SessionLocal() outside the
-        # `get_db()` lifecycle. Sprint 872 (AZ-10) restores the binding
-        # without that: the token's user is passed to the handler and the
-        # auth service checks it against the refresh token's owner.
+        # For /auth/refresh and /auth/logout the binding does not use a database lookup here, which would
+        # open a SessionLocal() outside the `get_db()` lifecycle: the token's user is passed to the handler
+        # and the auth service checks it against the refresh token's owner.
 
         # Cookie-auth mutation paths (refresh/logout).
         #
-        # Policy history: the 2026-04-20 hardening made a valid X-CSRF-Token
-        #   mandatory in production on the premise that "the frontend mints a
-        #   CSRF token for every refresh/logout call". It does not survive a
-        #   reload, so that premise was false in production (Sprint 874). Now:
+        # The frontend's CSRF token does not survive a reload, so these paths cannot require one. Policy:
         #   * Production: a valid token OR (allowed Origin present +
         #     X-Requested-With). X-Requested-With without an Origin is still
         #     rejected.
@@ -619,13 +612,11 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         if path in CSRF_CUSTOM_HEADER_PATHS:
             from config import ENV_MODE
 
-            # Sprint 874: in production these two paths pass with EITHER a valid
-            # CSRF token OR a same-site browser proof. The browser cannot hold
-            # a token across a reload (it lives in page memory) or past its
-            # 30-minute expiry, and /auth/csrf needs a live access cookie —
-            # which after 15 minutes needs this very refresh. Token-only
-            # therefore signed every user out on every reload and ended every
-            # session when the access token expired.
+            # In production these two paths pass with EITHER a valid CSRF token OR a same-site browser
+            # proof. The browser cannot hold a token across a reload (it lives in page memory) or past its
+            # 30-minute expiry, and /auth/csrf needs a live access cookie — which after 15 minutes needs
+            # this very refresh. Token-only would therefore sign every user out on every reload and end
+            # every session when the access token expires.
             #
             # The proof: an Origin header that is PRESENT and on the allow-list
             # (a missing Origin does not qualify, unlike the non-browser escape
@@ -656,15 +647,12 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                     "csrf_blocked", f"Blocked {method} to {path} - missing CSRF token and X-Requested-With header"
                 )
                 return csrf_failed_response(request)
-            # Sprint 872 (AZ-10): with no access token there is no identity
-            # to bind the CSRF token to here, and the refresh cookie's owner
-            # is only known after a database lookup. Hand a *valid* token's user
-            # to the handler; the auth service compares it with the refresh
-            # token's owner, in the request's own transaction, before it
-            # rotates or revokes anything. A request that passed on the
-            # Origin + X-Requested-With proof alone (Sprint 874) carries no
-            # token identity, so nothing is recorded — as for the dev/test
-            # X-Requested-With fallback.
+            # With no access token there is no identity to bind the CSRF token to here, and the refresh
+            # cookie's owner is only known after a database lookup. Hand a *valid* token's user to the
+            # handler; the auth service compares it with the refresh token's owner, in the request's own
+            # transaction, before it rotates or revokes anything. A request that passed on the Origin +
+            # X-Requested-With proof alone carries no token identity, so nothing is recorded — as for the
+            # dev/test X-Requested-With fallback.
             if token_ok:
                 request.state.csrf_user_id = csrf_token_user_id(csrf_token)
             # Passed validation — proceed
@@ -682,8 +670,8 @@ class CSRFMiddleware(BaseHTTPMiddleware):
 
 
 # =============================================================================
-# ACCOUNT LOCKOUT (Sprint 261: DB-backed via User model columns)
-# Sprint AUDIT-07: Configurable thresholds via environment
+# ACCOUNT LOCKOUT (DB-backed via User model columns)
+# Thresholds are configurable via environment
 # =============================================================================
 
 from config import _load_optional_int
@@ -692,18 +680,13 @@ MAX_FAILED_ATTEMPTS = _load_optional_int("LOCKOUT_MAX_FAILED_ATTEMPTS", 5)
 LOCKOUT_DURATION_MINUTES = _load_optional_int("LOCKOUT_DURATION_MINUTES", 15)
 
 # =============================================================================
-# PER-IP FAILURE TRACKING (AUDIT-07 Phase 4: Finding #2)
-# Sprint 718: backend now lives in `shared/ip_failure_tracker.py` with a
-# Redis-first / memory-fallback storage strategy. Public API preserved for
-# call-site stability — `record_ip_failure`, `check_ip_blocked`,
-# `reset_ip_failures` are the names touched across the codebase.
+# PER-IP FAILURE TRACKING
+# The backend is `shared/ip_failure_tracker.py`, with a Redis-first / memory-fallback storage strategy.
+# `record_ip_failure`, `check_ip_blocked`, `forgive_ip_failures` are the names used across the codebase.
 #
-# Why the Redis upgrade: pre-Sprint-718 storage was a process-local dict.
-# Multi-worker Render meant attackers could distribute attempts across
-# workers to evade the threshold; every deploy reset the counters. The
-# 2026-04-24 security review (M-03) flagged the gap — this module closes
-# it by delegating to the Redis-backed shared store while preserving the
-# in-memory fallback for local dev / single-worker deploys.
+# Why Redis: with a process-local dict, attackers could distribute attempts across workers to evade the
+# threshold, and every deploy would reset the counters. The in-memory fallback is for local dev /
+# single-worker deploys.
 # =============================================================================
 
 from shared import ip_failure_tracker as _ip_tracker
@@ -712,9 +695,13 @@ IP_FAILURE_WINDOW_SECONDS = _load_optional_int("IP_FAILURE_WINDOW_SECONDS", 900)
 IP_FAILURE_THRESHOLD = _load_optional_int("IP_FAILURE_THRESHOLD", 20)
 
 
-def record_ip_failure(ip: str) -> None:
-    """Record a failed auth attempt from an IP address."""
-    _ip_tracker.record_failure(ip, window_seconds=IP_FAILURE_WINDOW_SECONDS)
+def record_ip_failure(ip: str, user_id: int | None = None) -> None:
+    """Record a failed auth attempt from an IP address, against an account when one was named."""
+    _ip_tracker.record_failure(
+        ip,
+        window_seconds=IP_FAILURE_WINDOW_SECONDS,
+        account=str(user_id) if user_id is not None else None,
+    )
 
 
 def check_ip_blocked(ip: str) -> bool:
@@ -726,13 +713,23 @@ def check_ip_blocked(ip: str) -> bool:
     )
 
 
+def forgive_ip_failures(ip: str, user_id: int) -> None:
+    """After a successful sign-in, clear the failures this IP recorded against that account only.
+
+    Failures against other accounts keep counting towards ``IP_FAILURE_THRESHOLD``. People sharing an
+    office address are unaffected by each other's typos, because a typo followed by the right password
+    leaves nothing behind.
+    """
+    _ip_tracker.forgive(ip, str(user_id))
+
+
 def reset_ip_failures(ip: str) -> None:
-    """Clear failure history for an IP (e.g. after successful login)."""
+    """Clear the whole failure history for an IP."""
     _ip_tracker.reset(ip)
 
 
 def claim_login_attempt(db: Session, user_id: int) -> bool:
-    """Atomically take one password-check slot before bcrypt runs (Sprint 875).
+    """Atomically take one password-check slot before bcrypt runs.
 
     The old order — read the lockout state, run bcrypt (~250 ms), then add one
     to the counter in Python — let concurrent requests all pass the check
@@ -781,7 +778,7 @@ def record_failed_login(db: Session, user_id: int, *, claimed: bool = False) -> 
         return (1, None)
 
     if not claimed:
-        # Sprint 875 review: never read-modify-write the counter in Python —
+        # Never read-modify-write the counter in Python —
         # concurrent failures would lose increments. Same atomic +1 as the claim.
         from sqlalchemy import func, update
 
@@ -833,7 +830,7 @@ def check_lockout_status(db: Session, user_id: int) -> tuple[bool, Optional[date
 
     # Check if lockout has expired
     if locked_until and datetime.now(UTC) >= locked_until:
-        # Lockout expired, reset. Sprint 875 review: conditional and atomic — a
+        # Lockout expired, reset. Conditional and atomic — a
         # request holding a stale read of the expired lock must not zero the
         # counter after other requests have already reset it and claimed slots.
         from sqlalchemy import update
@@ -879,7 +876,7 @@ def get_lockout_info(db: Session, user_id: int) -> dict:
 
     return {
         "is_locked": is_locked,
-        "locked_until": locked_until.isoformat() if locked_until else None,
+        "locked_until": utc_iso(locked_until),
         "remaining_attempts": remaining if not is_locked else 0,
         "max_attempts": MAX_FAILED_ATTEMPTS,
         "lockout_duration_minutes": LOCKOUT_DURATION_MINUTES,
@@ -943,11 +940,11 @@ def is_trusted_proxy(peer_ip: str, trusted: frozenset[str]) -> bool:
 def get_client_ip(request: Request) -> str:
     """Extract client IP from request, respecting proxy trust.
 
-    Sprint 279: Only trusts X-Forwarded-For when the direct peer is
+    Only trusts X-Forwarded-For when the direct peer is
     in TRUSTED_PROXY_IPS.  Prevents IP spoofing via header injection.
     CIDR ranges and exact IPs are both supported (is_trusted_proxy).
 
-    Sprint 851 (security review M2): the header is read **right to left**.
+    The header is read **right to left**.
     A proxy appends the address it received the request from, so only the
     entries a trusted proxy added are trustworthy; everything to their left —
     the leftmost entry included — is whatever the client chose to send. The
@@ -975,7 +972,7 @@ def get_client_ip(request: Request) -> str:
 
 
 # =============================================================================
-# IMPERSONATION READ-ONLY MIDDLEWARE (Sprint 590)
+# IMPERSONATION READ-ONLY MIDDLEWARE
 # =============================================================================
 
 _MUTATION_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -995,10 +992,9 @@ class ImpersonationMiddleware(BaseHTTPMiddleware):
         if request.method not in _MUTATION_METHODS:
             return await call_next(request)
 
-        # Sprint 840 (S3): resolve the token exactly as `auth.resolve_access_token`
-        # does — any-case "Bearer" scheme first, then the access cookie. The
-        # first version only looked at a header starting with "Bearer ", so a
-        # lowercase scheme or the cookie walked straight past the block.
+        # Resolve the token exactly as `auth.resolve_access_token` does — any-case "Bearer" scheme first,
+        # then the access cookie. Looking only at a header starting with "Bearer " would let a lowercase
+        # scheme or the cookie walk straight past the block.
         token_str = _extract_access_token(request)
         if not token_str:
             return await call_next(request)
@@ -1019,11 +1015,9 @@ class ImpersonationMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         if payload.get("imp"):
-            # Sprint 840 (S3): an impersonation token is read-only for its whole
-            # life. Sprint 661 released the block once the token was revoked,
-            # which turned "end the session" into "grant write access".
-            # Revocation now ends the session outright (the auth dependency
-            # rejects a revoked jti on every method).
+            # An impersonation token is read-only for its whole life. Releasing the block when the token is
+            # revoked would turn "end the session" into "grant write access". Revocation ends the session
+            # outright (the auth dependency rejects a revoked jti on every method).
             return error_response(
                 403,
                 "Impersonation sessions are read-only.",

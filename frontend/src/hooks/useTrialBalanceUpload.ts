@@ -2,13 +2,13 @@
 
 /**
  * useTrialBalanceUpload — Core upload lifecycle, progress, materiality, debounced recalc
- * Sprint 519 Phase 2: Extracted from useTrialBalanceAudit
  */
 
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
 import { useOptionalEngagementContext } from '@/contexts/EngagementContext'
 import { useMappings } from '@/contexts/MappingContext'
+import { useToast } from '@/contexts/ToastContext'
 import type { ColumnDetectionInfo, ColumnMapping } from '@/components/mapping'
 import type { DisplayMode } from '@/components/sensitivity'
 import { useSettings } from '@/hooks/useSettings'
@@ -28,13 +28,13 @@ export interface UseTrialBalanceUploadReturn {
   auditStatus: UploadStatus
   auditResult: AuditResult | null
   auditError: string
-  /** Sprint 872: the last run was refused as an identical re-run within 5 minutes. */
+  /** The last run was refused as an identical re-run within 5 minutes. */
   isDuplicate: boolean
-  /** Sprint 903 (A8): the last run hit a plan limit that an upgrade lifts. */
+  /** The last run hit a plan limit that an upgrade lifts. */
   showPlansLink: boolean
   selectedFile: File | null
   isRecalculating: boolean
-  /** Sprint 906 (UX-3): whole seconds since the run started — real time, not an invented row count. */
+  /** Whole seconds since the run started — real time, not an invented row count. */
   elapsedSeconds: number
   // Materiality
   materialityThreshold: number
@@ -42,9 +42,16 @@ export interface UseTrialBalanceUploadReturn {
   displayMode: DisplayMode
   handleDisplayModeChange: (mode: DisplayMode) => void
   // Actions
+  /** Drop the file, its results and everything chosen for it, and ignore any run still in progress. */
   resetAudit: () => void
-  handleRerunAudit: () => void
-  /** Sprint 872: re-run the refused request anyway (sends force_resubmit). */
+  /**
+   * Run the same file again with the current settings. `overrides` replaces the account types
+   * held in state, for a caller that has just changed them.
+   */
+  handleRerunAudit: (overrides?: Record<string, string>) => void
+  /** Account types were changed after the run that produced the results on screen. */
+  typeChangesPending: boolean
+  /** Re-run the refused request anyway (sends force_resubmit). */
   forceRerunAudit: () => void
   /** Set when the last upload needs the user to map its columns; the page shows the mapping modal. */
   mappingRequired: ColumnDetectionInfo | null
@@ -58,6 +65,7 @@ export interface UseTrialBalanceUploadReturn {
     sheets?: string[] | null,
     preflightToken?: string | null,
     forceResubmit?: boolean,
+    overrides?: Record<string, string>,
   ) => Promise<void>
   setSelectedFile: (file: File | null) => void
   setAuditStatus: (status: UploadStatus) => void
@@ -70,28 +78,32 @@ export interface UseTrialBalanceUploadReturn {
   setSelectedSheets: (s: string[] | null) => void
 }
 
-function computeAuditInputHash(
-  threshold: number,
-  mapping: ColumnMapping | null,
-  sheets: string[] | null,
-): string {
-  const inputState = {
-    t: threshold,
-    m: mapping ? JSON.stringify(mapping) : null,
-    s: sheets ? [...sheets].sort().join('|') : null,
-  }
-  const str = JSON.stringify(inputState)
-  let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i)
-    hash = ((hash << 5) - hash) + char
-    hash = hash & hash
-  }
-  return hash.toString(36)
+/** What a run was sent with. */
+interface RunInputs {
+  file: File
+  threshold: number
+  columnMapping: ColumnMapping | null
+  sheets: string[] | null
+  overrides: Record<string, string>
+}
+
+/** The settings that re-run the analysis on their own when they change. */
+function settingsKey({ threshold, columnMapping, sheets }: Pick<RunInputs, 'threshold' | 'columnMapping' | 'sheets'>): string {
+  return JSON.stringify([threshold, columnMapping, sheets ? [...sheets].sort() : null])
+}
+
+function overridesKey(overrides: Record<string, string>): string {
+  return JSON.stringify(Object.entries(overrides).sort(([a], [b]) => (a < b ? -1 : 1)))
+}
+
+/** Everything that makes a run different from the last one: the settings and the account types. */
+function runKey(inputs: Omit<RunInputs, 'file'>): string {
+  return settingsKey(inputs) + overridesKey(inputs.overrides)
 }
 
 export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   const mappingContext = useMappings()
+  const toast = useToast()
   const { user, isAuthenticated, token } = useAuthSession()
   const engagement = useOptionalEngagementContext()
   const { practiceSettings, isLoading: settingsLoading } = useSettings()
@@ -107,20 +119,19 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   const [showPlansLink, setShowPlansLink] = useState(false)
   const [mappingRequired, setMappingRequired] = useState<ColumnDetectionInfo | null>(null)
   const clearMappingRequired = useCallback(() => setMappingRequired(null), [])
-  // Sprint 872: the arguments of the last run, so a refused duplicate can be re-run as-is.
-  const lastRunRef = useRef<{
-    file: File
-    threshold: number
-    isRecalc: boolean
-    columnMapping: ColumnMapping | null
-    sheets: string[] | null
-  } | null>(null)
+  // The inputs of the last run started, so a refused duplicate can be re-run as-is
+  // and a change can be told from a repeat.
+  const lastRunRef = useRef<RunInputs | null>(null)
+  // Only the newest run may write state; a reset or a new file makes every earlier one stale.
+  const runIdRef = useRef(0)
+  // The account types behind the results on screen (see overridesKey).
+  const [appliedOverrides, setAppliedOverrides] = useState<string | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [isRecalculating, setIsRecalculating] = useState(false)
 
   // Materiality threshold state
   const [materialityThreshold, setThresholdValue] = useState(500)
-  // Sprint 886 (OUT-16): how the threshold was set, so exports can name its origin.
+  // How the threshold was set, so exports can name its origin.
   const materialityOriginRef = useRef<MaterialityOrigin>('default')
   /** The user's own entry. Pre-fills below set the value without changing the origin. */
   const setMaterialityThreshold = useCallback((v: number) => {
@@ -140,12 +151,6 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   const [userColumnMapping, setUserColumnMapping] = useState<ColumnMapping | null>(null)
   const [selectedSheets, setSelectedSheets] = useState<string[] | null>(null)
 
-  // Previous state refs for deep comparison
-  const prevThresholdRef = useRef<number>(materialityThreshold)
-  const prevColumnMappingRef = useRef<ColumnMapping | null>(null)
-  const prevSelectedSheetsRef = useRef<string[] | null>(null)
-  const prevInputHashRef = useRef<string>('')
-
   // Prepopulate threshold from user practice settings
   useEffect(() => {
     if (practiceSettings && !thresholdInitialized && !settingsLoading) {
@@ -164,7 +169,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
     }
   }, [practiceSettings, thresholdInitialized, settingsLoading])
 
-  // Sprint 310: Pre-fill materiality from engagement cascade
+  // Pre-fill materiality from engagement cascade
   useEffect(() => {
     const pm = engagement?.materiality?.performance_materiality
     if (pm && pm > 0) {
@@ -179,9 +184,9 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   }, [])
 
   const startProgressIndicator = useCallback(() => {
-    // Sprint 906 (UX-3): this used to show "Scanning rows: 14,327" from a random
-    // setInterval. The browser cannot see the server's progress, so it shows
-    // honest elapsed time instead.
+    if (progressIntervalRef.current) clearInterval(progressIntervalRef.current)
+    // The browser cannot see the server's progress, so it shows honest elapsed time instead of an
+    // invented row count.
     setElapsedSeconds(0)
     const startedAt = Date.now()
     progressIntervalRef.current = setInterval(() => {
@@ -204,21 +209,21 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
     sheets?: string[] | null,
     preflightToken?: string | null,
     forceResubmit: boolean = false,
+    overrides: Record<string, string> = mappingContext.getOverridesForApi(),
   ) => {
     // Record the inputs of this run so the debounced recalculation below only
     // fires for inputs that differ from it. Without this, confirming a column
     // mapping (which runs the audit and sets the mapping) ran it a second time.
-    prevThresholdRef.current = threshold
-    prevColumnMappingRef.current = columnMapping ?? null
-    prevSelectedSheetsRef.current = sheets ?? null
-    prevInputHashRef.current = computeAuditInputHash(threshold, columnMapping ?? null, sheets ?? null)
     lastRunRef.current = {
       file,
       threshold,
-      isRecalc,
       columnMapping: columnMapping ?? null,
       sheets: sheets ?? null,
+      overrides,
     }
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    const runId = ++runIdRef.current
+    const isStale = () => runId !== runIdRef.current
     setIsDuplicate(false)
     setShowPlansLink(false)
     if (isRecalc) {
@@ -236,7 +241,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
         {
           file,
           materialityThreshold: threshold,
-          accountTypeOverrides: mappingContext.getOverridesForApi(),
+          accountTypeOverrides: overrides,
           columnMapping: columnMapping ?? null,
           selectedSheets: sheets ?? null,
           engagementId: engagement?.engagementId ?? null,
@@ -248,9 +253,12 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
         token ?? null,
       )
 
+      // A newer run, a reset or a new file has replaced this run while it was in progress.
+      if (isStale()) return
+
       if (outcome.kind === 'mapping_required') {
-        // Sprint 519 moved the modal out of this hook but nothing opened it again,
-        // so the mapping step was unreachable from 2026-03-09 to 2026-11-25.
+        // This opens the mapping modal. Nothing else does, so without it the mapping step is
+        // unreachable.
         setMappingRequired(outcome.detection)
         setAuditStatus('idle')
         return
@@ -268,6 +276,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
 
       setAuditStatus('success')
       setAuditResult(success as AuditResult)
+      setAppliedOverrides(overridesKey(overrides))
 
       if (engagement?.engagementId) {
         engagement.refreshToolRuns()
@@ -292,54 +301,40 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
           is_consolidated: success.is_consolidated || false,
           sheet_count: success.sheet_count || null,
         }).catch(err => {
-          // Sprint 693: telemetry is best-effort — don't break the
-          // upload flow if it fails. Logging surfaces regressions in
-          // the telemetry pipeline without blocking the user.
+          // Telemetry is best-effort — don't break the upload flow if it fails. Logging surfaces
+          // regressions in the telemetry pipeline without blocking the user.
           console.warn('[trial-balance] telemetry post failed', err)
         })
       }
     } catch {
+      if (isStale()) return
       setAuditStatus('error')
       setAuditError('Unable to connect to server. Please try again.')
     } finally {
-      setIsRecalculating(false)
-      stopProgressIndicator()
+      if (!isStale()) {
+        setIsRecalculating(false)
+        stopProgressIndicator()
+      }
     }
   }, [startProgressIndicator, stopProgressIndicator, mappingContext, isAuthenticated, token, engagement])
 
   // Debounced recalculation effect
   useEffect(() => {
     if (!selectedFile || auditStatus === 'loading') return
-    // Sprint 979: only re-run a file that has already been run. Picking a file starts
-    // pre-flight; without this, a materiality default applied before the pick (firm
-    // setting or engagement) read as a threshold change and started the audit 300 ms
-    // later, racing pre-flight. runAudit records the inputs it ran with, so the first
-    // change after a run is still compared against that run.
-    if (lastRunRef.current?.file !== selectedFile) return
+    // Only re-run a file that has already been run. Picking a file starts pre-flight; without this,
+    // a materiality default applied before the pick (firm setting or engagement) would read as a
+    // threshold change and start the audit 300 ms later, racing pre-flight. runAudit records the
+    // inputs it ran with, so the first change after a run is still compared against that run.
+    const last = lastRunRef.current
+    if (last?.file !== selectedFile) return
 
-    const currentHash = computeAuditInputHash(materialityThreshold, userColumnMapping, selectedSheets)
-    if (prevInputHashRef.current === currentHash) return
+    const current = { threshold: materialityThreshold, columnMapping: userColumnMapping, sheets: selectedSheets }
+    if (settingsKey(last) === settingsKey(current)) return
 
-    const thresholdChanged = prevThresholdRef.current !== materialityThreshold
-    const columnMappingChanged = JSON.stringify(prevColumnMappingRef.current) !== JSON.stringify(userColumnMapping)
-    const sheetsChanged = JSON.stringify(prevSelectedSheetsRef.current) !== JSON.stringify(selectedSheets)
-
-    if (!thresholdChanged && !columnMappingChanged && !sheetsChanged) {
-      prevInputHashRef.current = currentHash
-      return
-    }
-
-    prevThresholdRef.current = materialityThreshold
-    prevColumnMappingRef.current = userColumnMapping
-    prevSelectedSheetsRef.current = selectedSheets
-    prevInputHashRef.current = currentHash
-
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current)
-    }
-
+    // The user changed a setting, so this is not an accidental repeat: going back to a value used
+    // a minute ago (500, 1,000, 500) must run, not be refused as a duplicate of the earlier run.
     debounceTimerRef.current = setTimeout(() => {
-      runAudit(selectedFile, materialityThreshold, true, userColumnMapping, selectedSheets)
+      runAudit(selectedFile, materialityThreshold, true, userColumnMapping, selectedSheets, null, true)
     }, 300)
 
     return () => {
@@ -359,25 +354,48 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
   }, [])
 
   const resetAudit = useCallback(() => {
+    runIdRef.current++
+    lastRunRef.current = null
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    stopProgressIndicator()
     setAuditStatus('idle')
     setAuditResult(null)
+    setAppliedOverrides(null)
     setAuditError('')
+    setIsDuplicate(false)
+    setShowPlansLink(false)
+    setIsRecalculating(false)
     setSelectedFile(null)
     setMappingRequired(null)
-  }, [])
+    setUserColumnMapping(null)
+    setSelectedSheets(null)
+    // Account types belong to this file's accounts. The next file may be another client's.
+    if (mappingContext.manualMappingCount > 0) {
+      toast.info(
+        'Account type changes cleared',
+        'They belonged to the previous file. To keep a set for later, use Export in the mappings bar before you change files.',
+      )
+    }
+    mappingContext.resetMappings()
+  }, [mappingContext, stopProgressIndicator, toast])
 
   const forceRerunAudit = useCallback(() => {
     const last = lastRunRef.current
     if (!last) return
     // The preflight token is single-use, so it is not resent; the file is still in memory.
-    runAudit(last.file, last.threshold, false, last.columnMapping, last.sheets, null, true)
+    runAudit(last.file, last.threshold, false, last.columnMapping, last.sheets, null, true, last.overrides)
   }, [runAudit])
 
-  const handleRerunAudit = useCallback(() => {
-    if (selectedFile) {
-      runAudit(selectedFile, materialityThreshold, true, userColumnMapping)
-    }
-  }, [selectedFile, materialityThreshold, userColumnMapping, runAudit])
+  const handleRerunAudit = useCallback((overrides: Record<string, string> = mappingContext.getOverridesForApi()) => {
+    if (!selectedFile) return
+    const inputs = { threshold: materialityThreshold, columnMapping: userColumnMapping, sheets: selectedSheets, overrides }
+    // Nothing changed since the last run, so its results already stand.
+    if (lastRunRef.current?.file === selectedFile && runKey(lastRunRef.current) === runKey(inputs)) return
+    runAudit(selectedFile, materialityThreshold, true, userColumnMapping, selectedSheets, null, true, overrides)
+  }, [selectedFile, materialityThreshold, userColumnMapping, selectedSheets, runAudit, mappingContext])
+
+  const typeChangesPending =
+    auditResult !== null && appliedOverrides !== null && appliedOverrides !== overridesKey(mappingContext.getOverridesForApi())
 
   return {
     user, isAuthenticated, token, isVerified,
@@ -385,7 +403,7 @@ export function useTrialBalanceUpload(): UseTrialBalanceUploadReturn {
     selectedFile, isRecalculating, elapsedSeconds,
     materialityThreshold, setMaterialityThreshold,
     displayMode, handleDisplayModeChange,
-    resetAudit, handleRerunAudit, forceRerunAudit,
+    resetAudit, handleRerunAudit, forceRerunAudit, typeChangesPending,
     mappingRequired, clearMappingRequired,
     // Internal controls
     runAudit, setSelectedFile, setAuditStatus,

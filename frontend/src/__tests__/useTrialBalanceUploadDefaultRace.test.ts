@@ -1,5 +1,5 @@
 /**
- * Sprint 979: a materiality default (saved firm setting or engagement performance
+ * A materiality default (saved firm setting or engagement performance
  * materiality) applied before a file is picked must not start the trial balance
  * audit on its own. Picking a file starts pre-flight only; the debounced
  * recalculation re-runs the audit only once a run exists for that file.

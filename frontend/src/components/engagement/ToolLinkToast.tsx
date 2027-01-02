@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * ToolLinkToast — Sprint 103: Tool-Engagement Integration
+ * ToolLinkToast — Tool-Engagement Integration
  *
  * Floating toast (bottom-right) that appears when a tool run
  * is successfully linked to a diagnostic workspace.

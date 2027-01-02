@@ -12,14 +12,14 @@ export interface ExpenseCategoryItem {
   dollar_change: number | null
   exceeds_threshold: boolean
   benchmark_pct: number | null
-  /** Sprint 887: % change vs prior (null when prior is zero or absent) and its change band. */
+  /** % change vs prior (null when prior is zero or absent) and its change band. */
   pct_change?: number | null
   change_band?: ExpenseChangeBand | null
 }
 
 export type ExpenseChangeBand = 'both' | 'either' | 'neither'
 
-/** Sprint 887: the thresholds behind the change band (Paciolus defaults + the run's materiality). */
+/** The thresholds behind the change band (Paciolus defaults + the run's materiality). */
 export interface ExpenseChangeThresholds {
   pct_both: number
   pct_either: number

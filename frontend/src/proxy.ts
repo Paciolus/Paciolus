@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 /**
- * Per-request CSP proxy (Phase LXV — CSP Tightening, Phase LXV.1 — Proper Nonce Support).
+ * Per-request CSP proxy, with nonce support.
  *
  * Next.js 16 convention: this file MUST be named proxy.ts (not middleware.ts, which is
  * deprecated in Next.js 16). The exported function MUST be named `proxy`.
@@ -52,10 +52,9 @@ export function proxy(request: NextRequest) {
   const csp = [
     "default-src 'self'",
     scriptSrc,
-    // Sprint 807 (C-2): `https://fonts.googleapis.com` and
-    // `https://fonts.gstatic.com` removed. The fonts are self-hosted by
-    // `next/font/google`, so no third-party font origin is reachable at all.
-    // `'unsafe-inline'` stays for style-src — React style props need it.
+    // No `https://fonts.googleapis.com` or `https://fonts.gstatic.com`: the fonts are self-hosted
+    // by `next/font/google`, so no third-party font origin is reachable at all. `'unsafe-inline'`
+    // stays for style-src — React style props need it.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self'",
@@ -72,10 +71,9 @@ export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set('x-nonce', nonce)
   requestHeaders.set('Content-Security-Policy', csp)
-  // Sprint 809 (finding D-1): the root layout needs the pathname to resolve the
-  // route's theme *server-side*. Without it the layout had to emit a fixed
-  // `data-theme="dark"` and let a client effect correct it after hydration, so
-  // all 49 light routes were painted dark and then flipped.
+  // The root layout needs the pathname to resolve the route's theme *server-side*. Without it the
+  // layout would emit a fixed `data-theme="dark"` and a client effect would correct it after
+  // hydration, so every light route would be painted dark and then flipped.
   requestHeaders.set('x-pathname', request.nextUrl.pathname)
 
   const response = NextResponse.next({
@@ -94,7 +92,7 @@ export const config = {
       // Run on all routes except Next.js static assets and image optimisation URLs.
       // Excluding these avoids unnecessary nonce generation for binary responses.
       source:
-        '/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|ico|svg|jpg|jpeg|gif|webp)$).*)',
+        '/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:png|ico|svg|jpg|jpeg|gif|webp|mp4|webm)$).*)',
       missing: [
         // Skip prefetch requests — they don't render pages.
         { type: 'header', key: 'next-router-prefetch' },

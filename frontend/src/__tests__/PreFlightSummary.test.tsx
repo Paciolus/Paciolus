@@ -1,5 +1,5 @@
 /**
- * Sprint 283: PreFlightSummary component tests
+ * PreFlightSummary component tests
  *
  * Tests the pre-flight data quality summary display.
  * Covers: readiness score, issues list, column detection, remediation, proceed button.

@@ -1,9 +1,9 @@
 'use client'
 
 /**
- * Sprint 879b (DH-04) — proposed actuals from an analysis run.
+ * Proposed actuals from an analysis run.
  *
- * Running an analysis inside an engagement no longer writes account balances
+ * Running an analysis inside an engagement does not write account balances
  * into the expectation workpaper. The run proposes an actual for each open
  * expectation it matched; the auditor saves one, or all of them, here.
  */

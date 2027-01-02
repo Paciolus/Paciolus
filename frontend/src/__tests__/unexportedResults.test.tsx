@@ -1,5 +1,5 @@
 /**
- * Sprint 910 — unexported-results guard (Sprint 906 UX-2, optional part).
+ * Unexported-results guard.
  */
 import { renderHook } from '@testing-library/react'
 import { downloadBlob } from '@/utils/downloadAdapter'

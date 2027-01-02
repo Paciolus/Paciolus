@@ -117,23 +117,23 @@ By 2029, Paciolus will be the go-to diagnostic platform for 50,000+ financial pr
 | Tool | Description |
 |------|-------------|
 | **Trial Balance Diagnostics** | Ratio analysis, anomaly detection, lead-sheet mapping and financial statements from a single TB upload (ISA 520, ISA 315) |
-| **Multi-Period Comparison** | Variance analysis across up to three periods with reclassification detection (ISA 520) |
-| **Bank Reconciliation** | Bank-to-book matching surfacing reconciling items and unexplained discrepancies (ISA 505, ISA 500) |
-| **Three-Way Match** | PO / receiving report / vendor invoice reconciliation (ISA 500) |
-| **Journal Entry Testing** | 19-test battery — Benford's Law, structural validation, weekend/holiday posting, round-dollar, reversal window (ISA 240, PCAOB AS 2401; sampling per AS 2315) |
-| **AP Payment Testing** | 14-test battery — duplicate payments, vendor anomalies, ghost vendors, invoice-without-PO (ISA 240, ISA 500, ACFE 2026) |
+| **Multi-Period Comparison** | Variance analysis across up to three periods with reclassification detection (ISA 520, AS 2305) |
+| **Bank Reconciliation** | Bank-to-book matching surfacing reconciling items and unexplained discrepancies (ISA 500) |
+| **Three-Way Match** | PO / receiving report / vendor invoice reconciliation (ISA 500, AS 1105) |
+| **Journal Entry Testing** | 19-test battery — Benford's Law, structural validation, weekend/holiday posting, round-dollar, reversal window (ISA 240, PCAOB AS 2401) |
+| **AP Payment Testing** | 14-test battery — duplicate payments, vendor anomalies, ghost vendors, invoice-without-PO (ISA 240, AS 2401, ISA 500) |
 | **Revenue Testing** | 18-test contract-aware battery — cut-off, prior-period timing, contract validity (ASC 606, IFRS 15, ISA 240) |
-| **AR Aging** | 12-test battery — collectibility risk, concentration, sign anomalies (ISA 540, ISA 500, AS 2310) |
-| **Payroll Testing** | 13-test battery — ghost employees, rate anomalies, overtime spikes, gross-to-net reconciliation (ISA 240) |
-| **Fixed Assets** | 11-test battery — depreciation recalculation, impairment indicators, disposals, lease classification (ISA 500, IAS 16, ASC 360) |
-| **Inventory Testing** | 10-test battery — valuation anomalies, LCM/NRV, obsolescence, cutoff (ISA 501, IAS 2, ASC 330) |
-| **Statistical Sampling** | MUS, classical variables and attribute sampling with projection and evaluation (ISA 530, AS 2315, AICPA Audit Sampling Guide Table A-1) |
-| **Segregation of Duties** | User-role and role-permission matrices against an SoD rule library, with per-user risk ranking (SOC 1, COSO 2013) |
+| **AR Aging** | 12-test battery — collectibility risk, concentration, sign anomalies (ISA 540, AS 2501, ISA 500) |
+| **Payroll Testing** | 13-test battery — ghost employees, rate anomalies, overtime spikes, gross-to-net reconciliation (ISA 240, AS 2401, ISA 500) |
+| **Fixed Assets** | 11-test battery — depreciation recalculation, unusual useful lives and residual values, disposals, lease classification (ISA 500, ISA 540, IAS 16, ASC 360) |
+| **Inventory Testing** | 10-test battery — valuation anomalies, LCM/NRV, obsolescence, cutoff (ISA 500, ISA 540, IAS 2, ASC 330) |
+| **Statistical Sampling** | MUS, classical variables and attribute sampling with projection and evaluation (ISA 530, AS 2315, AU-C 530, AICPA Audit Sampling Guide) |
+| **Segregation of Duties** | User-role and role-permission matrices against an SoD rule library, with per-user risk ranking (COSO 2013, ISA 315) |
 | **Intercompany Elimination** | Reciprocal balance matching across entities, proposed elimination entries, consolidation worksheet (ASC 810, IFRS 10, ISA 600) |
 | **W-2 / W-3 Reconciliation** | Payroll YTD reconciled to draft W-2s and Form 941 quarterlies before year-end filing (IRC §6051) |
-| **1099 Vendor Threshold Review** | Vendors meeting 1099-NEC / MISC / INT thresholds, with corporate safe-harbour and processor-exemption logic (IRC §6041, Pub 1220) |
+| **1099 Vendor Threshold Review** | Vendors meeting 1099-NEC / MISC / INT thresholds, with corporate safe-harbour and processor-exemption logic (IRC §6041, §6041A) |
 | **Book-to-Tax Reconciliation** | Book pretax income bridged to taxable income with Schedule M-1 / M-3 and an ASC 740 deferred-tax roll |
-| **Cash Flow Projector** | 90-day cash position across base / stress / best scenarios with liquidity-breach flagging (ASC 230) |
+| **Cash Flow Projector** | 90-day cash position across base / stress / best scenarios with liquidity-breach flagging (ISA 570, AU-C 570: may support the auditor's going concern work) |
 
 **Platform Capabilities:**
 

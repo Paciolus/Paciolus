@@ -18,9 +18,10 @@ from auth import require_current_user, require_verified_user
 from database import get_db
 from models import Client, DiagnosticSummary, PeriodType, User
 from prior_period_comparison import compare_periods
-from shared.client_access import require_client_owner
+from shared.client_access import can_access_client, require_client_owner
 from shared.diagnostic_response_schemas import PeriodComparisonResponse
 from shared.rate_limits import RATE_LIMIT_AUDIT, RATE_LIMIT_WRITE, limiter
+from shared.utc_time import utc_iso
 
 router = APIRouter(tags=["prior_period"])
 
@@ -58,7 +59,7 @@ class PeriodSaveRequest(BaseModel):
     operating_margin: Optional[float] = None
     return_on_assets: Optional[float] = None
     return_on_equity: Optional[float] = None
-    # Sprint 492: Cash-cycle ratios for trend tracking
+    # Cash-cycle ratios for trend tracking
     dso: Optional[float] = None
     dpo: Optional[float] = None
     dio: Optional[float] = None
@@ -106,7 +107,7 @@ class CompareRequest(BaseModel):
     operating_margin: Optional[float] = None
     return_on_assets: Optional[float] = None
     return_on_equity: Optional[float] = None
-    # Sprint 492: Cash-cycle ratios for comparison
+    # Cash-cycle ratios for comparison
     dso: Optional[float] = None
     dpo: Optional[float] = None
     dio: Optional[float] = None
@@ -212,7 +213,7 @@ def list_prior_periods(
             period_label=p.period_label or f"Period {p.id}",
             period_date=p.period_date.isoformat() if p.period_date else None,
             period_type=p.period_type.value if p.period_type else None,
-            timestamp=p.timestamp.isoformat() if p.timestamp else "",
+            timestamp=utc_iso(p.timestamp) or "",
             total_assets=float(p.total_assets or 0.0),
             total_revenue=float(p.total_revenue or 0.0),
         )
@@ -243,7 +244,9 @@ def compare_to_prior_period(
         .first()
     )
 
-    if not prior_period:
+    # The client may have moved out of the caller's reach since the period was saved (it was archived, or
+    # belongs to a firm the caller has left).
+    if not prior_period or not can_access_client(db, current_user.id, prior_period.client):
         raise HTTPException(status_code=404, detail="Prior period not found")
 
     current_data = {

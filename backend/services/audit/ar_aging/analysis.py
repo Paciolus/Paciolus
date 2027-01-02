@@ -1,10 +1,10 @@
 """
-AR Aging Analysis Engine — Sprint 107
+AR Aging Analysis Engine
 
 Accounts receivable aging analysis: aging bucket analysis, allowance adequacy,
 customer concentration. Accepts TB (for balance-level checks) + optional
-AR sub-ledger (for aging detail). Runs 11 tests across structural, statistical,
-and advanced tiers.
+AR sub-ledger (for aging detail). Runs a structural, statistical and advanced
+battery; the test list and count are declared in tools_registry.py.
 
 ZERO-STORAGE COMPLIANCE:
 - All files processed in-memory only
@@ -13,24 +13,29 @@ ZERO-STORAGE COMPLIANCE:
 
 Audit Standards References:
 - ISA 500: Audit Evidence
-- ISA 540: Auditing Accounting Estimates (allowance for doubtful accounts)
+- ISA 540: Auditing Accounting Estimates and Related Disclosures (allowance for doubtful accounts)
 - PCAOB AS 2501: Auditing Accounting Estimates (estimation uncertainty)
 
 DUAL-INPUT ARCHITECTURE:
 - TB file (required): balance-level AR, allowance, revenue accounts
 - Sub-ledger file (optional): customer/invoice-level aging detail
-- TB-only: 4 tests (AR01, AR02, AR07, AR09)
-- TB + sub-ledger: all 11 tests
+- TB-only: AR01, AR02, AR07 and AR09 run; every sub-ledger test returns a
+  skipped result, so the result slots are the same in both modes
+- TB + sub-ledger: every test runs
 """
 
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
 from shared.column_detector import ColumnFieldConfig, detect_columns, match_column
+from shared.file_reading import apply_reading_rules
+from shared.flag_listing import representative_group
+from shared.methodology_record import MethodologyRecord, build_methodology_record
 from shared.monetary import decimals_to_floats
-from shared.parsing_helpers import parse_date, safe_decimal, safe_int, with_parse_memo
+from shared.parsing_helpers import parse_date, safe_decimal, safe_int, safe_str, with_parse_memo
+from shared.plurals import counted
 from shared.test_aggregator import calculate_composite_score as _shared_calc_cs
 from shared.testing_enums import (
     SEVERITY_WEIGHTS,
@@ -95,6 +100,21 @@ class ARAgingConfig:
 
     # Reference date for aging bucket computation (prevents date.today() fallback)
     as_of_date: Optional[str] = None
+
+
+# Cut-offs no setting changes, named so the tests and the
+# methodology record read the same value. All are Paciolus conventions. Changing one changes the
+# methodology version.
+SIGN_HIGH_AMOUNT = 10000  # AR-01 and AR-01b: HIGH above
+RECONCILIATION_HIGH_SHARE = Decimal("0.05")
+AGED_BUCKETS = ("91-120", "over_120")  # AR-05: HIGH when the concentration is in one of these
+ROLLFORWARD_MIN_DIFFERENCE = Decimal("100")
+ROLLFORWARD_HIGH_SHARE = Decimal("0.10")
+MULTI_FLAG_MIN_FLAGS = 2
+CLASSIFICATION_MIN_WEIGHT = 0.50
+BUCKET_CURRENT_DAYS = 15  # days assumed for a "current" item that states only its bucket
+MAX_BUCKET_LABEL_DAYS = 1500  # a larger number in a bucket label is a year, not an age
+BUCKET_OPEN_ENDED_EXTRA_DAYS = 30  # and added to the lower bound of an open-ended bucket
 
 
 # =============================================================================
@@ -290,6 +310,16 @@ def classify_aging_bucket(days: int) -> str:
     return "over_120" if days > 120 else "current"
 
 
+NOT_AGED = "Not aged"  # an item whose age the file does not give in a form that can be read
+
+
+def _entry_bucket(entry: "ARSubledgerEntry") -> str:
+    """The standard bucket of one item: from its age, not from how the file spells its bucket."""
+    if entry.aging_days is not None:
+        return classify_aging_bucket(entry.aging_days)
+    return entry.aging_bucket if entry.aging_bucket in {name for name, _, _ in STANDARD_AGING_BUCKETS} else NOT_AGED
+
+
 # =============================================================================
 # DATA MODELS
 # =============================================================================
@@ -333,7 +363,7 @@ class ARSubledgerEntry:
     aging_bucket: Optional[str] = None
     credit_limit: Optional[Decimal] = None
     row_number: int = 0
-    # Sprint 829: True when aging_days is age since invoice (no due date), which
+    # True when aging_days is age since invoice (no due date), which
     # is not days past due — past-due tests must not read it as delinquency.
     aged_from_invoice_date: bool = False
 
@@ -431,6 +461,8 @@ class ARTestResult:
     flagged_entries: list[FlaggedAR] = field(default_factory=list)
     skipped: bool = False
     skip_reason: Optional[str] = None
+    # Groups of which only the largest few are flagged.
+    representative: Optional[list[dict[str, Any]]] = None
 
     def to_dict(self) -> dict:
         return {
@@ -445,6 +477,7 @@ class ARTestResult:
             "flagged_entries": [f.to_dict() for f in self.flagged_entries],
             "skipped": self.skipped,
             "skip_reason": self.skip_reason,
+            **({"representative": self.representative} if self.representative else {}),
         }
 
 
@@ -548,9 +581,9 @@ class ARCompositeScore:
     total_flagged: int
     flags_by_severity: dict[str, int] = field(default_factory=dict)
     top_findings: list[str] = field(default_factory=list)
-    # Sprint 887 (OUT-17): each flag with its tool and test identifiers.
+    # Each flag with its tool and test identifiers.
     top_flags: list[dict] = field(default_factory=list)
-    score_basis: list[str] = field(default_factory=list)  # Sprint 831: floors applied
+    score_basis: list[str] = field(default_factory=list)  # Floors applied
     has_subledger: bool = False
 
     def to_dict(self) -> dict:
@@ -572,7 +605,9 @@ def compute_aging_schedule(sl_entries: list["ARSubledgerEntry"]) -> list[dict]:
     """Bucket all sub-ledger entries into standard aging schedule.
 
     Returns a list of dicts with bucket, count, amount, and percentage for each
-    aging bucket: Current (0-30), 31-60, 61-90, 91-120, 120+.
+    aging bucket: Current (0-30), 31-60, 61-90, 91-120, 120+. Items whose age
+    could not be read are not guessed into a bucket: they have a "Not aged" row,
+    present only when there are any, so the schedule still sums to the ledger.
     """
     bucket_labels = [
         ("Current (0-30)", 0, 30),
@@ -587,12 +622,18 @@ def compute_aging_schedule(sl_entries: list["ARSubledgerEntry"]) -> list[dict]:
     for label, low, high in bucket_labels:
         buckets.append({"bucket": label, "low": low, "high": high, "count": 0, "amount": Decimal("0")})
 
+    not_aged: dict = {"bucket": NOT_AGED, "count": 0, "amount": Decimal("0")}
+
     total_amount = Decimal("0")
     for entry in sl_entries:
-        days = entry.aging_days if entry.aging_days is not None else 0
-        # Sprint 829: an invoice not yet due has negative days past due. It
-        # belongs in Current — it fell into no bucket, so the schedule summed
-        # to less than the ledger and disagreed with ar_summary.
+        if entry.aging_days is None:
+            not_aged["count"] += 1
+            not_aged["amount"] += entry.amount
+            total_amount += entry.amount
+            continue
+        days = entry.aging_days
+        # An invoice not yet due has negative days past due. It belongs in Current, so the schedule sums to
+        # the ledger and agrees with ar_summary.
         days = max(days, 0)
         total_amount += entry.amount
         for b in buckets:
@@ -600,6 +641,9 @@ def compute_aging_schedule(sl_entries: list["ARSubledgerEntry"]) -> list[dict]:
                 b["count"] += 1
                 b["amount"] += entry.amount
                 break
+
+    if not_aged["count"]:
+        buckets.append(not_aged)
 
     # Build result with percentages
     schedule: list[dict] = []
@@ -628,6 +672,7 @@ class ARAgingResult:
     sl_column_detection: Optional[SLColumnDetection] = None
     ar_summary: Optional[dict] = None
     aging_schedule: Optional[list[dict]] = None
+    methodology: Optional[MethodologyRecord] = None  # What this run applied
 
     def to_dict(self) -> dict:
         result = {
@@ -640,11 +685,13 @@ class ARAgingResult:
         }
         if self.aging_schedule is not None:
             result["aging_schedule"] = self.aging_schedule
+        if self.methodology is not None:
+            result["methodology"] = self.methodology.to_dict()
         return result
 
 
 # =============================================================================
-# SHARED COLUMN DETECTOR CONFIGS (Sprint 151)
+# SHARED COLUMN DETECTOR CONFIGS
 # =============================================================================
 
 TB_COLUMN_CONFIGS: list[ColumnFieldConfig] = [
@@ -772,11 +819,10 @@ def _classify_account(account_name: str) -> tuple[str, float]:
     allowance_score = match_column(name_lower, ALLOWANCE_PATTERNS)
     ar_score = match_column(name_lower, AR_ACCOUNT_PATTERNS)
     revenue_score = match_column(name_lower, REVENUE_ACCOUNT_PATTERNS)
-    # Sprint 829: the unanchored "receivable" / "revenue" / leading "sales"
-    # patterns also matched balances that are not trade AR or earned revenue.
-    # "Notes Receivable - Officer" counted as trade AR and "Deferred Revenue" /
-    # "Sales Tax Payable" as revenue — on an otherwise clean TB that read a 5%
-    # allowance as 0.91% (HIGH) and a 36.5-day DSO as 118 (HIGH).
+    # The unanchored "receivable" / "revenue" / leading "sales" patterns would also match balances that are
+    # not trade AR or earned revenue. "Notes Receivable - Officer" would count as trade AR and "Deferred
+    # Revenue" / "Sales Tax Payable" as revenue — on an otherwise clean TB a 5% allowance would read 0.91%
+    # (HIGH) and a 36.5-day DSO 118 (HIGH).
     if _NON_TRADE_RECEIVABLE.search(name_lower):
         ar_score = 0.0
     if _NOT_EARNED_REVENUE.search(name_lower):
@@ -796,7 +842,7 @@ def _classify_account(account_name: str) -> tuple[str, float]:
         best_class = "revenue"
         best_score = revenue_score
 
-    return (best_class, best_score) if best_score >= 0.50 else ("other", 0.0)
+    return (best_class, best_score) if best_score >= CLASSIFICATION_MIN_WEIGHT else ("other", 0.0)
 
 
 # =============================================================================
@@ -859,8 +905,7 @@ def _parse_date_to_str(val: object) -> Optional[str]:
     """Normalize a date value to string."""
     if val is None:
         return None
-    s = str(val).strip()
-    return s if s else None
+    return safe_str(val)
 
 
 _REFERENCE_DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y")
@@ -869,11 +914,9 @@ _REFERENCE_DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y")
 def _compute_aging_days(due_date_str: Optional[str], reference_date_str: Optional[str] = None) -> Optional[int]:
     """Compute aging days from due date. Positive = past due.
 
-    RPT-07 remediation (2026-04-20): this function previously fell back to
-    ``date.today()`` when ``reference_date_str`` was None or unparseable,
-    producing non-reproducible aging output (a TB uploaded in April for a
-    December year-end would report aging ~120 days too high across every
-    bucket).  Deterministic policy:
+    There is no fallback to ``date.today()``: the output would not be reproducible (a TB uploaded in April
+    for a December year-end would report aging ~120 days too high across every bucket).  Deterministic
+    policy:
 
         * If ``reference_date_str`` is provided and parseable → use it.
         * If ``reference_date_str`` is provided but unparseable → raise
@@ -889,11 +932,8 @@ def _compute_aging_days(due_date_str: Optional[str], reference_date_str: Optiona
         return None
 
     try:
-        # Sprint 829: the shared parser. It tries the same six date formats in
-        # the same order, then the datetime forms — so an Excel date cell
-        # ("2025-06-01 00:00:00") is aged instead of falling through to None,
-        # which the schedule treated as 0 days: a whole .xlsx sub-ledger landed
-        # in Current.
+        # The shared parser. It tries the same six date formats in the same order, then the datetime forms —
+        # so an Excel date cell ("2025-06-01 00:00:00") is aged. None would put the invoice in Current.
         due = parse_date(due_date_str)
         if due is None:
             return None
@@ -901,7 +941,7 @@ def _compute_aging_days(due_date_str: Optional[str], reference_date_str: Optiona
         ref = None
         if reference_date_str:
             # Narrower than the shared default on purpose: the error below names
-            # exactly these three forms (Sprint 819 item 4).
+            # exactly these three forms.
             ref = parse_date(reference_date_str, formats=_REFERENCE_DATE_FORMATS)
             if ref is None:
                 # An as_of_date was supplied but no format matched — surface
@@ -914,7 +954,7 @@ def _compute_aging_days(due_date_str: Optional[str], reference_date_str: Optiona
         if ref is None:
             # No reference date and none was supplied — aging is undefined.
             # Returning None is safer than using today(); the bucket assignment
-            # logic downstream treats None as "not past due" and callers who
+            # logic downstream shows None as "Not aged" and callers who
             # need aging should supply as_of_date at the route.
             return None
 
@@ -923,25 +963,41 @@ def _compute_aging_days(due_date_str: Optional[str], reference_date_str: Optiona
         return None
 
 
+_BUCKET_RANGE = re.compile(r"(\d+)\s*(?:days?\s*)?(?:[-\u2010-\u2015\u2212]|to|thru|through)\s*(\d+)")
+_BUCKET_OPEN_ENDED = re.compile(r"over|above|older|more than|greater|beyond|>|\+|\bplus\b|(?:and|&|or)\s*(?:up|more)\b")
+_BUCKET_UP_TO = re.compile(r"under|below|less|within|up to|no more|not over|at most|<")
+_BUCKET_OTHER_UNIT = re.compile(r"week|month|quarter|year")
+_BUCKET_NOT_DUE = re.compile(r"(?<!non-)(?<!non )(?<!not )\bcurrent\b|\bnot\s+(?:yet\s+)?due\b")
+
+
 def _parse_aging_bucket_to_days(bucket_str: Optional[str]) -> Optional[int]:
-    """Estimate aging days from a bucket string like '31-60' or 'Over 120'."""
+    """Estimate aging days from a bucket label such as '31-60', '31 to 60 days' or 'Over 120'.
+
+    None when the label does not say an age: the item is then shown as not aged.
+    """
     if not bucket_str:
         return None
     s = bucket_str.lower().strip()
+    not_due = _BUCKET_NOT_DUE.search(s) is not None
+    if _BUCKET_OTHER_UNIT.search(s):  # the numbers are not days
+        return BUCKET_CURRENT_DAYS if not_due else None
 
-    # "current" or "0-30"
-    if "current" in s or re.match(r"0\s*[-–]\s*30", s):
-        return 15
-    # "31-60"
-    m = re.match(r"(\d+)\s*[-–]\s*(\d+)", s)
+    m = _BUCKET_RANGE.search(s)
     if m:
         low, high = int(m.group(1)), int(m.group(2))
+        if low > high or low > MAX_BUCKET_LABEL_DAYS:  # a date, not a range of days
+            return None
         return (low + high) // 2
-    # "over 120", "120+"
-    if re.search(r"over|>|\+", s):
-        m2 = re.search(r"(\d+)", s)
-        if m2:
-            return int(m2.group(1)) + 30
+    if not_due:
+        return BUCKET_CURRENT_DAYS
+    number = re.search(r"\d+", s)
+    if number is None or int(number.group()) > MAX_BUCKET_LABEL_DAYS:
+        return None
+    # "30 or less" is an upper bound; "over 120" and "120+" are lower ones.
+    if _BUCKET_UP_TO.search(s):
+        return int(number.group()) // 2
+    if _BUCKET_OPEN_ENDED.search(s):
+        return int(number.group()) + BUCKET_OPEN_ENDED_EXTRA_DAYS
     return None
 
 
@@ -1000,9 +1056,8 @@ def parse_sl_entries(
         # Compute aging_days if not provided
         if aging_days is None and due_date:
             aging_days = _compute_aging_days(due_date, reference_date_str)
-        # Sprint 829: a sub-ledger with only an invoice date was never aged —
-        # every invoice sat in Current with no warning. Age it from the invoice
-        # date instead, and say so (age since invoice is not days past due).
+        # A sub-ledger with only an invoice date has no due date to age from. Age it from the invoice date,
+        # and say so (age since invoice is not days past due).
         invoice_aged = False
         if aging_days is None and not due_date and not aging_bucket and invoice_date:
             aging_days = _compute_aging_days(invoice_date, reference_date_str)
@@ -1038,7 +1093,7 @@ def parse_sl_entries(
 
     if aged_from_invoice_date:
         detection.detection_notes.append(
-            f"No due date column: {aged_from_invoice_date} invoice(s) aged from the invoice date, so the "
+            f"No due date column: {counted(aged_from_invoice_date, 'invoice')} aged from the invoice date, so the "
             "buckets show age since invoice rather than days past due."
         )
     return entries
@@ -1079,6 +1134,12 @@ def assess_data_quality(
 
         if fill_rates.get("aging_days", 0) < 0.5 and fill_rates.get("due_date", 0) < 0.5:
             issues.append("Sub-ledger lacks aging days and due dates — aging analysis limited")
+        not_aged = sum(1 for e in sl_entries if e.aging_days is None)
+        if not_aged:
+            issues.append(
+                f"{counted(not_aged, 'sub-ledger item')} without a readable due date, aging days or aging bucket: "
+                f'shown as "{NOT_AGED}" in the aging schedule and not counted as past due'
+            )
 
     # Completeness score
     if fill_rates:
@@ -1140,7 +1201,7 @@ def test_ar_sign_anomalies(
         for acct in ar_accounts:
             # AR should have debit (positive) balance; credit = anomaly
             if acct.balance < 0:
-                severity = Severity.HIGH if abs(acct.balance) > 10000 else Severity.MEDIUM
+                severity = Severity.HIGH if abs(acct.balance) > SIGN_HIGH_AMOUNT else Severity.MEDIUM
                 flagged.append(
                     FlaggedAR(
                         entry=_tb_to_entry(acct),
@@ -1173,7 +1234,7 @@ def test_ar_sl_negative_invoice(
 ) -> ARTestResult:
     """AR-01b: Flag sub-ledger invoices with negative ``amount``.
 
-    Sprint 702: complement to ``test_ar_sign_anomalies`` (AR-01), which
+    Complement to ``test_ar_sign_anomalies``, which
     checks the **TB-level** AR account for a credit balance. A negative
     invoice amount in the sub-ledger is a different assertion — the TB
     may still be balanced (if offsets exist), but the individual invoice
@@ -1187,8 +1248,7 @@ def test_ar_sl_negative_invoice(
         amount (a credit-memo or reversal that wasn't reconciled).
 
     Two separate auditor-facing assertions; a memo with one finding
-    combining both would muddy the auditor's follow-up. (Sprint 837
-    removed an unverifiable AICPA guide section reference.)
+    combining both would muddy the auditor's follow-up.
     """
     flagged: list[FlaggedAR] = []
 
@@ -1198,10 +1258,12 @@ def test_ar_sl_negative_invoice(
             # a negative ``amount``. Auditor needs visibility: was this
             # an approved credit memo, or a data-entry error?
             if entry.amount < 0:
-                severity = Severity.HIGH if abs(entry.amount) > 10000 else Severity.MEDIUM
+                severity = Severity.HIGH if abs(entry.amount) > SIGN_HIGH_AMOUNT else Severity.MEDIUM
                 flagged.append(
                     FlaggedAR(
-                        entry=entry,
+                        # The response's entry shape, like every other sub-ledger test (the raw row failed
+                        # response validation).
+                        entry=_sl_to_entry(entry),
                         test_name="AR Sub-ledger Negative Invoice",
                         test_key="ar_sl_negative_invoice",
                         test_tier=TestTier.STRUCTURAL,
@@ -1284,7 +1346,7 @@ def test_negative_aging(
 ) -> ARTestResult:
     """T1-AR03: Flag sub-ledger entries with negative aging days (date logic errors).
 
-    Sprint 829: negative days past due on an invoice with a due date is an
+    Negative days past due on an invoice with a due date is an
     invoice not yet due — normal, and every open sub-ledger has them. Only a
     negative age with no due date behind it (supplied directly, or measured
     from an invoice dated after the as-of date) is a date error.
@@ -1338,7 +1400,7 @@ def test_unreconciled_detail(
     )
 
     if difference > threshold and tb_ar_total != 0:
-        severity = Severity.HIGH if difference > abs(tb_ar_total) * Decimal("0.05") else Severity.MEDIUM
+        severity = Severity.HIGH if difference > abs(tb_ar_total) * RECONCILIATION_HIGH_SHARE else Severity.MEDIUM
         # Flag the difference as a conceptual entry
         flagged.append(
             FlaggedAR(
@@ -1377,12 +1439,21 @@ def test_unreconciled_detail(
 # =============================================================================
 
 
+# How many of a group's largest items four tests flag as
+# representative of the group (unchanged; named so the outputs can say so).
+BUCKET_TOP_N = 5
+PAST_DUE_TOP_N = 10
+CUSTOMER_TOP_N = 3
+CREDIT_LIMIT_TOP_N = 3
+
+
 def test_bucket_concentration(
     sl_entries: list[ARSubledgerEntry],
     config: ARAgingConfig,
 ) -> ARTestResult:
     """T2-AR05: Flag when >60% of AR is concentrated in a single aging bucket."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
     total_ar = sum(e.amount for e in sl_entries)
 
     if total_ar <= 0:
@@ -1401,7 +1472,7 @@ def test_bucket_concentration(
     bucket_totals: dict[str, Decimal] = {}
     bucket_entries: dict[str, list[ARSubledgerEntry]] = {}
     for e in sl_entries:
-        bucket = e.aging_bucket or "unknown"
+        bucket = _entry_bucket(e)
         bucket_totals[bucket] = bucket_totals.get(bucket, Decimal("0")) + e.amount
         bucket_entries.setdefault(bucket, []).append(e)
 
@@ -1409,11 +1480,19 @@ def test_bucket_concentration(
         pct = amount / total_ar
         if pct > config.bucket_concentration_threshold:
             # Concentration in old buckets is worse
-            is_old = bucket in ("91-120", "over_120")
+            is_old = bucket in AGED_BUCKETS
             severity = Severity.HIGH if is_old else Severity.MEDIUM
 
             # Flag representative entries from this bucket (top 5 by amount)
-            top_entries = sorted(bucket_entries[bucket], key=lambda x: abs(x.amount), reverse=True)[:5]
+            top_entries = sorted(bucket_entries[bucket], key=lambda x: abs(x.amount), reverse=True)[:BUCKET_TOP_N]
+            group = representative_group(
+                shown=len(top_entries),
+                of=len(bucket_entries[bucket]),
+                unit="sub-ledger items",
+                group=f"in aging bucket '{bucket}'",
+            )
+            if group is not None:
+                representative.append(group)
             for entry in top_entries:
                 flagged.append(
                     FlaggedAR(
@@ -1438,6 +1517,7 @@ def test_bucket_concentration(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Concentration of AR balance across aging buckets",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1447,6 +1527,7 @@ def test_past_due_concentration(
 ) -> ARTestResult:
     """T2-AR06: Flag when >25% of AR is past due (>30 days)."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
     total_ar = sum(e.amount for e in sl_entries)
 
     if total_ar <= 0:
@@ -1462,7 +1543,7 @@ def test_past_due_concentration(
         )
 
     # Age since invoice is not delinquency: an invoice on net-90 terms aged 59
-    # days from its invoice date is not past due (PR #218 review).
+    # days from its invoice date is not past due.
     past_due = [
         e
         for e in sl_entries
@@ -1475,7 +1556,15 @@ def test_past_due_concentration(
         severity = Severity.HIGH if past_due_pct > config.past_due_high_pct else Severity.MEDIUM
 
         # Flag top past-due entries
-        top_entries = sorted(past_due, key=lambda x: abs(x.amount), reverse=True)[:10]
+        top_entries = sorted(past_due, key=lambda x: abs(x.amount), reverse=True)[:PAST_DUE_TOP_N]
+        group = representative_group(
+            shown=len(top_entries),
+            of=len(past_due),
+            unit="sub-ledger items",
+            group=f"past due more than {config.past_due_days} days",
+        )
+        if group is not None:
+            representative.append(group)
         for entry in top_entries:
             flagged.append(
                 FlaggedAR(
@@ -1500,6 +1589,7 @@ def test_past_due_concentration(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Concentration of AR balance in past-due categories",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1572,6 +1662,7 @@ def test_customer_concentration(
 ) -> ARTestResult:
     """T2-AR08: Flag when a single customer exceeds 20% of total AR."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
 
     # Group by customer
     customer_totals: dict[str, Decimal] = {}
@@ -1581,8 +1672,8 @@ def test_customer_concentration(
         customer_totals[key] = customer_totals.get(key, Decimal("0")) + e.amount
         customer_entries.setdefault(key, []).append(e)
 
-    # Sprint 829: the base is what customers owe — customers in credit are not
-    # receivables. Netting a $4,000 credit balance into the total made four
+    # The base is what customers owe — customers in credit are not
+    # receivables. Netting a $4,000 credit balance into the total would make four
     # $2,500 customers look like 41.7% each (HIGH) instead of 25%.
     total_ar = sum((v for v in customer_totals.values() if v > 0), Decimal("0"))
 
@@ -1604,7 +1695,15 @@ def test_customer_concentration(
             severity = Severity.HIGH if pct > config.customer_concentration_high else Severity.MEDIUM
 
             # Flag representative entries
-            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:3]
+            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:CUSTOMER_TOP_N]
+            group = representative_group(
+                shown=len(top),
+                of=len(customer_entries[customer]),
+                unit="sub-ledger items",
+                group=f"for customer '{customer}'",
+            )
+            if group is not None:
+                representative.append(group)
             for entry in top:
                 flagged.append(
                     FlaggedAR(
@@ -1629,6 +1728,7 @@ def test_customer_concentration(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Concentration of AR balance by customer",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1717,10 +1817,10 @@ def test_rollforward_reconciliation(
             Decimal(str(config.beginning_ar_balance)) + total_revenue - Decimal(str(config.collections_total))
         )
         difference = abs(ending_ar - expected_ending)
-        threshold = max(abs(ending_ar) * Decimal(str(config.rollforward_threshold_pct)), Decimal("100"))
+        threshold = max(abs(ending_ar) * Decimal(str(config.rollforward_threshold_pct)), ROLLFORWARD_MIN_DIFFERENCE)
 
         if difference > threshold:
-            severity = Severity.HIGH if difference > abs(ending_ar) * Decimal("0.10") else Severity.MEDIUM
+            severity = Severity.HIGH if difference > abs(ending_ar) * ROLLFORWARD_HIGH_SHARE else Severity.MEDIUM
             flagged.append(
                 FlaggedAR(
                     entry=AREntry(
@@ -1772,6 +1872,7 @@ def test_credit_limit_breaches(
 ) -> ARTestResult:
     """T3-AR11: Flag customers whose total AR exceeds their credit limit."""
     flagged: list[FlaggedAR] = []
+    representative: list[dict[str, Any]] = []
 
     if not config.credit_limit_enabled:
         return ARTestResult(
@@ -1821,7 +1922,15 @@ def test_credit_limit_breaches(
             ratio = total / limit
             severity = Severity.HIGH if ratio > config.credit_limit_high_pct else Severity.MEDIUM
 
-            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:3]
+            top = sorted(customer_entries[customer], key=lambda x: abs(x.amount), reverse=True)[:CREDIT_LIMIT_TOP_N]
+            group = representative_group(
+                shown=len(top),
+                of=len(customer_entries[customer]),
+                unit="sub-ledger items",
+                group=f"for customer '{customer}'",
+            )
+            if group is not None:
+                representative.append(group)
             for entry in top:
                 flagged.append(
                     FlaggedAR(
@@ -1851,6 +1960,7 @@ def test_credit_limit_breaches(
         severity=max((f.severity for f in flagged), default=Severity.LOW, key=lambda s: SEVERITY_WEIGHTS[s]),
         description="Customer AR balances exceeding approved credit limits",
         flagged_entries=flagged,
+        representative=representative or None,
     )
 
 
@@ -1893,7 +2003,7 @@ def run_ar_test_battery(
     config: ARAgingConfig,
     has_subledger: bool,
 ) -> list[ARTestResult]:
-    """Run the full 11-test AR aging battery."""
+    """Run the AR aging battery (one result slot per test in tools_registry.py)."""
     results: list[ARTestResult] = []
 
     # T1 — Structural (always run AR01, AR02; sub-ledger for AR03, AR04)
@@ -1901,9 +2011,8 @@ def run_ar_test_battery(
     results.append(test_missing_allowance(accounts, config))
 
     if has_subledger:
-        # Sprint 702: AR-01b — sub-ledger negative invoices (distinct
-        # assertion from AR-01 TB-level sign). Only runs when sub-ledger
-        # present; the TB-level check above runs regardless.
+        # Sub-ledger negative invoices (distinct assertion from AR-01 TB-level sign). Only runs when
+        # sub-ledger present; the TB-level check above runs regardless.
         results.append(test_ar_sl_negative_invoice(sl_entries, config))
         results.append(test_negative_aging(sl_entries, config))
         results.append(test_unreconciled_detail(accounts, sl_entries, config))
@@ -2049,7 +2158,7 @@ def build_ar_summary(
         # Aging distribution
         bucket_dist: dict[str, Decimal] = {}
         for e in sl_entries:
-            bucket = e.aging_bucket or "unknown"
+            bucket = _entry_bucket(e)
             bucket_dist[bucket] = bucket_dist.get(bucket, Decimal("0")) + e.amount
         summary["aging_distribution"] = {k: round(v, 2) for k, v in sorted(bucket_dist.items())}
 
@@ -2068,7 +2177,7 @@ def build_ar_summary(
 # COMPOSITE SCORING
 # =============================================================================
 
-# score_to_risk_tier is imported from shared.testing_enums (Sprint 152)
+# score_to_risk_tier is imported from shared.testing_enums
 
 
 def calculate_ar_composite_score(
@@ -2079,7 +2188,7 @@ def calculate_ar_composite_score(
 
     AR-specific: pre-filters skipped tests, uses multi_flag_threshold=2,
     computes total_entries from active results sum. Delegates core scoring
-    to shared test aggregator (Sprint 152).
+    to shared test aggregator.
     """
     active_results = [r for r in test_results if not r.skipped]
     skipped_count = sum(1 for r in test_results if r.skipped)
@@ -2099,9 +2208,9 @@ def calculate_ar_composite_score(
     result = _shared_calc_cs(
         active_results,
         total_entries,
-        multi_flag_threshold=2,
+        multi_flag_threshold=MULTI_FLAG_MIN_FLAGS,
         row_accessor=lambda fe: fe.entry.row_number if fe.entry.row_number > 0 else id(fe),
-        entity_label="flagged",
+        entity_label="items",
     )
 
     # AR uses different top_findings format: sorted by entries_flagged, "{name}: N flagged"
@@ -2167,6 +2276,7 @@ def run_ar_aging(
         tb_detection.overall_confidence = 1.0
 
     # 2. Parse and classify TB accounts
+    notes = apply_reading_rules(tb_rows, tb_detection, "Trial balance")
     accounts = parse_tb_accounts(tb_rows, tb_detection)
 
     # 3. Parse sub-ledger (if provided)
@@ -2192,10 +2302,12 @@ def run_ar_aging(
                     setattr(sl_detection, attr, sl_column_mapping[attr])
             sl_detection.overall_confidence = 1.0
 
+        notes += apply_reading_rules(sl_rows or [], sl_detection, "Sub-ledger")
         sl_entries = parse_sl_entries(sl_rows or [], sl_detection, config.as_of_date)
 
     # 4. Assess data quality
     data_quality = assess_data_quality(accounts, sl_entries, has_subledger)
+    data_quality.detected_issues = [*notes, *data_quality.detected_issues]
 
     # 5. Run test battery
     test_results = run_ar_test_battery(accounts, sl_entries, config, has_subledger)
@@ -2209,6 +2321,8 @@ def run_ar_aging(
     # 8. Calculate composite score
     composite = calculate_ar_composite_score(test_results, has_subledger)
 
+    from shared.methodology_specs import SPECS  # the specs read the engines' constants
+
     return ARAgingResult(
         composite_score=composite,
         test_results=test_results,
@@ -2217,11 +2331,12 @@ def run_ar_aging(
         sl_column_detection=sl_detection,
         ar_summary=ar_summary,
         aging_schedule=aging_schedule,
+        methodology=build_methodology_record(SPECS["ar_aging"], config, test_results),
     )
 
 
 # =============================================================================
-# Sprint 700/703: Anomaly-framework contract registration
+# Anomaly-framework contract registration
 # =============================================================================
 from shared.engine_contract import DetectionPreconditions, EngineInputContract
 

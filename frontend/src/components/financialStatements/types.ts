@@ -1,4 +1,6 @@
+import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
 import type { LeadSheetGrouping } from '@/types/leadSheet'
+import type { MethodologyRecord } from '@/types/testingShared'
 
 export interface StatementLineItem {
   label: string
@@ -39,7 +41,7 @@ export interface StatementTotals {
   totalAssets: number
   totalLiabilities: number
   totalEquity: number
-  /** Sprint 867: current-period earnings presented in equity (0 when books are closed). */
+  /** Current-period earnings presented in equity (0 when books are closed). */
   unclosedEarnings: number
   isBalanced: boolean
   balanceDifference: number
@@ -55,6 +57,10 @@ export interface FinancialStatementsPreviewProps {
   filename: string
   token: string | null
   disabled?: boolean
+  /** Engagement Details printed on the PDF cover (blank → "—"). */
+  engagementMetadata?: EngagementMetadata | null
+  /** Order 22: the record of the analysis the statements come from. */
+  methodology?: MethodologyRecord | null
 }
 
 export interface MappingTraceAccount {

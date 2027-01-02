@@ -1,7 +1,6 @@
 """
-Paciolus API — Memo PDF Export Routes (all 18 testing/tool memo endpoints).
-Sprint 155: Extracted from routes/export.py.
-Sprint 539: Registry-based refactor — declarative dispatch eliminates per-route boilerplate.
+Paciolus API — Memo PDF Export Routes (all 18 testing/tool memo endpoints). Declarative dispatch from a
+registry, so no route repeats the boilerplate.
 """
 
 import logging
@@ -130,7 +129,7 @@ def _memo_export_handler(
 ) -> Response:
     """Deserialize -> generate -> stream -> exception handling for any memo type.
 
-    Sprint 679: ``current_user`` + ``db`` propagate the Enterprise PDF
+    ``current_user`` + ``db`` propagate the Enterprise PDF
     branding context via ContextVar. When present, the memo template
     picks up the user's firm logo / header / footer automatically — no
     signature changes needed on the 18 downstream memo generators.
@@ -152,7 +151,7 @@ def _memo_export_handler(
             "include_signoff": payload.include_signoff,  # type: ignore[attr-defined]
         }
 
-        # Sprint 886 (OUT-18): the client's reporting framework, from the linked
+        # The client's reporting framework, from the linked
         # engagement or client (access-checked); FASB, labelled default, if none.
         framework = (
             resolve_export_framework(
@@ -166,8 +165,12 @@ def _memo_export_handler(
         )
         if framework is not None:
             common_kwargs["resolved_framework"] = framework.framework
+            # The linked engagement names the client and the period on the cover.
+            # What the page sent wins; preparer and reviewer stay for the firm to complete.
+            common_kwargs["client_name"] = common_kwargs["client_name"] or framework.client_name
+            common_kwargs["period_tested"] = common_kwargs["period_tested"] or framework.period
 
-        # Sprint 679: resolve branding for the caller and scope it to the
+        # Resolve branding for the caller and scope it to the
         # PDF-generation call via ContextVar. Falls back to blank
         # (Paciolus default) when user/db aren't supplied or the tier
         # doesn't include custom branding.
@@ -424,7 +427,7 @@ def _register_standard_routes() -> None:
                 current_user: User = Depends(require_verified_user),
                 db: Session = Depends(get_db),
             ) -> Response:
-                # Sprint 679: thread user + db for PDF branding.
+                # Thread user + db for PDF branding.
                 return _memo_export_handler(_entry, payload, current_user=current_user, db=db)
 
             _handler.__doc__ = _entry.docstring
@@ -433,7 +436,7 @@ def _register_standard_routes() -> None:
 
         handler = _make_handler()
         decorated = limiter.limit(RATE_LIMIT_EXPORT)(handler)
-        # Sprint 678: tier-gate every memo export behind check_export_access.
+        # Tier-gate every memo export behind check_export_access.
         # Free tier has no pdf/excel/csv export; helper raises 403 in hard mode.
         router.post(entry.route_path, dependencies=[Depends(check_export_access)])(decorated)
 
@@ -477,7 +480,7 @@ def export_sampling_evaluation_memo(
     )
 
 
-# --- Flux Expectations Memo PDF (Sprint 297) ---
+# --- Flux Expectations Memo PDF ---
 # Requires nested sub-model serialization (flux + expectations dict).
 
 _FLUX_ENTRY = MemoRegistryEntry(

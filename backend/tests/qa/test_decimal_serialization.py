@@ -1,8 +1,8 @@
 """
 Regression test for Decimal-to-float serialization in lead sheet responses (NEW-004).
 
-Sprint 884 (TQ-12): the engine now returns exact Decimals; the API converts them
-to exact JSON numbers (shared/exact_json.py), so the frontend still gets numbers.
+The engine returns exact Decimals; the API converts them to exact JSON numbers (shared/exact_json.py), so
+the frontend gets numbers.
 """
 
 from decimal import Decimal
@@ -47,7 +47,7 @@ def _make_grouping() -> LeadSheetGrouping:
 
 
 def test_monetary_fields_are_exact_decimals_in_the_engine():
-    """Sprint 884 (TQ-12): the engine keeps exact Decimals (float() lost digits above ~90 trillion)."""
+    """The engine keeps exact Decimals (float() loses digits above ~90 trillion)."""
     result = lead_sheet_grouping_to_dict(_make_grouping())
 
     assert isinstance(result["total_debits"], Decimal)

@@ -1,5 +1,5 @@
 """
-Three-Way Match Testing Memo PDF Generator (Sprint 94 / Sprint 504 rewrite)
+Three-Way Match Testing Memo PDF Generator
 
 Auto-generated matching memo with reference to ISA 500 / PCAOB AS 1105.
 Renaissance Ledger aesthetic consistent with existing PDF exports.
@@ -42,6 +42,10 @@ from shared.memo_base import (
     render_memo,
     source_line,
 )
+from shared.memo_run_values import fill_run_values, run_values
+from shared.methodology_record import applicability_note, standard_from_registry, standard_label
+from shared.methodology_render import build_methodology_appendix, build_methodology_identity
+from shared.plurals import counted
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 from shared.saved_testing_config import engine_defaults_for_domain
@@ -55,36 +59,39 @@ from shared.scope_methodology import (
 # CONSTANTS
 # =============================================================================
 
-# Sprint 886 (OUT-11): the engine's own classification (``summary.risk_assessment``),
+# The engine's own classification (``summary.risk_assessment``),
 # printed in its own words on screen, in this memo and in the CSV. The engine
 # computes no composite score, so none is printed.
 _RISK_LEVELS = ("low", "medium", "high")
 RISK_ASSESSMENT_RULE = (
     "The engine classifies the run LOW when the match rate (full matches plus half of partial "
-    "matches) is at least 90% with no material variances, MEDIUM when it is at least 70% with "
+    "matches, divided by the largest of the PO, invoice and receipt counts; invoices or receipts "
+    "combined against one PO line count as one) is at least 90% with no material variances, MEDIUM when it is at least 70% with "
     "at most five material variances, and HIGH otherwise. These cut-offs are Paciolus conventions."
 )
 
 _TEST_DESCRIPTIONS: dict[str, str] = {
     "three_way_full_match": (
-        "Structural. Tests whether each invoice has a corresponding PO and GRN "
-        "within the configured amount tolerance ($0.01) and date window (30 days). "
+        "Structural. Tests whether each PO has a corresponding invoice and GRN. Within a "
+        "matched set, totals may differ by up to {amount_tolerance} and the receipt may be up to "
+        "{date_window_days} from the expected delivery date before a variance is reported. "
         "Three-way match is the primary control over unauthorized payments."
     ),
     "amount_variance": (
-        "Statistical. Flags invoice amounts differing from the PO amount by more "
-        "than the configured price variance threshold (5%). May indicate unauthorized "
+        "Statistical. Flags an invoice total that differs from the PO total by more than "
+        "{amount_tolerance}, or a unit price that differs from the PO price by more than "
+        "{price_variance_threshold}. May indicate unauthorized "
         "price changes, billing errors, or contract non-compliance."
     ),
     "date_variance": (
-        "Structural. Flags invoice or receipt dates outside the 30-day window "
-        "relative to the PO date. Large gaps may indicate backdated documents or "
+        "Structural. Flags a receipt dated more than {date_window_days} before or after the "
+        "expected delivery date on the PO. Large gaps may indicate backdated documents or "
         "goods invoiced before delivery."
     ),
     "unmatched_documents": (
         "Structural. Identifies POs, invoices, and receipts with no corresponding "
         "match in the other two sources. Unmatched invoices are the highest fraud "
-        "risk \u2014 payment without an authorized PO per ISA 240."
+        "risk in this comparison \u2014 payment without an authorized PO."
     ),
     "duplicate_invoice_numbers": (
         "Advanced. Flags invoice numbers appearing more than once, indicating "
@@ -98,17 +105,18 @@ _TEST_DESCRIPTIONS: dict[str, str] = {
 
 _MAX_UNMATCHED_ROWS = 20
 
-# Match rate benchmark thresholds
+# What the match rate alone says. The variances are read by the risk assessment, so no line here
+# clears the run.
 _MATCH_RATE_THRESHOLDS = [
-    (0.90, "Within best practice \u2014 no concern"),
-    (0.85, "Acceptable \u2014 monitor"),
-    (0.80, "Below best practice \u2014 investigate patterns"),
-    (0.00, "Below 80% threshold \u2014 match-rate anomaly indicator; auditor judgment required to determine cause"),
+    (0.90, "Match rate of 90% or more"),
+    (0.85, "Match rate of 85% to below 90%"),
+    (0.80, "Match rate of 80% to below 85% \u2014 look for a pattern in the unmatched documents"),
+    (0.00, "Match rate below 80% \u2014 auditor judgment required to determine cause"),
 ]
 
-# Conclusion text by the engine's risk assessment (Sprint 886, OUT-11).
+# Conclusion text by the engine's risk assessment.
 _RISK_CONCLUSION_SUFFIXES: dict[str, str] = {
-    # PR #235 review: the classification is a summary, not a statement about each variance.
+    # The classification is a summary, not a statement about each variance.
     "low": ("Review any variances flagged above; a LOW assessment does not mean no variance exceeded a threshold."),
     "medium": (
         "Select variances and unmatched documents should be reviewed for proper authorization and documentation."
@@ -122,7 +130,7 @@ _RISK_CONCLUSION_SUFFIXES: dict[str, str] = {
 
 
 def _build_risk_conclusion(risk_assessment: str | None) -> str:
-    """The conclusion, in the engine's classification (Sprint 886, OUT-11)."""
+    """The conclusion, in the engine's classification."""
     if risk_assessment not in _RISK_LEVELS:
         return (
             "No risk assessment was available for this memo. Review the match results, "
@@ -144,6 +152,7 @@ def _build_methodology_table(
     styles: dict,
     doc_width: float,
     test_results: list[dict],
+    values: dict[str, str],
 ) -> None:
     """Build Section II: Methodology table with all 6 tests."""
     story.append(Paragraph("II. Methodology", styles["MemoSection"]))
@@ -162,12 +171,13 @@ def _build_methodology_table(
     method_data = [["Test", "Tier", "Description"]]
     for tr in test_results:
         test_key = tr.get("test_key", "")
-        desc = _TEST_DESCRIPTIONS.get(test_key, tr.get("description", ""))
+        known = _TEST_DESCRIPTIONS.get(test_key)
+        desc = fill_run_values(known, values) if known else str(tr.get("description", ""))
         method_data.append(
             [
                 Paragraph(user_text(tr.get("test_name", "")), styles["MemoTableCell"]),
                 Paragraph(user_text(tr.get("test_tier", "structural").title()), styles["MemoTableCell"]),
-                Paragraph(desc, styles["MemoTableCell"]),
+                Paragraph(user_text(desc), styles["MemoTableCell"]),
             ]
         )
 
@@ -233,24 +243,25 @@ def _build_match_results(
 
     story.append(
         Paragraph(
-            create_leader_dots("  Benchmark", "85\u201395% (best practice)"),
+            create_leader_dots("  Full Match Rate", benchmark_assessment),
             styles["MemoLeader"],
         )
     )
     story.append(
         Paragraph(
-            create_leader_dots("  Assessment", benchmark_assessment),
-            styles["MemoLeader"],
+            "The full match rate does not consider variances. The risk assessment above considers both.",
+            styles["MemoBodySmall"],
         )
     )
     story.append(Spacer(1, 6))
 
     # Amount totals table
+    receipts = summary.get("total_receipt_amount")
     amount_data = [
         ["Document Type", "Total Amount"],
         ["Purchase Orders", f"${summary.get('total_po_amount', 0):,.2f}"],
         ["Invoices", f"${summary.get('total_invoice_amount', 0):,.2f}"],
-        ["Receipts", f"${summary.get('total_receipt_amount', 0):,.2f}"],
+        ["Receipts", f"${receipts:,.2f}" if receipts else "Quantities only"],
     ]
     amount_table = Table(amount_data, colWidths=[3.0 * inch, 2.5 * inch])
     amount_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (1, 0), (-1, -1), "RIGHT")]))
@@ -282,7 +293,8 @@ def _build_material_variances(
 
     story.append(
         Paragraph(
-            f"{len(material_variances)} material variance(s) were identified requiring review:",
+            f"{len(material_variances)} material "
+            f"{'variance was' if len(material_variances) == 1 else 'variances were'} identified requiring review:",
             styles["MemoBody"],
         )
     )
@@ -296,12 +308,11 @@ def _build_material_variances(
         rec_val = v.get("receipt_value")
 
         if field == "date":
-            po_str = str(po_val) if po_val is not None else "\u2014"
-            inv_str = str(inv_val) if inv_val is not None else "\u2014"
+            # The engine gives the days between the two dates, shown under Variance.
+            po_str = inv_str = "\u2014"
             var_str = f"{v.get('variance_amount', 0):.0f} days"
         elif field in ("quantity", "billed_quantity"):
-            # Sprint 829: quantities are counts compared against the receipt \u2014
-            # they were printed as dollars with the received figure missing.
+            # Quantities are counts compared against the receipt, not dollars.
             if field == "quantity":
                 po_str, inv_str = _fmt_qty(po_val), _fmt_qty(rec_val, " rcvd")
             else:
@@ -314,9 +325,9 @@ def _build_material_variances(
 
         var_data.append(
             [
-                Paragraph(user_text(v.get("vendor", "\u2014")), styles["MemoTableCell"]),
-                v.get("po_number", "\u2014"),
-                v.get("invoice_number", "\u2014"),
+                Paragraph(user_text(v.get("vendor") or "\u2014"), styles["MemoTableCell"]),
+                Paragraph(user_text(v.get("po_number") or "\u2014"), styles["MemoTableCell"]),
+                Paragraph(user_text(v.get("invoice_number") or "\u2014"), styles["MemoTableCell"]),
                 _VARIANCE_FIELD_LABELS.get(field, field.title()),
                 po_str,
                 inv_str,
@@ -327,7 +338,8 @@ def _build_material_variances(
 
     var_table = Table(
         var_data,
-        colWidths=[1.1 * inch, 0.85 * inch, 0.85 * inch, 0.55 * inch, 0.8 * inch, 0.8 * inch, 0.75 * inch, 0.6 * inch],
+        colWidths=[1.05 * inch, 1.0 * inch, 1.0 * inch, 0.55 * inch, 0.8 * inch, 0.8 * inch, 0.75 * inch, 0.65 * inch],
+        repeatRows=1,
     )
     var_table.setStyle(TableStyle(ledger_table_style(font_size=8, extra=[("ALIGN", (4, 0), (-1, -1), "RIGHT")])))
     story.append(var_table)
@@ -335,7 +347,8 @@ def _build_material_variances(
     if len(material_variances) > 15:
         story.append(
             Paragraph(
-                f"+ {user_text(len(material_variances) - 15)} additional material variances (see CSV export for full list)",
+                f"+ {user_text(len(material_variances) - 15)} additional material variances, not listed here. "
+                "The match table on screen and the CSV export give each match's total variance.",
                 styles["MemoBodySmall"],
             )
         )
@@ -398,7 +411,7 @@ def _build_unmatched_documents(
     if unmatched_invoices:
         story.append(
             Paragraph(
-                f"Unmatched Invoices ({len(unmatched_invoices)} items) \u2014 HIGHEST RISK",
+                f"Unmatched Invoices ({counted(len(unmatched_invoices), 'item')}) \u2014 HIGHEST RISK",
                 styles["MemoBody"],
             )
         )
@@ -441,7 +454,7 @@ def _build_unmatched_documents(
     if unmatched_pos:
         story.append(
             Paragraph(
-                f"Unmatched Purchase Orders ({len(unmatched_pos)} items)",
+                f"Unmatched Purchase Orders ({counted(len(unmatched_pos), 'item')})",
                 styles["MemoBody"],
             )
         )
@@ -486,7 +499,7 @@ def _build_unmatched_documents(
     if unmatched_receipts:
         story.append(
             Paragraph(
-                f"Unmatched Receipts ({len(unmatched_receipts)} items)",
+                f"Unmatched Receipts ({counted(len(unmatched_receipts), 'item')})",
                 styles["MemoBody"],
             )
         )
@@ -591,16 +604,15 @@ def generate_three_way_match_memo(
         if period_tested:
             scope_lines.insert(0, create_leader_dots("Period Tested", period_tested))
 
-        amt_tol = config.get("amount_tolerance", 0.01)
-        price_tol = config.get("price_variance_threshold", 0.05)
-        date_window = config.get("date_window_days", 30)
+        # The settings this run applied, as its methodology record prints them.
+        values = run_values("three_way_match", twm_result)
         fuzzy = config.get("enable_fuzzy_matching", True)
 
         scope_lines.extend(
             [
-                create_leader_dots("Amount Tolerance", f"${amt_tol:,.2f}"),
-                create_leader_dots("Price Variance Threshold", f"{price_tol:.0%}"),
-                create_leader_dots("Date Window", f"{date_window} days"),
+                create_leader_dots("Amount Tolerance", values["amount_tolerance"]),
+                create_leader_dots("Price Variance Threshold", values["price_variance_threshold"]),
+                create_leader_dots("Date Window", values["date_window_days"]),
                 create_leader_dots("Fuzzy Matching", "Enabled" if fuzzy else "Disabled"),
             ]
         )
@@ -619,7 +631,7 @@ def generate_three_way_match_memo(
             domain_label="three-way match validation",
         )
 
-        # Proof summary — the figures the screen's extractTWMProof shows (Sprint 886).
+        # Proof summary — the figures the screen's extractTWMProof shows.
         col_detection = twm_result.get("column_detection") or {}
         unmatched = {
             key: len(twm_result.get(key) or []) for key in ("unmatched_pos", "unmatched_invoices", "unmatched_receipts")
@@ -635,7 +647,8 @@ def generate_three_way_match_memo(
             doc_width,
             twm_result,
             figures=ProofFigures(
-                completeness=data_quality.get("overall_quality_score") if data_quality else None,
+                # The engine's score is a share (0 to 1); the figure is a percentage.
+                completeness=(data_quality.get("overall_quality_score") or 0) * 100 if data_quality else None,
                 column_confidence=mean_confidence(
                     *((col_detection.get(k) or {}).get("overall_confidence") for k in ("po", "invoice", "receipt"))
                 ),
@@ -647,12 +660,15 @@ def generate_three_way_match_memo(
 
         # ---- II. METHODOLOGY ----
         if test_results:
-            _build_methodology_table(story, styles, doc_width, test_results)
+            _build_methodology_table(story, styles, doc_width, test_results, values)
 
-        # Sprint 836: tolerances that differed from the Paciolus defaults.
+        # Tolerances that differed from the Paciolus defaults.
         build_saved_settings_disclosure(
             story, styles, doc_width, twm_result, defaults=engine_defaults_for_domain("three_way_match")
         )
+
+        # Which methodology ran; the full record is the appendix.
+        build_methodology_identity(story, styles, twm_result.get("methodology"))
 
         # Methodology statement (interpretive context)
         build_methodology_statement(
@@ -706,8 +722,15 @@ def generate_three_way_match_memo(
             styles,
             sources_tool="three_way_match",
             domain="three-way match validation",
-            isa_reference="ISA 500 (Audit Evidence) and PCAOB AS 1105 (Audit Evidence)",
+            isa_reference=(
+                f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) "
+                f"and {standard_label('AS 1105')} ({standard_from_registry('AS 1105').title}). "
+                f"{applicability_note('AS 1105').rstrip('.')}"
+            ),
         )
+
+        # ---- APPENDIX ----
+        build_methodology_appendix(story, styles, doc_width, twm_result.get("methodology"))
 
     pdf_bytes = render_memo(
         "Three-Way Match Validator Memo",

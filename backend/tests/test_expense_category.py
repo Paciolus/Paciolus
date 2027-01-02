@@ -1,5 +1,5 @@
 """
-Tests for Expense Category Analytical Procedures — Sprint 289
+Tests for Expense Category Analytical Procedures
 """
 
 from decimal import Decimal
@@ -222,6 +222,18 @@ class TestRunExpenseCategoryAnalytics:
         )
         assert isinstance(result, ExpenseCategoryReport)
         assert result.total_expenses == 0.0
+
+    def test_sales_returns_reduce_the_revenue_expenses_are_measured_against(self):
+        """1,000,000 - 50,000 returned = 950,000; cost of goods sold 475,000 is 50.0% of it."""
+        rows = [
+            {"Account": "Sales Revenue", "Debit": 0, "Credit": 1_000_000},
+            {"Account": "Sales Returns", "Debit": 50_000, "Credit": 0},
+            {"Account": "Cost of Goods Sold", "Debit": 475_000, "Credit": 0},
+        ]
+        result = run_expense_category_analytics(["Account", "Debit", "Credit"], rows, "test.csv")
+        assert float(result.total_revenue) == 950_000.0
+        cogs = next(c for c in result.categories if c.key == CAT_COGS)
+        assert cogs.pct_of_revenue == 50.0
 
     def test_basic_parsed_data(self):
         """Should parse and classify accounts from raw row data."""

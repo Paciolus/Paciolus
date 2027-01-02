@@ -1,9 +1,9 @@
-"""Sprint 737: Alembic head tables/columns/FKs must match `Base.metadata`.
+"""Alembic head tables/columns/FKs must match `Base.metadata`.
 
 WHAT THIS COVERS, AND WHAT IT DOES NOT
 --------------------------------------
-Covered: the **table set**, the **column-name set** per table, and (since
-Sprint 797) **foreign keys**, primary keys and unique constraints.
+Covered: the **table set**, the **column-name set** per table, and **foreign keys**, primary keys and unique
+constraints.
 
 **Not covered: nullability, column types, and server defaults.** That is a
 decision, not an oversight, and it is written here because the previous
@@ -18,28 +18,21 @@ docstring said "schema must match `Base.metadata`" while comparing only names
 * *Types* — SQLite has no enum type, so a chain-built SQLite database reports
   VARCHAR where PostgreSQL has a native enum. Comparing types on this dialect
   would compare an artifact. Enum **labels** are covered on a real
-  PostgreSQL by ``tests/test_migration_baseline_sprint_901.py``.
+  PostgreSQL by ``tests/test_migration_baseline_matches_orm.py``.
 
-After Sprint 737 deleted the in-process schema-patch blocks from
-`init_db()`, Alembic is the single authority for schema evolution. This
-test catches the failure mode where a developer adds a column to a model
-without writing the corresponding Alembic migration — the only real risk
-the consolidation creates.
+Alembic is the single authority for schema evolution. This test catches the failure mode where a developer
+adds a column to a model without writing the corresponding Alembic migration.
 
 Failure mode it catches:
 - Engineer adds `users.new_field` to `models.User` without an Alembic
   migration. Tests using `Base.metadata.create_all()` (conftest.py) pass
   because create_all sees the model. Production deploy runs `alembic
   upgrade head` and the column is missing — first request to the field
-  blows up. Pre-Sprint-737, the in-process patcher would have papered over
-  this in some environments; post-Sprint-737, this test is the safety net.
+  blows up. This test is the safety net.
 
-The tests compare fresh SQLite databases built two ways and assert the table
-set, the per-table column set and the foreign keys match. Sprint 797 added a
-third check that drives ``init_db()`` itself, because the Dockerfile stamps
-rather than upgrades on an empty database — so on a brand-new environment
-``create_all()`` is the whole schema, and comparing two *other* builds says
-nothing about it.
+The tests compare fresh SQLite databases built two ways and assert the table set, the per-table column set
+and the foreign keys match. A third check drives ``init_db()`` itself, because comparing two *other* builds
+says nothing about the schema ``create_all()`` gives a brand-new environment.
 """
 
 from __future__ import annotations
@@ -89,8 +82,7 @@ def _alembic_upgrade_head(db_url: str) -> None:
         # is not None: fileConfig(...)` branch a no-op while preserving everything
         # else loaded from alembic.ini at Config init time (sections, etc.).
         # Without this guard, ~16 tests across 7 files fail with empty caplog
-        # text after this drift test runs — see the CI failures on the original
-        # Sprint 737 commit (af00a7ce) for the full list.
+        # text after this drift test runs.
         cfg.config_file_name = None
         # env.py is reloaded by alembic on each command invocation, so the
         # monkeypatch above will be visible to the `from config import
@@ -103,12 +95,8 @@ def _alembic_upgrade_head(db_url: str) -> None:
 def _create_all_against(engine: Engine) -> None:
     """Run ``Base.metadata.create_all()`` after importing every model module.
 
-    Uses the same derived import as ``database.init_db()`` and
-    ``migrations/alembic/env.py``. Sprint 797: this used to be a third
-    hand-written copy of the module list, with a comment instructing the
-    reader to keep it in sync with the other two — which held 11 and 15
-    entries respectively while this one held 15. The instruction to stay in
-    sync is what a shared function is for.
+    Uses the same derived import as ``database.init_db()`` and ``migrations/alembic/env.py``. A hand-written
+    copy of the module list would drift from the other two.
     """
     from database import Base
     from model_registry import import_all_models
@@ -117,14 +105,10 @@ def _create_all_against(engine: Engine) -> None:
     Base.metadata.create_all(bind=engine)
 
 
-# EMPTIED BY SPRINT 797 — keep them empty.
+# KEEP THESE EMPTY.
 #
-# These held four tables and six columns that the ORM defined and no migration
-# created. They were recorded as documented exceptions in Sprint 737 and filed
-# for Sprint 738, which then sat for a year recorded as blocked on a production
-# connection string. It was not blocked: production was built by `create_all()`
-# from `Base.metadata`, so it already held every one of those objects, and
-# writing the DDL needed no database read.
+# They would hold tables and columns that the ORM defines and no migration creates. Writing the missing DDL
+# needs no database read, so there is no reason to park an entry here.
 #
 # Migration `c9e4a1b73f20` creates all ten, guarded by an inspector so it is a
 # no-op against production and a catch-up against a chain-built database.
@@ -141,8 +125,7 @@ PRE_EXISTING_DRIFT_COLUMNS: dict[str, frozenset[str]] = {}
 
 
 def _table_columns(engine: Engine) -> dict[str, set[str]]:
-    """Return ``{table_name: {column_name, ...}, ...}`` skipping bookkeeping
-    tables and pre-existing documented drift (Sprint 738 backlog)."""
+    """Return ``{table_name: {column_name, ...}, ...}`` skipping bookkeeping tables and documented drift."""
     inspector = inspect(engine)
     skip = {"alembic_version"} | PRE_EXISTING_DRIFT_TABLES
     return {
@@ -217,7 +200,7 @@ def test_alembic_head_matches_base_metadata(tmp_path):
 
 
 # =============================================================================
-# Sprint 797 additions
+# Foreign keys and init_db()
 # =============================================================================
 
 
@@ -239,10 +222,7 @@ def _foreign_keys(engine: Engine) -> dict[str, set[tuple[str, str, str]]]:
 def test_drift_allowlists_stay_empty():
     """An allow-list is the weakest guard: it fails silently and forever.
 
-    Sprint 737 recorded four tables and six columns here as documented
-    exceptions pending Sprint 738. Sprint 738 then sat for a year, recorded as
-    blocked on a production connection string it did not need. Migration
-    ``c9e4a1b73f20`` created all ten.
+    No table or column may be excused here: every object the ORM defines needs a migration.
 
     If you are adding an entry, write the migration instead. If you truly
     cannot, this test failing is the point — the exception has to be argued
@@ -261,18 +241,13 @@ def test_drift_allowlists_stay_empty():
 def test_alembic_head_matches_base_metadata_foreign_keys(tmp_path):
     """Foreign keys, which the name/column comparison above cannot see.
 
-    Three were missing before Sprint 797 — ``engagements.completed_by`` and
-    the two ``archived_by`` columns — and nothing reported it, because the
-    test next door compares column *names* under a docstring that claimed to
-    compare the schema.
+    Foreign keys need their own check: the test next door compares column *names*, so a missing foreign key
+    would go unreported.
 
-    **This has to run in a subprocess, for the same reason
-    ``test_init_db_alone_creates_every_table`` below does, and the first
-    version did not.** Sprint 797 learned that lesson for that test and not
-    for this one, and CI caught it the first time this branch was pushed:
-    green on both SQLite jobs, red on PostgreSQL 15, reporting
-    ``organizations.subscription_id``, ``tool_activities.engagement_id`` and
-    ``users.organization_id`` as "in Alembic but not in model".
+    **This has to run in a subprocess, for the same reason ``test_init_db_alone_creates_every_table`` below
+    does.** In process it is green on SQLite and red on PostgreSQL, reporting
+    ``organizations.subscription_id``, ``tool_activities.engagement_id`` and ``users.organization_id`` as
+    "in Alembic but not in model".
 
     Those three are exactly the ORM's ``use_alter=True`` foreign keys — the
     ones that exist to break the ``organizations -> users -> subscriptions``
@@ -289,12 +264,12 @@ def test_alembic_head_matches_base_metadata_foreign_keys(tmp_path):
     on the PostgreSQL job that pass takes the ALTER path and leaves the shared
     metadata in a state where a *subsequent* ``create_all()`` against SQLite no
     longer emits the three constraints at all. Both halves of this test use
-    SQLite temp files, so the models half silently lost three foreign keys that
-    the ORM does declare and the chain does create.
+    SQLite temp files, so the models half would silently lose three foreign keys
+    that the ORM does declare and the chain does create.
 
-    The drift was never real. The measurement was contaminated by another
-    fixture's dialect, which is precisely the failure mode the test below
-    documents — and it is unobservable in the SQLite jobs, because there the
+    That would report a drift that is not real, because another fixture's
+    dialect contaminated the measurement — the failure mode the test below
+    documents. It is unobservable in the SQLite jobs, because there the
     earlier ``create_all()`` takes the inline path and changes nothing.
     """
     import json
@@ -365,24 +340,15 @@ def test_alembic_head_matches_base_metadata_foreign_keys(tmp_path):
 def test_init_db_alone_creates_every_table(tmp_path):
     """The assertion none of the three import lists could ever fail.
 
-    ``Dockerfile`` runs ``alembic stamp head`` — not ``upgrade`` — on a
-    database with no ``alembic_version`` table, so a brand-new environment
-    gets its schema entirely from ``init_db()``'s ``create_all()``. Before
-    Sprint 797 that call imported 11 of 15 model modules, and measured
-    results were 25 of 29 tables alone and **27 of 29** even through
-    ``import main`` (which loads every route module). The two that never
-    appeared were ``admin_audit_logs`` and ``dunning_episodes`` — and since
-    ``stamp head`` had already marked their migrations applied, no later
-    deploy would create them either.
+    ``init_db()``'s ``create_all()`` only creates the tables of the model modules that have been imported.
+    If it missed a module, a brand-new environment would lack that module's tables (``admin_audit_logs`` and
+    ``dunning_episodes`` are two that nothing else imports).
 
-    **This has to run in a subprocess, and the first version did not.**
-    ``Base.metadata`` is process-global, so by the time any in-process test
-    calls ``init_db()`` the conftest and every previously-imported test module
-    have already registered all 29 tables. Reverting ``init_db()`` to its
-    11-module hand list left the in-process version of this test **green** —
-    it was measuring import order, not the function. A clean interpreter that
-    imports only ``database`` is the only way to observe what ``init_db()``
-    guarantees on its own.
+    **This has to run in a subprocess.** ``Base.metadata`` is process-global, so by the time any in-process
+    test calls ``init_db()`` the conftest and every previously-imported test module have already registered
+    all 29 tables. An in-process version stays **green** even when ``init_db()`` imports only some modules:
+    it measures import order, not the function. A clean interpreter that imports only ``database`` is the
+    only way to observe what ``init_db()`` guarantees on its own.
     """
     import json
     import subprocess
@@ -425,17 +391,15 @@ def test_init_db_alone_creates_every_table(tmp_path):
 def test_model_registry_is_what_init_db_and_env_py_both_use():
     """One list, not three.
 
-    The three copies previously held 11, 15 and 15 entries. This asserts the
-    single derived source is non-empty and sees every module that defines an
-    ORM model — the AST cross-check lives in ``tests/test_model_registry.py``.
+    This asserts the single derived source is non-empty and sees every module that defines an ORM model —
+    the AST cross-check lives in ``tests/test_model_registry.py``.
     """
     from model_registry import model_module_names
 
     names = model_module_names()
     assert len(names) >= 15, f"model registry found only {len(names)} modules: {names}"
     assert "models" in names
-    # The four that init_db() used to omit. Named explicitly because they are
-    # the ones whose absence was invisible for a year.
+    # Named explicitly because no route imports them, so their absence would be invisible.
     for omitted in (
         "admin_audit_model",
         "dunning_model",

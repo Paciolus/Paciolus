@@ -1,4 +1,4 @@
-"""Sprint 852 (security review L6): share and invite tokens never reach the access log.
+"""Share and invite tokens never reach the access log.
 
 Gunicorn's own access log (``--access-logfile -``) is removed from the
 Dockerfile, which leaves HttpMetricsMiddleware as the only access log. It
@@ -42,8 +42,7 @@ def _app() -> FastAPI:
     ],
 )
 def test_urlsafe_tokens_are_redacted(path, expected):
-    # The real token format, including the - and _ characters the old hex-only
-    # pattern could not match.
+    # The real token format, including the - and _ characters a hex-only pattern cannot match.
     token = secrets.token_urlsafe(32)
     token = "-_" + token[2:]
     assert _redact_path(path.replace("TOKEN", token)) == expected

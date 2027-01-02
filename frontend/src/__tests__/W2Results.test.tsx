@@ -1,5 +1,5 @@
 /**
- * Sprint 826 (W1/W2): the W-2 results view must show catch-up checks that
+ * The W-2 results view must show catch-up checks that
  * could not run — never a silent skip.
  */
 import { W2Results } from '@/components/w2Reconciliation/W2Results'
@@ -56,7 +56,7 @@ describe('W2Results — checks not run', () => {
   })
 })
 
-describe('W2Results — Sprint 855 W-3 and Form 941 tie-out', () => {
+describe('W2Results — W-3 and Form 941 tie-out', () => {
   it('says there is no W-3 instead of showing zero totals', () => {
     render(<W2Results result={{ ...baseResult, w3_totals: null, summary: { employee_count: 3 } }} />)
     expect(screen.getByText(/No draft W-2s supplied/)).toBeInTheDocument()

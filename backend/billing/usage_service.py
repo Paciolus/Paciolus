@@ -1,5 +1,5 @@
 """
-Usage service — Sprint 519 Phase 5
+Usage service
 
 Extracts usage/entitlement calculation from the billing route layer.
 """
@@ -23,7 +23,7 @@ class UsageStats:
 def get_usage_stats(db: Session, user_id: int, user_tier_value: str) -> UsageStats:
     """Calculate current usage stats for entitlement display.
 
-    Sprint 790: uploads come from the same function the quota gate uses
+    Uploads come from the same function the quota gate uses
     (``shared.entitlement_checks.uploads_used_this_period``), so the number a
     user is shown is the number they are blocked on.
     """
@@ -37,7 +37,7 @@ def get_usage_stats(db: Session, user_id: int, user_tier_value: str) -> UsageSta
 
     uploads_used = uploads_used_this_period(db, user_id)
 
-    # Count clients (Sprint 920: archived ones do not count)
+    # Count clients (archived ones do not count)
     clients_used = (
         db.query(func.count(Client.id)).filter(Client.user_id == user_id, Client.archived_at.is_(None)).scalar()
     ) or 0

@@ -1,13 +1,10 @@
 """
-Fixed Asset Testing Memo PDF Generator (Sprint 115, simplified Sprint 157,
-enriched Sprint 502)
+Fixed Asset Testing Memo PDF Generator
 
 Config-driven wrapper around shared memo template.
 Domain: IAS 16 / ISA 500 / ISA 540 / PCAOB AS 2501.
 
-Sprint 502: Added high-severity detail tables (BUG-03), roll-forward (IMP-01),
-depreciation rate analysis (IMP-02), fully depreciated dollar value (IMP-03),
-category summary (IMP-04), lease indicator (BUG-04), PP&E ampersand fix (BUG-01).
+Includes high-severity detail tables, fully depreciated dollar value and the lease indicator.
 """
 
 from typing import Any, Optional
@@ -18,8 +15,10 @@ from reportlab.platypus import Spacer, Table, TableStyle
 from pdf import LedgerRule
 from shared.drill_down import format_currency
 from shared.framework_resolution import ResolvedFramework
+from shared.high_severity_detail import high_detail_tests, high_heading_counts, truncation_note
 from shared.memo_base import build_scope_section
 from shared.memo_template import TestingMemoConfig, _roman, generate_testing_memo
+from shared.methodology_record import standard_citation, standard_from_registry, standard_label
 from shared.report_styles import ledger_table_style
 from shared.safe_paragraph import Paragraph, user_text
 
@@ -28,27 +27,27 @@ FA_TEST_DESCRIPTIONS = {
     "missing_fields": "Flags fixed asset entries missing critical register fields (cost, identifier, acquisition date), a data completeness anomaly indicator.",
     "negative_values": "Flags assets with negative cost or negative accumulated depreciation, indicating data entry errors or improper adjustments.",
     "over_depreciation": "Flags assets where accumulated depreciation exceeds original cost by more than 1%, indicating possible calculation errors or improper depreciation entries.",
-    "useful_life_outliers": "Flags assets with useful life estimates outside 0.5–50 years (Paciolus default bounds, configurable). Useful life is an accounting estimate (ISA 540); the bounds themselves are a Paciolus convention, not set by ISA 540.",
+    "useful_life_outliers": "Flags assets with useful life estimates below {useful_life_min_years} or above {useful_life_max_years} years. Useful life is an accounting estimate (ISA 540); the bounds are a Paciolus convention, not set by ISA 540.",
     "cost_zscore_outliers": (
         "Uses z-score analysis to identify fixed assets with acquisition costs that "
         "are statistically unusual relative to the population distribution. Assets "
-        "exceeding the configured z-score threshold from the mean cost are flagged for review "
+        "{zscore_threshold} or more standard deviations from the mean cost are flagged for review "
         "as potential overstatement or data entry anomalies."
     ),
-    "age_concentration": "Flags disproportionate concentration of total asset cost in a single acquisition year, indicating potential bulk capitalization anomalies.",
+    "age_concentration": "Flags concentration of more than {age_concentration_threshold_pct} of total asset cost in a single acquisition year, indicating potential bulk capitalization anomalies.",
     "duplicate_assets": "Flags assets with identical cost, description, and acquisition date \u2014 potential duplicate capitalization or double-counting.",
     "residual_value_anomalies": (
-        "Flags assets whose recorded residual (salvage) value exceeds 30% of original "
-        "cost (a Paciolus default, configurable), or is negative. Residual value is an "
-        "accounting estimate (ISA 540); the 30% bound is a Paciolus convention, not set by ISA 540."
+        "Flags assets whose recorded residual (salvage) value exceeds {residual_max_pct} of "
+        "original cost, or is negative. Residual value is an "
+        "accounting estimate (ISA 540); the {residual_max_pct} bound is a Paciolus convention, not set by ISA 540."
     ),
     "lease_indicators": (
-        "Scans asset descriptions for keywords suggesting operating or finance leases "
-        "(lease, ROU, right-of-use, leasehold). Flagged items should be confirmed for "
-        "proper ASC 842 / IFRS 16 right-of-use asset treatment."
+        "Scans asset descriptions for a fixed list of terms that suggest a lease "
+        "arrangement. Flagged items should be confirmed for proper lease accounting "
+        "under ASC 842 / IFRS 16."
     ),
     "depreciation_recalc": (
-        "Sprint 682: Recalculates expected depreciation from cost, residual value, "
+        "Recalculates expected depreciation from cost, residual value, "
         "useful life, and depreciation method. Flags variance >5% (straight-line) "
         "or >15% (double-declining balance) from expected accumulated depreciation "
         "per IAS 16 / ASC 360."
@@ -67,35 +66,34 @@ _FA_CONFIG = TestingMemoConfig(
     methodology_intro=(
         "The following automated tests were applied to the fixed asset register "
         "with reference to professional auditing standards "
-        "(ASC 360-10: Property, Plant, and Equipment, "
-        "ISA 500: Audit Evidence, ISA 540: Auditing Accounting Estimates \u2014 "
+        f"({standard_citation('ASC 360-10')}, "
+        f"{standard_citation('ISA 500')}, {standard_citation('ISA 540')} \u2014 "
         "depreciation methods, useful life, and residual value estimation, "
-        "PCAOB AS 2501: Auditing Accounting Estimates). "
+        f"{standard_citation('AS 2501')}). "
         "Results represent fixed asset anomaly indicators, not depreciation adequacy conclusions:"
     ),
-    isa_reference="ISA 500 (Audit Evidence) and ISA 540 (Auditing Accounting Estimates)",
+    isa_reference=(
+        f"{standard_label('ISA 500')} ({standard_from_registry('ISA 500').title}) and {standard_label('ISA 540')}"
+    ),
     tool_domain="fixed_asset_testing",
-    tool="fixed_asset_testing",  # Sprint 887 (OUT-17): procedure library key
+    tool="fixed_asset_testing",  # Procedure library key
 )
 
 _MAX_DETAIL_ROWS = 20
 
 
 def _format_fa_finding(finding: Any) -> str:
-    """Format FA finding — enriches fully depreciated finding with dollar value (IMP-03)."""
+    """Format FA finding — enriches fully depreciated finding with dollar value."""
     text = str(finding)
     return text
 
 
-# Sprint 886: the roll-forward, depreciation-rate and category-composition
-# sections were removed. They read register totals, additions, disposals, TB
-# PP&E, depreciation expense, a prior-period rate, a category summary and a
-# period label that the fixed-asset engine never computes (the export model
-# dropped them too), so they printed only in the sample memo — with an "FY2025"
-# fallback label. The tool has no data for them.
+# There is no roll-forward, depreciation-rate or category-composition section: the fixed-asset engine does
+# not compute the register totals, additions, disposals, TB PP&E, depreciation expense, prior-period rate or
+# category summary they need.
 
 # ─────────────────────────────────────────────────────────────────────
-# HIGH SEVERITY DETAIL TABLES (BUG-03)
+# HIGH SEVERITY DETAIL TABLES
 # ─────────────────────────────────────────────────────────────────────
 
 _DETAIL_PROCEDURES = {
@@ -270,14 +268,11 @@ def _build_high_severity_detail(
     result: dict[str, Any],
     section_counter: int,
 ) -> int:
-    """BUG-03: Build High Severity Asset Detail section."""
+    """Build High Severity Asset Detail section."""
     test_results = result.get("test_results", [])
 
-    high_tests = [
-        tr
-        for tr in test_results
-        if tr.get("severity") == "high" and tr.get("entries_flagged", 0) > 0 and tr.get("flagged_entries")
-    ]
+    # Tests with HIGH entries, each entry by its own severity.
+    high_tests = high_detail_tests(test_results)
 
     if not high_tests:
         return section_counter
@@ -286,20 +281,19 @@ def _build_high_severity_detail(
     story.append(Paragraph(f"{user_text(label)}. High Severity Asset Detail", styles["MemoSection"]))
     story.append(LedgerRule(doc_width))
 
-    for tr in high_tests:
+    for tr, flagged in high_tests:
         test_key = tr.get("test_key", "")
-        flagged = tr.get("flagged_entries", [])
-        count = tr.get("entries_flagged", 0)
+        count = high_heading_counts(tr, flagged)
 
         title = _DETAIL_TABLE_TITLES.get(
             test_key,
             f"{tr.get('test_name', '')} \u2014 Asset Detail",
         )
-        story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)} items)</b>", styles["MemoBody"]))
+        story.append(Paragraph(f"<b>{user_text(title)} ({user_text(count)})</b>", styles["MemoBody"]))
         story.append(Spacer(1, 4))
 
         if not flagged:
-            # BUG-007: entries_flagged > 0 but flagged_entries not populated
+            # entries_flagged > 0 but flagged_entries not populated
             story.append(
                 Paragraph(
                     f"<i>No entry-level detail available for: {user_text(title)}</i>",
@@ -311,7 +305,7 @@ def _build_high_severity_detail(
             if builder:
                 builder(story, styles, flagged)
             else:
-                # BUG-007 fix: generic detail table for tests without a dedicated builder
+                # Generic detail table for tests without a dedicated builder
                 gen_data = [
                     [
                         Paragraph("Asset ID", styles["MemoTableHeader"]),
@@ -344,6 +338,10 @@ def _build_high_severity_detail(
                 gen_table.setStyle(TableStyle(ledger_table_style() + [("ALIGN", (3, 0), (3, -1), "RIGHT")]))
                 story.append(gen_table)
 
+        # A cut table says how many of the test's HIGH entries it shows.
+        note = truncation_note(tr, flagged, _MAX_DETAIL_ROWS) if test_key not in ("duplicate_assets",) else None
+        if note:
+            story.append(Paragraph(f"<i>{user_text(note)}</i>", styles["MemoBodySmall"]))
         procedure = _DETAIL_PROCEDURES.get(test_key, "")
         if procedure:
             story.append(Paragraph(f"<i>{user_text(procedure)}</i>", styles["MemoBodySmall"]))
@@ -404,6 +402,6 @@ def generate_fixed_asset_testing_memo(
         build_scope=_fa_scope,
         build_extra_sections=_build_high_severity_detail,
         format_finding=_format_fa_finding,
-        resolved_framework=resolved_framework,  # Sprint 886 (OUT-18)
+        resolved_framework=resolved_framework,
         include_signoff=include_signoff,
     )

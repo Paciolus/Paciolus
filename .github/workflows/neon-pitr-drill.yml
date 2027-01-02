@@ -1,4 +1,4 @@
-# Neon PITR restore drill — Sprint 909 (Sprint 778 remainder).
+# Neon PITR restore drill
 #
 # The weekly integrity check reads Neon's PITR window; the monthly DR test
 # restores the R2 dump. Neither restored from Neon's history. This does
@@ -42,7 +42,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # pin: v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.15"
 
       - run: pip install -q -r scripts/requirements-backup.txt
 

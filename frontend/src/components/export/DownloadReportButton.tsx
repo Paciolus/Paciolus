@@ -2,8 +2,11 @@
 
 import { useState, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import type { EngagementMetadata } from '@/components/diagnostic/EngagementDetailsPanel'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import type { AuditResult } from '@/types/diagnostic'
 import { apiDownload, downloadBlob } from '@/utils/apiClient'
+import { diagnosticCoverFields } from '@/utils/engagementCoverFields'
 import { buildExportFilename } from '@/utils/exportFilenames'
 import { RESOLVE_ENTER } from '@/utils/motionTokens'
 
@@ -12,15 +15,17 @@ interface DownloadReportButtonProps {
   filename: string
   disabled?: boolean
   token?: string | null
-  /** Sprint 649: tool identifier used in the dynamic download filename. */
+  /** Tool identifier used in the dynamic download filename. */
   toolName?: string
-  /** Sprint 649: optional client name appended to the filename. */
+  /** Optional client name appended to the filename. */
   clientName?: string | null
+  /** Engagement Details printed on the PDF cover (blank → "—"). */
+  engagementMetadata?: EngagementMetadata | null
 }
 
 
 /**
- * DownloadReportButton - Sprint 18 Export Component
+ * DownloadReportButton - Export Component
  *
  * Premium "Export Diagnostic Summary" button with animated loading state.
  * Follows Oat & Obsidian design system.
@@ -30,7 +35,7 @@ interface DownloadReportButtonProps {
  * - Framer-motion transitions
  * - Triggers browser download on completion
  *
- * Sprint 18 Terminology: "Download Report" → "Export Diagnostic Summary"
+ * Terminology: "Export Diagnostic Summary", not "Download Report"
  */
 export function DownloadReportButton({
   auditResult,
@@ -39,6 +44,7 @@ export function DownloadReportButton({
   token,
   toolName = 'TB_Diagnostic',
   clientName = null,
+  engagementMetadata = null,
 }: DownloadReportButtonProps) {
   const [isGenerating, setIsGenerating] = useState(false)
   const [isComplete, setIsComplete] = useState(false)
@@ -54,6 +60,13 @@ export function DownloadReportButton({
     }, 1500)
   }, [])
 
+  // One request for the download and the Share link control.
+  const requestReport = () =>
+    apiDownload('/export/pdf', token ?? null, {
+      method: 'POST',
+      body: { ...auditResult, ...diagnosticCoverFields(engagementMetadata), filename } as Record<string, unknown>,
+    })
+
   const handleDownload = async () => {
     if (isGenerating || isComplete || disabled) return
 
@@ -61,17 +74,7 @@ export function DownloadReportButton({
     setError(null)
 
     try {
-      // Prepare the request body
-      const requestBody = {
-        ...auditResult,
-        filename,
-      }
-
-      const { blob, filename: downloadFilename, error: downloadError, ok } = await apiDownload(
-        '/export/pdf',
-        token ?? null,
-        { method: 'POST', body: requestBody as Record<string, unknown> }
-      )
+      const { blob, filename: downloadFilename, error: downloadError, ok } = await requestReport()
 
       if (!ok || !blob) {
         throw new Error(downloadError || 'Failed to generate report')
@@ -119,6 +122,7 @@ export function DownloadReportButton({
 
   return (
     <div className="flex flex-col items-start gap-2">
+      <div className="flex items-center gap-3">
       <motion.button
         onClick={handleDownload}
         disabled={disabled || isGenerating}
@@ -231,6 +235,14 @@ export function DownloadReportButton({
           )}
         </AnimatePresence>
       </motion.button>
+      {/* Professional and Enterprise only (hidden for other plans). */}
+      <ShareLinkControl
+        toolName={toolName}
+        options={[{ format: 'pdf', label: 'Diagnostic summary (PDF)' }]}
+        runExport={() => requestReport()}
+        disabled={disabled || isGenerating}
+      />
+      </div>
 
       {/* Error message */}
       <AnimatePresence>

@@ -1,10 +1,8 @@
 """
-Paciolus — Going Concern Indicator Profile Engine
-Sprint 360: Phase XLIX — ISA 570
-Sprint 685: expanded indicator set + test consolidation.
+Paciolus — Going Concern Indicator Profile Engine (ISA 570).
 
 Aggregates TB + optional cash-flow signals into ISA 570 going concern
-indicators. Deterministic tests (Sprint 685 post-consolidation):
+indicators. Deterministic tests:
 
 1. Net liability position — total liabilities exceed total assets
 2. Working capital deficit — merged from the prior current-ratio and
@@ -13,7 +11,7 @@ indicators. Deterministic tests (Sprint 685 post-consolidation):
    dollar-magnitude output — more informative for GC than the ratio.
 3. Net loss / recurring losses — a loss in the current period is reported as
    "Net Loss"; it is called "Recurring Losses" only when the prior period also
-   shows a loss (Sprint 898 A-F8: one period cannot show recurrence)
+   shows a loss (one period cannot show recurrence)
 4. Revenue decline — period-over-period revenue decrease
 5. High leverage — debt-to-equity ratio above 3.0
 6. Negative operating cash flow — optional; runs when
@@ -38,13 +36,15 @@ Guardrail: Descriptive metrics only — factual observations, no
 conclusions. This analysis does NOT constitute an audit opinion on
 going concern. All computation is ephemeral (zero-storage compliance).
 
-ISA 570 (Going Concern) application material (examples of events or conditions;
-Sprint 837 removed unconfirmed paragraph numbers), IAS 1.25–26 (IAS 8 from 2027).
-The 3.0 leverage and 10% revenue-decline thresholds are Paciolus conventions.
+ISA 570 (Going Concern) application material (examples of events or conditions), IAS 1.25–26 (IAS 8 from
+2027). The 3.0 leverage and 10% revenue-decline thresholds are Paciolus conventions.
 """
 
 from dataclasses import dataclass, field
 from typing import Optional
+
+import standards_registry
+from shared.plurals import counted
 
 
 def _usd(value: float) -> str:
@@ -57,6 +57,12 @@ NEAR_ZERO = 1e-10
 # Thresholds
 LEVERAGE_THRESHOLD = 3.0
 REVENUE_DECLINE_THRESHOLD = 0.10  # 10% decline triggers indicator
+# Where a triggered indicator is "high" rather than "medium".
+LEVERAGE_HIGH = 5.0
+REVENUE_DECLINE_HIGH = 0.25
+WORKING_CAPITAL_HIGH_DIVISOR = 2  # a deficit above current assets divided by this
+CASH_FLOW_HIGH_MATERIALITY_MULTIPLE = 2
+COVENANT_HIGH_BREACHES = 2
 
 DISCLAIMER = (
     "IMPORTANT: This analysis presents factual financial metrics only and does "
@@ -70,13 +76,14 @@ DISCLAIMER = (
     "litigation, non-compliance with capital requirements, and inability to "
     "obtain essential financing. Auditors must evaluate those categories "
     "independently. No automated analysis replaces the auditor's professional "
-    "judgment under ISA 570 (Revised 2024). For periods beginning before 15 December 2026, the earlier versions apply."
+    f"judgment under {standards_registry.get('ISA 570').edition}. "
+    f"{standards_registry.get('ISA 570').edition}: {standards_registry.get('ISA 570').revision_note}"
 )
 
 
 @dataclass(frozen=True)
 class CovenantThresholds:
-    """Sprint 685: auditor-configurable covenant thresholds.
+    """Auditor-configurable covenant thresholds.
 
     Only thresholds set to a non-None value are evaluated. A breach fires
     one indicator; the narrative names which specific floor/ceiling
@@ -132,12 +139,10 @@ class GoingConcernReport:
     prior_period_available: bool = False
     narrative: str = ""
     disclaimer: str = DISCLAIMER
-    # Sprint 931 (evaluation 2026-12-11 P1-1): accounts the classifier left
-    # "unknown" are outside every total these indicators read. ``evaluated`` is
-    # False when their balance exceeds materiality — the indicators are then not
-    # computed, because they could state a loss, a deficit or negative equity
-    # the trial balance does not show. ``unclassified_note`` says why, or (when
-    # evaluated) what the figures leave out.
+    # Accounts the classifier left "unknown" are outside every total these indicators read. ``evaluated`` is
+    # False when their balance exceeds materiality — the indicators are then not computed, because they
+    # could state a loss, a deficit or negative equity the trial balance does not show.
+    # ``unclassified_note`` says why, or (when evaluated) what the figures leave out.
     evaluated: bool = True
     unclassified_note: str = ""
 
@@ -195,7 +200,7 @@ def _test_working_capital_deficit(
     current_assets: float,
     current_liabilities: float,
 ) -> GoingConcernIndicator:
-    """Sprint 685: merged test for liquidity risk.
+    """Merged test for liquidity risk.
 
     The prior implementation had two separate tests — "Current Ratio < 1.0"
     and "Negative Working Capital" — that were mathematically equivalent:
@@ -233,7 +238,7 @@ def _test_working_capital_deficit(
         # Severity escalates when the deficit is more than half of current
         # assets (i.e., current liabilities are more than 1.5× current
         # assets) — indicates severe liquidity stress.
-        severity = "high" if deficit > max(current_assets / 2, NEAR_ZERO) else "medium"
+        severity = "high" if deficit > max(current_assets / WORKING_CAPITAL_HIGH_DIVISOR, NEAR_ZERO) else "medium"
         description = (
             f"Working capital deficit of {_usd(deficit)} "
             f"(current assets {_usd(current_assets)} vs. current "
@@ -258,7 +263,7 @@ def _test_negative_operating_cash_flow(
     operating_cash_flow: float,
     materiality_threshold: float,
 ) -> GoingConcernIndicator:
-    """Sprint 685: negative operating cash flow (an ISA 570 example indicator).
+    """Negative operating cash flow (an ISA 570 example indicator).
 
     Distinct from "recurring losses" because accrual-basis losses can
     co-exist with positive cash flow (e.g., depreciation-heavy businesses),
@@ -298,7 +303,7 @@ def _test_negative_operating_cash_flow(
 
     # Materially negative OCF — severity scales with magnitude relative to
     # materiality (2× materiality = high, otherwise medium).
-    severity = "high" if abs_deficit > 2 * materiality_threshold else "medium"
+    severity = "high" if abs_deficit > CASH_FLOW_HIGH_MATERIALITY_MULTIPLE * materiality_threshold else "medium"
     return GoingConcernIndicator(
         indicator_name="Negative Operating Cash Flow",
         triggered=True,
@@ -323,7 +328,7 @@ def _test_covenant_breach(
     interest_expense: Optional[float],
     thresholds: CovenantThresholds,
 ) -> GoingConcernIndicator:
-    """Sprint 685: debt-covenant breach indicator (an ISA 570 example indicator).
+    """Debt-covenant breach indicator (an ISA 570 example indicator).
 
     Takes auditor-supplied covenant floors/ceilings and flags the FIRST
     breach found (breaches compound; the auditor memo lists them all
@@ -354,9 +359,8 @@ def _test_covenant_breach(
 
     if thresholds.max_debt_to_equity is not None:
         if total_equity < NEAR_ZERO and total_liabilities > 0:
-            # Sprint 898 (council A-F2): with zero or negative equity the ratio is
-            # negative or undefined, so ``dte > ceiling`` was never true — a firm
-            # with liabilities and a deficit passed every leverage covenant.
+            # With zero or negative equity the ratio is negative or undefined, so ``dte > ceiling`` is never
+            # true and a firm with liabilities and a deficit would pass every leverage covenant.
             breaches.append(
                 f"debt-to-equity undefined: equity is {total_equity:,.2f} (zero or negative) against liabilities "
                 f"of {total_liabilities:,.2f}, which breaches any debt-to-equity ceiling "
@@ -369,7 +373,7 @@ def _test_covenant_breach(
 
     if breaches:
         # Multiple concurrent breaches = high severity; single breach = medium.
-        severity = "high" if len(breaches) >= 2 else "medium"
+        severity = "high" if len(breaches) >= COVENANT_HIGH_BREACHES else "medium"
         description = (
             f"{len(breaches)} debt-covenant breach"
             + ("es" if len(breaches) > 1 else "")
@@ -402,8 +406,8 @@ def _test_recurring_losses(
     """Test 4: Net loss in the current period; "Recurring Losses" only when the
     prior period also recorded a loss.
 
-    Sprint 898 (A-F8): a single period cannot show that losses recur, so a
-    current-period loss without a prior-period loss is named "Net Loss".
+    A single period cannot show that losses recur, so a current-period loss without a prior-period loss is
+    named "Net Loss".
     """
     net_income = total_revenue - total_expenses
     current_loss = net_income < -NEAR_ZERO
@@ -466,13 +470,16 @@ def _test_revenue_decline(
     triggered = change_pct < -REVENUE_DECLINE_THRESHOLD
 
     if triggered:
-        severity = "high" if change_pct < -0.25 else "medium"
+        severity = "high" if change_pct < -REVENUE_DECLINE_HIGH else "medium"
         description = (
             f"Revenue declined {abs(change_pct) * 100:.1f}% from {_usd(prior_revenue)} to {_usd(total_revenue)}."
         )
     else:
         severity = "low"
-        direction = "increased" if change_pct > NEAR_ZERO else "remained stable"
+        if round(change_pct * 100, 1) == 0:
+            direction = "remained stable"
+        else:
+            direction = "increased" if change_pct > 0 else "decreased"
         description = (
             f"Revenue {direction} ({change_pct * 100:+.1f}%) from {_usd(prior_revenue)} to {_usd(total_revenue)}."
         )
@@ -494,9 +501,8 @@ def _test_high_leverage(
 ) -> GoingConcernIndicator:
     """Test 6: High leverage — debt-to-equity ratio above 3.0.
 
-    Sprint 898 (A-F8): negative equity is already the Net Liability Position
-    indicator. When that indicator fired, this one reports the condition but
-    does not count it a second time.
+    Negative equity is already the Net Liability Position indicator. When that indicator fires, this one
+    reports the condition but does not count it a second time.
     """
     if abs(total_equity) < NEAR_ZERO:
         triggered = total_liabilities > NEAR_ZERO
@@ -530,7 +536,7 @@ def _test_high_leverage(
     triggered = dte > LEVERAGE_THRESHOLD
 
     if triggered:
-        severity = "high" if dte > 5.0 else "medium"
+        severity = "high" if dte > LEVERAGE_HIGH else "medium"
         description = (
             f"Debt-to-equity ratio is {dte:.2f} "
             f"(total liabilities {_usd(total_liabilities)} / "
@@ -592,25 +598,25 @@ def compute_going_concern_profile(
         prior_revenue: Optional prior-period revenue for recurring-losses
             and revenue-decline tests.
         prior_expenses: Optional prior-period expenses for recurring-losses.
-        operating_cash_flow: Sprint 685 — optional. When supplied and the
+        operating_cash_flow: optional. When supplied and the
             entity has negative OCF exceeding materiality, the negative-OCF
             indicator fires.
         materiality_threshold: The cash-flow test's sub-materiality filter
-            (pass 0 to flag any negative OCF) and, since Sprint 931, the limit
+            (pass 0 to flag any negative OCF) and the limit
             on unclassified balances above which no indicator is evaluated.
-        covenant_thresholds: Sprint 685 — optional. Auditor-configurable
+        covenant_thresholds: optional. Auditor-configurable
             loan-covenant floors/ceilings. When supplied, the covenant
             breach indicator evaluates.
         operating_income: Needed only if
             ``covenant_thresholds.min_interest_coverage`` is set.
         interest_expense: Needed only if
             ``covenant_thresholds.min_interest_coverage`` is set.
-        unclassified_count: Sprint 931 — accounts with a non-zero balance left
+        unclassified_count: Accounts with a non-zero balance left
             out of every total above because their category is unknown.
-        unclassified_abs_balance: Sprint 931 — the sum of those accounts'
+        unclassified_abs_balance: The sum of those accounts'
             absolute balances. Above ``materiality_threshold`` the indicators
             are not evaluated; at or below it they are, with a note.
-        current_basis_note: Sprint 936 — the ratio engine's debt-basis disclosure
+        current_basis_note: The ratio engine's debt-basis disclosure
             (loans with no term in the name are non-current), appended to the
             working-capital indicator's description.
 
@@ -619,10 +625,10 @@ def compute_going_concern_profile(
     """
     prior_available = prior_revenue is not None and prior_expenses is not None
 
-    # Sprint 931 (P1-1): an unknown account could belong to any side — asset,
+    # An unknown account could belong to any side — asset,
     # liability, equity, revenue or expense — so no indicator is safe from it.
-    # On the 2026-12-11 nonprofit TB six unclassified accounts turned a $40,000
-    # surplus into a stated "$180,000 net loss" and "negative equity".
+    # A few unclassified accounts can turn a surplus into a stated net loss and
+    # "negative equity".
     unclassified_note = ""
     if unclassified_count > 0:
         noun = "account" if unclassified_count == 1 else "accounts"
@@ -650,7 +656,7 @@ def compute_going_concern_profile(
             )
         unclassified_note = f"{excluded}. Their balance is within materiality ({_usd(materiality_threshold)})."
 
-    # Check if we have any meaningful data. After the unclassified check (Codex #422):
+    # Check if we have any meaningful data. After the unclassified check:
     # when every account is unclassified the totals are all zero, and that must read
     # "not evaluated", not "no indicators".
     all_zero = (
@@ -679,12 +685,11 @@ def compute_going_concern_profile(
     )
     indicators.append(net_liability)
 
-    # Test 2 (Sprint 685 — consolidated): Working Capital Deficit.
-    # Prior implementation ran Current Ratio AND Negative Working Capital
-    # as two tests; they were mathematically equivalent and double-counted.
+    # Test 2: Working Capital Deficit. Current Ratio and Negative Working Capital are mathematically
+    # equivalent, so they are one test, not two.
     working_capital = _test_working_capital_deficit(current_assets, current_liabilities)
     if current_basis_note:
-        # Sprint 936 (Sprint 933 follow-up): the current / non-current split rests on account names;
+        # The current / non-current split rests on account names;
         # loans with no term in the name are counted non-current. The indicator says so.
         working_capital.description = f"{working_capital.description} {current_basis_note}"
     indicators.append(working_capital)
@@ -708,7 +713,7 @@ def compute_going_concern_profile(
         _test_high_leverage(total_liabilities, total_equity, net_liability_flagged=net_liability.triggered)
     )
 
-    # Sprint 685 Test 6: negative operating cash flow (optional). Only
+    # Test 6: negative operating cash flow (optional). Only
     # runs when OCF is supplied — otherwise we can't derive it from a
     # trial balance alone.
     if operating_cash_flow is not None:
@@ -719,7 +724,7 @@ def compute_going_concern_profile(
             )
         )
 
-    # Sprint 685 Test 7: covenant breach (optional). Only runs when
+    # Test 7: covenant breach (optional). Only runs when
     # the auditor has supplied covenant thresholds for this engagement.
     if covenant_thresholds is not None:
         indicators.append(
@@ -765,11 +770,11 @@ def _build_narrative(
     """
     parts: list[str] = []
 
-    parts.append(f"{checked_count} going concern indicator(s) evaluated.")
+    parts.append(f"{counted(checked_count, 'going concern indicator')} evaluated.")
 
     if triggered_count > 0:
         triggered_names = [i.indicator_name for i in indicators if i.triggered]
-        parts.append(f"{triggered_count} indicator(s) triggered: {', '.join(triggered_names)}.")
+        parts.append(f"{counted(triggered_count, 'indicator')} triggered: {', '.join(triggered_names)}.")
     else:
         parts.append("No going concern indicators triggered.")
 

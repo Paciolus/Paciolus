@@ -1,12 +1,12 @@
 import type { LegalTocItem } from '@/components/marketing/legal'
 
 /**
- * Privacy Policy — the lines the legal layout shows around the policy (Sprint 954).
+ * Privacy Policy — the lines the legal layout shows around the policy.
  * Both are the policy's own text; `__tests__/LegalPages.test.tsx` checks the
  * headings match the page and the ids resolve.
  */
 
-/** The policy's own commitments (shown at the top of the policy since before Sprint 954). */
+/** The policy's own commitments, shown at the top of the policy. */
 export const PRIVACY_COMMITMENTS = [
   'We do not keep your uploaded files',
   'We collect only what\u0027s necessary',

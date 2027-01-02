@@ -1,5 +1,5 @@
 """
-Book-to-Tax Adjustment Engine (Sprint 635).
+Book-to-Tax Adjustment Engine.
 
 Reconciles book income (per GAAP) to taxable income by classifying
 adjustments into permanent and temporary differences, produces an
@@ -23,14 +23,15 @@ from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
 from typing import Any
 
+from shared.methodology_record import MethodologyRecord, build_methodology_record, ran
+
 CENT = Decimal("0.01")
 ZERO = Decimal("0")
 
 M3_THRESHOLD_TOTAL_ASSETS = Decimal("10000000")  # IRS Schedule M-3 trigger
 
-# Sprint 889 (CEO decision 2026-11-20, brief 14F): NOL recognition is out of scope. A loss year
-# says so and is never presented as a complete provision; every run carries the scope note,
-# because the tool has no input for carryforwards from earlier years.
+# NOL recognition is out of scope. A loss year says so and is never presented as a complete provision; every
+# run carries the scope note, because the tool has no input for carryforwards from earlier years.
 LOSS_YEAR_LIMITATION = (
     "Taxable loss for the year: no net operating loss deferred tax asset or valuation allowance has been "
     "computed, so this tax provision is not complete."
@@ -52,6 +53,9 @@ class AdjustmentDirection(str, Enum):
     SUBTRACT = "subtract"
 
 
+DIVIDENDS_RECEIVED_CODE = "dividends_received_deduction"
+
+
 # Catalog of common permanent and temporary book-to-tax differences.
 # The engine accepts either a free-form label or one of these standard
 # codes. Permanent items never reverse — they create a permanent gap
@@ -62,7 +66,9 @@ class StandardAdjustment:
     code: str
     description: str
     difference_type: DifferenceType
-    typical_direction: AdjustmentDirection
+    # None: neither direction is usual, so the user has to choose; ``direction_note`` explains the choice.
+    typical_direction: AdjustmentDirection | None
+    direction_note: str = ""
 
 
 STANDARD_ADJUSTMENTS: tuple[StandardAdjustment, ...] = (
@@ -98,8 +104,8 @@ STANDARD_ADJUSTMENTS: tuple[StandardAdjustment, ...] = (
         typical_direction=AdjustmentDirection.ADD,
     ),
     StandardAdjustment(
-        code="dividends_received_deduction",
-        description="Dividends received deduction (corporations)",
+        code=DIVIDENDS_RECEIVED_CODE,
+        description="Dividends received deduction (Form 1120 line 29b)",
         difference_type=DifferenceType.PERMANENT,
         typical_direction=AdjustmentDirection.SUBTRACT,
     ),
@@ -120,7 +126,11 @@ STANDARD_ADJUSTMENTS: tuple[StandardAdjustment, ...] = (
         code="prepaid_expenses",
         description="Prepaid expenses timing",
         difference_type=DifferenceType.TEMPORARY,
-        typical_direction=AdjustmentDirection.ADD,
+        typical_direction=None,
+        direction_note=(
+            "Subtract when tax deducts the payment before the books expense it (the 12-month rule); "
+            "add when the books expense a prepayment that tax deducted in an earlier year."
+        ),
     ),
     StandardAdjustment(
         code="accrued_vacation",
@@ -192,6 +202,28 @@ class BookToTaxConfig:
     adjustments: list[AdjustmentEntry]
     rollforward: DeferredTaxRollforwardInput = field(default_factory=DeferredTaxRollforwardInput)
     state_tax_rate: Decimal = ZERO
+
+
+@dataclass(frozen=True)
+class BookToTaxSettings:
+    """What one run applied, for its methodology record. ``None``: not supplied."""
+
+    tax_year: int | None = None
+    federal_tax_rate: Decimal | None = None
+    state_tax_rate: Decimal = ZERO
+
+
+# The steps of every run, in the order the record lists them.
+STEPS = ("schedule_m1", "schedule_m3", "deferred_tax", "tax_provision")
+
+
+def _methodology(config: BookToTaxConfig) -> MethodologyRecord:
+    from shared.methodology_specs import SPECS  # the specs read the engine's constants
+
+    applied = BookToTaxSettings(
+        tax_year=config.tax_year, federal_tax_rate=config.federal_tax_rate, state_tax_rate=config.state_tax_rate
+    )
+    return build_methodology_record(SPECS["book_to_tax"], applied, ran(*STEPS))
 
 
 # =============================================================================
@@ -305,18 +337,20 @@ class DeferredTaxRollforward:
 @dataclass
 class TaxProvision:
     taxable_income: Decimal
+    federal_taxable_income: Decimal  # taxable income less current state tax, never below zero
     current_federal_tax: Decimal
     current_state_tax: Decimal
     deferred_tax_expense: Decimal  # Change in DTL less change in DTA
     total_tax_expense: Decimal
     effective_rate: Decimal  # total_tax_expense / book_pretax_income
-    # Sprint 889 (14F): False for a loss year (no NOL asset or valuation allowance computed).
+    # False for a loss year (no NOL asset or valuation allowance computed).
     is_complete: bool = True
     limitations: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "taxable_income": str(self.taxable_income),
+            "federal_taxable_income": str(self.federal_taxable_income),
             "current_federal_tax": str(self.current_federal_tax),
             "current_state_tax": str(self.current_state_tax),
             "deferred_tax_expense": str(self.deferred_tax_expense),
@@ -335,9 +369,11 @@ class BookToTaxResult:
     schedule_m3: ScheduleM3
     deferred_tax: DeferredTaxRollforward
     tax_provision: TaxProvision
+    methodology: MethodologyRecord | None = None  # What this run applied
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"methodology": self.methodology.to_dict()} if self.methodology is not None else {}),
             "tax_year": self.tax_year,
             "entity_size": self.entity_size,
             "schedule_m1": self.schedule_m1.to_dict(),
@@ -385,8 +421,7 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
         raise BookToTaxInputError(f"Tax year must be 4-digit year between 2000 and 2099 ({config.tax_year})")
     if config.federal_tax_rate < ZERO or config.federal_tax_rate > Decimal("1"):
         raise BookToTaxInputError(f"Federal tax rate must be between 0 and 1 ({config.federal_tax_rate})")
-    # Sprint 826 (B3): the state rate had no check, so "5" (meaning 5%) produced
-    # 500% state tax and a 500% effective rate.
+    # A bound on the state rate: "5" (meaning 5%) would produce 500% state tax and a 500% effective rate.
     if config.state_tax_rate < ZERO or config.state_tax_rate > Decimal("1"):
         raise BookToTaxInputError(
             f"State tax rate must be a decimal between 0 and 1, e.g. 0.05 for 5% ({config.state_tax_rate})"
@@ -402,11 +437,10 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
 
     catalog = {s.code: s for s in STANDARD_ADJUSTMENTS}
     for entry in config.adjustments:
-        # Sprint 826 (B5): a coded adjustment must keep its catalog nature.
-        # "fines_penalties" entered as temporary/subtract reduced taxable income
-        # and created a DTL. Difference type is a property of the item; direction
-        # is checked for permanent items only — temporary ones legitimately
-        # reverse, which is why the catalog calls it the *typical* direction.
+        # A coded adjustment must keep its catalog nature. "fines_penalties" entered as temporary/subtract
+        # would reduce taxable income and create a DTL. Difference type is a property of the item; direction
+        # is checked for permanent items only — temporary ones legitimately reverse, which is why the
+        # catalog calls it the *typical* direction.
         standard = catalog.get(entry.code) if entry.code else None
         if standard is not None:
             if entry.difference_type != standard.difference_type:
@@ -495,11 +529,10 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
     ending_dta = config.rollforward.beginning_dta
     ending_dtl = config.rollforward.beginning_dtl
     if temporary_net >= ZERO:
-        # Sprint 826 (B4): a positive movement first reverses any DTL, then
-        # builds a DTA — the mirror of the branch below. Adding it straight to
-        # the DTA left a beginning $30,000 DTL untouched by a $50,000 reversal
-        # (DTA $10,500 / DTL $30,000 instead of DTL $19,500). Net was right;
-        # the gross balances were not.
+        # A positive movement first reverses any DTL, then builds a DTA — the mirror of the branch below.
+        # Adding it straight to the DTA would leave a beginning $30,000 DTL untouched by a $50,000 reversal
+        # (DTA $10,500 / DTL $30,000 instead of DTL $19,500): the net would be right and the gross balances
+        # wrong.
         if ending_dtl >= movement:
             ending_dtl = _quantise(ending_dtl - movement)
         else:
@@ -526,8 +559,11 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
     )
 
     # ── Tax provision ──
-    current_fed = _quantise(max(taxable_income, ZERO) * rate)
+    # State income tax is deductible for federal tax (IRC §164(a)(3)), so it comes off first. The state tax is
+    # on taxable income before that deduction.
     current_state = _quantise(max(taxable_income, ZERO) * config.state_tax_rate)
+    federal_base = _quantise(max(taxable_income - current_state, ZERO))
+    current_fed = _quantise(federal_base * rate)
     # Deferred tax expense = change in DTL - change in DTA.
     change_dtl = ending_dtl - config.rollforward.beginning_dtl
     change_dta = ending_dta - config.rollforward.beginning_dta
@@ -541,9 +577,19 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
 
     loss_year = taxable_income < ZERO
     limitations = ([LOSS_YEAR_LIMITATION] if loss_year else []) + [NOL_CARRYFORWARD_SCOPE_NOTE]
+    dividends_received = sum(
+        (_signed(entry) for entry in config.adjustments if entry.code == DIVIDENDS_RECEIVED_CODE), ZERO
+    )
+    if dividends_received != ZERO:
+        limitations.append(
+            "The dividends received deduction is a special deduction on Form 1120 line 29b, not a Schedule M-1 "
+            "item. Taxable income here is after it. Schedule M-1 line 10 is before it: "
+            f"${taxable_income - dividends_received:,.2f}."
+        )
 
     provision = TaxProvision(
         taxable_income=_quantise(taxable_income),
+        federal_taxable_income=federal_base,
         current_federal_tax=current_fed,
         current_state_tax=current_state,
         deferred_tax_expense=deferred_expense,
@@ -562,4 +608,5 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
         schedule_m3=schedule_m3,
         deferred_tax=deferred,
         tax_provision=provision,
+        methodology=_methodology(config),
     )

@@ -1,5 +1,5 @@
 /**
- * Revenue Testing Types (Sprint 106)
+ * Revenue Testing Types
  *
  * TypeScript interfaces matching the backend RevenueTestingResult.to_dict() shape.
  * ISA 240: Presumed fraud risk in revenue recognition.
@@ -11,6 +11,7 @@ import {
   TESTING_SEVERITY_COLORS,
 } from './testingShared'
 import type {
+  MethodologyRecord,
   TestingRiskTier,
   TestingTestTier,
   TestingSeverity,
@@ -36,7 +37,7 @@ export type RevenueEntryData = {
   reference: string | null
   posted_by: string | null
   row_number: number
-  // Contract-aware fields (ASC 606 / IFRS 15 — Sprint 353)
+  // Contract-aware fields (ASC 606 / IFRS 15)
   contract_id: string | null
   performance_obligation_id: string | null
   recognition_method: string | null
@@ -50,6 +51,14 @@ export interface FlaggedRevenueEntry extends BaseFlaggedEntry<RevenueEntryData> 
 export interface RevenueTestResult extends BaseTestResult<FlaggedRevenueEntry> {
   skipped?: boolean
   skip_reason?: string | null
+  /** What the analysis used — RT-02 period end and window, RT-08 grouping. */
+  analysis_basis?: {
+    period_end?: string
+    period_end_source?: 'configured' | 'month_end_of_last_entry'
+    window_days?: number
+    window_start?: string
+    grouping?: 'account'
+  } | null
 }
 
 export interface RevenueCompositeScore extends BaseCompositeScore {
@@ -68,7 +77,7 @@ export interface RevenueColumnDetection extends BaseColumnDetection {
   entry_type_column: string | null
   reference_column: string | null
   posted_by_column: string | null
-  // Contract-aware columns (ASC 606 / IFRS 15 — Sprint 353)
+  // Contract-aware columns (ASC 606 / IFRS 15)
   contract_id_column: string | null
   performance_obligation_id_column: string | null
   recognition_method_column: string | null
@@ -92,10 +101,14 @@ export interface RevenueTestingResult {
   data_quality: RevenueDataQuality
   column_detection: RevenueColumnDetection
   contract_evidence: ContractEvidenceLevel | null
-  /** Gross revenue on the file's normal side (Sprint 884). */
+  /** Gross revenue on the file's normal side. */
   total_revenue?: number | null
-  /** Absolute amount of every entry tested (Sprint 884). */
+  /** Absolute amount of every entry tested. */
   amount_tested?: number | null
+  /** Entries whose own severity is HIGH, each row once (the memo's High-Risk Entries). */
+  high_severity_amount?: number | null
+  /** Order 22: what this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 // Re-export standardized color maps (backward compat)

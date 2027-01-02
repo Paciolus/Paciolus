@@ -1,5 +1,5 @@
 """
-Tests for Health & Waitlist API Endpoints — Sprint 244, updated Sprint 305
+Tests for Health & Waitlist API Endpoints
 
 Tests cover:
 - GET /health — returns 200 with status (shallow)
@@ -137,8 +137,8 @@ class TestLivenessProbe:
             data = response.json()
             assert data["status"] == "healthy"
             assert "timestamp" in data
-            # Security remediation: exact version is no longer leaked from the
-            # public liveness probe (fingerprinting reduction).
+            # The public liveness probe does not expose the exact version
+            # (fingerprinting reduction).
             assert "version" not in data
 
     @pytest.mark.asyncio
@@ -157,7 +157,7 @@ class TestLivenessProbe:
             data = response.json()
             assert "dependencies" not in data
             assert "database" not in data
-            # Security remediation: exact version is not exposed publicly.
+            # The exact version is not exposed publicly.
             assert "version" not in data
 
     @pytest.mark.asyncio
@@ -190,7 +190,7 @@ class TestReadinessProbe:
             data = response.json()
             assert data["status"] == "healthy"
             assert "timestamp" in data
-            assert "version" in data
+            assert "version" not in data  # the exact version is not public
             db = data["dependencies"]["database"]
             assert db["status"] == "healthy"
 
@@ -315,7 +315,7 @@ class TestWaitlist:
 
 
 # =============================================================================
-# GET /health/ready — rate_limit_storage dependency (Sprint 774)
+# GET /health/ready — rate_limit_storage dependency
 # =============================================================================
 
 
@@ -347,7 +347,7 @@ class TestReadinessRateLimitStorage:
         Still 200 because the service is serving correctly; only cross-worker
         limit sharing is lost. Returning 503 here would pull a healthy
         instance out of the load balancer over a cache outage, turning a
-        soft degradation back into the hard outage this sprint removed.
+        soft degradation into a hard outage.
         """
         degraded = {
             "configured_backend": "redis",

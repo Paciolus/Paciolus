@@ -2,7 +2,9 @@
 
 import { useState, useCallback, useMemo } from 'react'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
+import { ShareLinkControl } from '@/components/export/ShareLinkControl'
 import { GuestCTA, UnverifiedCTA, UploadHandlingNotice, DisclaimerBox, ToolStatePresence, FileDropZone, PrimaryActionButton, TemplateDownloadLink, UpgradeGate, ToolSettingsDrawer, CitationFooter, SavedSettingsNotice } from '@/components/shared'
+import { FileReadingNotes } from '@/components/shared/FileReadingNotes'
 import { ProofSummaryBar, ProofPanel, extractTWMProof } from '@/components/shared/proof'
 import { MatchSummaryCard, MatchResultsTable, UnmatchedDocumentsPanel, VarianceDetailCard } from '@/components/threeWayMatch'
 import { TWMRunSettings, computeTWMRunOverrides, twmBaseline, type TWMRunEdits } from '@/components/threeWayMatch/TWMRunSettings'
@@ -11,9 +13,10 @@ import { useCanvasAccentSync } from '@/hooks/useCanvasAccentSync'
 import { useSettings } from '@/hooks/useSettings'
 import { useTestingExport } from '@/hooks/useTestingExport'
 import { useThreeWayMatch } from '@/hooks/useThreeWayMatch'
+import { registryStandards } from '@/content/tool-ledger'
 
 /**
- * Three-Way Match Validator — Tool 7 (Sprint 93)
+ * Three-Way Match Validator — Tool 7
  *
  * Upload PO, Invoice, and Receipt files for automated matching.
  * Validates AP completeness and detects procurement variances.
@@ -29,12 +32,12 @@ import { useThreeWayMatch } from '@/hooks/useThreeWayMatch'
 
 export default function ThreeWayMatchPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuthSession()
-  // Sprint 839: per-run tolerances, prefilled from saved settings (Sprint 836).
+  // Per-run tolerances, prefilled from saved settings.
   const { practiceSettings, isLoading: settingsLoading, error: settingsError, fetchPracticeSettings } = useSettings()
   const savedTwm = practiceSettings?.three_way_match_config ?? null
   const baseline = useMemo(() => twmBaseline(savedTwm), [savedTwm])
   const [runEdits, setRunEdits] = useState<TWMRunEdits>({})
-  // PR #230 review: until saved settings load, the panel would show defaults
+  // Until saved settings load, the panel would show defaults
   // while the backend applied saved values. Wait for them; if they cannot be
   // loaded, send every displayed value so the panel and the run agree.
   const settingsFailed = Boolean(settingsError) && practiceSettings === null
@@ -45,7 +48,7 @@ export default function ThreeWayMatchPage() {
   )
   const { status, result, error, runMatch, reset } = useThreeWayMatch(validatedRun.overrides)
   useCanvasAccentSync(status)
-  const { exporting, handleExportMemo, handleExportCSV } = useTestingExport(
+  const { exporting, handleExportMemo, handleExportCSV, fetchExport } = useTestingExport(
     '/export/three-way-match-memo',
     '/export/csv/three-way-match',
     'three_way_match_memo.pdf',
@@ -82,10 +85,10 @@ export default function ThreeWayMatchPage() {
   return (
     <main id="main-content" className="min-h-screen bg-surface-page">
       <div className="page-container">
-        {/* Sprint 965 (E2): shared tool masthead */}
+        {/* Shared tool masthead */}
         <ToolMasthead
           toolKey="three_way_match"
-          eyebrow={<>References ISA 500</>}
+          eyebrow={<>References ISA 500 · AS 1105</>}
           title={<>Three-Way Match Validator</>}
           subtitle={<>Match purchase orders, invoices, and receipts to validate AP completeness and detect procurement variances.</>}
           leadingActions={
@@ -105,7 +108,7 @@ export default function ThreeWayMatchPage() {
           }
         />
 
-        {/* Sprint 956: step cards + reference guide link */}
+        {/* Step cards + reference guide link */}
         <ToolGuidance toolKey="three_way_match" status={status} showGuideLink={false} />
 
         {/* Guest CTA */}
@@ -255,6 +258,20 @@ export default function ThreeWayMatchPage() {
                       >
                         {exporting === 'csv' ? 'Exporting...' : 'Export CSV'}
                       </button>
+{/* Professional and Enterprise only (hidden for other plans). */}
+<ShareLinkControl
+  toolName="three_way_match"
+  options={[
+    { format: 'pdf', label: 'Match memo (PDF)' },
+    { format: 'csv', label: 'Match results (CSV)' },
+  ]}
+  runExport={format =>
+    result
+      ? fetchExport(format === 'csv' ? 'csv' : 'pdf', format === 'csv' ? result : result)
+      : Promise.resolve({ ok: false, error: 'Run the tests first.' })
+  }
+  disabled={!!exporting}
+/>
                       <button
                         onClick={handleNewMatch}
                         className="px-4 py-2 bg-surface-card border border-oatmeal-300 rounded-xs text-content-primary font-sans text-sm hover:bg-surface-card-secondary transition-colors"
@@ -265,8 +282,10 @@ export default function ThreeWayMatchPage() {
                   </div>
                 </div>
 
-                {/* Sprint 836: saved settings that changed a threshold, or were not applied; Sprint 839: values set for this run */}
+                {/* Saved settings that changed a threshold, or were not applied; values set for this run */}
                 <SavedSettingsNotice tool="three_way_match" applied={result.settings_applied} ignored={result.settings_ignored} runOverrides={result.settings_run_overrides} />
+
+                <FileReadingNotes notes={result.data_quality?.detected_issues} />
 
                 {/* Evidence Summary */}
                 <ProofSummaryBar proof={extractTWMProof(result)} />
@@ -308,7 +327,7 @@ export default function ThreeWayMatchPage() {
                   of the specific engagement and are not a substitute for professional judgment. Matching uses configurable
                   thresholds that may require adjustment for specific industries or entity procurement processes.
                 </DisclaimerBox>
-                <CitationFooter standards={['ISA 500']} />
+                <CitationFooter standards={registryStandards('three_way_match')} />
               </div>
             )}
           </ToolStatePresence>

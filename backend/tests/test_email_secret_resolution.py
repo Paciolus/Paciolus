@@ -1,10 +1,9 @@
 """
-Sprint 819 (item 9) — email settings resolve through the secrets chain.
+Email settings resolve through the secrets chain.
 
-config.py validates the email API key (RESEND_API_KEY since Sprint 915) with ``secrets_manager.get_secret``
-(environment → Docker secrets → cloud provider), but email_service read it
-with ``os.getenv``. A key supplied only as a Docker secret therefore passed
-the production startup check and then sent no email.
+config.py validates the email API key (RESEND_API_KEY) with ``secrets_manager.get_secret`` (environment →
+Docker secrets → cloud provider), so email_service must read it the same way. With ``os.getenv`` a key
+supplied only as a Docker secret would pass the production startup check and then send no email.
 """
 
 import importlib

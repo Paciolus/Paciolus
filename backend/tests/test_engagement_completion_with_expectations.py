@@ -1,5 +1,5 @@
 """
-Sprint 728a — Engagement-completion gate integration with ISA 520 expectations.
+Engagement-completion gate integration with ISA 520 expectations.
 
 Pins the completion-gate behavior added in engagement_manager.py:
   - Engagements with no expectations: gate is unaffected (skipped).

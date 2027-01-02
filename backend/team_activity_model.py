@@ -1,5 +1,7 @@
 """
-TeamActivityLog model — Phase LXIX: Pricing v3 (Phase 7).
+Parked, not offered at launch: no route or screen uses this. Kept on purpose; don't delete as unused.
+
+TeamActivityLog model.
 
 Lightweight activity log for team-level visibility.
 90-day auto-purge via cleanup scheduler.
@@ -16,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.schema import ForeignKey
 
 from database import Base
+from shared.utc_time import utc_iso
 
 
 class TeamActionType(str, PyEnum):
@@ -32,9 +35,10 @@ class TeamActivityLog(Base):
 
     __tablename__ = "team_activity_logs"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
-    organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"), nullable=False, index=True)
+    # No index=True: ix_team_activity_org_created (organization_id, created_at) serves it.
+    organization_id: Mapped[int] = mapped_column(Integer, ForeignKey("organizations.id"), nullable=False)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False, index=True)
 
     action_type: Mapped[TeamActionType] = mapped_column(Enum(TeamActionType), nullable=False)
@@ -53,5 +57,5 @@ class TeamActivityLog(Base):
             "user_id": self.user_id,
             "action_type": self.action_type.value if self.action_type else None,
             "tool_name": self.tool_name,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
         }

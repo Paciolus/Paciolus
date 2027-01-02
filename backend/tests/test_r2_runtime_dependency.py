@@ -1,4 +1,4 @@
-"""2026-12-01: export-share storage needs boto3 at runtime.
+"""Export-share storage needs boto3 at runtime.
 
 boto3 was only in scripts/requirements-backup.txt, so the production image
 logged "boto3 not installed" on every boot and sharing never reached R2 though

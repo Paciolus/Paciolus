@@ -1,12 +1,12 @@
 """
-Trial & promo tests — Phase LIX Sprint C.
+Trial & promo tests.
 
 Covers:
 1. TRIAL_PERIOD_DAYS constant and TRIAL_ELIGIBLE_TIERS
 2. PROMO_CODES structure and validation
 3. get_stripe_coupon_id() resolution
 4. validate_promo_for_interval() interval matching
-5. create_checkout_session() trial + coupon parameters
+5. open_checkout_session() trial + coupon parameters
 6. Webhook handler: trial_will_end event
 7. Billing route: promo_code field and validation
 """
@@ -156,7 +156,7 @@ class TestGetStripeCouponId:
 
 
 class TestCheckoutSessionTrialAndCoupon:
-    """Test create_checkout_session() with trial and coupon parameters."""
+    """Test open_checkout_session() with trial and coupon parameters."""
 
     def _mock_stripe(self):
         mock_stripe = MagicMock()
@@ -171,13 +171,13 @@ class TestCheckoutSessionTrialAndCoupon:
         mock_stripe = self._mock_stripe()
         mock_get_stripe.return_value = mock_stripe
 
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
-        url = create_checkout_session(
+        url = open_checkout_session(
             customer_id="cus_123",
             plan_price_id="price_abc",
             user_id=1,
-        )
+        ).url
         assert url == "https://checkout.stripe.com/cs_test_123"
 
         call_kwargs = mock_stripe.checkout.Session.create.call_args[1]
@@ -190,9 +190,9 @@ class TestCheckoutSessionTrialAndCoupon:
         mock_stripe = self._mock_stripe()
         mock_get_stripe.return_value = mock_stripe
 
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_123",
             plan_price_id="price_abc",
             user_id=1,
@@ -208,9 +208,9 @@ class TestCheckoutSessionTrialAndCoupon:
         mock_stripe = self._mock_stripe()
         mock_get_stripe.return_value = mock_stripe
 
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_123",
             plan_price_id="price_abc",
             user_id=1,
@@ -225,9 +225,9 @@ class TestCheckoutSessionTrialAndCoupon:
         mock_stripe = self._mock_stripe()
         mock_get_stripe.return_value = mock_stripe
 
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_123",
             plan_price_id="price_abc",
             user_id=1,
@@ -244,9 +244,9 @@ class TestCheckoutSessionTrialAndCoupon:
         mock_stripe = self._mock_stripe()
         mock_get_stripe.return_value = mock_stripe
 
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_123",
             plan_price_id="price_abc",
             user_id=1,
@@ -261,9 +261,9 @@ class TestCheckoutSessionTrialAndCoupon:
         mock_stripe = self._mock_stripe()
         mock_get_stripe.return_value = mock_stripe
 
-        from billing.checkout import create_checkout_session
+        from billing.checkout import open_checkout_session
 
-        create_checkout_session(
+        open_checkout_session(
             customer_id="cus_123",
             plan_price_id="price_abc",
             user_id=1,
@@ -297,7 +297,7 @@ class TestTrialWillEndWebhook:
             "customer.subscription.trial_will_end",
             "invoice.payment_failed",
             "invoice.paid",
-            # AUDIT-08: New handlers
+            # Trial, dispute and refund handlers
             "customer.subscription.created",
             "invoice.payment_succeeded",
             "charge.dispute.created",

@@ -1,5 +1,5 @@
 /**
- * Sprint 625: Loan Amortization page tests.
+ * Loan Amortization page tests.
  */
 import LoanAmortizationPage from '@/app/tools/loan-amortization/page'
 import { apiPost } from '@/utils/apiClient'
@@ -158,6 +158,19 @@ describe('LoanAmortizationPage', () => {
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('invalid loan'))
     expect(screen.queryByText('Summary')).not.toBeInTheDocument()
+  })
+
+  it('exports the schedule on screen, not a principal typed after the run', async () => {
+    mockApiDownload.mockResolvedValue({ ok: true, blob: new Blob(['x']) })
+    render(<LoanAmortizationPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Generate Schedule/i }))
+    const download = await screen.findByRole('button', { name: /Download CSV/i })
+    fireEvent.change(screen.getByLabelText(/Principal/i), { target: { value: '99999' } })
+    fireEvent.click(download)
+    await waitFor(() => expect(mockApiDownload).toHaveBeenCalled())
+    const { body } = mockApiDownload.mock.calls[0][2]
+    expect(body).toEqual(mockApiPost.mock.calls[0]?.[2])
+    expect(body.principal).not.toBe('99999')
   })
 
   it('delegates CSV/XLSX/PDF export to apiDownload + downloadBlob', async () => {

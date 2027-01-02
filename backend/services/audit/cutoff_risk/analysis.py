@@ -1,6 +1,5 @@
 """
 Paciolus — Cutoff Period Risk Indicator Engine
-Sprint 358: Phase XLIX
 
 Identifies accounts where TB balance patterns suggest period-end cutoff risk.
 Targets accrual, prepaid, and deferred revenue accounts with three
@@ -12,15 +11,21 @@ deterministic tests:
 Guardrail: Descriptive metrics only — factual observations, no conclusions.
 All computation is ephemeral (zero-storage compliance).
 
-Cut-off is an assertion considered under ISA 315; ASC 855. (Sprint 837: ISA 501,
-which addresses inventory count attendance, litigation and segment information,
-was removed — it does not govern cut-off testing.)
+Cut-off is an assertion considered under ISA 315. ISA 501 is not cited: it addresses inventory count
+attendance, litigation and segment information, not cut-off testing.
 """
 
 from dataclasses import dataclass, field
 from typing import Optional
 
+from shared.plurals import counted
+
 NEAR_ZERO = 1e-10
+
+ROUND_MULTIPLE = 1000  # a round balance is a multiple of this
+MATERIALITY_MULTIPLE = 2  # the higher severity starts at this many times materiality
+SPIKE_RATIO = 3.0  # flagged above this many times the prior balance
+SPIKE_RATIO_HIGH = 5.0
 
 # ═══════════════════════════════════════════════════════════════
 # Cutoff-sensitive account keywords
@@ -150,10 +155,10 @@ def _test_round_number(
         return None
 
     # Check divisible by 1000 with zero remainder
-    if abs(balance) >= 1000 and abs(balance % 1000) < NEAR_ZERO:
+    if abs(balance) >= ROUND_MULTIPLE and abs(balance % ROUND_MULTIPLE) < NEAR_ZERO:
         # Evaluation P3: a round thousand is weak evidence of an estimate — "high" for every
         # round payable above twice materiality overstated it. At most "medium".
-        severity = "medium" if abs(balance) >= materiality_threshold * 2 else "low"
+        severity = "medium" if abs(balance) >= materiality_threshold * MATERIALITY_MULTIPLE else "low"
         return CutoffFlag(
             account_name=account_name,
             test_name="Round Number",
@@ -184,7 +189,7 @@ def _test_zero_balance(
     if abs(prior_balance) < materiality_threshold:
         return None  # Prior was immaterial — skip
 
-    severity = "high" if abs(prior_balance) >= materiality_threshold * 2 else "medium"
+    severity = "high" if abs(prior_balance) >= materiality_threshold * MATERIALITY_MULTIPLE else "medium"
     return CutoffFlag(
         account_name=account_name,
         test_name="Zero Balance",
@@ -216,10 +221,10 @@ def _test_spike(
         return None  # Can't compute ratio without prior
 
     change_ratio = abs(balance) / abs(prior_balance)
-    if change_ratio <= 3.0:
+    if change_ratio <= SPIKE_RATIO:
         return None
 
-    severity = "high" if change_ratio > 5.0 else "medium"
+    severity = "high" if change_ratio > SPIKE_RATIO_HIGH else "medium"
     return CutoffFlag(
         account_name=account_name,
         test_name="Balance Spike",
@@ -328,9 +333,9 @@ def compute_cutoff_risk(
     if cutoff_count == 0:
         narrative = "No cutoff-sensitive accounts detected in the trial balance."
     else:
-        narrative = f"{cutoff_count} cutoff-sensitive account(s) identified."
+        narrative = f"{counted(cutoff_count, 'cutoff-sensitive account')} identified."
         if len(flags) > 0:
-            narrative += f" {len(flags)} flag(s) raised across {round_count} round-number, {zero_count} zero-balance, and {spike_count} spike test(s)."
+            narrative += f" {counted(len(flags), 'flag')} raised across {round_count} round-number, {zero_count} zero-balance, and {spike_count} spike tests."
         else:
             narrative += " No cutoff risk flags raised."
         if not prior_available:

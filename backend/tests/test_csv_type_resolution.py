@@ -1,5 +1,5 @@
 """
-Paciolus Audit Engine — CSV Account Type Resolution Tests (Sprint 528)
+Paciolus Audit Engine — CSV Account Type Resolution Tests
 
 Tests for _resolve_csv_type: direct map lookup, suffix fallback, and miss cases.
 Also tests end-to-end classification via _resolve_category with CSV-provided types.

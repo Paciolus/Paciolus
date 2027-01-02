@@ -1,4 +1,4 @@
-"""Sprint 731 — Dependency Sentinel cadence-window deadline gate tests.
+"""Dependency Sentinel cadence-window deadline gate tests.
 
 Verifies that:
 - New outdated security-relevant packages are stamped with today's date.

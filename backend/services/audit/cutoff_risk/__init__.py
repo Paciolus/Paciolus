@@ -1,5 +1,5 @@
 """
-Cutoff risk indicator package (ADR-018 — Sprint 759 follow-up).
+Cutoff risk indicator package.
 
 Per-tool layout for the cutoff risk indicator engine. The
 `backend/cutoff_risk_engine.py` shim re-exports `compute_cutoff_risk`,

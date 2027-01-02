@@ -1,0 +1,34 @@
+TASK: Remove the last stall the load test found, then measure every ledger tool. Large results are validated and encoded by one call that holds the GIL for seconds, so with two large analyses at once neither worker answers anything. Fix that without changing a byte of any response, then run the load test again, this time including the tools order 39 didn't measure.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. Orders 19 and 39 ran the production image in a 2 GB, one-CPU container with two workers. Order 39's report (tasks/prelaunch/reports/39-p38-response-phase-fixes-and-re-measure.md) found that what still limits three-way match at 50,000 and journal entries, bank reconciliation and trial balance at their next size is the probe gap from shared/json_response_builder.py: _validated calls pydantic TypeAdapter.validate_python(content, from_attributes=True) over the whole result, then adapter.dump_json, each one GIL-holding call of more than a second. On memory alone, three-way match passes two-at-once at 50,000 (1,349 MiB). The owner approved per-tool row limits on 2026-12-24 (order 20) and asked for this fix and a re-measure before launch, so the limits can be raised where the numbers allow. Line numbers below will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, confirm the problem with a failing test before changing anything. If the code doesn't match the description, say so and skip that item.
+- Make the smallest change that fixes the item. If you notice a related problem, list it at the end instead of fixing it.
+- One commit per item. Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md). Keep test runs within RUNNER.md's machine limits.
+
+ITEM 40A: validation that doesn't hold the GIL for the whole result
+Where: shared/json_response_builder.py (_validated, prebuilt_json_response, the encode path order 39 changed in Sprint 1046), and the routes that use it.
+What was found: see BACKGROUND. The engines build these dicts themselves, and the response models then re-validate every field of every flagged entry in one call.
+Change: keep exactly the checks the response models make today, but stop doing them in one call over the whole result. Options, in the order I'd try them: (1) validate and encode the result in pieces (for example each test's flagged-entry list separately) and join the encoded pieces, releasing the GIL between pieces; (2) skip re-validation only for the engine-built parts a test proves always conform, keeping validation for everything else. Choose by measurement. Option 2 changes "the existing response validation" order 16 asked to keep: if you need it, stop and ask, with numbers.
+Keep exactly as now: every response byte (prove it on the standard fixtures, the dense files and 100,000-row JE, AP and three-way match results), the validation errors a malformed result raises, and Sprint 1046's single encode.
+Tests: byte equality as above; a malformed engine result still fails validation with the same error; an event-loop ticker test showing the longest gap while two large responses are built at once is under 1 s on this machine.
+
+ITEM 40B: re-measure every ledger tool
+After 40A is committed, run the order 19/39 harness on the committed HEAD exactly as before (same limits, pass rule and scenarios), with a fresh results file:
+- The six tools order 39 measured, at each tool's order-20 limit and the next two sizes above it (for example JE 50k, 75k, 100k).
+- The tools order 39 didn't measure: revenue, AR aging, fixed assets, inventory, and any other tool that accepts a ledger-sized file (list them from backend/tools_registry.py and say which you included and why). Start at 10,000 rows and step up (25k, 50k, 75k, 100k) until one fails two-at-once. Extend scripts/loadtest/gen_data.py for them in the style it uses, with synthetic data only.
+- The padded and adverse shapes order 19 ran.
+Then the summary tables, side by side with order 39's. Record where any new failure happens (py-spy, as order 19 did). Don't change application code in this item.
+
+DECISIONS ALREADY MADE
+- Response bytes don't change.
+- Row limits are the owner's decision. Recommend new limits from the numbers; don't change them.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added. Then:
+- The pass table per tool next to order 39's, the largest size each passes two-at-once, and what binds each next.
+- Your recommended per-tool limits (one step below each measured maximum), compared with the limits order 20 set, and which ones you'd raise.
+- Anything that needs my decision.

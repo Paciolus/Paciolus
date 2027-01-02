@@ -1,9 +1,11 @@
 /**
- * Book-to-Tax — Sprint 689f.
+ * Book-to-Tax.
  *
  * Shapes mirror backend/routes/book_to_tax.py Pydantic contracts.
  * All monetary values are Decimal strings on the wire.
  */
+
+import type { MethodologyRecord } from './testingShared'
 
 export type AdjustmentDirection = 'add' | 'subtract'
 export type DifferenceType = 'permanent' | 'temporary'
@@ -77,14 +79,16 @@ export interface DeferredTaxRollforward {
 
 export interface TaxProvision {
   taxable_income: string
+  /** Taxable income less current state tax: the base of the federal tax. */
+  federal_taxable_income: string
   current_federal_tax: string
   current_state_tax: string
   deferred_tax_expense: string
   total_tax_expense: string
   effective_rate: string
-  /** Sprint 889: false for a loss year — no NOL asset or valuation allowance computed. */
+  /** False for a loss year — no NOL asset or valuation allowance computed. */
   is_complete: boolean
-  /** Sprint 889: plain-language limits on the provision, shown with it. */
+  /** Plain-language limits on the provision, shown with it. */
   limitations: string[]
 }
 
@@ -95,13 +99,17 @@ export interface BookToTaxResponse {
   schedule_m3: ScheduleM3
   deferred_tax: DeferredTaxRollforward
   tax_provision: TaxProvision
+  /** What this run applied. */
+  methodology?: MethodologyRecord | null
 }
 
 export interface StandardAdjustment {
   code: string
   description: string
   difference_type: DifferenceType
-  typical_direction: AdjustmentDirection
+  /** Null when neither direction is usual: the user chooses, helped by `direction_note`. */
+  typical_direction: AdjustmentDirection | null
+  direction_note?: string
 }
 
 export interface StandardAdjustmentsResponse {

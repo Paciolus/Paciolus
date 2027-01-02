@@ -1,5 +1,5 @@
 """
-Loan Amortization Engine (Sprint 625).
+Loan Amortization Engine.
 
 Generates period-by-period amortization schedules for fixed and variable-rate
 loans. Supports standard level-payment amortization, interest-only loans,
@@ -8,18 +8,16 @@ principal payments. Form-input only — zero-storage compliant.
 
 All monetary math uses Decimal with HALF_UP rounding.
 
-**The loan amortizes on cent-quantized balances** (Sprint 796), which is both
+**The loan amortizes on cent-quantized balances**, which is both
 what a servicer does and the only arrangement under which the printed schedule
 reconciles. Two quantities are rounded per period — the interest accrual and
 the scheduled payment — and principal and the ending balance are *derived*
 from them, so every row foots across and the balance column reconciles down
 the page.
 
-Until 2026-10-22 the running balance was carried at full precision and each
-column was rounded independently at output. That compares ``_q(a) + _q(b)``
-against ``_q(a + b)``: 21.5% of rows did not foot, and 10% of loans produced a
-suggested journal entry whose debits did not equal its credits. See
-``tests/test_loan_amortization_engine.py::TestScheduleIntegrity``.
+Carrying the running balance at full precision and rounding each column independently at output would
+compare ``_q(a) + _q(b)`` against ``_q(a + b)``: rows would not foot, and a suggested journal entry's debits
+might not equal its credits. See ``tests/test_loan_amortization_engine.py::TestScheduleIntegrity``.
 """
 
 from __future__ import annotations
@@ -172,8 +170,8 @@ class PeriodEntry:
 
 @dataclass
 class AnnualSummary:
-    year_index: int  # 1-indexed year of the loan
-    calendar_year: Optional[int]  # If start_date provided
+    year_index: int  # row number: calendar years with a start date, loan years without one
+    calendar_year: Optional[int]  # the year the payments fall in, if start_date provided
     total_payments: Decimal
     total_interest: Decimal
     total_principal: Decimal
@@ -217,7 +215,7 @@ class AmortizationResult:
     journal_entry_templates: list[JournalEntryTemplate]
 
     def column_totals(self) -> dict[str, Decimal]:
-        """Sprint 884 (OUT-06): each summable schedule column, totalled from its rows.
+        """Each summable schedule column, totalled from its rows.
 
         Exports put each figure under the column it totals; balances are not
         summed — the final ending balance is shown on its own.
@@ -331,23 +329,18 @@ def generate_amortization_schedule(config: LoanConfig) -> AmortizationResult:
     else:  # INTEREST_ONLY
         scheduled_payment = config.principal * period_rate
 
-    # ROUNDING COMPOSITION — the schedule must foot (Sprint 796)
+    # ROUNDING COMPOSITION — the schedule must foot
     # ----------------------------------------------------------
-    # The loan is amortized on **cent-quantized balances**, which is both what
-    # a loan servicer actually does and the only way the printed schedule
-    # reconciles. Previously the running balance was carried at full Decimal
-    # precision and each column was rounded independently at output, which
-    # compares ``_q(a) + _q(b)`` against ``_q(a + b)``. Those differ by a cent
-    # whenever both halves round the same way.
+    # The loan is amortized on **cent-quantized balances**, which is both what a loan servicer actually does
+    # and the only way the printed schedule reconciles. Carrying it at full Decimal precision and rounding
+    # each column independently at output compares ``_q(a) + _q(b)`` against ``_q(a + b)``. Those differ by
+    # a cent whenever both halves round the same way.
     #
-    # Measured before this change, over 48 standard loans / 6,912 rows:
-    #   * 1,487 rows (21.51%) where ``interest + principal != payment``
-    #   * 1,721 rows (24.90%) where ``begin - principal - extra != ending``
-    #   * and, across 420 loan configurations, 42 (10.0%) whose period-1
-    #     suggested journal entry did not balance — built from those same
-    #     columns, so an out-of-balance JE was handed to the practitioner.
+    # Without this, some rows have ``interest + principal != payment`` or
+    # ``begin - principal - extra != ending``, and the period-1 suggested journal
+    # entry built from those same columns may not balance.
     #
-    # Two quantities are now rounded, and the rest are derived from them:
+    # Two quantities are rounded, and the rest are derived from them:
     #   interest  = _q(balance x periodic rate)   -- what the note specifies
     #   payment   = _q(scheduled payment)         -- what the borrower remits
     #   principal = payment - interest            -- definitionally the residual
@@ -459,7 +452,7 @@ def generate_amortization_schedule(config: LoanConfig) -> AmortizationResult:
             break
 
     payoff_date = schedule[-1].payment_date if schedule else None
-    annual_summary = _build_annual_summary(schedule, frequency, config.start_date)
+    annual_summary = _build_annual_summary(schedule, frequency)
     je_templates = _build_journal_entry_templates(config, schedule)
 
     return AmortizationResult(
@@ -476,42 +469,25 @@ def generate_amortization_schedule(config: LoanConfig) -> AmortizationResult:
 def _build_annual_summary(
     schedule: list[PeriodEntry],
     frequency: PaymentFrequency,
-    start_date: Optional[date],
 ) -> list[AnnualSummary]:
-    if not schedule:
-        return []
+    """Totals per calendar year of the payment dates, or per loan year when the loan has no start date."""
     periods_per_year = PERIODS_PER_YEAR[frequency]
-    years: dict[int, dict[str, Decimal]] = {}
-    last_balance_by_year: dict[int, Decimal] = {}
-
+    years: dict[int, list[PeriodEntry]] = {}
     for entry in schedule:
-        year_idx = (entry.period_number - 1) // periods_per_year + 1
-        bucket = years.setdefault(
-            year_idx,
-            {"payments": ZERO, "interest": ZERO, "principal": ZERO},
-        )
-        bucket["payments"] += entry.scheduled_payment + entry.extra_principal
-        bucket["interest"] += entry.interest
-        bucket["principal"] += entry.principal + entry.extra_principal
-        last_balance_by_year[year_idx] = entry.ending_balance
+        year = entry.payment_date.year if entry.payment_date else (entry.period_number - 1) // periods_per_year + 1
+        years.setdefault(year, []).append(entry)
 
-    summaries: list[AnnualSummary] = []
-    for year_idx in sorted(years.keys()):
-        bucket = years[year_idx]
-        cal_year: Optional[int] = None
-        if start_date is not None:
-            cal_year = (start_date + relativedelta(years=year_idx - 1)).year
-        summaries.append(
-            AnnualSummary(
-                year_index=year_idx,
-                calendar_year=cal_year,
-                total_payments=_q(bucket["payments"]),
-                total_interest=_q(bucket["interest"]),
-                total_principal=_q(bucket["principal"]),
-                ending_balance=last_balance_by_year[year_idx],
-            )
+    return [
+        AnnualSummary(
+            year_index=index,
+            calendar_year=entries[0].payment_date.year if entries[0].payment_date else None,
+            total_payments=_q(sum((e.scheduled_payment + e.extra_principal for e in entries), ZERO)),
+            total_interest=_q(sum((e.interest for e in entries), ZERO)),
+            total_principal=_q(sum((e.principal + e.extra_principal for e in entries), ZERO)),
+            ending_balance=entries[-1].ending_balance,
         )
-    return summaries
+        for index, (_, entries) in enumerate(sorted(years.items()), start=1)
+    ]
 
 
 def _build_journal_entry_templates(config: LoanConfig, schedule: list[PeriodEntry]) -> list[JournalEntryTemplate]:

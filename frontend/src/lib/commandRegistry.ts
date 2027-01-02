@@ -105,7 +105,6 @@ const NAV_COMMANDS: PaletteCommand[] = [
     priority: 3,
   },
   {
-    // Sprint 906 (UX-4)
     id: 'nav:help',
     label: 'Help & support',
     detail: 'Contact support',
@@ -184,7 +183,7 @@ export const COMMAND_HREFS: Record<string, string> = {
   ...Object.fromEntries(TOOL_ENTRIES.map(t => [t.id, t.href])),
 }
 
-// --- Fuzzy matching (extracted from QuickSwitcher) ---
+// --- Fuzzy matching ---
 
 export function fuzzyMatch(query: string, text: string): boolean {
   const q = query.toLowerCase()

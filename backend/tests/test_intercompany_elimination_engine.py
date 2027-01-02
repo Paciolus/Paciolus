@@ -1,4 +1,4 @@
-"""Sprint 637 — Multi-Entity Intercompany Elimination tests."""
+"""Multi-Entity Intercompany Elimination tests."""
 
 from decimal import Decimal
 
@@ -277,7 +277,7 @@ class TestSerialisation:
 
 
 class TestNegativeAmounts:
-    """Sprint 855 (I5): a negative debit is a credit, and a negative credit is a debit.
+    """A negative debit is a credit, and a negative credit is a debit.
 
     The net balance was always right (``debit - credit``), so matching worked. The
     worksheet sums the debit and credit columns separately, though, so a payable
@@ -327,3 +327,55 @@ class TestNegativeAmounts:
         assert sub.credit_total == Decimal("20000.00")
         assert len(negative.pairs) == 1
         assert negative.pairs[0].reconciles is True
+
+
+class TestEntryOrientation:
+    """An elimination entry must leave both intercompany balances at zero, whatever the accounts are called."""
+
+    @staticmethod
+    def _eliminated_balances(a_debit: str, a_credit: str, b_debit: str, b_credit: str) -> dict[str, Decimal]:
+        entities = [
+            EntityTrialBalance(
+                entity_id="alpha",
+                entity_name="Alpha",
+                accounts=[
+                    EntityAccount(
+                        account="Due from Beta",
+                        debit=Decimal(a_debit),
+                        credit=Decimal(a_credit),
+                        counterparty_entity="beta",
+                    )
+                ],
+            ),
+            EntityTrialBalance(
+                entity_id="beta",
+                entity_name="Beta",
+                accounts=[
+                    EntityAccount(
+                        account="Due to Alpha",
+                        debit=Decimal(b_debit),
+                        credit=Decimal(b_credit),
+                        counterparty_entity="alpha",
+                    )
+                ],
+            ),
+        ]
+        result = run_intercompany_elimination(IntercompanyConfig(entities=entities))
+        balances = {
+            "Due from Beta": Decimal(a_debit) - Decimal(a_credit),
+            "Due to Alpha": Decimal(b_debit) - Decimal(b_credit),
+        }
+        assert len(result.elimination_journal_entries) == 1
+        for je in result.elimination_journal_entries:
+            balances[je.debit_account] += je.amount
+            balances[je.credit_account] -= je.amount
+        return balances
+
+    def test_usual_balances_are_removed(self):
+        # Due from Beta 500 Dr, Due to Alpha 500 Cr: Dr Due to Alpha 500 / Cr Due from Beta 500.
+        assert self._eliminated_balances("500", "0", "0", "500") == {"Due from Beta": 0, "Due to Alpha": 0}
+
+    def test_reversed_balances_are_removed_not_doubled(self):
+        # Alpha was overpaid: Due from Beta 500 Cr, Due to Alpha 500 Dr.
+        # Dr Due from Beta 500 / Cr Due to Alpha 500 leaves zero; the other way round leaves 1,000 on each.
+        assert self._eliminated_balances("0", "500", "500", "0") == {"Due from Beta": 0, "Due to Alpha": 0}

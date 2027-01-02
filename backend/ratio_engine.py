@@ -17,13 +17,16 @@ See docs/STANDARDS.md for detailed framework comparison.
 """
 
 import dataclasses
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import Enum
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
+import standards_registry
+from classification_rules import expense_phrase
 from security_utils import log_secure_operation
 from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 
@@ -33,7 +36,7 @@ from shared.monetary import BALANCE_TOLERANCE, quantize_monetary
 
 DAYS_IN_YEAR = 365
 
-# Sprint 898 / A-F5 (CEO 2026-11-30): a trial balance is not always 12 months.
+# A trial balance is not always 12 months.
 # Ratios that set a period-to-date flow (revenue, COGS, net income) against a
 # balance read as if the period were a year; a 6-month TB doubles DSO. Until a
 # period-length input exists, those ratios say so.
@@ -112,7 +115,7 @@ DSO_GOOD = 45
 DSO_MODERATE = 60
 DSO_POOR = 90
 
-# Interest Coverage Ratio thresholds (Sprint 624)
+# Interest Coverage Ratio thresholds
 INTEREST_COVERAGE_ADEQUATE = Decimal("3.0")
 INTEREST_COVERAGE_WATCH = Decimal("1.5")
 
@@ -128,6 +131,9 @@ DIO_EXTENDED = 90
 
 # CCC threshold — negative CCC below this signals aggressive financing
 CCC_NEGATIVE_THRESHOLD = -30
+CCC_SHORT = 30
+CCC_MODERATE = 60
+CCC_EXTENDED = 90
 
 # Equity Ratio thresholds
 EQUITY_RATIO_STRONG = 0.5
@@ -167,7 +173,7 @@ class TrendDirection(str, Enum):
     NEUTRAL = "neutral"  # No significant change
 
 
-# Sprint 886 (OUT-09): the unit of each ratio's ``value``, matching its
+# The unit of each ratio's ``value``, matching its
 # ``display_value``: "ratio" (2.25), "percent" (value 40.0 = 40.0%),
 # "times" (3.10x) and "days" (45 days).
 RATIO_UNITS: dict[str, str] = {
@@ -257,17 +263,17 @@ class CategoryTotals:
     total_assets: Decimal = Decimal("0")
     current_assets: Decimal = Decimal("0")
     inventory: Decimal = Decimal("0")
-    accounts_receivable: Decimal = Decimal("0")  # Sprint 53: For DSO calculation
-    accounts_payable: Decimal = Decimal("0")  # Sprint 293: For DPO calculation
+    accounts_receivable: Decimal = Decimal("0")  # For DSO calculation
+    accounts_payable: Decimal = Decimal("0")  # For DPO calculation
     total_liabilities: Decimal = Decimal("0")
     current_liabilities: Decimal = Decimal("0")
     total_equity: Decimal = Decimal("0")
     total_revenue: Decimal = Decimal("0")
     cost_of_goods_sold: Decimal = Decimal("0")
     total_expenses: Decimal = Decimal("0")
-    operating_expenses: Decimal = Decimal("0")  # Sprint 26: For Operating Profit Margin
-    interest_expense: Decimal = Decimal("0")  # Sprint 624: For Interest Coverage Ratio
-    # Sprint 917 (MP-1): the part of total_revenue that is not sales (interest
+    operating_expenses: Decimal = Decimal("0")  # For Operating Profit Margin
+    interest_expense: Decimal = Decimal("0")  # For Interest Coverage Ratio
+    # The part of total_revenue that is not sales (interest
     # income, gains). Gross margin uses ``net_sales`` = total_revenue - other_income.
     other_income: Decimal = Decimal("0")
 
@@ -313,7 +319,7 @@ class CategoryTotals:
 
     @property
     def net_sales(self) -> Decimal:
-        """Sprint 917: revenue less non-sales income (interest, gains) — the gross-margin base."""
+        """Revenue less non-sales income (interest, gains) — the gross-margin base."""
         return self.total_revenue - self.other_income
 
     @classmethod
@@ -343,7 +349,7 @@ class CategoryTotals:
 
 
 # ─────────────────────────────────────────────────────────────────────
-# Equity basis for ratios (Sprint 832 — CEO-approved methodology change)
+# Equity basis for ratios
 # ─────────────────────────────────────────────────────────────────────
 #
 # Basis (general accounting principle): closing entries transfer the period's
@@ -428,7 +434,8 @@ def equity_basis_disclosure(adjustment: Decimal | float) -> Optional[str]:
     return (
         f"Equity includes {sign}${abs(amount):,.2f} of unclosed current-period earnings "
         "(revenue less expenses not yet closed to retained earnings); equity-based ratios "
-        "use equity on the basis a balance sheet presents it (ASC 505 / IAS 1)."
+        "use equity on the basis a balance sheet presents it (ASC 505 / IAS 1). "
+        f"IAS 1: {standards_registry.get('IAS 1').revision_note}"
     )
 
 
@@ -444,10 +451,9 @@ class DupontDecomposition:
     prior_period_deltas: Optional[dict[str, float]] = None
 
     def to_dict(self) -> dict[str, Any]:
-        # Sprint 829 (round 2, T6): float at the boundary. round(Decimal) is a
-        # Decimal, which the TB response's `analytics: dict[str, Any]` serialises
-        # as a JSON *string* — and the frontend's formatDupont calls
-        # value.toFixed(4) on it, throwing a TypeError for every TB with DuPont.
+        # Float at the boundary. round(Decimal) is a Decimal, which the TB response's `analytics: dict[str,
+        # Any]` serialises as a JSON *string* — and the frontend's formatDupont calls value.toFixed(4) on
+        # it, throwing a TypeError for every TB with DuPont.
         result: dict[str, Any] = {
             "net_profit_margin": float(round(self.net_profit_margin, 4)),
             "asset_turnover": float(round(self.asset_turnover, 4)),
@@ -463,7 +469,7 @@ class DupontDecomposition:
 class RatioEngine:
     """Calculates standard financial ratios from category totals.
 
-    Sprint 681: optional ``prior_period_totals`` enables average-balance
+    Optional ``prior_period_totals`` enables average-balance
     denominators for ROA / ROE (the textbook formula is
     ``net_income / ((beginning + ending) / 2)``, not
     ``net_income / ending``). When prior-period data is not supplied,
@@ -479,7 +485,7 @@ class RatioEngine:
     ):
         self.totals = category_totals
         self.prior_totals = prior_period_totals
-        # Sprint 832: every equity-based ratio (debt-to-equity, return on
+        # Every equity-based ratio (debt-to-equity, return on
         # equity, equity ratio, DuPont equity multiplier) reads these two
         # attributes, never `totals.total_equity` directly. See
         # `unclosed_earnings_adjustment` for the basis and the convention.
@@ -547,9 +553,7 @@ class RatioEngine:
             value=None,
             display_value="N/M",
             is_calculable=False,
-            interpretation=(
-                "Not meaningful: " + "; ".join(bad) + ". Review the account(s) flagged in the anomaly list."
-            ),
+            interpretation=("Not meaningful: " + "; ".join(bad) + ". Review the accounts flagged in the anomaly list."),
             threshold_status="neutral",
         )
 
@@ -666,7 +670,7 @@ class RatioEngine:
         - Industry norms vary significantly (utilities vs tech)
         - Threshold: Generally, ratio <= 2.0 is considered manageable
 
-        Sprint 832: Total Equity is effective equity — the equity accounts plus
+        Total Equity is effective equity — the equity accounts plus
         unclosed current-period earnings (``self.equity``).
         """
         if self.equity == 0:
@@ -679,14 +683,10 @@ class RatioEngine:
                 threshold_status="neutral",
             )
 
-        # Sprint 806 (finding A-6): sign guard ahead of the threshold ladder.
-        # With negative equity the ratio is negative, and a negative number
-        # satisfies `ratio <= DTE_CONSERVATIVE` trivially — so an entity with
-        # balance-sheet insolvency was reported as "Conservative leverage
-        # position" with `threshold_status: "above_threshold"`, which the
-        # frontend renders in sage (the positive colour). Measured at assets
-        # $500k / liabilities $700k / equity −$200k: debt_to_equity −3.5,
-        # "Conservative leverage position", in green.
+        # Sign guard ahead of the threshold ladder. With negative equity the ratio is negative, and a
+        # negative number satisfies `ratio <= DTE_CONSERVATIVE` trivially, so an entity with balance-sheet
+        # insolvency would be reported as "Conservative leverage position" with `threshold_status:
+        # "above_threshold"`, which the frontend renders in sage (the positive colour).
         #
         # Liabilities exceeding assets is a going-concern indicator under
         # ISA 570. `return_on_equity` and `interest_coverage` already guard the
@@ -695,12 +695,9 @@ class RatioEngine:
 
         if self.equity < 0:
             return RatioResult(
-                # `float(...)` unlike the neighbouring calls below, which pass a
-                # Decimal into a field declared `float | None`. That mismatch is
-                # the "Decimal/float boundary" the mypy baseline names, and there
-                # are 16 instances of it in this file. Sprint 806 is not the
-                # place to migrate them, but it is not the place to add two more
-                # either.
+                # `float(...)` unlike the neighbouring calls below, which pass a Decimal into a field
+                # declared `float | None`. That mismatch is the "Decimal/float boundary" the mypy baseline
+                # names; do not add to it.
                 name="Debt-to-Equity",
                 value=float(round(ratio, 2)),
                 display_value=f"{ratio:.2f}",
@@ -769,7 +766,7 @@ class RatioEngine:
                 ),
                 threshold_status="neutral",
             )
-        # Sprint 917 (MP-1): on net sales — interest income and gains are not sales.
+        # On net sales — interest income and gains are not sales.
         net_sales = self.totals.net_sales
         if net_sales == 0:
             return RatioResult(
@@ -860,12 +857,32 @@ class RatioEngine:
             threshold_status=health,
         )
 
+    def _operating_income(self) -> Optional[Decimal]:
+        """Net sales less cost of sales and operating expenses, or None when operating expenses are unknown.
+
+        Interest income, gains and other non-sales income are left out, as interest, income tax and
+        non-operating losses are. Totals that carry no operating expenses (a caller that supplies only total
+        expenses) use total expenses less cost of sales and interest.
+        """
+        totals = self.totals
+        operating = totals.operating_expenses
+        if operating <= 0:
+            if totals.total_expenses == 0:
+                return None
+            operating = totals.total_expenses - totals.cost_of_goods_sold
+            if operating < 0:
+                return None  # total expenses below cost of sales: the totals do not agree
+            if operating >= totals.interest_expense:
+                operating -= totals.interest_expense
+        return totals.net_sales - totals.cost_of_goods_sold - operating
+
     def calculate_operating_margin(self) -> RatioResult:
         """
-        Operating Margin = (Revenue - COGS - Operating Expenses) / Revenue × 100%.
+        Operating Margin = (Net Sales - COGS - Operating Expenses) / Net Sales × 100%.
 
-        Measures profitability from core operations before interest and taxes.
-        Also known as EBIT margin when interest/taxes are excluded.
+        Measures profitability from core operations before interest and taxes. Same base as the gross margin.
+        Operating expenses are every expense except cost of sales, interest, income tax and non-operating
+        losses (``expense_section``).
 
         IFRS/GAAP Note:
         - Neither framework requires a specific "operating profit" line item
@@ -875,7 +892,8 @@ class RatioEngine:
         - Foreign exchange treatment may differ in operating vs non-operating
         - Threshold: Industry-dependent; generally >= 15% indicates efficiency
         """
-        if self.totals.total_revenue == 0:
+        net_sales = self.totals.net_sales
+        if net_sales == 0:
             return RatioResult(
                 name="Operating Margin",
                 value=None,
@@ -884,32 +902,23 @@ class RatioEngine:
                 interpretation="Cannot calculate: No revenue identified",
                 threshold_status="neutral",
             )
+        wrong = self._wrong_sign("Operating Margin", net_sales=net_sales)
+        if wrong:
+            return wrong
 
-        # Use operating_expenses if available, otherwise derive from total_expenses - COGS.
-        # Sprint 492: Guard against malformed totals where derivation produces
-        # economically invalid results (negative opex or no expense data).
-        if self.totals.operating_expenses > 0:
-            operating_exp = self.totals.operating_expenses
-        else:
-            derived = self.totals.total_expenses - self.totals.cost_of_goods_sold
-            if derived < 0 or self.totals.total_expenses == 0:
-                # total_expenses < COGS (malformed) or no expense data at all:
-                # cannot reliably derive operating expenses.
-                return RatioResult(
-                    name="Operating Margin",
-                    value=None,
-                    display_value="N/A",
-                    is_calculable=False,
-                    interpretation=(
-                        "Cannot calculate: Unable to derive operating expenses "
-                        "(total expenses absent or less than COGS)"
-                    ),
-                    threshold_status="neutral",
-                )
-            operating_exp = derived
-
-        operating_income = self.totals.total_revenue - self.totals.cost_of_goods_sold - operating_exp
-        margin = (operating_income / self.totals.total_revenue) * 100
+        operating_income = self._operating_income()
+        if operating_income is None:
+            return RatioResult(
+                name="Operating Margin",
+                value=None,
+                display_value="N/A",
+                is_calculable=False,
+                interpretation=(
+                    "Cannot calculate: Unable to derive operating expenses (total expenses absent or less than COGS)"
+                ),
+                threshold_status="neutral",
+            )
+        margin = (operating_income / net_sales) * 100
 
         # Interpretation thresholds (industry-generic)
         if margin >= OP_MARGIN_STRONG:
@@ -945,9 +954,10 @@ class RatioEngine:
         Interest Coverage Ratio = EBIT / Interest Expense.
 
         Measures the ability of a company to service its debt obligations from
-        operating earnings. EBIT is derived from totals as
-        (Revenue − COGS − Operating Expenses); interest expense is extracted
-        separately during category aggregation (Sprint 624).
+        operating earnings. EBIT here is operating income (net sales − COGS −
+        operating expenses, the operating margin's numerator): interest income and
+        other non-operating items are not in it. Interest expense is the sum of the
+        expense accounts named as interest.
 
         IFRS/GAAP Note:
         - IFRS 16 reclassifies most operating lease expense into interest +
@@ -967,46 +977,18 @@ class RatioEngine:
                 threshold_status="neutral",
             )
 
-        # Derive operating expenses the same way calculate_operating_margin does.
-        # Sprint 681: track whether we used the derived path — when we did,
-        # the derived value (total_expenses - COGS) includes interest
-        # expense (and other non-operating items) because total_expenses
-        # is everything classified as "expense", while the direct
-        # operating_expenses field is populated by extract_category_totals
-        # with interest already excluded via NON_OPERATING_KEYWORDS.
-        used_derived_path = False
-        if self.totals.operating_expenses > 0:
-            operating_exp = self.totals.operating_expenses
-        else:
-            derived = self.totals.total_expenses - self.totals.cost_of_goods_sold
-            if derived < 0 or self.totals.total_expenses == 0:
-                return RatioResult(
-                    name="Interest Coverage",
-                    value=None,
-                    display_value="N/A",
-                    is_calculable=False,
-                    interpretation=(
-                        "Cannot calculate: Unable to derive operating expenses "
-                        "(total expenses absent or less than COGS)"
-                    ),
-                    threshold_status="neutral",
-                )
-            operating_exp = derived
-            used_derived_path = True
-
-        # Sprint 681: when we derived operating_exp from total_expenses,
-        # it nests interest expense (because total_expenses captures all
-        # "expense"-categorised accounts including interest). Subtract
-        # interest_expense to get true operating-expenses-excluding-interest,
-        # so EBIT doesn't double-count interest as both an operating cost
-        # AND the denominator. When operating_exp was populated directly
-        # (via extract_category_totals or explicit caller), interest is
-        # already excluded and no adjustment is needed.
-        opex_for_ebit = operating_exp
-        if used_derived_path and operating_exp >= self.totals.interest_expense:
-            opex_for_ebit = operating_exp - self.totals.interest_expense
-
-        ebit = self.totals.total_revenue - self.totals.cost_of_goods_sold - opex_for_ebit
+        ebit = self._operating_income()
+        if ebit is None:
+            return RatioResult(
+                name="Interest Coverage",
+                value=None,
+                display_value="N/A",
+                is_calculable=False,
+                interpretation=(
+                    "Cannot calculate: Unable to derive operating expenses (total expenses absent or less than COGS)"
+                ),
+                threshold_status="neutral",
+            )
         coverage = ebit / self.totals.interest_expense
 
         if ebit < 0:
@@ -1058,7 +1040,7 @@ class RatioEngine:
 
         # Net Income = Revenue - Total Expenses
         net_income = self.totals.total_revenue - self.totals.total_expenses
-        # Sprint 681: prefer average total assets when prior period is
+        # Prefer average total assets when prior period is
         # available (textbook ROA formula). Falls back to ending balance
         # with a disclosure note when prior data is absent.
         assets_denom, used_average = self._average_balance("total_assets")
@@ -1120,7 +1102,7 @@ class RatioEngine:
         - Treasury stock treatment is consistent (contra-equity)
         - Threshold: Generally >= 15% indicates strong shareholder returns
 
-        Sprint 832: the denominator is effective equity (equity accounts plus
+        The denominator is effective equity (equity accounts plus
         unclosed current-period earnings); on an unclosed TB the equity
         accounts alone exclude the very earnings in the numerator.
         """
@@ -1136,7 +1118,7 @@ class RatioEngine:
 
         # Net Income = Revenue - Total Expenses
         net_income = self.totals.total_revenue - self.totals.total_expenses
-        # Sprint 681: prefer average equity when prior period available.
+        # Prefer average equity when prior period available.
         # Negative-equity edge case handled below by checking the sign
         # of ending effective equity (technical insolvency); using
         # the average doesn't change that qualitative flag.
@@ -1152,11 +1134,10 @@ class RatioEngine:
             )
         roe = (net_income / equity_denom) * 100
 
-        # Negative equity (ending, or the average used as the denominator):
-        # the ratio's sign no longer tells profit from loss. Sprint 898 (A-F9):
-        # a profitable entity with negative equity has a *negative* ROE and fell
-        # through to "Negative ROE - equity generating losses" — the opposite of
-        # what happened. Describe the facts and say the ratio is not meaningful.
+        # Negative equity (ending, or the average used as the denominator): the ratio's sign no longer tells
+        # profit from loss. A profitable entity with negative equity has a *negative* ROE, so "Negative ROE
+        # - equity generating losses" would say the opposite of what happened. Describe the facts and say
+        # the ratio is not meaningful.
         if self.equity < 0 or equity_denom < 0:
             if net_income > 0:
                 outcome = "net income on negative equity"
@@ -1214,7 +1195,7 @@ class RatioEngine:
         Measures the average number of days to collect payment after a sale.
         Lower DSO indicates faster collection and better cash flow management.
 
-        Sprint 53 - Phase IV: Activity/Efficiency Ratio
+        Activity/Efficiency Ratio
 
         IFRS/GAAP Note:
         - Revenue recognition timing affects calculation (IFRS 15 / ASC 606)
@@ -1240,7 +1221,7 @@ class RatioEngine:
                 threshold_status="neutral",
             )
 
-        # Sprint 492 note: AR=0 yields DSO=0 (numerator is zero → 0 days).
+        # AR=0 yields DSO=0 (numerator is zero → 0 days).
         # The reciprocal metric receivables_turnover returns N/A when AR=0
         # because AR is in the denominator there (Revenue/AR → division by zero).
         # Both are mathematically correct for their respective formulas.
@@ -1289,7 +1270,7 @@ class RatioEngine:
         Measures the average number of days to pay suppliers.
         Higher DPO indicates slower payment, preserving cash.
 
-        Sprint 293 - Phase XL: Cash Conversion Cycle
+        Cash Conversion Cycle
         """
         wrong = self._wrong_sign(
             "Days Payable Outstanding",
@@ -1349,7 +1330,7 @@ class RatioEngine:
         Measures the average number of days inventory is held before sale.
         Lower DIO indicates faster inventory turnover.
 
-        Sprint 293 - Phase XL: Cash Conversion Cycle
+        Cash Conversion Cycle
         """
         wrong = self._wrong_sign(
             "Days Inventory Outstanding",
@@ -1368,7 +1349,7 @@ class RatioEngine:
                 threshold_status="neutral",
             )
 
-        # Sprint 492 note: Inventory=0 yields DIO=0 (numerator is zero → 0 days).
+        # Inventory=0 yields DIO=0 (numerator is zero → 0 days).
         # The reciprocal metric inventory_turnover returns N/A when inventory=0
         # because inventory is in the denominator there (COGS/Inv → division by zero).
         # Both are mathematically correct for their respective formulas.
@@ -1420,15 +1401,15 @@ class RatioEngine:
         cash receipt (customer payment). Lower CCC indicates faster cash
         recovery. Negative CCC means the company collects before paying.
 
-        Sprint 293 - Phase XL: Cash Conversion Cycle
-        Sprint 492: Accept precomputed components to avoid redundant calculation.
+        Cash Conversion Cycle
+        Accepts precomputed components to avoid redundant calculation.
         """
         dso_result = precomputed_dso or self.calculate_dso()
         dpo_result = precomputed_dpo or self.calculate_dpo()
         dio_result = precomputed_dio or self.calculate_dio()
 
-        # Sprint 936 (evaluation P2-4): a component withheld for a wrong-signed balance withholds the
-        # cycle too — "CCC -11,595 days" was built from two of them.
+        # A component withheld for a wrong-signed balance withholds the cycle too; built from wrong-signed
+        # components it would print figures such as "CCC -11,595 days".
         withheld = [r for r in (dso_result, dpo_result, dio_result) if r.display_value == "N/M"]
         if withheld:
             return RatioResult(
@@ -1463,13 +1444,13 @@ class RatioEngine:
         elif ccc < 0:
             health = "above_threshold"
             interpretation = "Negative cycle — cash collected before supplier payment due"
-        elif ccc <= 30:
+        elif ccc <= CCC_SHORT:
             health = "above_threshold"
             interpretation = "Short cash cycle"
-        elif ccc <= 60:
+        elif ccc <= CCC_MODERATE:
             health = "above_threshold"
             interpretation = "Standard cash cycle"
-        elif ccc <= 90:
+        elif ccc <= CCC_EXTENDED:
             health = "at_threshold"
             interpretation = "Extended cash cycle"
         else:
@@ -1494,7 +1475,7 @@ class RatioEngine:
 
         Thresholds: Strong >=0.5, Moderate >=0.3, Low <0.3
 
-        Sprint 832: Total Equity is effective equity (``self.equity``).
+        Total Equity is effective equity (``self.equity``).
         """
         if self.totals.total_assets == 0:
             return RatioResult(
@@ -1508,11 +1489,10 @@ class RatioEngine:
 
         ratio = self.equity / self.totals.total_assets
 
-        # Sprint 806 (finding A-6): the threshold ladder below is sign-correct
-        # for negative equity — a negative ratio does land in `below_threshold` —
-        # but "high reliance on debt financing" materially understates it. A
-        # negative equity ratio means liabilities exceed assets, which is a
-        # different statement about the entity, and a going-concern indicator.
+        # The threshold ladder below is sign-correct for negative equity — a negative ratio does land in
+        # `below_threshold` — but "high reliance on debt financing" materially understates it. A negative
+        # equity ratio means liabilities exceed assets, which is a different statement about the entity, and
+        # a going-concern indicator.
         if self.equity < 0:
             return RatioResult(
                 name="Equity Ratio",
@@ -1753,7 +1733,7 @@ class RatioEngine:
         - Asset Turnover = Revenue / Total Assets
         - Equity Multiplier = Total Assets / Total Equity
 
-        Sprint 832: Total Equity is effective equity (``self.equity``), the
+        Total Equity is effective equity (``self.equity``), the
         same basis as debt-to-equity, ROE and the equity ratio; the prior
         period's multiplier uses that period's own effective equity.
 
@@ -1771,9 +1751,8 @@ class RatioEngine:
 
         # Verify the decomposition against ROE computed directly.
         #
-        # SPRINT 798 — this flag used to be false 99.85% of the time.
-        # Measured over 2,000 randomly generated realistic trial balances:
-        # 3 True, 1,997 False. Two independent causes, either one sufficient:
+        # The check must compare like with like, or it is false for almost every real trial balance. Two
+        # independent causes, either one sufficient:
         #
         #   1. It compared the full-precision `decomposed_roe` against
         #      `calculate_return_on_equity().value / 100`, and that `.value`
@@ -1781,22 +1760,19 @@ class RatioEngine:
         #      fraction. A `rel_tol` of 1e-6 against a value rounded to 0.1
         #      percentage points can only agree when ROE lands almost exactly
         #      on the grid.
-        #   2. Sprint 681 moved ROE to an *average*-equity denominator while
-        #      the equity multiplier here still uses *ending* equity. Those
-        #      are two different quantities, so even at full precision they
-        #      are not required to match.
+        #   2. The published ROE uses an *average*-equity denominator while the equity multiplier here uses
+        #      *ending* equity. Those are two different quantities, so even at full precision they are not
+        #      required to match.
         #
         # The test pinning it (`test_dupont_verification_matches_with_isclose`)
         # used revenue 1M / expenses 800K / assets 1.5M / equity 500K — ROE
         # exactly 40.0%, decomposed exactly 0.4 — and asserted in its docstring
         # that "legitimate decompositions always verify".
         #
-        # Both are fixed by comparing like with like: the direct ROE is
-        # recomputed here on the *same ending-balance basis* the three
-        # components use, at full precision. `ending_basis_roe` is what the
-        # decomposition must reproduce; the published ROE ratio keeps its
-        # average-balance denominator, which is the correct convention for
-        # that ratio and is reported separately.
+        # So the direct ROE is recomputed here on the *same ending-balance basis* the three components use,
+        # at full precision. `ending_basis_roe` is what the decomposition must reproduce; the published ROE
+        # ratio keeps its average-balance denominator, which is the correct convention for that ratio and is
+        # reported separately.
         import math
 
         ending_basis_roe = net_income / self.equity
@@ -1833,7 +1809,7 @@ class RatioEngine:
     def calculate_all_ratios(self) -> dict[str, RatioResult]:
         """Calculate all available ratios and return as dictionary.
 
-        Sprint 492: DSO/DPO/DIO are computed once and passed to CCC
+        DSO/DPO/DIO are computed once and passed to CCC
         to avoid redundant calculation in the same flow.
         """
         dso = self.calculate_dso()
@@ -1869,7 +1845,7 @@ class RatioEngine:
     def to_dict(self) -> dict[str, Any]:
         """Return all ratios as a serializable dictionary.
 
-        Sprint 886 (OUT-09): each ratio carries its ``unit`` (see ``RATIO_UNITS``)
+        Each ratio carries its ``unit`` (see ``RATIO_UNITS``)
         so an export formats it exactly as the screen's ``display_value`` does,
         instead of guessing from the value's size.
         """
@@ -1899,26 +1875,32 @@ class CommonSizeAnalyzer:
             "total_liabilities_pct": float(round((self.totals.total_liabilities / base) * 100, 1)),
             "current_liabilities_pct": float(round((self.totals.current_liabilities / base) * 100, 1)),
             "accounts_payable_pct": float(round((self.totals.accounts_payable / base) * 100, 1)),
-            # Sprint 832: effective equity, so this equals the equity ratio × 100
+            # Effective equity, so this equals the equity ratio × 100
             # and liabilities % + equity % sums to 100 on an unclosed TB.
             "total_equity_pct": float(round((effective_equity(self.totals) / base) * 100, 1)),
         }
 
     def income_statement_percentages(self) -> dict[str, float]:
-        """Express income statement items as percentage of Revenue."""
+        """Income statement items as percentages, each on the base its margin ratio uses.
+
+        Cost of sales, gross profit, operating expenses and operating income are percentages of net sales, so
+        they equal the gross and operating margins. Total expenses and net income are percentages of total
+        revenue, so net income equals the net profit margin.
+        """
         base = self.totals.total_revenue
-        if base == 0:
+        net_sales = self.totals.net_sales
+        if base == 0 or net_sales == 0:
             return {}
 
-        gross_profit = base - self.totals.cost_of_goods_sold
+        gross_profit = net_sales - self.totals.cost_of_goods_sold
         net_income = base - self.totals.total_expenses
-        operating_income = base - self.totals.cost_of_goods_sold - self.totals.operating_expenses
+        operating_income = gross_profit - self.totals.operating_expenses
 
         return {
-            "cogs_pct": float(round((self.totals.cost_of_goods_sold / base) * 100, 1)),
-            "gross_profit_pct": float(round((gross_profit / base) * 100, 1)),
-            "operating_expenses_pct": float(round((self.totals.operating_expenses / base) * 100, 1)),
-            "operating_income_pct": float(round((operating_income / base) * 100, 1)),
+            "cogs_pct": float(round((self.totals.cost_of_goods_sold / net_sales) * 100, 1)),
+            "gross_profit_pct": float(round((gross_profit / net_sales) * 100, 1)),
+            "operating_expenses_pct": float(round((self.totals.operating_expenses / net_sales) * 100, 1)),
+            "operating_income_pct": float(round((operating_income / net_sales) * 100, 1)),
             "total_expenses_pct": float(round((self.totals.total_expenses / base) * 100, 1)),
             "net_income_pct": float(round((net_income / base) * 100, 1)),
         }
@@ -2008,7 +1990,7 @@ class VarianceAnalyzer:
 
 
 # ============================================================================
-# Sprint 33: Multi-Period Trend Analysis
+# Multi-Period Trend Analysis
 # ============================================================================
 
 
@@ -2273,7 +2255,7 @@ class TrendAnalyzer:
 
 
 # ============================================================================
-# Sprint 37: Rolling Window Analysis
+# Rolling Window Analysis
 # ============================================================================
 
 
@@ -2348,7 +2330,7 @@ class RollingWindowAnalyzer:
     """
     Calculate rolling window averages and trend momentum.
 
-    Sprint 37: Rolling Window Analysis
+    Rolling Window Analysis
 
     Supports 3, 6, and 12 month rolling windows for smoothing
     short-term fluctuations and identifying underlying trends.
@@ -2690,8 +2672,8 @@ def create_period_snapshot(
 CURRENT_ASSET_KEYWORDS = [
     "cash",
     "bank",
-    # Sprint 930: QuickBooks-style cash names carry no "cash" / "bank" — they were
-    # left out of current assets (current ratio 1.05 where 2.16 was right).
+    # QuickBooks-style cash names carry no "cash" / "bank"; without these they would be left out of current
+    # assets.
     "checking",
     "savings",
     "undeposited",
@@ -2699,8 +2681,8 @@ CURRENT_ASSET_KEYWORDS = [
     "a/r",
     "receivable",
     "inventory",
-    # Sprint 933 (evaluation P1-3): inventory stages, advances to employees and the
-    # construction contract asset are current; none carried a current keyword.
+    # Inventory stages, advances to employees and the
+    # construction contract asset are current; none carries a current keyword.
     "raw material",
     "work in process",
     "work in progress",
@@ -2709,6 +2691,11 @@ CURRENT_ASSET_KEYWORDS = [
     "obsolescence",
     "advance",
     "in excess of billing",
+    # Revenue earned but not yet billed, and recoverable input tax.
+    "accrued revenue",
+    "accrued income",
+    "unbilled",
+    "input vat",
     "prepaid",
     "supplies",
     "short-term",
@@ -2717,11 +2704,10 @@ CURRENT_ASSET_KEYWORDS = [
     "marketable securities",
 ]
 
-# Sprint 829: names that mark an account non-current. The current-keyword
-# fallback matched substrings, so "Non-current Receivable" ("current",
-# "receivable") and "Long-term Notes Payable" ("payable") were counted as
-# current — inflating or deflating the current ratio. Deferred taxes are
-# non-current under ASC 740 (ASU 2015-17) / IAS 1.56.
+# Names that mark an account non-current. The current-keyword fallback matches substrings, so "Non-current
+# Receivable" ("current", "receivable") and "Long-term Notes Payable" ("payable") would be counted as
+# current, inflating or deflating the current ratio. Deferred taxes are non-current under ASC 740 (ASU
+# 2015-17) / IAS 1.56.
 _NON_CURRENT_MARKERS = (
     "non-current",
     "noncurrent",
@@ -2730,40 +2716,41 @@ _NON_CURRENT_MARKERS = (
     "long term",
 )
 # Non-current by nature unless the name says otherwise ("Pension Liability - Current",
-# "Short-term Mortgage"): an explicit current label wins (Codex #424). Deferred taxes
+# "Short-term Mortgage"): an explicit current label wins. Deferred taxes
 # stay non-current whatever the name (ASC 740 / IAS 1.56 allow no current part).
 _DEFERRED_TAX_MARKERS = ("deferred tax",)
 _NON_CURRENT_BY_NATURE = (
     "mortgage",
-    # Sprint 930: bonds are long-term debt (a current portion is caught first).
+    # Bonds are long-term debt (a current portion is caught first).
     "bonds payable",
     "bond payable",
-    # Sprint 933: settled beyond the year by nature.
+    # Settled beyond the year by nature.
     "pension",
     "asset retirement",
 )
-# Current liabilities whose names carry no "payable"/"accrued": they were left
-# out of current liabilities entirely. A revolving line of credit is current.
+# Current liabilities whose names carry no "payable"/"accrued"; without
+# this list they would be left out of current liabilities. A revolving line of credit is current.
 _CURRENT_LIABILITY_EXTRA = (
     "deferred revenue",
     "unearned",
     "customer deposit",
     "line of credit",
-    # Sprint 930: a credit card balance is due within the year; "a/p" carries no "payable".
+    # A credit card balance is due within the year; "a/p" carries no "payable".
     "credit card",
     "a/p",
-    # Sprint 933 (evaluation P1-3): due within the year, no "payable" / "accrued" in the name.
+    # Due within the year, no "payable" / "accrued" in the name.
     "payroll liabilit",
     "withholding",
     "customer credit",
     "sales tax",
+    "output vat",
     "overdraft",
     "billings in excess",
     "gift card",
     "customer advance",
     "advances from customer",
 )
-# Sprint 933: inventory stages and the obsolescence reserve (contra-inventory) feed
+# Inventory stages and the obsolescence reserve (contra-inventory) feed
 # ``inventory`` as well as current assets — the quick ratio takes them out.
 _INVENTORY_MARKERS = (
     "inventory",
@@ -2795,12 +2782,11 @@ def _is_non_current_name(account_lower: str) -> bool:
     return False
 
 
-# Sprint 933 (CEO decision 2026-12-11, evaluation P1-3): a loan, note or lease
-# liability whose name says neither current nor long-term is non-current, and the
-# ratios say so. Before, "Notes Payable" / "Loan Payable" were current (they contain
-# "payable") while "Equipment Loan" / "SBA Loan" were non-current — one kind of
-# account in two buckets. Most small-business borrowing is multi-year; counting it
-# all as current could report a working-capital deficit the entity does not have.
+# A loan, note or lease liability whose name says neither current nor long-term is non-current, and the
+# ratios say so. By keyword alone "Notes Payable" / "Loan Payable" would be current (they contain "payable")
+# while "Equipment Loan" / "SBA Loan" would be non-current: one kind of account in two buckets. Most
+# small-business borrowing is multi-year; counting it all as current could report a working-capital deficit
+# the entity does not have.
 _DEBT_MARKERS = ("loan", "note payable", "notes payable", "lease liabilit", "lease obligation", "debt")
 _DEBT_TERM_MARKERS = ("current", "short-term", "short term", "line of credit", "credit card", "overdraft", "due within")
 
@@ -2814,7 +2800,7 @@ def _is_unlabeled_debt(account_lower: str) -> bool:
     return not any(m in account_lower for m in _DEBT_TERM_MARKERS)
 
 
-# Sprint 530 Fix 5 (module level since Sprint 933): a supplied subtype decides the bucket.
+# A supplied subtype decides the bucket.
 _CURRENT_LIABILITY_SUBTYPES = ("current liability", "current liabilities")
 _NON_CURRENT_LIABILITY_SUBTYPES = (
     "non-current liability",
@@ -2852,7 +2838,7 @@ def summarize_unlabeled_debt(
 
 
 def debt_basis_disclosure(unlabeled_debt: dict[str, Any] | None) -> Optional[str]:
-    """Sprint 933: the sentence shown wherever the current ratio is shown. ``None`` when nothing to disclose."""
+    """The sentence shown wherever the current ratio is shown. ``None`` when nothing to disclose."""
     count = int((unlabeled_debt or {}).get("count") or 0)
     if count == 0:
         return None
@@ -2867,7 +2853,7 @@ def debt_basis_disclosure(unlabeled_debt: dict[str, Any] | None) -> Optional[str
     )
 
 
-# Sprint 293: Keywords for identifying accounts payable (trade payables)
+# Keywords for identifying accounts payable (trade payables)
 # Excludes notes payable, interest payable, taxes payable, etc.
 ACCOUNTS_PAYABLE_KEYWORDS = [
     "accounts payable",
@@ -2883,24 +2869,28 @@ COGS_KEYWORDS = [
     "cogs",
     "cost of sales",
     "cost of revenue",
+    "cost of service",
+    "production cost",
     "direct cost",
     "direct material",
     "direct labor",
     "manufacturing cost",
-    # Sprint 917 (MP-1): manufacturing cost-of-sales lines that were left in
-    # operating expenses (or out of every total), so the gross margin of every
-    # trial balance tool overstated it.
+    # Manufacturing cost-of-sales lines. Left in operating expenses (or out of every total), they would make
+    # every trial balance tool overstate the gross margin.
     "manufacturing overhead",
     "factory overhead",
     "freight in",
     "freight-in",
     "inbound freight",
+    "freight inbound",
+    "freight — inbound",
+    "packaging",
     "purchase price variance",
     "cost variance",
     "shrinkage",
 ]
 
-# Sprint 917 (MP-1): revenue-typed accounts that are not sales. Gross margin is
+# Revenue-typed accounts that are not sales. Gross margin is
 # computed on net sales (ASC 606 revenue less returns and discounts), not on
 # interest income or a gain on disposal. They stay in ``total_revenue`` (so net
 # income is unchanged) and are also summed into ``other_income``.
@@ -2918,83 +2908,66 @@ OTHER_INCOME_KEYWORDS = [
     "exchange gain",
 ]
 
-# Sprint 26: Keywords for Operating Expenses identification
-OPERATING_EXPENSE_KEYWORDS = [
-    "salary",
-    "salaries",
-    "wage",
-    "wages",
-    "payroll",
-    "rent",
-    "lease",
-    "utilities",
-    "utility",
-    "insurance",
-    "depreciation",
-    "amortization",
-    "office",
-    "supplies",
-    "maintenance",
-    "repair",
-    "advertising",
-    "marketing",
-    "promotion",
-    "travel",
-    "entertainment",
-    "meals",
-    "professional fee",
-    "legal",
-    "accounting",
-    "consulting",
-    "telephone",
-    "internet",
-    "communication",
-    "training",
-    "education",
-    "subscription",
-    "bank fee",
-    "bank charge",
-    "service charge",
-    "operating",
-    "administrative",
-    "general expense",
-    "g&a",
-    "selling expense",
-    "distribution",
-]
+# "Purchases" on its own is the merchandise bought for sale (periodic inventory), with its returns and discounts.
+_PURCHASES = re.compile(
+    r"^(?:\d[\d.\-]*\s*[-\u2013\u2014:]?\s*)?(?:merchandise |inventory |materials? )?purchases?"
+    r"(?: (?:returns?|discounts?|allowances?)\b.*)?$"
+)
+_COGS_SUBTYPES = (
+    "cost of revenue",
+    "cost of goods sold",
+    "cogs",
+    "cost of sales",
+    "direct costs",
+    "direct cost",
+)
 
-# Keywords that indicate NON-operating expenses (exclude from operating expenses)
-NON_OPERATING_KEYWORDS = [
-    "interest expense",
-    "interest payment",
-    "tax",
-    "income tax",
-    "tax expense",
-    "extraordinary",
-    "unusual",
-    "non-recurring",
-    "loss on sale",
-    "loss on disposal",
-    "impairment",
-    "discontinued",
-    "restructuring",
-]
-
-# Sprint 624: Keywords identifying interest expense for the Interest Coverage
-# ratio. "Interest income" and "interest receivable" are revenue/asset items —
-# excluded by both category routing (these flow through revenue/asset paths,
-# not the expense branch) and by the explicit "income"/"receivable" check.
-INTEREST_EXPENSE_KEYWORDS = [
-    "interest expense",
-    "interest payment",
-    "interest paid",
-    "finance charge",
-    "finance cost",
-    "borrowing cost",
-]
+# Expense accounts below operating income. Interest and income tax have their own patterns; every other expense
+# that is not a cost of sales is an operating expense. Losses on assets are below operating income here, as they
+# are on lead sheet O; impairment, restructuring, payroll tax and property tax are operating.
+_INTEREST_WORDS = ("interest", "finance charge", "finance cost", "borrowing cost")
+_INCOME_TAX = re.compile(r"\bincome tax|\btax expense|\bprovision for tax|\bdeferred tax|\b(?:federal|state) tax")
+_OPERATING_TAX = re.compile(
+    r"\b(?:payroll|employment|unemployment|property|real estate|sales|use|excise|franchise|vehicle|fuel) tax|"
+    r"\b(?:fica|futa|suta|sui)\b"
+)
+_NON_OPERATING_EXPENSE = re.compile(
+    r"\bloss(?:es)? (?:on|from)\b|\b(?:un)?realized loss|\b(?:foreign )?exchange\b|\bfx loss|\bextraordinary\b|"
+    r"\bdiscontinued\b|\bnon-?operating\b|\b(?:other|miscellaneous) expenses?\b"
+)
+ExpenseSection = Literal["cost_of_sales", "operating", "interest", "income_tax", "other"]
 
 
-# Sprint 530: a supplied subtype decides the asset bucket (module level since Sprint 938).
+def is_cost_of_sales(account_name: str, subtype: str = "") -> bool:
+    """Whether an expense account is a cost of sales, by the file's subtype or by its name."""
+    name = account_name.lower().strip()
+    return (
+        subtype.strip().lower() in _COGS_SUBTYPES
+        or any(kw in name for kw in COGS_KEYWORDS)
+        or _PURCHASES.search(name) is not None
+        or expense_phrase(name) == "cost of revenue"
+    )
+
+
+def expense_section(account_name: str, subtype: str = "") -> ExpenseSection:
+    """The income-statement section of one expense account.
+
+    The single rule for the operating margin, interest coverage and the statements (lead sheets M, N and O), so
+    an account the keywords do not name ("Research and Development") is an operating expense in all of them.
+    """
+    name = account_name.lower()
+    if is_cost_of_sales(account_name, subtype):
+        return "cost_of_sales"
+    if any(word in name for word in _INTEREST_WORDS):
+        return "interest"
+    if _INCOME_TAX.search(name) and not _OPERATING_TAX.search(name):
+        return "income_tax"
+    if _NON_OPERATING_EXPENSE.search(name) and expense_phrase(name) not in ("impairment", "write-down"):
+        return "other"
+    return "operating"
+
+
+# A supplied subtype decides the asset bucket (module level).
 _CURRENT_ASSET_SUBTYPES = ("current asset", "current assets")
 _NON_CURRENT_ASSET_SUBTYPES = (
     "non-current asset",
@@ -3017,7 +2990,7 @@ _CURRENT_LIABILITY_NAME_MARKERS = (
 
 
 def _is_ar_allowance_by_name(account_lower: str, subtype_lower: str = "") -> bool:
-    """An allowance against receivables placed current by its name (Sprint 829), not by a subtype."""
+    """An allowance against receivables placed current by its name, not by a subtype."""
     if subtype_lower in _CURRENT_ASSET_SUBTYPES or subtype_lower in _NON_CURRENT_ASSET_SUBTYPES:
         return False
     if _is_non_current_name(account_lower):
@@ -3028,10 +3001,9 @@ def _is_ar_allowance_by_name(account_lower: str, subtype_lower: str = "") -> boo
 def is_current(category: str, account_lower: str, subtype_lower: str = "") -> bool:
     """Whether an asset or liability belongs in the current bucket.
 
-    Sprint 938 (evaluation P2-9): the single rule for the current ratio, working capital and the
-    financial statements. The statements' lead sheets had their own name rules and put Credit Card,
-    Payroll Liabilities and Billings in Excess under long-term liabilities, and an unlabeled
-    Loan Payable under current — against the CEO's 2026-12-11 decision (Sprint 933).
+    The single rule for the current ratio, working capital and the financial statements. Separate name rules
+    in the statements' lead sheets would put Credit Card, Payroll Liabilities and Billings in Excess under
+    long-term liabilities, and an unlabeled Loan Payable under current.
 
     A supplied subtype decides; then a non-current name; then (assets) an allowance against
     receivables; then the current keywords. Liabilities: a loan, note or lease with no term in
@@ -3065,22 +3037,13 @@ def extract_category_totals(
 ) -> CategoryTotals:
     """Extract aggregate category totals from account balances.
 
-    Sprint 530 Fix 5/7: When ``account_subtypes`` is provided (raw CSV type
+    When ``account_subtypes`` is provided (raw CSV type
     values like "Current Asset", "Cost of Revenue"), uses them for
     current/non-current stratification and COGS recognition *before* falling
     back to keyword matching.
     """
     totals = CategoryTotals()
     subtypes = account_subtypes or {}
-
-    _COGS_SUBTYPES = (
-        "cost of revenue",
-        "cost of goods sold",
-        "cogs",
-        "cost of sales",
-        "direct costs",
-        "direct cost",
-    )
 
     for account_name, balances in account_balances.items():
         debit = Decimal(str(balances.get("debit", 0)))
@@ -3098,11 +3061,11 @@ def extract_category_totals(
             amount = abs(net_balance) if net_balance > 0 else -abs(net_balance)
             totals.total_assets += amount
 
-            # Sprint 938: one rule for the ratios and the financial statements (``is_current``).
+            # One rule for the ratios and the financial statements (``is_current``).
             if is_current("asset", account_lower, subtype_lower):
                 totals.current_assets += amount
                 if _is_ar_allowance_by_name(account_lower, subtype_lower):
-                    totals.accounts_receivable += amount  # Sprint 829: net AR (amount is negative)
+                    totals.accounts_receivable += amount  # Net AR (amount is negative)
                 else:
                     if any(m in account_lower for m in _INVENTORY_MARKERS):
                         totals.inventory += amount
@@ -3136,21 +3099,13 @@ def extract_category_totals(
             amount = abs(net_balance) if net_balance > 0 else -abs(net_balance)
             totals.total_expenses += amount
 
-            # Sprint 530 Fix 7: Use subtype for COGS recognition
-            if subtype_lower in _COGS_SUBTYPES:
+            section = expense_section(account_name, subtype_lower)
+            if section == "cost_of_sales":
                 totals.cost_of_goods_sold += amount
-            elif any(kw in account_lower for kw in COGS_KEYWORDS):
-                totals.cost_of_goods_sold += amount
-            # Sprint 26: Check if Operating Expense (not COGS, not non-operating)
-            elif any(kw in account_lower for kw in OPERATING_EXPENSE_KEYWORDS):
-                # Exclude non-operating items
-                if not any(kw in account_lower for kw in NON_OPERATING_KEYWORDS):
-                    totals.operating_expenses += amount
-
-            # Sprint 624: Capture interest expense separately for coverage ratio
-            if "income" not in account_lower and "receivable" not in account_lower:
-                if any(kw in account_lower for kw in INTEREST_EXPENSE_KEYWORDS):
-                    totals.interest_expense += amount
+            elif section == "operating":
+                totals.operating_expenses += amount
+            elif section == "interest":
+                totals.interest_expense += amount
 
     log_secure_operation(
         "category_totals_extracted",
@@ -3171,10 +3126,8 @@ def summarize_unclassified(
 ) -> dict[str, Any]:
     """Accounts ``extract_category_totals`` leaves out because their category is unknown.
 
-    Sprint 829: the ratios were computed without them and said nothing — a TB
-    with 59 unclassified accounts produced a confident current ratio. The
-    count and absolute balance travel with the analytics so every surface can
-    state what the ratios exclude.
+    The ratios are computed without them, so the count and absolute balance travel with the analytics and
+    every surface can state what the ratios exclude.
     """
     count = 0
     total = Decimal("0")
@@ -3194,7 +3147,7 @@ def calculate_analytics(
 ) -> dict[str, Any]:
     """Calculate all analytics (ratios, common-size, variances, DuPont)."""
     # Calculate ratios. Prior-period totals feed the average-balance
-    # denominators for ROA/ROE (Sprint 681).
+    # denominators for ROA/ROE.
     ratio_engine = RatioEngine(category_totals, prior_period_totals=previous_totals)
     ratios = ratio_engine.to_dict()
 
@@ -3206,7 +3159,7 @@ def calculate_analytics(
     variance_analyzer = VarianceAnalyzer(category_totals, previous_totals)
     variances = variance_analyzer.to_dict()
 
-    # DuPont decomposition (Sprint 798).
+    # DuPont decomposition.
     #
     # The engine for this has existed since the ratio work, and
     # `docs/07-user-facing/USER_GUIDE.md` has told customers it "is available
@@ -3220,14 +3173,11 @@ def calculate_analytics(
     # decomposition appears wherever the ratios it decomposes appear. `None`
     # when any denominator is zero, which is exactly the documented condition.
     #
-    # NOTE on prior-period deltas: `calculate_dupont` returns them when
-    # `previous_totals` is supplied, but both call sites of this function
-    # (`audit/pipeline.py:429` and `:697`) currently pass `previous_totals=None`,
-    # so in the shipped product the deltas never appear. The user guide
-    # deliberately does not promise them — claiming a capability no path can
-    # reach is the exact defect Sprint 798 was fixing. Threading prior-period
-    # totals through the pipeline is separate follow-up work; when it lands,
-    # the frontend already renders the deltas and the guide can say so.
+    # NOTE on prior-period deltas: `calculate_dupont` returns them when `previous_totals` is supplied, but
+    # both call sites of this function in `audit/pipeline.py` pass `previous_totals=None`, so in the shipped
+    # product the deltas never appear. The user guide deliberately does not promise them: it must not claim
+    # a capability no path can reach. The frontend already renders the deltas if prior-period totals are
+    # ever threaded through the pipeline.
     dupont = ratio_engine.calculate_dupont(previous_totals=previous_totals)
 
     return {
@@ -3237,7 +3187,7 @@ def calculate_analytics(
         "variances": variances,
         "dupont": dupont.to_dict() if dupont else None,
         "has_previous_data": previous_totals is not None,
-        # Sprint 832: the equity basis every equity-based ratio above used.
+        # The equity basis every equity-based ratio above used.
         # `category_totals.total_equity` stays the equity accounts as they
         # stand; `effective_equity` = that + `equity_includes_current_earnings`
         # (0.0 on closed books). `equity_basis_note` is the disclosure text,

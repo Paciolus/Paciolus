@@ -1,6 +1,5 @@
 """
 Paciolus — Expense Category Analytical Procedures Engine
-Sprint 289: Phase XXXIX
 
 ISA 520-compliant expense category decomposition for Trial Balance diagnostics.
 Decomposes total expenses into 5 sub-categories (COGS, Payroll, Depreciation/Amortization,
@@ -18,7 +17,8 @@ from decimal import Decimal
 from typing import Optional
 
 from column_detector import collect_account_names, detect_columns, key_by_display_name
-from ratio_engine import COGS_KEYWORDS
+from ratio_engine import is_cost_of_sales
+from shared.keyword_match import any_word_in
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
 
@@ -59,6 +59,7 @@ INTEREST_TAX_KEYWORDS = [
     "interest payment",
     "finance cost",
     "tax",
+    "taxation",
     "income tax",
     "tax expense",
     "tax provision",
@@ -92,8 +93,8 @@ NEAR_ZERO = 1e-10
 # ═══════════════════════════════════════════════════════════════
 
 
-# Sprint 887 (review comparison table): one change classification for screen, CSV and
-# PDF. Paciolus defaults, printed with the results; they are not a professional standard.
+# One change classification for screen, CSV and PDF. Paciolus defaults, printed with the results; they are
+# not a professional standard.
 CHANGE_PCT_BOTH = 20.0
 CHANGE_PCT_EITHER = 10.0
 CHANGE_BAND_LABELS: dict[str, str] = {
@@ -127,7 +128,7 @@ class ExpenseCategory:
     dollar_change: Optional[Decimal] = None
     exceeds_threshold: bool = False
     benchmark_pct: Optional[float] = None
-    # Sprint 887: % change vs prior (None when prior is zero or absent) and its band.
+    # % change vs prior (None when prior is zero or absent) and its band.
     pct_change: Optional[float] = None
     change_band: Optional[str] = None
 
@@ -170,7 +171,7 @@ class ExpenseCategoryReport:
             "prior_available": self.prior_available,
             "materiality_threshold": round(self.materiality_threshold, 2),
             "category_count": self.category_count,
-            # Sprint 887: the thresholds behind change_band, shown wherever the band is.
+            # The thresholds behind change_band, shown wherever the band is.
             "change_thresholds": {
                 "pct_both": CHANGE_PCT_BOTH,
                 "pct_either": CHANGE_PCT_EITHER,
@@ -190,22 +191,20 @@ def _classify_expense_subcategory(account_name: str) -> Optional[str]:
     Priority order: COGS > Payroll > Depreciation > Interest/Tax > Other Operating.
     Returns None for non-expense accounts (those should be filtered upstream).
     """
-    name_lower = account_name.lower()
-
     # Priority 1: COGS
-    if any(kw in name_lower for kw in COGS_KEYWORDS):
+    if is_cost_of_sales(account_name):
         return CAT_COGS
 
     # Priority 2: Payroll
-    if any(kw in name_lower for kw in PAYROLL_KEYWORDS):
+    if any_word_in(account_name, PAYROLL_KEYWORDS):
         return CAT_PAYROLL
 
     # Priority 3: Depreciation / Amortization
-    if any(kw in name_lower for kw in DEPRECIATION_KEYWORDS):
+    if any_word_in(account_name, DEPRECIATION_KEYWORDS):
         return CAT_DEPRECIATION
 
     # Priority 4: Interest / Tax
-    if any(kw in name_lower for kw in INTEREST_TAX_KEYWORDS):
+    if any_word_in(account_name, INTEREST_TAX_KEYWORDS):
         return CAT_INTEREST_TAX
 
     # No keyword match — will be classified as Other Operating by caller
@@ -269,7 +268,7 @@ def compute_expense_categories(
 
         category_amounts[subcategory] += net
 
-    # Sprint 884 (OUT-05): each category is rounded half-up to the cent it is
+    # Each category is rounded half-up to the cent it is
     # shown at before the total is taken, so the total is the sum of the rows.
     category_amounts = {k: quantize_monetary(v) for k, v in category_amounts.items()}
     total_expenses = sum(category_amounts.values(), Decimal("0"))
@@ -387,7 +386,7 @@ def run_expense_category_analytics(
         account_balances[acct_str]["debit"] += float(debit)
         account_balances[acct_str]["credit"] += float(credit)
 
-    # Sprint 916: with a code column and a name column the key is the code;
+    # With a code column and a name column the key is the code;
     # label each account "{code} — {name}" (the TB path's display, which it
     # also classifies on) so the classifier and the sub-category keywords read
     # the name. Two codes sharing a name stay two accounts.
@@ -403,7 +402,7 @@ def run_expense_category_analytics(
         cls_result = classifier.classify(acct_name, net)
         classified_accounts[acct_name] = cls_result.category.value
         if cls_result.category.value.lower() == "revenue":
-            total_revenue_acc += abs(net)
+            total_revenue_acc -= net  # credits add; returns and discounts reduce revenue
 
     return compute_expense_categories(
         account_balances,

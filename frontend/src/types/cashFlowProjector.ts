@@ -1,6 +1,8 @@
 /**
- * Cash Flow Projector — Sprint 689g.
+ * Cash Flow Projector.
  */
+
+import type { MethodologyRecord } from './testingShared'
 
 export type ForecastFrequency = 'weekly' | 'biweekly' | 'monthly' | 'quarterly'
 
@@ -64,7 +66,7 @@ export interface ScenarioResult {
   breach_min_safe_cash: boolean
   collection_priorities: CollectionPriority[]
   ap_deferral_candidates: Record<string, unknown>[]
-  /** Sprint 855: how AP left unpaid on schedule is paid later; null when nothing is deferred. */
+  /** How AP left unpaid on schedule is paid later; null when nothing is deferred. */
   ap_deferral_rule?: string | null
 }
 
@@ -72,4 +74,6 @@ export interface CashFlowForecastResponse {
   inputs: Record<string, unknown>
   scenarios: Record<string, ScenarioResult>
   horizon_days: number[]
+  /** What this run applied. */
+  methodology?: MethodologyRecord | null
 }

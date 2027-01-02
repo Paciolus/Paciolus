@@ -1,0 +1,35 @@
+TASK: Make every statement of how many tests a tool runs come from the tool registry, and correct the descriptions that no longer match the engines. Don't change which tests run, their keys, their grouping in results, or scoring.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (22 December 2026, commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each tool, count the tests from the battery builder yourself and confirm the mismatch before changing anything. If the code doesn't match the description, say so and skip that tool.
+- Never hand-edit a generated file. Change the registry or the generator and regenerate with the repository's script.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+WHAT WAS FOUND
+The registry (backend/tools_registry.py, around lines 119-203) holds current totals. Several page headings already derive their count through testCountFor. The information cards on the same pages keep typed-in totals, and several backend module headers repeat old counts.
+- Journal entry: cards total 18; the battery has 19. backend/services/audit/je_testing/analysis.py around 3011-3055; page around 297-314.
+- AP: header and cards total 13; the battery has 14. ap_testing/analysis.py around 1843-1876; page around 14 and 100-114.
+- AR aging: header says 11; the engine returns 12 result slots. ar_aging/analysis.py around 6, 23 and 1890-2008; page around 21 and 415-432.
+- Payroll: header and cards total 11; up to 13 run. payroll_testing/analysis.py around 2061-2105; page around 14 and 106-120.
+- Fixed assets: the backend header says 10 and the page says 9; the battery has 11. fixed_asset_testing/analysis.py around 6 and 1604-1629; page around 14 and 91-105.
+- Inventory: header and cards total 9; the battery has 10. inventory_testing/analysis.py around 6 and 1439-1464; page around 14 and 92-106.
+- Revenue: the backend header says 12 and the page says 16; up to 18 run. revenue_testing/analysis.py around 5-6 and 2423-2462; page around 59 and 311-332.
+The pages are frontend/src/app/tools/*/page.tsx.
+
+CHANGE
+1. Delete the duplicated counts from the backend module headers.
+2. Make the information cards derive their totals and groupings from the registry data, the way the headings already do.
+3. Where the full count depends on the input, use this wording: "Up to {count} checks. Checks requiring unavailable source fields or supporting files are identified separately."
+4. AR aging needs care. Four checks can run from a trial balance alone, but the engine returns twelve stable result slots and marks unavailable checks as skipped. The page describes the four trial-balance-only checks as structural, although the review found the engine also invokes allowance adequacy and DSO trend. Confirm which checks run from a trial balance alone and make the page describe what the engine does.
+5. Add a contract test that compares each engine's actual test keys with the registry's declared battery, including the optional-input cases.
+6. Search the tool guides, marketing pages, user guide, emails and tests for any other per-tool test count. Correct the ones that can read from the registry. List the rest for me, with the passage and the correct number.
+
+KEEP EXACTLY AS NOW
+Result keys, execution, scoring, and any grouping that dashboards or workflows read. If a page's grouping differs from the engine's tiers on purpose, list it and leave it.
+
+FINISH WITH
+A table: tool, each place a count appeared, the number before and after, and whether it now reads from the registry. Then files changed, tests added, screenshots and sample reports that now show an old count, and anything that needs my decision.

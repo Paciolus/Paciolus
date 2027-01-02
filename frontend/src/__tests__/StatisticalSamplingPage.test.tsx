@@ -1,5 +1,5 @@
 /**
- * Sprint 271: Statistical Sampling page tests
+ * Statistical Sampling page tests
  */
 import StatisticalSamplingPage from '@/app/tools/statistical-sampling/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'

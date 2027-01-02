@@ -1,5 +1,5 @@
 """
-Paciolus API — Statistical Sampling Routes (Sprint 268)
+Paciolus API — Statistical Sampling Routes
 
 Two-phase workflow:
   POST /audit/sampling/design — Upload population, configure params, get selected sample
@@ -12,25 +12,36 @@ import math
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from sqlalchemy.orm import Session
 
 from auth import require_verified_user
-from database import get_db
+from database import SessionScope, get_session_scope
 from models import User
 from sampling_engine import InsufficientPopulationResult, SamplingConfig, design_sample, evaluate_sample
+from shared.engagement_lock import require_linkable_engagement
 from shared.error_messages import sanitize_error
 from shared.helpers import parse_json_mapping
+from shared.metered_delivery import record_run_on_delivery
+from shared.monetary import quantize_monetary
 from shared.rate_limits import RATE_LIMIT_AUDIT, limiter
 from shared.testing_response_schemas import SamplingDesignResponse, SamplingEvaluationResponse
 from shared.tool_run_recorder import maybe_record_tool_run
 from shared.upload_pipeline import (
     memory_cleanup,
-    validate_file_size,
+    read_upload,
 )
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["sampling"])
+
+
+def _money(value: float) -> float:
+    """An amount in the response: half-up to the cent.
+
+    round() was half-to-even on an exact binary tie (2.125 -> 2.12); the
+    workpaper rule is half-up (2.13). The engine computes from unrounded values.
+    """
+    return float(quantize_monetary(value))
 
 
 def _run_design(
@@ -61,15 +72,9 @@ def _run_design(
         column_mapping=column_mapping,
     )
 
-    # Handle insufficient population
+    # No sample can be designed: say why, with what the reader found (amounts it could not read are not items).
     if isinstance(result, InsufficientPopulationResult):
-        return {
-            "status": result.status,
-            "non_zero_count": result.non_zero_count,
-            "minimum_required": result.minimum_required,
-            "total_row_count": result.total_row_count,
-            "message": result.message,
-        }
+        raise HTTPException(status_code=422, detail=" ".join([result.message, *result.reading_notes]))
 
     # Convert to dict for JSON serialization
     selected_items = []
@@ -79,10 +84,10 @@ def _run_design(
                 "row_index": sel.item.row_index,
                 "item_id": sel.item.item_id,
                 "description": sel.item.description[:200],
-                "recorded_amount": round(sel.item.recorded_amount, 2),
+                "recorded_amount": _money(sel.item.recorded_amount),
                 "stratum": sel.item.stratum,
                 "selection_method": sel.selection_method,
-                "interval_position": (round(sel.interval_position, 2) if sel.interval_position is not None else None),
+                "interval_position": (_money(sel.interval_position) if sel.interval_position is not None else None),
             }
         )
 
@@ -90,8 +95,8 @@ def _run_design(
         "method": result.method,
         "confidence_level": result.confidence_level,
         "confidence_factor": round(result.confidence_factor, 4),
-        "tolerable_misstatement": round(result.tolerable_misstatement, 2),
-        "expected_misstatement": round(result.expected_misstatement, 2),
+        "tolerable_misstatement": _money(result.tolerable_misstatement),
+        "expected_misstatement": _money(result.expected_misstatement),
         "population_size": result.population_size,
         "population_value": result.population_value,
         "sampling_interval": result.sampling_interval,
@@ -103,9 +108,12 @@ def _run_design(
         "remainder_sample_size": result.remainder_sample_size,
         "selected_items": selected_items,
         "random_start": result.random_start,
+        "stratification_threshold": stratification_threshold if result.strata_summary else None,
         "strata_summary": result.strata_summary,
         "mus_negative_excluded_count": result.mus_negative_excluded_count,
         "mus_negative_excluded_value": result.mus_negative_excluded_value,
+        "reading_notes": result.reading_notes,
+        "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
 
@@ -120,6 +128,8 @@ def _run_evaluation(
     sample_size: int,
     sampling_interval: Optional[float],
     column_mapping: Optional[dict[str, str]],
+    stratification_threshold: Optional[float] = None,
+    high_value_total: Optional[float] = None,
 ) -> dict:
     """CPU-bound: parse completed sample and evaluate."""
     config = SamplingConfig(
@@ -127,6 +137,7 @@ def _run_evaluation(
         confidence_level=confidence_level,
         tolerable_misstatement=tolerable_misstatement,
         expected_misstatement=expected_misstatement,
+        stratification_threshold=stratification_threshold,
     )
 
     result = evaluate_sample(
@@ -137,6 +148,7 @@ def _run_evaluation(
         sample_size=sample_size,
         sampling_interval=sampling_interval,
         column_mapping=column_mapping,
+        high_value_total=high_value_total,
     )
 
     errors_list = []
@@ -145,27 +157,28 @@ def _run_evaluation(
             {
                 "row_index": err.row_index,
                 "item_id": err.item_id,
-                "recorded_amount": round(err.recorded_amount, 2),
-                "audited_amount": round(err.audited_amount, 2),
-                "misstatement": round(err.misstatement, 2),
+                "recorded_amount": _money(err.recorded_amount),
+                "audited_amount": _money(err.audited_amount),
+                "misstatement": _money(err.misstatement),
                 "tainting": round(err.tainting, 4),
+                "stratum": err.stratum if result.strata else None,
             }
         )
 
     return {
         "method": result.method,
         "confidence_level": result.confidence_level,
-        "tolerable_misstatement": round(result.tolerable_misstatement, 2),
-        "expected_misstatement": round(result.expected_misstatement, 2),
-        "population_value": round(result.population_value, 2),
+        "tolerable_misstatement": _money(result.tolerable_misstatement),
+        "expected_misstatement": _money(result.expected_misstatement),
+        "population_value": _money(result.population_value),
         "sample_size": result.sample_size,
-        "sample_value": round(result.sample_value, 2),
+        "sample_value": _money(result.sample_value),
         "errors_found": result.errors_found,
-        "total_misstatement": round(result.total_misstatement, 2),
-        "projected_misstatement": round(result.projected_misstatement, 2),
-        "basic_precision": round(result.basic_precision, 2),
-        "incremental_allowance": round(result.incremental_allowance, 2),
-        "upper_error_limit": round(result.upper_error_limit, 2),
+        "total_misstatement": _money(result.total_misstatement),
+        "projected_misstatement": _money(result.projected_misstatement),
+        "basic_precision": _money(result.basic_precision),
+        "incremental_allowance": _money(result.incremental_allowance),
+        "upper_error_limit": _money(result.upper_error_limit),
         "conclusion": result.conclusion,
         "conclusion_detail": result.conclusion_detail,
         "errors": errors_list,
@@ -173,21 +186,25 @@ def _run_evaluation(
         "skipped_missing_audited": result.skipped_missing_audited,
         "evaluated_count": result.evaluated_count,
         "missing_audited_warning": result.missing_audited_warning,
-        # Sprint 825 (S6): understatement side, evaluated separately.
+        # Understatement side, evaluated separately.
         "overstatement_errors_found": result.overstatement_errors_found,
         "understatement_errors_found": result.understatement_errors_found,
-        "total_overstatement": round(result.total_overstatement, 2),
-        "total_understatement": round(result.total_understatement, 2),
-        "understatement_projected_misstatement": round(result.understatement_projected_misstatement, 2),
-        "understatement_basic_precision": round(result.understatement_basic_precision, 2),
-        "understatement_incremental_allowance": round(result.understatement_incremental_allowance, 2),
-        "understatement_upper_error_limit": round(result.understatement_upper_error_limit, 2),
+        "total_overstatement": _money(result.total_overstatement),
+        "total_understatement": _money(result.total_understatement),
+        "understatement_projected_misstatement": _money(result.understatement_projected_misstatement),
+        "understatement_basic_precision": _money(result.understatement_basic_precision),
+        "understatement_incremental_allowance": _money(result.understatement_incremental_allowance),
+        "understatement_upper_error_limit": _money(result.understatement_upper_error_limit),
         "understatement_taintings_ranked": [round(t, 4) for t in result.understatement_taintings_ranked],
+        "stratification_threshold": result.stratification_threshold,
+        "strata": result.strata,
+        "reading_notes": result.reading_notes,
+        "methodology": result.methodology.to_dict() if result.methodology is not None else None,
     }
 
 
 def _require_finite(**values: Optional[float]) -> None:
-    """Reject nan/inf form values (Sprint 824).
+    """Reject nan/inf form values.
 
     FastAPI accepts "nan" and "inf" for float fields. They either flowed into
     the result and broke JSON serialisation (a 500 after the handler returned)
@@ -198,7 +215,9 @@ def _require_finite(**values: Optional[float]) -> None:
         raise HTTPException(status_code=422, detail=f"Must be a finite number: {', '.join(sorted(bad))}")
 
 
-@router.post("/audit/sampling/design", response_model=SamplingDesignResponse)
+@router.post(
+    "/audit/sampling/design", response_model=SamplingDesignResponse, dependencies=[Depends(require_linkable_engagement)]
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def sampling_design(
     request: Request,
@@ -212,7 +231,7 @@ async def sampling_design(
     column_mapping: Optional[str] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, object]:
     """Design and select a statistical sample from an uploaded population.
 
@@ -221,12 +240,20 @@ async def sampling_design(
     Phase 1 of 2: Upload population data + configure parameters.
     Returns selected sample items for the auditor to test.
     """
+    # The tier/quota gate and the run recording run in the thread
+    # pool, each in a session of its own (``database.get_session_scope``).
     from shared.entitlement_checks import check_upload_limit
     from shared.testing_route import enforce_tool_access
 
-    enforce_tool_access(current_user, "statistical_sampling", db)
-    # Sprint 678: count sampling uploads toward the monthly quota.
-    check_upload_limit(current_user, db)
+    user_id = current_user.id
+
+    def _gate() -> None:
+        with session_scope() as db:
+            enforce_tool_access(current_user, "statistical_sampling", db)
+            # Count sampling uploads toward the monthly quota.
+            check_upload_limit(current_user, db)
+
+    await asyncio.to_thread(_gate)
 
     _require_finite(
         confidence_level=confidence_level,
@@ -239,7 +266,7 @@ async def sampling_design(
     if confidence_level < 0.50 or confidence_level > 0.99:
         raise HTTPException(status_code=422, detail="Confidence level must be between 0.50 and 0.99")
 
-    file_bytes = await validate_file_size(file)
+    file_bytes = await read_upload(file, current_user, session_scope)
     mapping = parse_json_mapping(column_mapping, "sampling_design_mapping")
 
     try:
@@ -257,15 +284,8 @@ async def sampling_design(
                 mapping,
             )
 
-        maybe_record_tool_run(
-            db,
-            engagement_id,
-            current_user.id,
-            "statistical_sampling",
-            True,
-            None,
-            consumes_upload=True,
-        )
+        # Recorded when the response is sent (shared/metered_delivery.py).
+        record_run_on_delivery(session_scope, engagement_id, user_id, "statistical_sampling")
 
         return result
 
@@ -275,10 +295,10 @@ async def sampling_design(
             detail=sanitize_error(e, "analysis", "sampling_design_validation", allow_passthrough=True),
         )
     except ArithmeticError as e:
-        # Sprint 814: a malformed amount in the uploaded sample raises
-        # decimal.InvalidOperation, which fell through to an unhandled 500.
+        # A malformed amount in the uploaded sample raises
+        # decimal.InvalidOperation, which would otherwise be an unhandled 500.
         # Not passthrough — the decimal module's message is not user copy.
-        logger.warning("Sampling input rejected [%s]", type(e).__name__)  # Sprint 840 (S6): type only
+        logger.warning("Sampling input rejected [%s]", type(e).__name__)  # Type only
         raise HTTPException(
             status_code=422,
             detail=sanitize_error(e, "analysis", "sampling_design_validation"),
@@ -293,7 +313,11 @@ async def sampling_design(
         )
 
 
-@router.post("/audit/sampling/evaluate", response_model=SamplingEvaluationResponse)
+@router.post(
+    "/audit/sampling/evaluate",
+    response_model=SamplingEvaluationResponse,
+    dependencies=[Depends(require_linkable_engagement)],
+)
 @limiter.limit(RATE_LIMIT_AUDIT)
 async def sampling_evaluate(
     request: Request,
@@ -305,25 +329,33 @@ async def sampling_evaluate(
     population_value: float = Form(default=0.0),
     sample_size: int = Form(default=0),
     sampling_interval: Optional[float] = Form(default=None),
+    stratification_threshold: Optional[float] = Form(default=None),
+    high_value_total: Optional[float] = Form(default=None),
     column_mapping: Optional[str] = Form(default=None),
     engagement_id: Optional[int] = Form(default=None),
     current_user: User = Depends(require_verified_user),
-    db: Session = Depends(get_db),
+    session_scope: SessionScope = Depends(get_session_scope),
 ) -> dict[str, object]:
     """Evaluate a completed sample and determine Pass/Fail.
 
     ISA 530 / PCAOB AS 2315: Sample evaluation using Stringer bound (MUS)
     or ratio estimation (random).
 
-    Phase 2 of 2: Upload completed sample with audited amounts.
+    Phase 2 of 2: Upload completed sample with audited amounts. For a stratified
+    sample, also give the threshold and the recorded value of the population's
+    items at or above it; only the items below it are projected.
     Returns projected misstatement, upper error limit, and conclusion.
     """
+    # The run recording runs in the thread pool, in a session of its own.
+    user_id = current_user.id
     _require_finite(
         confidence_level=confidence_level,
         tolerable_misstatement=tolerable_misstatement,
         expected_misstatement=expected_misstatement,
         population_value=population_value,
         sampling_interval=sampling_interval,
+        stratification_threshold=stratification_threshold,
+        high_value_total=high_value_total,
     )
     if method not in ("mus", "random"):
         raise HTTPException(status_code=422, detail="Method must be 'mus' or 'random'")
@@ -332,7 +364,7 @@ async def sampling_evaluate(
     if sample_size <= 0:
         raise HTTPException(status_code=422, detail="Sample size must be positive")
 
-    file_bytes = await validate_file_size(file)
+    file_bytes = await read_upload(file, current_user, session_scope)
     mapping = parse_json_mapping(column_mapping, "sampling_evaluate_mapping")
 
     try:
@@ -349,16 +381,22 @@ async def sampling_evaluate(
                 sample_size,
                 sampling_interval,
                 mapping,
+                stratification_threshold,
+                high_value_total,
             )
 
-        maybe_record_tool_run(
-            db,
-            engagement_id,
-            current_user.id,
-            "statistical_sampling",
-            True,
-            None,
-        )
+        def _record() -> None:
+            with session_scope() as db:
+                maybe_record_tool_run(
+                    db,
+                    engagement_id,
+                    user_id,
+                    "statistical_sampling",
+                    True,
+                    None,
+                )
+
+        await asyncio.to_thread(_record)
 
         return result
 
@@ -368,10 +406,10 @@ async def sampling_evaluate(
             detail=sanitize_error(e, "analysis", "sampling_evaluate_validation", allow_passthrough=True),
         )
     except ArithmeticError as e:
-        # Sprint 814: a malformed amount in the uploaded sample raises
-        # decimal.InvalidOperation, which fell through to an unhandled 500.
+        # A malformed amount in the uploaded sample raises
+        # decimal.InvalidOperation, which would otherwise be an unhandled 500.
         # Not passthrough — the decimal module's message is not user copy.
-        logger.warning("Sampling input rejected [%s]", type(e).__name__)  # Sprint 840 (S6): type only
+        logger.warning("Sampling input rejected [%s]", type(e).__name__)  # Type only
         raise HTTPException(
             status_code=422,
             detail=sanitize_error(e, "analysis", "sampling_evaluate_validation"),

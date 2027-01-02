@@ -1,24 +1,22 @@
 """
-Export-share passcode hardening — 2026-04-20, upgraded 2026-04-21.
+Export-share passcode hardening.
 
-Replaces the original SHA-256-only passcode handling in export_sharing with:
+Passcode handling for export_sharing:
 
-* **Argon2id** hashing for new passcodes (Sprint 697, OWASP 2024 recommendation).
+* **Argon2id** hashing for new passcodes (OWASP 2024 recommendation).
   Memory-hard KDF resistant to GPU/ASIC brute-force in ways bcrypt isn't.
   Parameters: time_cost=3, memory_cost=65536 KiB (64 MiB), parallelism=4
   — AWS-SECS benchmarks around 250ms on Render Standard.
-* **bcrypt** hashing retained as a legacy verify path. Sprint 696 shares
-  hashed with bcrypt will still verify until their TTL expires (≤48h —
-  one share-TTL cycle). After the transition window the bcrypt branch
-  can be removed in a follow-up sprint.
-* Legacy SHA-256 hashes continue to be rejected outright (Sprint 696).
+* **bcrypt** verify path, for shares whose stored hash is bcrypt. Shares live at most 48h; once none with a
+  bcrypt hash remains, the branch can be removed.
+* SHA-256 hashes are rejected outright.
 * Per-passcode salt (both KDFs generate salts per-call internally).
 * Constant-time verification via the KDF-specific verify routines.
-* Strength policy: min length 10, at least 3 character classes (unchanged).
+* Strength policy: min length 10, at least 3 character classes.
 * Per-share brute-force throttle: exponential lockout that grows after
-  every 5 consecutive failures and is token-scoped (unchanged).
-* Sprint 698: per-IP failure tracking layered on top of per-token throttle
-  (see ``routes/export_sharing._verify_passcode_or_raise``).
+  every 5 consecutive failures and is token-scoped.
+* Per-IP failure tracking on top of the per-token throttle (see
+  ``routes/export_sharing._verify_passcode_or_raise``).
 
 This module is imported exclusively by ``routes/export_sharing.py``; it
 does not affect user-account password handling in ``auth.py``.
@@ -33,9 +31,8 @@ from typing import Any, Optional
 
 import bcrypt as _bcrypt
 
-# Sprint 697: Argon2id is the preferred KDF. ``argon2-cffi`` is now in
-# requirements.txt; the import is eager so a missing/broken install
-# surfaces at app-startup rather than at first passcode hash.
+# The import is eager so a missing/broken ``argon2-cffi`` install surfaces at app-startup rather than at
+# first passcode hash.
 from argon2 import PasswordHasher as _Argon2Hasher
 from argon2.exceptions import InvalidHashError as _Argon2InvalidHashError
 from argon2.exceptions import VerificationError as _Argon2VerificationError
@@ -114,27 +111,13 @@ def validate_passcode_strength(passcode: str) -> None:
 
 
 # Hashing --------------------------------------------------------------------
-#
-# bcrypt cost 12 matches the main auth password hash (backend/auth.py
-# BCRYPT_ROUNDS=12) — chosen for ~250ms of CPU time on typical Render
-# Standard hardware, a reasonable per-request cost for a low-frequency
-# gated endpoint.
-_BCRYPT_ROUNDS = 12
-
-# bcrypt silently truncates passwords at 72 bytes.  The strength check
-# already caps at 128 chars (ASCII fits), and we reject anything longer
-# to avoid footguns for non-ASCII users whose UTF-8 encoding pushes them
-# over 72 bytes.
-_BCRYPT_MAX_BYTES = 72
 
 
 def hash_passcode(passcode: str) -> str:
     """Hash a passcode with **Argon2id** (per-passcode salt, memory-hard).
 
-    Sprint 697: switched from bcrypt to Argon2id. Returns an argon2-
-    formatted hash string (prefix ``$argon2id$``). Legacy bcrypt hashes
-    are still accepted by ``verify_passcode`` during the transition
-    window so existing shares don't need to be re-created.
+    Returns an argon2-formatted hash string (prefix ``$argon2id$``). bcrypt hashes are still accepted by
+    ``verify_passcode``.
 
     Precondition: the caller has already run ``validate_passcode_strength``.
 
@@ -160,9 +143,8 @@ def _is_bcrypt_hash(hash_str: str) -> bool:
 
 
 def _is_legacy_hash_format(hash_str: str) -> bool:
-    """Sprint 697: rename-for-clarity wrapper. Returns True when the
-    supplied hash is neither Argon2 nor bcrypt — i.e., the pre-Sprint-696
-    SHA-256 hex format (or garbage) that must be rejected.
+    """Rename-for-clarity wrapper. Returns True when the supplied hash is neither Argon2 nor bcrypt — i.e.,
+    a SHA-256 hex digest (or garbage) that must be rejected.
     """
     return not (_is_argon2_hash(hash_str) or _is_bcrypt_hash(hash_str))
 
@@ -175,14 +157,7 @@ def _is_legacy_hash_format(hash_str: str) -> bool:
 def verify_passcode(passcode: str, stored_hash: str) -> bool:
     """Constant-time verify ``passcode`` against ``stored_hash``.
 
-    Sprint 697: dual-format support. Preferred path is Argon2id; bcrypt
-    is retained during the ≤48h transition window so existing shares
-    hashed under Sprint 696's bcrypt branch don't break on verify.
-    Legacy SHA-256 format is rejected outright (Sprint 696 invariant).
-
-    After all bcrypt-hashed shares have aged out (≤48h post-Sprint 697
-    deploy), a follow-up can delete the bcrypt branch. Until then, both
-    formats round-trip cleanly.
+    Argon2id is the preferred path; bcrypt hashes are also accepted. A SHA-256 hash is rejected outright.
     """
     if not stored_hash or not passcode:
         return False
@@ -199,13 +174,13 @@ def verify_passcode(passcode: str, stored_hash: str) -> bool:
             return False
 
     if _is_bcrypt_hash(stored_hash):
-        # Legacy bcrypt path — retained for the transition window.
+        # bcrypt path, for shares whose stored hash is bcrypt.
         try:
             return _bcrypt.checkpw(passcode.encode("utf-8"), stored_hash.encode("utf-8"))
         except (ValueError, TypeError):
             return False
 
-    # Anything else is legacy SHA-256 or garbage — refuse to verify.
+    # Anything else is SHA-256 or garbage — refuse to verify.
     logger.info("Rejecting legacy passcode hash format (rehash required)")
     return False
 

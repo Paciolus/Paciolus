@@ -6,7 +6,7 @@ import { useFileUpload } from '@/hooks/useFileUpload'
 import { useUploadCapabilities } from '@/hooks/useUploadCapabilities'
 import { useUploadFileCheck } from '@/hooks/useUploadFileCheck'
 import type { UploadStatus } from '@/types/shared'
-import type { SamplingEvaluationConfig, SamplingDesignResult } from '@/types/statisticalSampling'
+import type { SamplingDesignResult, SamplingEvaluationConfig, SamplingMethod } from '@/types/statisticalSampling'
 
 interface SamplingEvaluationPanelProps {
   status: UploadStatus
@@ -27,6 +27,8 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
     population_value: designResult?.population_value ?? 0,
     sample_size: designResult?.actual_sample_size ?? 0,
     sampling_interval: designResult?.sampling_interval ?? null,
+    stratification_threshold: designResult?.stratification_threshold ?? null,
+    high_value_total: designResult?.stratification_threshold ? designResult.high_value_total : null,
   })
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [validationError, setValidationError] = useState('')
@@ -57,6 +59,20 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
       setValidationError('Tolerable misstatement must be positive.')
       return
     }
+    if ((config.stratification_threshold === null) !== (config.high_value_total === null)) {
+      setValidationError('For a stratified sample, enter both the threshold and the high-value total (0 if no item reaches the threshold).')
+      return
+    }
+    if (config.high_value_total !== null && config.high_value_total > config.population_value) {
+      setValidationError('The high-value total cannot be more than the population value.')
+      return
+    }
+    // A population tested in full has no sampled items, so no interval.
+    const testedInFull = config.high_value_total !== null && config.high_value_total >= config.population_value
+    if (config.method === 'mus' && !config.sampling_interval && !testedInFull) {
+      setValidationError('Enter the sampling interval the sample was selected with. It is on the selection file and the design memo.')
+      return
+    }
     setValidationError('')
     await onRun(selectedFile, config)
   }, [selectedFile, config, onRun])
@@ -78,6 +94,37 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
       <div className="ledger-panel rounded-xs p-6">
         <h3 className="font-serif text-lg text-content-primary mb-4">Evaluation Parameters</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="eval-method" className="block font-sans text-sm text-content-secondary mb-1">How the Sample Was Selected</label>
+            <select
+              id="eval-method"
+              value={config.method}
+              onChange={e => setConfig(c => ({ ...c, method: e.target.value as SamplingMethod }))}
+              className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-sans text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+            >
+              <option value="mus">Monetary Unit Sampling (MUS)</option>
+              <option value="random">Simple Random Sampling</option>
+            </select>
+          </div>
+          {config.method === 'mus' && (
+            <div>
+              <label htmlFor="eval-sampling-interval" className="block font-sans text-sm text-content-secondary mb-1">Sampling Interval ($)</label>
+              <input
+                id="eval-sampling-interval"
+                type="number"
+                min={0}
+                step="any"
+                value={config.sampling_interval ?? ''}
+                onChange={e => setConfig(c => ({ ...c, sampling_interval: parseFloat(e.target.value) || null }))}
+                placeholder="Dollars between selections"
+                aria-describedby="eval-interval-note"
+                className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+              />
+              <p id="eval-interval-note" className="font-sans text-xs text-content-tertiary mt-1">
+                The interval the sample was selected with. It is on the selection file and the design memo.
+              </p>
+            </div>
+          )}
           <div>
             <label htmlFor="eval-population-value" className="block font-sans text-sm text-content-secondary mb-1">Population Value ($)</label>
             <input
@@ -129,7 +176,42 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
               className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
             />
           </div>
+          <div>
+            <label htmlFor="eval-stratification-threshold" className="block font-sans text-sm text-content-secondary mb-1">Stratification Threshold ($, if stratified)</label>
+            <input
+              id="eval-stratification-threshold"
+              type="number"
+              min={0}
+              step="any"
+              value={config.stratification_threshold ?? ''}
+              onChange={e => setConfig(c => ({ ...c, stratification_threshold: parseFloat(e.target.value) || null }))}
+              placeholder="Leave empty if not stratified"
+              aria-describedby="eval-strata-note"
+              className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+            />
+          </div>
+          <div>
+            <label htmlFor="eval-high-value-total" className="block font-sans text-sm text-content-secondary mb-1">High-Value Total ($, if stratified)</label>
+            <input
+              id="eval-high-value-total"
+              type="number"
+              min={0}
+              step="any"
+              value={config.high_value_total ?? ''}
+              onChange={e => {
+                const value = parseFloat(e.target.value)
+                setConfig(c => ({ ...c, high_value_total: Number.isNaN(value) ? null : value }))
+              }}
+              placeholder="Population value at or above the threshold"
+              aria-describedby="eval-strata-note"
+              className="w-full px-3 py-2 rounded-xs bg-surface-input border border-oatmeal-400 text-content-primary font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-sage-500/50"
+            />
+          </div>
         </div>
+        <p id="eval-strata-note" className="font-sans text-xs text-content-tertiary mt-3">
+          If items at or above a threshold were all tested, enter the threshold and the recorded value of those items in the
+          whole population. Their misstatements are added as found; only the sampled items are projected.
+        </p>
       </div>
 
       {/* File Upload */}
@@ -173,7 +255,7 @@ export function SamplingEvaluationPanel({ status, error, designResult, onRun, is
           </div>
         )}
       </div>
-      {/* Sprint 968: outside the drop zone, which is a button (axe nested-interactive) */}
+      {/* Outside the drop zone, which is a button (axe nested-interactive) */}
       <TemplateDownloadLink templates={[{ tool: 'sampling_results' }]} className="mt-4" />
       <FileProblemNotice message={fileProblem} className="mt-4" />
       <UploadHandlingNotice className="mt-4" />

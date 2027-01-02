@@ -1,5 +1,5 @@
 /**
- * Proof Extractor — Pure synthesis utility (Sprint 390)
+ * Proof Extractor — Pure synthesis utility
  *
  * Converts raw metric inputs into a ProofSummary.
  * Weighted: 40% data completeness, 30% column confidence, 30% test pass rate.
@@ -77,7 +77,7 @@ function buildCompletenessMetric(score: number): ProofMetric {
 
 function buildColumnConfidenceMetric(confidence: number | null): ProofMetric {
   // confidence is 0–1 from column_detection.overall_confidence.
-  // Sprint 886 (OUT-15): null = the result carried no detection — "Not available", not 0.
+  // Null = the result carried no detection — "Not available", not 0.
   if (confidence === null) {
     return { label: 'Column Mapping', displayValue: 'Not available', numericValue: 0, level: 'insufficient' }
   }

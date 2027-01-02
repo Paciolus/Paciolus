@@ -1,4 +1,4 @@
-# FASB Scope, Methodology, and Citation Content Library — Sprint 3
+# FASB Scope, Methodology, and Citation Content Library
 #
 # Approved text snippets and citation metadata for FASB-framework clients.
 # Used by scope_methodology.py to generate framework-aware report sections.
@@ -29,286 +29,127 @@ methodology_template: >-
   corroborating procedures as deemed necessary under applicable
   professional standards.
 
+
+# Each reference is a code registered in backend/standards_registry.py. The body, the official title,
+# the edition and any applicability note are read from there (shared/scope_methodology.py), so no
+# title is typed here. A tool lists only standards that govern the procedure it supports or the
+# balance it tests. `subject` names the topic of a broad standard that applies.
+
 tools:
   journal_entry_testing:
     data_description: "General Ledger extract"
     references:
-      # ASC 250-10: Intentionally retained — consumed by je_testing_memo_generator.py
-      # via build_authoritative_reference_block(tool_domain="journal_entry_testing").
-      # Relevant because journal entry corrections are governed by ASC 250-10.
-      - codification: "ASC 250-10"
-        topic: "Accounting Changes and Error Corrections — Overall"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 850-10"
-        topic: "Related Party Disclosures — Overall"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 240"
+      - code: "AS 2401"
 
   ap_payment_testing:
     data_description: "accounts payable payment detail"
     references:
-      - codification: "ASC 405-20"
-        topic: "Liabilities — Extinguishments of Liabilities"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 450-20"
-        topic: "Contingencies — Loss Contingencies"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 240"
+      - code: "AS 2401"
+      - code: "ISA 500"
+      - code: "ASC 405-20"
 
   payroll_testing:
     data_description: "payroll and employee compensation detail"
     references:
-      - codification: "ASC 710-10"
-        topic: "Compensation — General"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 712-10"
-        topic: "Compensation — Nonretirement Postemployment Benefits"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ASC 710-10"
 
   revenue_testing:
     data_description: "revenue transaction detail"
     references:
-      # Sprint 887 (OUT-31): the paragraphs the revenue tests and procedures cite —
-      # 25-13 (contract modifications), 25-23 (satisfying a performance obligation),
-      # 25-30 (control transferred at a point in time), 32-33 (estimating standalone
-      # selling prices, applied consistently). Section 32 is Measurement; contract
-      # costs are ASC 340-40, which no procedure cites.
-      - codification: "ASC 606-10-25"
-        topic: "Revenue from Contracts with Customers — Recognition"
-        paragraph: "25-1 through 25-5, 25-13, 25-23, 25-30"
-        status: "Current"
-      - codification: "ASC 606-10-32"
-        topic: "Revenue from Contracts with Customers — Measurement"
+      # The paragraphs the revenue tests and procedures cite: 25-12 and 25-13 (contract
+      # modifications), 25-23 (satisfying a performance obligation), 25-30 (control transferred at a
+      # point in time), 32-33 (estimating standalone selling prices, applied consistently).
+      - code: "ASC 606-10-25"
+        paragraph: "25-1 through 25-5, 25-12, 25-13, 25-23, 25-30"
+      - code: "ASC 606-10-32"
         paragraph: "32-28 through 32-41 (allocating the transaction price)"
-        status: "Current"
 
   ar_aging_testing:
     data_description: "accounts receivable aging detail"
     references:
-      - codification: "ASC 310-10"
-        topic: "Receivables — Overall"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 326-20"
-        topic: "Financial Instruments — Credit Losses (CECL)"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 540"
+      - code: "AS 2501"
+      - code: "ISA 500"
+      - code: "ASC 310-10"
+      - code: "ASC 326-20"
 
   fixed_asset_testing:
     data_description: "fixed asset register"
     references:
-      - codification: "ASC 360-10"
-        topic: "Property, Plant, and Equipment — Overall"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 842-20"
-        topic: "Leases — Lessee"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ASC 360-10"
+      - code: "ASC 842-20"
 
   inventory_testing:
     data_description: "inventory listing and valuation data"
     references:
-      - codification: "ASC 330-10"
-        topic: "Inventory — Overall"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ASC 330-10"
 
   bank_reconciliation:
     data_description: "bank statement and general ledger cash records"
     references:
-      - codification: "ASC 305-10"
-        topic: "Cash and Cash Equivalents — Overall"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 230-10"
-        topic: "Statement of Cash Flows — Overall"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 500"
+      - code: "ASC 305-10"
 
   three_way_match:
     data_description: "purchase order, invoice, and receiving documents"
     references:
-      - codification: "ASC 405-20"
-        topic: "Liabilities — Extinguishments of Liabilities"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 500"
+      - code: "AS 1105"
 
   multi_period_comparison:
     data_description: "trial balance data across reporting periods"
     references:
-      # ASC 250-10: Intentionally retained — consumed by multi_period_memo_generator.py
-      # via build_authoritative_reference_block(tool_domain="multi_period_comparison").
-      # Relevant because period-over-period changes may involve accounting-change restatements.
-      - codification: "ASC 250-10"
-        topic: "Accounting Changes and Error Corrections — Overall"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 270-10"
-        topic: "Interim Reporting — Overall"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 520"
+      - code: "AS 2305"
 
   statistical_sampling:
     data_description: "population data subject to sampling procedures"
     references:
-      - body: "IAASB"
-        codification: "ISA 530"
-        topic: "Audit Sampling"
-        paragraph: "Various"
-        status: "Current"
-      - body: "PCAOB"
-        codification: "AS 2315"
-        topic: "Audit Sampling"
-        paragraph: "Various"
-        status: "Current"
-      - body: "AICPA"
-        codification: "AU-C Section 530"
-        topic: "Audit Sampling"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 450-20"
-        topic: "Contingencies — Loss Contingencies"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 530"
+      - code: "AS 2315"
+      - code: "AU-C 530"
 
   data_quality_preflight:
     data_description: "trial balance data file"
     references:
-      - body: "IAASB"
-        codification: "ISA 500"
-        topic: "Audit Evidence — Data Reliability"
-        paragraph: "Various"
-        status: "Current"
-      - body: "IAASB"
-        codification: "ISA 330"
-        topic: "Auditor's Responses to Assessed Risks"
-        paragraph: "Various"
-        status: "Current"
-      - body: "IAASB"
-        codification: "ISA 315"
-        topic: "Identifying and Assessing Risks of Material Misstatement"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 500"
 
   population_profile:
     data_description: "trial balance population"
     references:
-      - body: "AICPA"
-        codification: "AU-C Section 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - body: "AICPA"
-        codification: "AU-C Section 530"
-        topic: "Audit Sampling"
-        paragraph: "Various"
-        status: "Current"
-      - body: "PCAOB"
-        codification: "AS 2305"
-        topic: "Substantive Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
+      - code: "AU-C 520"
+      - code: "AS 2305"
 
   expense_category:
     data_description: "expense account detail"
     references:
-      - body: "AICPA"
-        codification: "AU-C § 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - body: "PCAOB"
-        codification: "AS 2305"
-        topic: "Substantive Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 220-10"
-        topic: "Income Statement — Comprehensive Income"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 720-10"
-        topic: "Other Expenses — Overall"
-        paragraph: "Various"
-        status: "Current"
+      - code: "AU-C 520"
+      - code: "AS 2305"
+      - code: "ASC 220-10"
 
   flux_analysis:
     data_description: "period-over-period flux analysis data"
     references:
-      - body: "AICPA"
-        codification: "AU-C § 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - body: "AICPA"
-        codification: "AU-C § 330"
-        topic: "Performing Audit Procedures in Response to Assessed Risks"
-        paragraph: "Various"
-        status: "Current"
-      - body: "PCAOB"
-        codification: "AS 2305"
-        topic: "Substantive Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 520"
+      - code: "AU-C 520"
+      - code: "AS 2305"
 
   accrual_completeness:
     data_description: "accrual account balances and run-rate data"
     references:
-      - body: "AICPA"
-        codification: "AU-C § 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 420-10"
-        topic: "Exit or Disposal Cost Obligations"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 450-20"
-        topic: "Contingencies — Loss Contingencies"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 606-10"
-        topic: "Revenue from Contracts with Customers"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 835-30"
-        topic: "Interest — Imputation of Interest"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ISA 520"
+      - code: "AU-C 520"
+      - code: "ASC 450-20"
 
   currency_conversion:
     data_description: "multi-currency trial balance data"
     references:
-      - codification: "ASC 830-10"
-        topic: "Foreign Currency Matters — Overall"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 830-30"
-        topic: "Foreign Currency Matters — Translation of Financial Statements"
-        paragraph: "Various"
-        status: "Current"
+      - code: "ASC 830-10"
+      - code: "ASC 830-30"
 
   anomaly_summary:
     data_description: "engagement-level diagnostic results"
-    references:
-      - body: "AICPA"
-        codification: "AU-C § 520"
-        topic: "Analytical Procedures"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 275-10"
-        topic: "Risks and Uncertainties — Overall"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 850-10"
-        topic: "Related Party Disclosures — Overall"
-        paragraph: "Various"
-        status: "Current"
-      - codification: "ASC 205-40"
-        topic: "Presentation of Financial Statements — Going Concern"
-        paragraph: "Various"
-        status: "Current"
+    # The anomaly summary prints its own table (anomaly_summary_generator.py).
+    references: []

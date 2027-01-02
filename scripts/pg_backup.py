@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Off-provider Postgres backup + restore drill — Sprint 778b.
+Off-provider Postgres backup + restore drill.
 
 Production Postgres lives on **Neon**. Neon PITR is one recovery mechanism;
 this script is the second: a daily ``pg_dump`` into the Cloudflare R2 bucket
@@ -20,7 +20,7 @@ Subcommands
     Decide whether a *scheduled* run should take a backup: yes when the newest
     complete backup is ``--due-after-hours`` old or more (default 20), or when
     none can be found. The daily workflow runs on four cron slots because
-    GitHub starts scheduled runs many hours late or not at all (Sprint 911);
+    GitHub starts scheduled runs many hours late or not at all;
     the first slot that finds the backup due takes it, the others exit early.
 ``drill``
     Download a backup, check its sha256, ``pg_restore`` it into an empty
@@ -41,8 +41,7 @@ Verdicts and exit codes (shared with ``verify_backup_integrity.py``)
     2  UNVERIFIED  — it could not be checked (a required secret is unset)
 
 UNVERIFIED is deliberately non-zero: an unverified backup is not a passing
-one, and a job that is green because it never ran is the false-green Sprint
-778a removed. Missing secrets are named in the output.
+one, and a job that is green because it never ran is a false green. Missing secrets are named in the output.
 
 Secrets (environment variables)
 -------------------------------
@@ -90,9 +89,9 @@ DB_ENV = "NEON_BACKUP_DATABASE_URL"
 
 DEFAULT_PREFIX = "pg_dump/"
 DEFAULT_KEEP_DAILY = 30
-DEFAULT_KEEP_MONTHLY = 3  # CEO 2026-11-30: a deleted account leaves the backups within ~90 days
+DEFAULT_KEEP_MONTHLY = 3  # A deleted account leaves the backups within ~90 days
 ORPHAN_GRACE_HOURS = 24
-# Sprint 911: a scheduled run takes a backup once the newest one is this old.
+# A scheduled run takes a backup once the newest one is this old.
 # Four cron slots six hours apart keep the gap between backups near 20-26 hours.
 DEFAULT_DUE_AFTER_HOURS = 20.0
 MANIFEST_FORMAT_VERSION = 1
@@ -439,7 +438,7 @@ def build_manifest(
         "tables": tables,
         "snapshot_consistent": snapshot_id is not None,
         # Server clock read in the snapshot's transaction right after it was
-        # exported: the Neon PITR drill restores to this instant (Sprint 909).
+        # exported: the Neon PITR drill restores to this instant.
         "snapshot_at": snapshot_at.astimezone(timezone.utc).isoformat() if snapshot_at else None,
         "source_host": source_host,
         "workflow_run": run_url,
@@ -741,7 +740,7 @@ def cmd_locate(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Subcommand: due (scheduled-run gate) — Sprint 911
+# Subcommand: due (scheduled-run gate)
 # ---------------------------------------------------------------------------
 
 
@@ -782,10 +781,9 @@ def cmd_due(args: argparse.Namespace) -> int:
 
 
 def alembic_revision_checker(ini_path: Path) -> Callable[[str], bool]:
-    """A revision is known if the chain names it — or, since Sprint 901, the
-    archived pre-baseline chain (``alembic_legacy.ini`` beside ``ini_path``).
-    Backups taken before 2026-11-25 carry those older revisions; they restore
-    and are upgraded with the legacy chain first (runbook §B.4)."""
+    """A revision is known if the chain names it — or the archived pre-baseline chain
+    (``alembic_legacy.ini`` beside ``ini_path``). Backups taken before the baseline carry those older
+    revisions; they restore and are upgraded with the legacy chain first (runbook §B.4)."""
     from alembic.config import Config
     from alembic.script import ScriptDirectory
 

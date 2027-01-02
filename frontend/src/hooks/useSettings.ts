@@ -1,7 +1,5 @@
 /**
  * useSettings Hook
- * Sprint 21: Customization & Practice Settings
- * Phase 1 Refactor: Using shared API client utilities
  *
  * React hook for managing practice and client settings.
  */

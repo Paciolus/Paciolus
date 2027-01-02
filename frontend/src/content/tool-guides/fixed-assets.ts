@@ -1,15 +1,19 @@
+import { riskTierBands } from './riskTierBands'
+import { testCountFor } from '../tool-ledger'
+import { DATES_AND_AMOUNTS_NOTE } from './fileReading'
 import type { ToolGuide } from './types'
 
-/** Fixed Assets — reviewed against `backend/services/audit/fixed_asset_testing/analysis.py`, `backend/routes/fixed_asset_testing.py` and METHODOLOGY_SOURCES. */
+/** Fixed Assets — matches `backend/services/audit/fixed_asset_testing/analysis.py`,
+ * `backend/routes/fixed_asset_testing.py` and METHODOLOGY_SOURCES. */
 export const FIXED_ASSETS_GUIDE: ToolGuide = {
   toolKey: 'fixed_asset_testing',
   steps: {
     load: 'Drop in your fixed asset register. Start from the template if your columns are unclear.',
-    generate: 'All 11 tests run over every asset. Some need optional columns.',
+    generate: `Up to ${testCountFor('fixed_asset_testing')} tests run over every asset. A test that needs an optional column you did not supply is shown as not run.`,
     interpret: 'Read the risk tier, then the flagged assets. The reference guide explains every test.',
   },
   whatItDoes: [
-    'You upload a fixed asset register. Paciolus runs 11 tests over every asset and flags records worth a closer look: assets fully depreciated but still on the register, depreciation above cost, unusual useful lives and residual values, likely duplicates, possible leases, and depreciation that does not agree with a recalculation.',
+    `You upload a fixed asset register. Paciolus runs ${testCountFor('fixed_asset_testing')} tests over every asset and flags records worth a closer look: assets fully depreciated but still on the register, depreciation above cost, unusual useful lives and residual values, likely duplicates, possible leases, and depreciation that does not agree with a recalculation.`,
     'You get a composite score with a risk tier, the flagged assets with the test that flagged each one, and a testing memo with a roll-forward that you can file.',
   ],
   whyItMatters: {
@@ -35,6 +39,7 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
       'Depreciation and asset age are measured to the engagement period end when you run the tool inside an engagement. Otherwise they are measured to the date of the run, so a later run expects more depreciation.',
       'Cost outliers need at least 10 assets with a non-zero cost. That minimum is a Paciolus convention.',
       'A register that holds accumulated depreciation as a negative number will be flagged under negative values (FA-03).',
+      DATES_AND_AMOUNTS_NOTE,
     ],
   },
   checks: {
@@ -49,7 +54,7 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
     'FA-09 Residual Value Anomalies': 'Residual values that are negative or a large share of cost.',
     'FA-10 Lease Indicators': 'Descriptions with lease words such as "leased", "right-of-use" or "finance lease", so the lease accounting can be confirmed.',
     'FA-T11 Depreciation Recalculation': 'Accumulated depreciation that differs from a straight-line or declining-balance recalculation by more than a tolerance.',
-    'Composite score': 'One 0–100 score that summarises all the tests. Any high-severity asset lifts it to at least Moderate.',
+    'Composite score': 'One 0–100 score that summarises the tests. Tests that did not run are left out of the score. Any high-severity asset lifts it to at least Moderate.',
   },
   reading: {
     quick: [
@@ -60,13 +65,13 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
     sections: [
       {
         heading: 'The composite score',
-        body: 'Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Assets flagged by three or more tests push it up. High-severity assets set a minimum: any one gives at least 11; at least 1% of assets (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the register in one of four tiers:',
-        bands: [
-          { range: '0–10', label: 'Low', meaning: 'Few or minor flags. Usual follow-up on what was flagged.', tone: 'low' },
-          { range: '11–25', label: 'Moderate', meaning: 'Some patterns worth a closer look.', tone: 'neutral' },
-          { range: '26–50', label: 'Elevated', meaning: 'Several tests flag the same assets.', tone: 'raised' },
-          { range: '51–100', label: 'High', meaning: 'Widespread or severe flags. Plan the follow-up first.', tone: 'high' },
-        ],
+        body: 'Tests that did not run are left out of the score. Each test\'s flag rate is weighted by severity (high 3, medium 2, low 1) and combined into a score from 0 to 100. Assets flagged by three or more tests push it up. High-severity assets set a minimum: any one gives at least 11; at least 1% of assets (and at least 2) gives at least 26; at least 5% (and at least 5) gives at least 51. When a minimum applies, the score card says so under "Why this score". The score places the register in one of four tiers:',
+        bands: riskTierBands({
+          low: 'Few or minor flags. Usual follow-up on what was flagged.',
+          moderate: 'Some patterns worth a closer look.',
+          elevated: 'Several tests flag the same assets.',
+          high: 'Widespread or severe flags. Plan the follow-up first.',
+        }),
         footnote: 'The weights, minimums and tier boundaries are Paciolus conventions. The score ranks where to look first; it is not your assessment of the risk of material misstatement.',
       },
       {
@@ -84,7 +89,7 @@ export const FIXED_ASSETS_GUIDE: ToolGuide = {
     },
   },
   nextSteps: [
-    { title: 'Fully depreciated assets', body: 'The auditor may consider obtaining a listing of fully depreciated assets still in productive use, and assessing whether useful life estimates call for revision under ISA 540.' },
+    { title: 'Fully depreciated assets', body: 'The auditor may consider obtaining a listing of fully depreciated assets still in productive use, and evaluating whether management\'s useful life estimates remain reasonable (ISA 540).' },
     { title: 'Depreciation above cost', body: 'The auditor may consider investigating over-depreciation for calculation errors or improper adjustments.' },
     { title: 'Lease indicators', body: 'The auditor may consider establishing whether flagged assets are right-of-use assets under ASC 842, and checking the lease classification, the amortization schedule, and whether the asset is in the entity\'s lease schedule.' },
     { title: 'Cost outliers', body: 'The auditor may consider obtaining supporting documentation for statistically unusual asset costs, and checking whether they reflect actual purchase prices and proper capitalization treatment.' },

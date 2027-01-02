@@ -1,6 +1,6 @@
 """Organization policy helpers.
 
-Extracted from ``routes/organization.py`` so the HTTP layer can stay focused
+Kept apart from ``routes/organization.py`` so the HTTP layer can stay focused
 on request/response shaping while membership / role / slug / subscription
 rules live in a testable service module.
 
@@ -147,11 +147,9 @@ def apply_org_subscription_to_user(db: Session, user: User, org: Organization) -
             org.subscription_id = sub.id
 
     if sub:
-        # Sprint 849 (security review M5): this is now only the member's display
-        # cache; entitlements resolve the org's live subscription on every check
-        # (``shared.entitlement_checks.get_effective_entitlements``). Assign the
-        # enum, not the raw string: ``user.tier.value`` raised on the in-memory
-        # str until the row was reloaded.
+        # This is only the member's display cache; entitlements resolve the org's live subscription on every
+        # check (``shared.entitlement_checks.get_effective_entitlements``). Assign the enum, not the raw
+        # string: ``user.tier.value`` raises on an in-memory str until the row is reloaded.
         from models import UserTier
 
         user.tier = UserTier(sub.tier)
@@ -185,12 +183,11 @@ def revert_user_tier_after_removal(db: Session, user: User) -> None:
 def revoke_member_firm_shares(db: Session, user_id: int, organization_id: int) -> list[str]:
     """Revoke the departing member's live share links made inside the firm.
 
-    Sprint 853 (review AZ-01): a share link carries a copy of a firm export
-    and keeps working for whoever holds the token, so it must not outlive the
-    member's place in the firm. Shares the user made outside any firm
-    (``organization_id`` NULL) are theirs and are left alone. The caller commits.
+    A share link carries a copy of a firm export and keeps working for whoever holds the token, so it must
+    not outlive the member's place in the firm. Shares the user made outside any firm (``organization_id``
+    NULL) are theirs and are left alone. The caller commits.
 
-    Sprint 880 (DH-08): returns the revoked shares' stored-file keys (one entry
+    Returns the revoked shares' stored-file keys (one entry
     per revoked share; ``""`` for a share with no stored file), so the caller can
     delete the files once the revocation is committed instead of waiting for the
     purge.

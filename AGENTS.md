@@ -17,7 +17,8 @@ Paciolus is an 18-tool AI audit intelligence SaaS for financial professionals (c
 | Need | Go To |
 |------|-------|
 | Architecture & system design | `docs/02-technical/ARCHITECTURE.md` |
-| API reference (generated) | `docs/02-technical/API_REFERENCE_GENERATED.md` |
+| API reference (current) | `scripts/openapi-snapshot.json` (CI fails on drift: `scripts/check_openapi_drift.py`) |
+| API reference (out of date, March 2026) | `docs/02-technical/API_REFERENCE_GENERATED.md` |
 | API reference (legacy, archived) | `docs/archive/API_REFERENCE-legacy-v0.70.md` |
 | Deployment & infrastructure | `docs/02-technical/DEPLOYMENT_ARCHITECTURE.md` |
 | Feature inventory & status | `features/status.json` |
@@ -44,7 +45,7 @@ Paciolus is an 18-tool AI audit intelligence SaaS for financial professionals (c
 
 - **Data handling:** uploaded files are processed in memory and not kept after analysis; the account, client list, analysis summaries and engagement entries are saved. What exactly is kept: `docs/04-compliance/DATA_HANDLING_ARCHITECTURE.md`
 - **JWT/bcrypt/HMAC auth** — do not modify auth primitives without reading `docs/04-compliance/`
-- **All 21 audit reports must remain functional** — run report suite tests before committing report changes
+- **Preserve all registered report generators and export routes.** Use the route inventory (`backend/tests/helpers/route_inventory.py`, `backend/tests/test_route_inventory.py`) and PDF contract tests (`backend/tests/test_export_pdf_contract.py`) to determine coverage; run them before committing report changes
 - **Pricing tiers:** Free / Solo / Professional / Enterprise (not Team/Organization — those are retired)
 - **Oat & Obsidian design mandate:** use `obsidian-*`, `oatmeal-*`, `clay-*`, `sage-*` tokens only — no generic Tailwind colors
 - **Commit-msg hook:** `Sprint N:` commits require `tasks/todo.md` staged; hotfixes use `fix:` prefix

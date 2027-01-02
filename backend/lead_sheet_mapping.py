@@ -1,6 +1,5 @@
 """
 Lead Sheet Mapping Module
-Sprint 50: Lead Sheet Mapping
 
 Maps trial balance accounts to standard audit lead sheet designations.
 Lead sheets are the fundamental organizational unit for audit workpapers.
@@ -108,7 +107,7 @@ LEAD_SHEET_CATEGORY: dict[LeadSheet, str] = {
 
 
 # =============================================================================
-# STATEMENT-CLASS ARBITRATION (Sprint 804, finding A-4)
+# STATEMENT-CLASS ARBITRATION
 # =============================================================================
 
 # Lead sheets that sit on the balance sheet. An expense filed to one of these
@@ -216,7 +215,6 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("savings", LeadSheet.A, 0.95),
     LeadSheetRule("money market", LeadSheet.A, 0.95, is_phrase=True),
     LeadSheetRule("cash equivalent", LeadSheet.A, 1.0, is_phrase=True),
-    LeadSheetRule("short-term investment", LeadSheet.A, 0.95, is_phrase=True),  # Sprint 535 P2-2: current asset, not F
     LeadSheetRule("treasury bill", LeadSheet.A, 0.85, is_phrase=True),
     # -------------------------------------------------------------------------
     # B: Receivables
@@ -251,6 +249,8 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("deposit", LeadSheet.D, 0.75),
     LeadSheetRule("security deposit", LeadSheet.D, 0.85, is_phrase=True),
     LeadSheetRule("advance", LeadSheet.D, 0.70),
+    # Current, but not cash unless the maturity is three months or less when bought, which a name does not say.
+    LeadSheetRule("short-term investment", LeadSheet.D, 0.95, is_phrase=True),
     LeadSheetRule("other current asset", LeadSheet.D, 0.90, is_phrase=True),
     # -------------------------------------------------------------------------
     # E: Property, Plant & Equipment
@@ -307,7 +307,7 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("unearned revenue", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("deferred revenue", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("customer deposit", LeadSheet.H, 0.90, is_phrase=True),
-    # Sprint 918: deposits received and held for others (matched as substrings, so
+    # Deposits received and held for others (matched as substrings, so
     # both singular and plural spellings are listed). Above "security deposit" (D)
     # and "payable" (G), which these names also contain.
     LeadSheetRule("deposit payable", LeadSheet.H, 0.96, is_phrase=True),
@@ -315,31 +315,26 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("deposits held", LeadSheet.H, 0.96, is_phrase=True),
     LeadSheetRule("tenant deposit", LeadSheet.H, 0.96, is_phrase=True),
     LeadSheetRule("tenant security deposit", LeadSheet.H, 0.96, is_phrase=True),
-    # Sprint 918: a "deposit" account the number range puts in liabilities (see AMBIGUOUS_KEYWORDS)
+    # A "deposit" account the number range puts in liabilities (see AMBIGUOUS_KEYWORDS)
     LeadSheetRule("deposit", LeadSheet.H, 0.70),
     LeadSheetRule("sales tax payable", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("income tax payable", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("tax payable", LeadSheet.H, 0.85, is_phrase=True),
     LeadSheetRule("payroll tax", LeadSheet.H, 0.90, is_phrase=True),
-    LeadSheetRule(
-        "current portion of long-term", LeadSheet.H, 1.05, is_phrase=True
-    ),  # Sprint 535 P2-2: beats "long-term debt" at 1.0
-    LeadSheetRule("current portion", LeadSheet.H, 1.05, is_phrase=True),  # Sprint 535 P2-2: raised from 0.85
-    LeadSheetRule("dividends payable", LeadSheet.H, 0.95, is_phrase=True),  # Sprint 535 P2-2
+    LeadSheetRule("current portion of long-term", LeadSheet.H, 1.05, is_phrase=True),  # Beats "long-term debt" at 1.0
+    LeadSheetRule("current portion", LeadSheet.H, 1.05, is_phrase=True),  # Raised from 0.85
+    LeadSheetRule("dividends payable", LeadSheet.H, 0.95, is_phrase=True),
     LeadSheetRule("short-term", LeadSheet.H, 0.70, is_phrase=True),
     LeadSheetRule("lease liability current", LeadSheet.H, 0.95, is_phrase=True),
-    # Sprint 804 (A-3): a bare "Lease Liability" matched nothing — in a product
-    # that ships a lease-accounting engine. Weighted below the current/long-term
-    # variants above and below, so a qualified name still wins its own sheet.
+    # A bare "Lease Liability" needs its own rule. Weighted below the current/long-term variants above and
+    # below, so a qualified name still wins its own sheet.
     LeadSheetRule("lease liability", LeadSheet.H, 0.85, is_phrase=True),
     # -------------------------------------------------------------------------
     # I: Long-term Debt
     # -------------------------------------------------------------------------
     LeadSheetRule("long-term debt", LeadSheet.I, 1.0, is_phrase=True),
-    # Sprint 804: raised from 0.85. "Notes Payable - Bank" was classified to
-    # lead sheet A (Cash) at confidence 0.90, because the single-word "bank"
-    # rule outweighed this phrase — long-term debt filed as cash. Found by the
-    # reference-chart measurement, not by the review that prompted this sprint.
+    # Must outrank the single-word "bank" rule: at 0.85 "Notes Payable - Bank" would be classified to lead
+    # sheet A (Cash), which files long-term debt as cash.
     LeadSheetRule("notes payable", LeadSheet.I, 0.95, is_phrase=True),
     LeadSheetRule("loan", LeadSheet.I, 0.80),
     LeadSheetRule("mortgage", LeadSheet.I, 0.95),
@@ -348,7 +343,7 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("line of credit", LeadSheet.I, 0.85, is_phrase=True),
     LeadSheetRule("bank loan", LeadSheet.I, 0.90, is_phrase=True),
     LeadSheetRule("term loan", LeadSheet.I, 0.90, is_phrase=True),
-    # Sprint 535 P2-2: Additional long-term debt instruments
+    # Additional long-term debt instruments
     LeadSheetRule("subordinated debt", LeadSheet.I, 0.95, is_phrase=True),
     LeadSheetRule("senior notes", LeadSheet.I, 0.95, is_phrase=True),
     LeadSheetRule("revolver", LeadSheet.I, 0.85),
@@ -359,7 +354,7 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     # -------------------------------------------------------------------------
     LeadSheetRule("deferred tax liability", LeadSheet.J, 0.95, is_phrase=True),
     LeadSheetRule("pension liability", LeadSheet.J, 0.95, is_phrase=True),
-    # Sprint 804: outranks the new single-word "compensation" rule (0.80).
+    # Outranks the single-word "compensation" rule (0.80).
     LeadSheetRule("deferred compensation", LeadSheet.J, 0.90, is_phrase=True),
     LeadSheetRule("post-retirement", LeadSheet.J, 0.90, is_phrase=True),
     LeadSheetRule("other long-term", LeadSheet.J, 0.90, is_phrase=True),
@@ -367,7 +362,7 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("lease liability non-current", LeadSheet.J, 0.95, is_phrase=True),
     LeadSheetRule("contingent liability", LeadSheet.J, 0.90, is_phrase=True),
     LeadSheetRule("provision", LeadSheet.J, 0.75),
-    # Sprint 535 P2-2: Additional long-term liability types
+    # Additional long-term liability types
     LeadSheetRule("pension obligation", LeadSheet.J, 0.95, is_phrase=True),
     LeadSheetRule("environmental remediation", LeadSheet.J, 0.95, is_phrase=True),
     LeadSheetRule("asset retirement obligation", LeadSheet.J, 0.95, is_phrase=True),
@@ -389,9 +384,8 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("partner capital", LeadSheet.K, 0.95, is_phrase=True),
     LeadSheetRule("member equity", LeadSheet.K, 0.95, is_phrase=True),
     LeadSheetRule("drawing", LeadSheet.K, 0.85),
-    # Sprint 804 (A-3): "Owner's Draw" exists in every S-corp and partnership
-    # and matched nothing — "drawing" does not contain "draw" as a substring
-    # of the account name, it is the other way round.
+    # "Owner's Draw" exists in every S-corp and partnership. "drawing" does not match it: "draw" is a
+    # substring of "drawing", not the other way round.
     LeadSheetRule("owner's draw", LeadSheet.K, 0.95, is_phrase=True),
     LeadSheetRule("owner draw", LeadSheet.K, 0.95, is_phrase=True),
     LeadSheetRule("draw", LeadSheet.K, 0.80),
@@ -408,7 +402,7 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("product revenue", LeadSheet.L, 0.95, is_phrase=True),
     LeadSheetRule("fee income", LeadSheet.L, 0.90, is_phrase=True),
     LeadSheetRule("commission income", LeadSheet.L, 0.90, is_phrase=True),
-    # Sprint 804 (A-3): outranks the new single-word "commission" rule (0.80, N).
+    # Outranks the single-word "commission" rule (0.80, N).
     LeadSheetRule("commissions income", LeadSheet.L, 0.90, is_phrase=True),
     LeadSheetRule("consulting income", LeadSheet.L, 0.90, is_phrase=True),
     LeadSheetRule("consulting revenue", LeadSheet.L, 0.90, is_phrase=True),
@@ -431,7 +425,7 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("production cost", LeadSheet.M, 0.85, is_phrase=True),
     LeadSheetRule("purchase", LeadSheet.M, 0.70),
     LeadSheetRule("freight in", LeadSheet.M, 0.80, is_phrase=True),
-    # Sprint 535 P2-2: Additional COGS rules for manufacturing accounts
+    # Additional COGS rules for manufacturing accounts
     LeadSheetRule("manufacturing overhead", LeadSheet.M, 0.90, is_phrase=True),
     LeadSheetRule("freight inbound", LeadSheet.M, 0.85, is_phrase=True),
     LeadSheetRule("freight — inbound", LeadSheet.M, 0.85, is_phrase=True),
@@ -443,13 +437,11 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("salary expense", LeadSheet.N, 0.90, is_phrase=True),
     LeadSheetRule("wage expense", LeadSheet.N, 0.90, is_phrase=True),
     LeadSheetRule("payroll expense", LeadSheet.N, 0.90, is_phrase=True),
-    # Sprint 804 (finding A-3): the compensation block. The two rules above were
-    # registered in the *singular* — "salary expense", "wage expense" — and real
-    # charts of accounts overwhelmingly use the plural, so the largest expense
-    # line in a service business fell to lead sheet Z and dropped out of both
-    # statements. "payroll expense" did match, which is why the gap stayed
-    # invisible. The bare "salaries"/"wages"/"compensation" rules sit *below*
-    # "accrued" (0.85) on purpose, so "Accrued Wages" stays a liability.
+    # The compensation block. The two rules above are *singular* ("salary expense", "wage expense") and real
+    # charts of accounts overwhelmingly use the plural; without these rules the largest expense line in a
+    # service business would fall to lead sheet Z and drop out of both statements. The bare
+    # "salaries"/"wages"/"compensation" rules sit *below* "accrued" (0.85) on purpose, so "Accrued Wages"
+    # stays a liability.
     LeadSheetRule("salaries expense", LeadSheet.N, 0.90, is_phrase=True),
     LeadSheetRule("wages expense", LeadSheet.N, 0.90, is_phrase=True),
     LeadSheetRule("salaries and wages", LeadSheet.N, 0.90, is_phrase=True),
@@ -461,14 +453,14 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("wages", LeadSheet.N, 0.80),
     LeadSheetRule("compensation", LeadSheet.N, 0.80),
     LeadSheetRule("commission", LeadSheet.N, 0.80),
-    # Sprint 804 (A-3): the remaining ordinary operating-expense names measured
+    # The remaining ordinary operating-expense names measured
     # as unclassified against a 95-account reference chart.
     LeadSheetRule("legal and accounting", LeadSheet.N, 0.90, is_phrase=True),
     LeadSheetRule("charitable contribution", LeadSheet.N, 0.90, is_phrase=True),
     LeadSheetRule("postage and delivery", LeadSheet.N, 0.90, is_phrase=True),
     LeadSheetRule("postage", LeadSheet.N, 0.85),
     LeadSheetRule("donation", LeadSheet.N, 0.80),
-    # Sprint 804 (finding A-4): explicit rules for the four names measured onto
+    # Explicit rules for the four names measured onto
     # a balance-sheet lead sheet at confidence 0.80-0.90. The statement-class
     # arbitration in `assign_lead_sheet` is the structural backstop; these are
     # the named cases, so the backstop is not the only thing standing between an
@@ -501,7 +493,7 @@ LEAD_SHEET_RULES: list[LeadSheetRule] = [
     LeadSheetRule("training", LeadSheet.N, 0.75),
     LeadSheetRule("subscription", LeadSheet.N, 0.75),
     LeadSheetRule("dues", LeadSheet.N, 0.70),
-    # Sprint 535 P2-2: Bank fees/charges → N (override "bank" → A)
+    # Bank fees/charges → N (override "bank" → A)
     LeadSheetRule("bank fee", LeadSheet.N, 0.95, is_phrase=True),
     LeadSheetRule("bank charge", LeadSheet.N, 0.95, is_phrase=True),
     LeadSheetRule("bad debt expense", LeadSheet.N, 0.90, is_phrase=True),
@@ -574,13 +566,11 @@ def _statement_class_arbitration(
     """
     Let an income-statement terminal token outrank a balance-sheet keyword.
 
-    Sprint 804, finding A-4. Four accounts on an ordinary chart were filed to the
-    balance sheet *with confidence 0.80-0.90* because a substring keyword beat the
-    word "Expense" in the same account name: `Payroll Tax Expense` → H,
-    `Bank Service Charges` → A, `Software Expense` → F, `Vehicle Expense` → E.
-    Each is an expense posted to the balance sheet — net income overstated, an
-    asset or liability overstated, and no signal to the user, because
-    `unclassified_count` does not count a confident wrong answer.
+    The word "Expense" must beat a substring keyword in the same account name: otherwise `Payroll Tax
+    Expense` → H, `Bank Service Charges` → A, `Software Expense` → F and `Vehicle Expense` → E at confidence
+    0.80-0.90. Each would be an expense posted to the balance sheet — net income overstated, an asset or
+    liability overstated, and no signal to the user, because `unclassified_count` does not count a confident
+    wrong answer.
 
     Returns `(lead_sheet, confidence, matched_keywords)` when the terminal token
     should decide, or None to leave the keyword result standing.
@@ -649,7 +639,7 @@ def _statement_class_arbitration(
     return fallback_sheet, TERMINAL_TOKEN_CONFIDENCE, [terminal]
 
 
-# Sprint 829: which account categories each lead sheet may hold. "Other" (O)
+# Which account categories each lead sheet may hold. "Other" (O)
 # is other income/expense, so it sits on either income-statement side.
 _SHEET_CATEGORIES: dict[LeadSheet, frozenset[AccountCategory]] = {
     **{
@@ -673,14 +663,13 @@ def assign_lead_sheet(
 ) -> LeadSheetAssignment:
     """Assign a lead sheet; see ``_assign_by_keywords``.
 
-    Sprint 829: when the file itself supplied the account's type
-    (``trust_category``), a keyword match on a sheet of a different category
-    loses to the type — "Deferred Revenue" typed as a liability went to the
-    Revenue lead sheet because "revenue" outweighed the type column. Keyword
-    rules for compatible sheets still refine the placement.
+    When the file itself supplied the account's type (``trust_category``), a keyword match on a sheet of a
+    different category loses to the type — otherwise "Deferred Revenue" typed as a liability would go to the
+    Revenue lead sheet because "revenue" outweighs the type column. Keyword rules for compatible sheets
+    still refine the placement.
     """
     assignment = _assign_by_keywords(account_name, account_category, override)
-    # Sprint 918: a match on an ambiguous keyword alone ("Deposits") says nothing
+    # A match on an ambiguous keyword alone ("Deposits") says nothing
     # about which side of the balance sheet the account is on, so the category
     # (decided by the account-number range in that case) wins over the keyword's sheet.
     ambiguous_only = bool(assignment.matched_keywords) and all(
@@ -765,7 +754,7 @@ def _assign_by_keywords(
                 elif rule.weight == best_weight and rule.keyword not in matched_keywords:
                     matched_keywords.append(rule.keyword)
 
-    # Sprint 804 (A-4): an income-statement terminal token outranks a
+    # An income-statement terminal token outranks a
     # balance-sheet keyword matched anywhere inside the name.
     arbitrated = _statement_class_arbitration(account_lower, best_match)
     if arbitrated is not None and (
@@ -842,8 +831,8 @@ _SIDE_FALLBACK: dict[tuple[AccountCategory, bool], LeadSheet] = {
 def _place_on_side(
     assignment: LeadSheetAssignment, category: AccountCategory, account_lower: str, current: bool
 ) -> LeadSheetAssignment:
-    """Sprint 938 (evaluation P2-9): keep the keyword sheet if it is on the side the classifier
-    chose (current / non-current); otherwise the best keyword sheet on that side, or its fallback."""
+    """Keep the keyword sheet if it is on the side the classifier chose (current / non-current); otherwise
+    the best keyword sheet on that side, or its fallback."""
     side = (_CURRENT_SHEETS if current else _NON_CURRENT_SHEETS)[category]
     if assignment.lead_sheet in side:
         return assignment
@@ -871,19 +860,38 @@ def _place_on_side(
     )
 
 
+def _place_expense(assignment: LeadSheetAssignment, account_name: str, subtype: str) -> LeadSheetAssignment:
+    """Put an expense on the sheet of its section (``ratio_engine.expense_section``), the one the ratios use:
+    cost of sales on M, operating expenses on N, interest, income tax and non-operating items on O."""
+    from ratio_engine import expense_section
+
+    section = expense_section(account_name, subtype)
+    sheet = {"cost_of_sales": LeadSheet.M, "operating": LeadSheet.N}.get(section, LeadSheet.O)
+    if assignment.lead_sheet is sheet:
+        return assignment
+    return LeadSheetAssignment(
+        account_name=assignment.account_name,
+        lead_sheet=sheet,
+        lead_sheet_name=LEAD_SHEET_NAMES[sheet],
+        confidence=0.7,
+        matched_keywords=[],
+        is_override=False,
+    )
+
+
 def assign_lead_sheet_following_classifier(
     account_name: str,
     account_category: Optional[AccountCategory],
     subtype: Optional[str] = None,
     override: Optional[LeadSheet] = None,
 ) -> LeadSheetAssignment:
-    """Place one account the way the financial statements do (Sprint 938, evaluation P2-9).
+    """Place one account the way the financial statements do.
 
     The account's category is the TB analysis's own classification: it decides the statement
     section, an account it could not classify goes to Z (Unclassified) rather than to a
     keyword guess, and the current / non-current side follows ``ratio_engine.is_current``
     (with the file's ``subtype`` when it supplied one). Keywords still pick the line within a
-    side. Sprint 945: multi-period comparison uses this too, so the two cannot drift.
+    side. Multi-period comparison uses this too, so the two cannot drift.
     """
     category = account_category if account_category is not None else AccountCategory.UNKNOWN
     assignment = assign_lead_sheet(account_name, category, override, trust_category=True)
@@ -900,6 +908,8 @@ def assign_lead_sheet_following_classifier(
             matched_keywords=[],
             is_override=False,
         )
+    if category == AccountCategory.EXPENSE:
+        return _place_expense(assignment, account_name, subtype or "")
     if category in _CURRENT_SHEETS:
         from ratio_engine import is_current
 
@@ -923,11 +933,11 @@ def group_by_lead_sheet(
     Args:
         accounts: List of account dicts with 'account', 'debit', 'credit', 'type' keys
         overrides: Optional dict mapping account names to lead sheet overrides
-        follow_classifier: Sprint 938 (evaluation P2-9) — the accounts' ``type`` is the TB
+        follow_classifier: the accounts' ``type`` is the TB
             analysis's own classification: it decides the statement section, and the current /
             non-current side follows ``ratio_engine.is_current`` (the rule behind the current ratio
             and working capital). Keywords still pick the line within a side (cash, receivables,
-            payables ...). Without it (other callers) the keyword rules decide as before.
+            payables ...). Without it (other callers) the keyword rules decide.
         subtypes: account -> supplied subtype ("Current Asset" ...), used with ``follow_classifier``.
 
     Returns:
@@ -974,7 +984,7 @@ def group_by_lead_sheet(
                 account_name, category, (subtypes or {}).get(account_name), override
             )
         else:
-            # Sprint 829: a file-supplied type is authoritative
+            # A file-supplied type is authoritative
             assignment = assign_lead_sheet(
                 account_name, category, override, trust_category=bool(account.get("type_supplied"))
             )
@@ -1040,17 +1050,10 @@ def lead_sheet_grouping_to_dict(grouping: LeadSheetGrouping) -> dict:
     """
     Convert LeadSheetGrouping to JSON-serializable dict.
 
-    Sprint 808 added `total_accounts` and `unclassified_accounts`.
-
-    `total_accounts` closes a live contract mismatch found while implementing
-    finding D-7: `frontend/src/types/leadSheet.ts` declared `total_accounts` and
-    `unmapped_count`, and this serializer sent **neither**. `LeadSheetSection.tsx`
-    rendered `{data.total_accounts} accounts` — which printed nothing, because
-    `undefined` renders as empty in JSX — and guarded its unclassified badge on
-    `data.unmapped_count > 0`, which is `undefined > 0`, i.e. always false. So the
-    one place in the UI that tried to surface the unclassified count had never
-    once rendered. That is why the hedging out-of-balance warning was the only
-    signal a practitioner ever got.
+    The frontend reads `total_accounts` and the unclassified count (`frontend/src/types/leadSheet.ts`,
+    `LeadSheetSection.tsx`). If this serializer leaves either out, the UI shows nothing in its place:
+    `undefined` renders as empty in JSX, and `undefined > 0` is always false, so the unclassified badge
+    never renders.
 
     `unclassified_accounts` names them. The Z summary already carries the
     accounts, but a practitioner-facing count is useless without the list, and
@@ -1067,7 +1070,7 @@ def lead_sheet_grouping_to_dict(grouping: LeadSheetGrouping) -> dict:
                 if name:
                     unclassified_accounts.append(str(name))
 
-    # Sprint 884 (TQ-12, OUT-19): Decimals, rounded half-up to the cent they are
+    # Decimals, rounded half-up to the cent they are
     # shown at — not floats, which turned 90,071,992,547,409.93 into ...409.94.
     # Net is the shown debit less the shown credit, and the grand totals are the
     # sums of the shown summaries. The API converts these to exact JSON numbers

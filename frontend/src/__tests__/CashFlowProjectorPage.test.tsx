@@ -1,5 +1,5 @@
 /**
- * Sprint 689g: CashFlowProjectorPage gating + happy-path render tests.
+ * CashFlowProjectorPage gating + happy-path render tests.
  */
 import CashFlowProjectorPage from '@/app/tools/cash-flow-projector/page'
 import { useAuthSession } from '@/contexts/AuthSessionContext'
@@ -73,5 +73,16 @@ describe('CashFlowProjectorPage', () => {
     expect(screen.getByText('Min-Safe-Cash Alerts')).toBeInTheDocument()
     expect(screen.getByText('Your Data')).toBeInTheDocument()
     expect(screen.getByText(/liquidity sensitivity, not a budget/i)).toBeInTheDocument()
+  })
+
+  it("starts the projection on the user's own date in the evening", () => {
+    // The suite runs in US Eastern, where 9:30 pm on 31 December is 1 January in UTC.
+    jest.useFakeTimers().setSystemTime(new Date(2026, 11, 31, 21, 30))
+    mockUseAuthSession.mockReturnValue({
+      user: { is_verified: true, tier: 'professional' }, isAuthenticated: true, isLoading: false, token: 't',
+    })
+    render(<CashFlowProjectorPage />)
+    expect(screen.getByLabelText('Start date')).toHaveValue('2026-12-31')
+    jest.useRealTimers()
   })
 })

@@ -1,5 +1,5 @@
 """
-Tests for build_intelligence_stamp — Sprint 409: Phase LVII
+Tests for build_intelligence_stamp
 """
 
 from reportlab.platypus import Paragraph, Spacer
@@ -37,7 +37,8 @@ class TestBuildIntelligenceStamp:
 
     def test_includes_client_name_when_provided(self):
         build_intelligence_stamp(
-            self.story, self.styles,
+            self.story,
+            self.styles,
             client_name="Acme Corp",
         )
         para = self.story[1]
@@ -46,7 +47,8 @@ class TestBuildIntelligenceStamp:
 
     def test_includes_period_when_provided(self):
         build_intelligence_stamp(
-            self.story, self.styles,
+            self.story,
+            self.styles,
             period_tested="FY 2025",
         )
         para = self.story[1]
@@ -64,7 +66,8 @@ class TestBuildIntelligenceStamp:
 
     def test_omits_period_when_none(self):
         build_intelligence_stamp(
-            self.story, self.styles,
+            self.story,
+            self.styles,
             client_name="Test Co",
             period_tested=None,
         )
@@ -74,7 +77,8 @@ class TestBuildIntelligenceStamp:
 
     def test_all_fields_present(self):
         build_intelligence_stamp(
-            self.story, self.styles,
+            self.story,
+            self.styles,
             client_name="Global Industries",
             period_tested="Q3 2025",
         )

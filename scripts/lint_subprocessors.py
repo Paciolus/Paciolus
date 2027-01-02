@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Sprint 807 (finding C-1) — every third party the product actually talks to must
+Every third party the product actually talks to must
 appear in the subprocessor list.
 
 The Data Processing Addendum commits in writing to *"Maintain an up-to-date list
@@ -8,9 +8,8 @@ of subprocessors at SUBPROCESSOR_LIST.md"*, and to a documented vendor risk
 assessment before engagement. Two providers were processing customer data and
 appeared on no list:
 
-- **Cloudflare (R2).** `shared/export_share_storage.py` has written export-share
-  *file bytes* to the `paciolus-exports` bucket since Sprint 611 — the most
-  sensitive payload the product handles.
+- **Cloudflare.** `shared/export_share_storage.py` writes export-share *file bytes* to the
+  `paciolus-exports` bucket — the most sensitive payload the product handles.
 - **Google LLC.** `globals.css` loaded three font families from
   `fonts.googleapis.com`, sending every visitor's IP and User-Agent to Google on
   every page load.
@@ -41,10 +40,8 @@ BACKEND = REPO_ROOT / "backend"
 # ---------------------------------------------------------------------------
 # Host -> the provider that must appear in the subprocessor list.
 #
-# A host absent from this map is a *failure*, not a pass: a new third-party
-# origin in the CSP is exactly the event this gate exists to catch, and
-# defaulting to "allowed" would reproduce the hand-maintained-list failure that
-# finding C-1 and the DEC's H3 are both instances of.
+# A host absent from this map is a *failure*, not a pass: a new third-party origin in the CSP is exactly the
+# event this gate exists to catch, and defaulting to "allowed" would let it pass.
 # ---------------------------------------------------------------------------
 HOST_TO_PROVIDER: dict[str, str] = {
     "*.sentry.io": "Sentry",
@@ -187,11 +184,9 @@ def _component_link_hosts() -> dict[str, set[str]]:
     Third-party origins fetched by a `<link href="https://...">` in a component,
     mapped host -> set of files naming it.
 
-    **Why this check exists.** The first pass of Sprint 807 removed the
-    `@import` from `globals.css` and the two hosts from the CSP, and declared
-    C-2 resolved. The compiled bundle still contained
-    `fonts.googleapis.com/css2?family=Merriweather...` — because two *more*
-    loaders existed that neither the review nor that pass had looked at:
+    **Why this check exists.** Removing the `@import` from `globals.css` and the hosts from the CSP does not
+    prove a font host is gone. The compiled bundle can still contain
+    `fonts.googleapis.com/css2?family=Merriweather...` through other loaders:
 
     - `app/global-error.tsx` rendered its own `<html>` with a `<link
       rel="stylesheet">` to Google, so the one page that renders after the app
@@ -200,10 +195,8 @@ def _component_link_hosts() -> dict[str, set[str]]:
       plus two `preconnect` hints — on a route with no auth gate, by its own
       design note.
 
-    A gate that reads `globals.css` and the CSP and calls that "every external
-    host" is a scan whose scope silently excludes the thing it was written for.
-    That is the exact defect the PR #185 review found against that guard,
-    and the reason this function reads *source*, not configuration.
+    A gate that reads `globals.css` and the CSP and calls that "every external host" is a scan whose scope
+    silently excludes the thing it was written for. So this function reads *source*, not configuration.
     """
     hosts: dict[str, set[str]] = {}
     src = REPO_ROOT / "frontend" / "src"
@@ -226,9 +219,8 @@ def _component_link_hosts() -> dict[str, set[str]]:
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
 SCRIPTS = REPO_ROOT / "scripts"
 
-# Secrets that give a CI job customer data. A workflow that reads one runs that
-# data through GitHub Actions, which makes GitHub a subprocessor (Sprint 862:
-# the daily pg_dump → R2 backup did exactly that and no list said so).
+# Secrets that give a CI job customer data. A workflow that reads one runs that data through GitHub Actions,
+# which makes GitHub a subprocessor (the daily pg_dump → R2 backup does exactly that).
 CUSTOMER_DATA_SECRETS = ("NEON_BACKUP_DATABASE_URL", "DATABASE_URL", "R2_BACKUPS_ACCESS_KEY_ID")
 
 
@@ -247,9 +239,8 @@ def _scanned_sources():
 
 def _configured_buckets() -> set[str]:
     """
-    Storage bucket env-var prefixes written anywhere: the backend, CI workflows
-    or repo scripts. Sprint 862: this used to read the backend only, so the
-    `R2_BACKUPS` bucket — written by a GitHub Actions job — was never seen.
+    Storage bucket env-var prefixes written anywhere: the backend, CI workflows or repo scripts. Reading the
+    backend only would miss the `R2_BACKUPS` bucket, which a GitHub Actions job writes.
     """
     found: set[str] = set()
     for _path, text in _scanned_sources():

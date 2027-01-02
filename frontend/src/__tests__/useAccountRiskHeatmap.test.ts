@@ -1,5 +1,5 @@
 /**
- * Sprint 688: useAccountRiskHeatmap hook tests.
+ * useAccountRiskHeatmap hook tests.
  *
  * Pins the POST /audit/account-risk-heatmap contract and the CSV-export
  * side path (raw fetch → blob → anchor download).
@@ -121,6 +121,20 @@ describe('useAccountRiskHeatmap', () => {
       expect.objectContaining({ method: 'POST', body: sampleRequest }),
     )
     expect(mockDownloadBlob).toHaveBeenCalledWith(blob, 'account_risk_heatmap.csv')
+  })
+
+  it('downloadCsv: exports the inputs behind the heatmap on screen after the form is edited', async () => {
+    mockApiPost.mockResolvedValue({ ok: true, data: sampleResponse })
+    mockApiDownload.mockResolvedValue({ ok: true, blob: new Blob(['x']), filename: 'h.csv' })
+    const { result } = renderHook(() => useAccountRiskHeatmap())
+    await act(async () => { await result.current.generate(sampleRequest) })
+    await act(async () => { await result.current.downloadCsv({ ...sampleRequest, signals: [] }) })
+    expect(mockApiDownload.mock.calls.at(-1)[2].body).toEqual(sampleRequest)
+
+    // After a reset there is no heatmap, so the form is exported as it is.
+    act(() => result.current.reset())
+    await act(async () => { await result.current.downloadCsv({ ...sampleRequest, signals: [] }) })
+    expect(mockApiDownload.mock.calls.at(-1)[2].body).toEqual({ ...sampleRequest, signals: [] })
   })
 
   it('downloadCsv: failure returns false and surfaces error', async () => {

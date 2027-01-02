@@ -1,13 +1,8 @@
 /**
  * Shared components barrel export
  *
- * Contains reusable components used across multiple feature areas.
- * Sprint 41: Performance Quick Wins - Shared Component Extraction
- * Sprint 81: ToolNav extraction (eliminates 5 duplicated navbars)
- * Sprint 475: ToolNav superseded by AuthenticatedShell / UnifiedToolbar.
- * Sprint 788: ToolNav deleted — it rendered nowhere but carried a stale
- *   12-tool list that read as authoritative. Tool navigation now derives
- *   from UnifiedToolbar/toolbarConfig.ts, checked against content/tool-ledger.ts.
+ * Contains reusable components used across multiple feature areas. Tool navigation derives from
+ * UnifiedToolbar/toolbarConfig.ts, checked against content/tool-ledger.ts.
  */
 
 export { SectionHeader, default as SectionHeaderDefault } from './SectionHeader'
@@ -34,9 +29,11 @@ export { GuestCTA } from './GuestCTA'
 export { UnverifiedCTA } from './UnverifiedCTA'
 export { UploadHandlingNotice } from './UploadHandlingNotice'
 export { FileProblemNotice } from './FileProblemNotice'
+export { FileReadingNotes } from './FileReadingNotes'
 export { DisclaimerBox } from './DisclaimerBox'
 export { TaxFiguresBanner } from './TaxFiguresBanner'
 export { TaxFigureSources } from './TaxFigureSources'
+export { TaxYearSelect } from './TaxYearSelect'
 export { BrandIcon, type BrandIconName, type IconSize, type IconTone, type IconState } from './BrandIcon'
 
 export {
@@ -62,5 +59,4 @@ export { CitationFooter } from './CitationFooter'
 export { ToastContainer } from './ToastContainer'
 export { WelcomeModal } from './WelcomeModal'
 export { SavedSettingsNotice } from './SavedSettingsNotice'
-// Sprint 941
 export { TemplateDownloadLink, templateUrl, type TemplateLinkSpec } from './TemplateDownloadLink'

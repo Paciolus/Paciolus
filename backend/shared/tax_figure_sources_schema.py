@@ -1,4 +1,4 @@
-"""Response model for ``GET /audit/w2-reconciliation/sources`` and ``GET /audit/form-1099/sources`` — Sprint 860.
+"""Response models for ``GET /audit/<tool>/sources`` and ``/supported-years`` (W-2 and Form 1099).
 
 Where each built-in statutory figure was read: its value, the authority, the
 URL of the IRS document and the sentence that states it, plus the table year's
@@ -27,6 +27,16 @@ class TaxFigureSourceResponse(_Strict):
     citation: str
     source_url: str
     excerpt: str = Field(description="The sentence in the source that states the figure, quoted.")
+
+
+class TaxYearOptionsResponse(_Strict):
+    """The tax years a page offers for one tool (e.g. W-2)."""
+
+    tax_years: list[int] = Field(description="Tax years that can be run today.")
+    awaiting_sign_off: list[int] = Field(description="Built-in years refused until a practitioner signs them off.")
+    earlier_years: list[int] = Field(description="Years with no table of their own that use the first table (1099).")
+    figures_for_earlier_years: Optional[int] = Field(description="The table year the earlier years use.")
+    note: str
 
 
 class TaxFigureSourcesResponse(_Strict):

@@ -1,7 +1,7 @@
 """
-Export sharing route tests — BUG-03 regression tests.
+Export sharing route tests.
 
-BUG-03: Export sharing trusts client-supplied bytes and serves them on a public URL.
+Export sharing trusts client-supplied bytes and serves them on a public URL.
 Tests that content-type validation and magic-byte checking are enforced.
 """
 
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from models import UserTier
 from shared.export_provenance import sign_export
 
-# Sprint 812: exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
+# Exercise these routes with the rate limiter ON (see conftest.limiter_enabled).
 pytestmark = pytest.mark.usefixtures("limiter_enabled")
 
 # ---------------------------------------------------------------------------
@@ -44,7 +44,7 @@ BINARY_AS_CSV = bytes(range(256)) * 4
 
 
 class TestExportSharingMagicByteValidation:
-    """BUG-03: Ensure magic-byte validation rejects arbitrary content."""
+    """Ensure magic-byte validation rejects arbitrary content."""
 
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.anyio
@@ -306,16 +306,15 @@ class TestExportSharingMagicByteUnit:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 593: Passcode Protection Tests
+# Passcode Protection Tests
 # ---------------------------------------------------------------------------
 
 
 class TestExportSharingPasscode:
-    """Sprint 593: Passcode protection for share links."""
+    """Passcode protection for share links."""
 
-    # 2026-04-20 hardening: passcode policy is now 10+ chars, 3+ classes,
-    # and passcodes travel in POST JSON bodies instead of query strings.
-    # Tests below are updated to match the new contract.
+    # Passcode policy: 10+ chars, 3+ classes, and passcodes travel in POST JSON bodies, never in query
+    # strings.
 
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.anyio
@@ -432,13 +431,11 @@ class TestExportSharingPasscode:
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.anyio
     async def test_download_without_passcode_when_required_returns_404(self, db_session, make_user):
-        """GET returns 404 (not 403) for passcode-protected shares — Sprint 718.
+        """GET returns 404 (not 403) for passcode-protected shares.
 
-        Pre-Sprint-718 the GET path returned 403 with "passcode required"
-        for protected tokens, leaking existence and giving brute-force
-        targeting. Post-Sprint-718 the GET path responds 404 for both
-        unknown and passcode-protected tokens; the POST passcode flow is
-        the only existence-disclosure path. Security review M-02.
+        The GET path responds 404 for both unknown and passcode-protected tokens; the POST passcode flow is
+        the only existence-disclosure path. A 403 "passcode required" on GET would leak existence and give
+        brute-force targeting.
         """
         from auth import require_verified_user
         from database import get_db
@@ -511,12 +508,12 @@ class TestExportSharingPasscode:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 593: Single-Use Mode Tests
+# Single-Use Mode Tests
 # ---------------------------------------------------------------------------
 
 
 class TestExportSharingSingleUse:
-    """Sprint 593: Single-use share links auto-revoke after first download."""
+    """Single-use share links auto-revoke after first download."""
 
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.anyio
@@ -584,7 +581,7 @@ class TestExportSharingSingleUse:
                 dl1 = await client.get(f"/export-sharing/{token}")
                 assert dl1.status_code == 200
                 assert dl1.content == VALID_PDF_BYTES
-                # Council 2026-11-25 D-6: the page learns the link is now spent.
+                # The page learns the link is spent.
                 assert dl1.headers["X-Paciolus-Share-Single-Use"] == "1"
 
                 # Second download fails (revoked)
@@ -631,12 +628,12 @@ class TestExportSharingSingleUse:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 593: Security Headers Tests
+# Security Headers Tests
 # ---------------------------------------------------------------------------
 
 
 class TestExportSharingSecurityHeaders:
-    """Sprint 593: Download responses must include security headers."""
+    """Download responses must include security headers."""
 
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.anyio
@@ -679,12 +676,12 @@ class TestExportSharingSecurityHeaders:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 593: Tier-Configurable TTL Tests
+# Tier-Configurable TTL Tests
 # ---------------------------------------------------------------------------
 
 
 class TestExportSharingTierTTL:
-    """Sprint 593: Share TTL depends on user tier."""
+    """Share TTL depends on user tier."""
 
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.anyio
@@ -762,12 +759,12 @@ class TestExportSharingTierTTL:
 
 
 # ---------------------------------------------------------------------------
-# Sprint 593: Anomaly Logging Tests
+# Anomaly Logging Tests
 # ---------------------------------------------------------------------------
 
 
 class TestExportSharingAnomalyLogging:
-    """Sprint 593: Warning log when access count exceeds threshold."""
+    """Warning log when access count exceeds threshold."""
 
     @pytest.mark.usefixtures("bypass_csrf")
     @pytest.mark.anyio

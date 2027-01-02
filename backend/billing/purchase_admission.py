@@ -1,9 +1,7 @@
-"""Purchase admission — at most one subscription per account (Sprint 881, AZ-09).
+"""Purchase admission — at most one subscription per account.
 
-Checkout used to open a new ``mode: subscription`` session whatever the account
-already had, so an active subscriber who checked out again was billed twice
-while the app tracked one subscription. Admission now runs before any session is
-opened:
+An active subscriber who checks out again must not be billed twice while the app tracks one subscription, so
+admission runs before any session is opened:
 
 1. **Serialize.** The user's row is locked (``SELECT ... FOR UPDATE``) for the
    whole decision, so two checkouts for one account run one after the other.
@@ -47,7 +45,7 @@ logger = logging.getLogger(__name__)
 # call (and truncated to whole seconds), so exactly 30 minutes can arrive at
 # Stripe as 29:59 and be rejected. 35 minutes leaves room for that latency. An
 # abandoned session stops being payable after this, which bounds how long an
-# untracked one could matter. (PR #333 review.)
+# untracked one could matter.
 CHECKOUT_SESSION_LIFETIME = timedelta(minutes=35)
 
 # An ``opening`` attempt younger than this may still be creating its Stripe

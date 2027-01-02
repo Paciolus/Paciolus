@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Sprint 975 (step 3) — the "Sources and dates" line and the /sources change log, for the website.
+The "Sources and dates" line and the /sources change log, for the website.
 
 `backend/source_currency.py` is the single source: what each tool takes from outside publishers,
 when someone last checked it, and the dated log of changes users can see. The frontend cannot import

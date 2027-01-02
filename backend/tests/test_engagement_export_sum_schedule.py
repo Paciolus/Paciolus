@@ -1,5 +1,5 @@
 """
-Sprint 729a — SUM-schedule export-route test.
+SUM-schedule export-route test.
 """
 
 import sys
@@ -78,9 +78,8 @@ class TestExport:
 
 @pytest.mark.usefixtures("bypass_csrf")
 class TestPackageExportBranding:
-    """Sprint 813: the diagnostic-package ZIP embeds the anomaly summary PDF,
-    which the standalone route brands — the ZIP route did not, so an
-    Enterprise firm's package carried an unbranded copy of the same PDF."""
+    """The diagnostic-package ZIP embeds the anomaly summary PDF, which must carry the firm's branding as
+    the standalone route's copy does."""
 
     async def test_package_zip_is_built_under_the_firms_branding(
         self, db_session, override_auth_verified, make_client, monkeypatch

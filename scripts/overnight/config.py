@@ -24,7 +24,7 @@ PROJECT_ROOT = Path("D:/Dev/Paciolus")
 BACKEND_ROOT = PROJECT_ROOT / "backend"
 FRONTEND_ROOT = PROJECT_ROOT / "frontend"
 PYTHON_BIN = PROJECT_ROOT / "backend/venv/Scripts/python.exe"
-# Sprint 712: the venv is the canonical environment — it installs from
+# The venv is the canonical environment — it installs from
 # backend/requirements.txt (matches production on Render) and holds every dep
 # including the Anthropic SDK. SYSTEM_PYTHON is retained as a degraded fallback
 # for fresh-checkout environments where `python -m venv` hasn't run yet; agents
@@ -34,7 +34,7 @@ REPORTS_DIR = PROJECT_ROOT / "reports/nightly"
 BASELINE_FILE = REPORTS_DIR / ".baseline.json"
 
 REQUIREMENTS_FILE = BACKEND_ROOT / "requirements.txt"
-# Sprint 854: the nightly syncs from the dev file (it `-r`-includes
+# The nightly syncs from the dev file (it `-r`-includes
 # requirements.txt and adds pytest & co, which the agents need).
 REQUIREMENTS_DEV_FILE = BACKEND_ROOT / "requirements-dev.txt"
 
@@ -60,11 +60,10 @@ def git_head_sha(cwd: Path = PROJECT_ROOT) -> str | None:
 
 
 def run_stamp() -> dict:
-    """Sprint 854: what tree an agent tested, and when — recorded as the agent runs.
+    """What tree an agent tested, and when — recorded as the agent runs.
 
-    The brief used to read HEAD at 04:00 and present it as the tested commit;
-    the suites ran at 02:00-03:00. Each test-running agent now stamps its own
-    sentinel at the moment it starts.
+    The brief is compiled at 04:00 but the suites run at 02:00-03:00, so HEAD at compile time is not the
+    tested commit. Each test-running agent stamps its own sentinel at the moment it starts.
     """
     return {
         "tested_sha": git_head_sha(),
@@ -111,14 +110,14 @@ BUG_KEYWORDS = {
     "BUG-001": ["if not alts:\n        return primary"],
     "BUG-002": ['config.risk_assessments["low"]'],
     "BUG-003": ["doc_width / n_cols"],
-    # BUG-004: Was "ASC 250-10" but that legitimately appears in allowlisted YAML.
-    # The anti-pattern was unconditional inclusion — detect the old import path instead.
+    # BUG-004: "ASC 250-10" legitimately appears in allowlisted YAML. The anti-pattern is unconditional
+    # inclusion — detect the old import path instead.
     "BUG-004": ["fasb_250_10_unguarded"],
     "BUG-005": ["raw &", "unescaped ampersand"],
-    # BUG-006: Was "domain_offset"/"domain_hash" but those ARE the fix code.
-    # The anti-pattern was identical score regardless of domain — detect the old pattern.
+    # BUG-006: "domain_offset"/"domain_hash" ARE the fix code. The anti-pattern is identical score
+    # regardless of domain — detect the old pattern.
     "BUG-006": ["score = round(weighted_score, 1)\n    return"],
-    # BUG-007: Was "suppress_empty: bool = True" but that IS the fix parameter.
-    # The anti-pattern was unconditional stub rendering — detect old pattern.
+    # BUG-007: "suppress_empty: bool = True" IS the fix parameter. The anti-pattern is unconditional stub
+    # rendering — detect old pattern.
     "BUG-007": ["build_drill_down_stub"],
 }

@@ -1,4 +1,4 @@
-"""Sprint 872 (AZ-11): an invitation is accepted only by a verified account
+"""An invitation is accepted only by a verified account
 whose verified address matches it.
 
 Before: ``POST /organization/invite/accept/{token}`` depended on

@@ -1,0 +1,52 @@
+TASK: Make three published descriptions say what the engines do at their boundaries: the round-amount minimum and selection rule, the risk-tier bands, and the bank transfer threshold. The engines don't change.
+
+BACKGROUND
+Paciolus has not launched. There are no customers and no customer data yet. An independent read-only review of the GitHub repository (21-22 December 2026, around commit 0b4e1f3) produced the findings below. I'm relaying them and haven't verified them, so treat every path, line number and snippet as a lead to check. Line numbers will have moved.
+
+HOW TO WORK
+- First tell me the branch, the HEAD commit, whether the working tree is clean and whether it matches origin. If there are uncommitted changes you didn't make, stop and ask.
+- For each item, find the code by function name and snippet and confirm the disagreement exists before changing anything. If the code doesn't match the description, say so and skip that item.
+- Change wording and where it comes from. Don't change which entries are flagged, which are listed, or which tier a score gets. If a fix seems to need that, stop and tell me.
+- Prefer one definition that the other places read over editing each copy. Where the repository already generates frontend data from backend definitions (the plan and tool catalogs do), follow that pattern. Where that is too large for this task, update the copies and add a test that compares them with the engine.
+- New wording follows the auditing lexicon and the banned-phrase tests already in the repository.
+- Follow the repository's own conventions for sprints, commits and tests (CLAUDE.md).
+
+ITEM 8A: round amounts
+What was found:
+- The settings describe the minimum as "Only flag amounts above this" (frontend/src/components/settings/testingConfigFields.ts, around lines 9, 25 and 42; TestingConfigSection.tsx around 163; app/settings/practice/page.tsx around 310, 327 and 344; components/shared/ToolSettingsDrawer.tsx around 183, 201 and 219). The engines include the threshold itself:
+    if amt < config.round_amount_threshold:
+        continue
+- The methodology says the listed results are the 50 largest (frontend/src/content/methodology-sources.ts, around 89, 271, 389 and 515). The shared selector keeps the most severe first and the largest within each severity (backend/shared/round_amounts.py, around 30-76), and test_round_amounts_shared.py (around 49-65) protects that order.
+Change: say "at or above" for the minimum, and describe the list as the most severe results first, largest within each severity, when more than 50 qualify.
+
+ITEM 8B: risk-tier bands
+What was found: the engine assigns tiers with upper bounds (score_to_risk_tier in the shared testing enums, around 47-67):
+    if score <= 10: LOW
+    elif score <= 25: MODERATE
+    elif score <= 50: ELEVATED
+    (otherwise HIGH)
+The memo legend reads "0-10 = Low | 11-25 = Moderate | 26-50 = Elevated | 51-100 = High" (backend/shared/memo_base.py, around 124-129, 178-188 and 607-625). Scores print to one decimal, so 10.5, 25.5 and 50.5 fall in no published band.
+Other copies the review listed: backend/shared/tb_diagnostic_constants.py (around 639-647), backend/bank_reconciliation.py (around 1737-1745), backend/engagement_dashboard_engine.py (around 241-250); methodology-sources.ts (around 359, 477, 643, 761, 863, 957, 1121 and 1879); eight tool guides under frontend/src/content/tool-guides/ (ap-testing, ar-aging, bank-rec, fixed-assets, inventory-testing, journal-entry-testing, payroll-testing, revenue-testing); frontend/src/app/(marketing)/page.tsx (around 186) and sources/page.tsx (around 314).
+Change: define the upper bounds and labels once in the shared scoring module, and derive both the lookup and the legend from that definition, worded without gaps:
+    Low: 0 through 10
+    Moderate: above 10 through 25
+    Elevated: above 25 through 50
+    High: above 50 through 100
+Use it in the memo legend, the methodology text and the guides. Check whether the three other backend tier functions use the same bounds. Where they do, point them at the shared definition; where one differs on purpose, leave it and tell me.
+Leave alone: the tier is assigned from the unrounded score, so a raw 10.04 prints as 10.0 with a Moderate tier. Tell me how that could be made clearer and what each option would change. Don't change it.
+Can't be fixed here: frontend/public/marketing/f3-memo-p4.png and .webp are pictures of a memo page that show the old legend. List every image that does, so I can re-capture them.
+Tests: representative scores on each side of 10, 25 and 50, including 10.5, 25.5 and 50.5, checked against both the tier and the printed legend.
+
+ITEM 8C: bank transfer threshold
+What was found: the engine's default is 10_000.0, tested with >= on both sides of a pair, with a $1.00 pairing tolerance (backend/bank_reconciliation.py, _test_interbank_transfers around 1527-1558, and reconcile_bank_statement around 1886-1893). The memo says "pairs above $10,000" (backend/bank_reconciliation_memo_generator.py, around 72-108, 123-146 and 490-510). The source catalog and the guide say $10,000 or more (methodology-sources.ts around 1096-1101; content/tool-guides/bank-rec.ts around line 42). A pair of exactly $10,000 is flagged while the memo says it was out of scope.
+Change: define the threshold, the inclusive comparison and the pairing tolerance once in the bank configuration. Add them to the applied-thresholds object (backend/shared/export_schemas.py, around 391-400, which omits both today) and use those values in the memo's methodology table, the follow-up text (backend/shared/follow_up_procedures.py, around 781-784) and the CSV. Word it as at or above $10,000.
+Tests: pairs exactly at the threshold, one cent below and one cent above. Keep test_sprint886_bank_rec_export.py and test_bank_rec_memo.py passing.
+Leave alone: how the test generates and stores pairs. That is a separate task.
+
+DECISIONS ALREADY MADE
+- Round amounts: the engine's behavior stands (inclusive minimum, severity-first selection).
+- Risk tiers: the bounds and the unrounded-score rule stand.
+- Bank transfers: a pair of exactly $10,000 is in scope, as the engine has it.
+
+FINISH WITH
+A table: item, outcome (fixed, not reproduced, blocked), files changed, tests added, every published passage that changed (old beside new), the images that need re-capturing, and anything that needs my decision.

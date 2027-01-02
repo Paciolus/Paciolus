@@ -1,5 +1,5 @@
 """
-Follow-Up Items model for Phase X Engagement Layer.
+Follow-Up Items model for the Engagement Layer.
 
 ZERO-STORAGE EXCEPTION: This module stores ONLY:
 - Narrative descriptions (text summaries, never account numbers or amounts)
@@ -22,6 +22,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 from shared.soft_delete import SoftDeleteMixin
+from shared.utc_time import utc_iso
 
 if TYPE_CHECKING:
     from engagement_model import Engagement, ToolRun
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
 
 class FollowUpSeverity(str, PyEnum):
     """Severity level for follow-up items."""
+
     HIGH = "high"
     MEDIUM = "medium"
     LOW = "low"
@@ -37,6 +39,7 @@ class FollowUpSeverity(str, PyEnum):
 
 class FollowUpDisposition(str, PyEnum):
     """Auditor disposition workflow states."""
+
     NOT_REVIEWED = "not_reviewed"
     INVESTIGATED_NO_ISSUE = "investigated_no_issue"
     INVESTIGATED_ADJUSTMENT_POSTED = "investigated_adjustment_posted"
@@ -53,16 +56,17 @@ class FollowUpItem(SoftDeleteMixin, Base):
     - transaction_id, entry_id, vendor_name, employee_name
     - Any field storing financial data or PII
     """
+
     __tablename__ = "follow_up_items"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Engagement link (CASCADE: removed with engagement)
+    # No index=True: ix_follow_up_engagement_severity (engagement_id, severity) serves it.
     engagement_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("engagements.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     engagement: Mapped["Engagement"] = relationship("Engagement", back_populates="follow_up_items")
 
@@ -100,7 +104,7 @@ class FollowUpItem(SoftDeleteMixin, Base):
     # Auditor free-text notes
     auditor_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    # Assignment — nullable FK to user (Sprint 113)
+    # Assignment — nullable FK to user
     assigned_to: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -110,10 +114,14 @@ class FollowUpItem(SoftDeleteMixin, Base):
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), server_default=func.now()
+    )
 
-    # Reverse relationship (Sprint 280: backref → back_populates)
-    comments: Mapped[list["FollowUpItemComment"]] = relationship("FollowUpItemComment", back_populates="follow_up_item", passive_deletes=True, cascade="all, delete-orphan")
+    # Reverse relationship
+    comments: Mapped[list["FollowUpItemComment"]] = relationship(
+        "FollowUpItemComment", back_populates="follow_up_item", passive_deletes=True, cascade="all, delete-orphan"
+    )
 
     # Composite index for efficient filtering
     __table_args__ = (
@@ -136,9 +144,9 @@ class FollowUpItem(SoftDeleteMixin, Base):
             "disposition": self.disposition.value if self.disposition else None,
             "auditor_notes": self.auditor_notes,
             "assigned_to": self.assigned_to,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }
@@ -151,18 +159,19 @@ class FollowUpItemComment(SoftDeleteMixin, Base):
     Supports flat and nested (parent_comment_id) comment threads.
     Stores ONLY narrative text — no financial data, account numbers, or PII.
 
-    Sprint 112: Finding Comments — Backend Model.
+    Finding Comments — Backend Model.
     """
+
     __tablename__ = "follow_up_item_comments"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
     # Follow-up item link (CASCADE: removed with item)
+    # No index=True: ix_comment_item_parent (follow_up_item_id, parent_comment_id) serves it.
     follow_up_item_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("follow_up_items.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     follow_up_item: Mapped["FollowUpItem"] = relationship("FollowUpItem", back_populates="comments")
 
@@ -198,12 +207,12 @@ class FollowUpItemComment(SoftDeleteMixin, Base):
 
     # Timestamps
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC), server_default=func.now()
+    )
 
     # Composite index for efficient thread queries
-    __table_args__ = (
-        Index("ix_comment_item_parent", "follow_up_item_id", "parent_comment_id"),
-    )
+    __table_args__ = (Index("ix_comment_item_parent", "follow_up_item_id", "parent_comment_id"),)
 
     def __repr__(self) -> str:
         return f"<FollowUpItemComment(id={self.id}, item_id={self.follow_up_item_id}, user_id={self.user_id})>"
@@ -217,9 +226,9 @@ class FollowUpItemComment(SoftDeleteMixin, Base):
             "author_name": self.author.name if self.author else None,
             "comment_text": self.comment_text,
             "parent_comment_id": self.parent_comment_id,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "archived_at": self.archived_at.isoformat() if self.archived_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
+            "archived_at": utc_iso(self.archived_at),
             "archived_by": self.archived_by,
             "archive_reason": self.archive_reason,
         }

@@ -1,15 +1,12 @@
 """
 Paciolus Database Module
-Day 13: Secure Commercial Infrastructure
-Day 14: Activity Logging & Metadata History
-Sprint 16: Client Core Infrastructure
 
 SQLAlchemy setup for user authentication, activity logging, and client management.
 
 ZERO-STORAGE EXCEPTION: This database stores ONLY:
 - User credentials and settings (Day 13)
 - Audit summary metadata (Day 14) - aggregate stats only, no file content
-- Client identification metadata (Sprint 16) - name/industry only, no financial data
+- Client identification metadata - name/industry only, no financial data
 
 Trial balance data is NEVER persisted - it remains in-memory only.
 """
@@ -18,7 +15,7 @@ from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager
 from typing import Any
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -70,7 +67,7 @@ if _is_sqlite:
         echo=False,
     )
 else:
-    # PostgreSQL: connection pool tuning (Sprint 274)
+    # PostgreSQL: connection pool tuning
     engine = create_engine(
         DATABASE_URL,
         pool_pre_ping=True,
@@ -120,13 +117,22 @@ def get_db() -> Generator[Session, None, None]:
 SessionScope = Callable[[], AbstractContextManager[Session]]
 
 
-def get_session_scope(request: Request) -> SessionScope:
+def get_session_scope(request: Request, request_db: Session = Depends(get_db)) -> SessionScope:
     """Dependency: a factory that opens a session for one synchronous unit of work.
 
-    Sprint 890 (15E): work moved off the event loop (``asyncio.to_thread``) must create, use and
+    Work moved off the event loop (``asyncio.to_thread``) must create, use and
     close its own session inside the worker thread — a session is never shared across threads.
     The factory resolves ``get_db`` through ``app.dependency_overrides``, so tests that override
     ``get_db`` with their transactional session keep working.
+
+    ``request_db`` is the request's own ``get_db`` session — the one the auth dependencies queried the user
+    through (FastAPI caches it per request). It keeps its pool connection checked out until the request
+    ends, so a worker session opened beside it would make every request hold two connections at once, and
+    under load the pool could deadlock. Before each unit opens its session, the request session is closed:
+    its connection goes back to the pool first. ``close()`` detaches the loaded objects without expiring
+    them, so ``current_user``'s column values stay readable (nothing in these routes touches a lazy
+    relationship of the user or writes to it). Under a test override that hands every caller the same
+    session, the two are one object and nothing is closed.
     """
     provider = request.app.dependency_overrides.get(get_db, get_db)
 
@@ -134,9 +140,13 @@ def get_session_scope(request: Request) -> SessionScope:
     def scope() -> Generator[Session, None, None]:
         made = provider()
         if isinstance(made, Session):
+            if made is not request_db:
+                request_db.close()
             yield made
             return
         db = next(made)
+        if db is not request_db:
+            request_db.close()
         try:
             yield db
         finally:
@@ -146,7 +156,7 @@ def get_session_scope(request: Request) -> SessionScope:
 
 
 def call_in_session(session_scope: SessionScope, fn: Callable[..., Any], *args: Any) -> Any:
-    """Run ``fn(*args, db)`` in a session of its own (Sprint 890, 15E): for ``asyncio.to_thread``."""
+    """Run ``fn(*args, db)`` in a session of its own: for ``asyncio.to_thread``."""
     with session_scope() as db:
         return fn(*args, db)
 
@@ -171,16 +181,11 @@ def init_db() -> None:
 
     log_secure_operation("database_init", f"Initializing database: {DATABASE_URL[:30]}...")
 
-    # Import every ORM model module so Base.metadata sees every table before
-    # create_all() — prevents NoReferencedTableError for cross-model FKs, and
-    # (Sprint 797) prevents a table from being skipped entirely.
+    # Import every ORM model module so Base.metadata sees every table before create_all() — prevents
+    # NoReferencedTableError for cross-model FKs, and prevents a table from being skipped entirely.
     #
-    # This used to be a hand-written list of 11 imports under a comment that
-    # claimed to name them all. It named 11 of 15, so a fresh environment got
-    # 27 of 29 tables — `admin_audit_logs` and `dunning_episodes` were missing,
-    # permanently, because the Dockerfile stamps rather than upgrades on an
-    # empty database. `model_registry` derives the set instead; see its module
-    # docstring and `tests/test_model_registry.py`.
+    # `model_registry` derives the set of modules, so a new model cannot be left out of a fresh environment;
+    # see its module docstring and `tests/test_model_registry.py`.
     from model_registry import import_all_models
 
     import_all_models()
@@ -192,10 +197,7 @@ def init_db() -> None:
     logger.info("Database initialized: dialect=%s, pool=%s", dialect_name, pool_class)
 
     # Schema evolution is Alembic's responsibility — Dockerfile CMD runs
-    # `alembic upgrade head` before gunicorn (Sprint 544c). The in-process
-    # ALTER TABLE patch blocks that lived here were removed in Sprint 737
-    # after evidence confirmed they were dead code in production and tests.
-    # Drift between models and migrations is caught by
+    # `alembic upgrade head` before gunicorn. Drift between models and migrations is caught by
     # tests/test_alembic_models_parity.py.
 
     if dialect_name == "postgresql":

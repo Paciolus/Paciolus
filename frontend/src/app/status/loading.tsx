@@ -3,7 +3,7 @@ import { SkeletonPage, CardGridSkeleton } from '@/components/shared'
 /**
  * Status Page Loading Skeleton — health check cards.
  *
- * Sprint 209: Phase XXVII — Shared Skeleton Components
+ * Shared Skeleton Components
  */
 export default function StatusLoading() {
   return (

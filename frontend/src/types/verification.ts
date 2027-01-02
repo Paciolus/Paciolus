@@ -1,8 +1,7 @@
 /**
- * Email Verification Types — Sprint 58
+ * Email Verification Types
  *
  * Type definitions for the email verification flow.
- * Maps to Sprint 57 backend endpoints.
  */
 
 /**
