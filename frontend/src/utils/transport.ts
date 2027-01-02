@@ -250,6 +250,7 @@ export function getStatusMessage(status: number): string {
     401: 'Session expired. Please log in again.',
     403: 'Access denied',
     404: 'Not found',
+    408: 'The upload stopped or was too slow to finish. Check your connection and try again.',
     422: 'Validation error',
     429: 'Too many requests. Please try again later.',
     500: 'Server error. Please try again.',

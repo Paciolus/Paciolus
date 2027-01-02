@@ -102,6 +102,23 @@ describe('SumSchedulePanel', () => {
     await waitFor(() => expect(screen.queryByLabelText(/^Note/)).not.toBeInTheDocument());
   });
 
+  it('keeps a note being typed while the schedule refreshes', async () => {
+    const user = userEvent.setup();
+    const schedule = makeSchedule({ items: [item()] });
+    const { rerender } = render(<SumSchedulePanel {...defaultProps} schedule={schedule} />);
+    await user.click(screen.getByRole('button', { name: 'Add note for misstatement 1' }));
+    await user.type(screen.getByLabelText(/^Note/), 'Offset in January');
+    rerender(<SumSchedulePanel {...defaultProps} schedule={schedule} isLoading />);
+    rerender(<SumSchedulePanel {...defaultProps} schedule={makeSchedule({ items: [item()] })} />);
+    expect(screen.getByLabelText(/^Note/)).toHaveValue('Offset in January');
+  });
+
+  it('says when one item alone makes the schedule material', () => {
+    const aggregate = { net_income: 0, net_assets: 0, driver: 0, largest_item: 600000 };
+    render(<SumSchedulePanel {...defaultProps} schedule={makeSchedule({ bucket: 'material', aggregate })} />);
+    expect(screen.getByText(/At least one misstatement exceeds overall materiality on its own/)).toBeInTheDocument();
+  });
+
   it('shows the whole note and no edit control when the engagement is closed', () => {
     const cpa_notes = 'A reason longer than sixty characters, which the page used to cut off at the end.';
     render(<SumSchedulePanel {...defaultProps} schedule={makeSchedule({ items: [item({ cpa_notes })] })} readOnly />);

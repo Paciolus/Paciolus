@@ -264,7 +264,8 @@ export function SumSchedulePanel({
       )}
 
       {/* Items */}
-      {isLoading ? (
+      {/* A refresh keeps the list on screen: taking it away would discard a note being typed. */}
+      {isLoading && !schedule ? (
         <div className="flex items-center justify-center py-8">
           <div className="w-6 h-6 border-2 border-oatmeal-300 border-t-obsidian-800 rounded-full animate-spin" />
         </div>

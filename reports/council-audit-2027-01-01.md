@@ -28,8 +28,8 @@ One availability finding was given to the CEO privately, because this repository
 |---|---|---|---|
 | P0 | 0 | 0 | 0 |
 | P1 | 14 | 11 | 3 |
-| P2 | 21 | 13 | 8 |
-| P3 | 7 | 4 | 3 |
+| P2 | 21 | 14 | 7 |
+| P3 | 7 | 3 | 4 |
 | **Total** | **42** | **28** | **14** |
 
 Two faults were found by two members each (the lost dispute, the "interactive demo") and are counted twice.
