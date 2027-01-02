@@ -32,7 +32,7 @@ def _text(rel: str) -> str:
 # Every approved sentence that says when deleted data has left the backups.
 BACKUP_SENTENCES = [
     (TERMS, r"removed from our database backups within (\d+) days after it is deleted"),
-    (TERMS, r"data you delete leaves the backups within (\d+) days"),
+    (TERMS, r"data leaves the backups within (\d+) days after it is deleted"),
     (PRIVACY, r"removed as those backups age out, within (\d+) days of the deletion"),
     (PRIVACY, r"deleted data leaves them within (\d+) days"),
     (DPA, r"removed from database backups within (\d+) days after it is deleted"),
