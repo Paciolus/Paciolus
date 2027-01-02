@@ -234,6 +234,30 @@ class TestDeletingAnAccount:
         _cancel_stripe(db_session, user.id)
         stripe.checkout.Session.expire.assert_called_once_with("cs_open")
 
+    def test_an_account_with_an_open_checkout_is_deleted(self, db_session, make_user, stripe):
+        from models import User
+        from services.account_erasure import erase_account
+        from subscription_model import CheckoutAttempt, CheckoutAttemptStatus
+
+        user = make_user(email="open-checkout@example.com")
+        user_id = user.id
+        db_session.add(
+            CheckoutAttempt(
+                user_id=user_id,
+                status=CheckoutAttemptStatus.OPEN.value,
+                stripe_customer_id=CUSTOMER,
+                stripe_checkout_session_id="cs_open",
+                tier="solo",
+                billing_interval="monthly",
+            )
+        )
+        db_session.flush()
+        stripe.checkout.Session.list.return_value = {"data": [{"id": "cs_open"}]}
+        with db_session.no_autoflush:  # the app's sessions do not autoflush
+            erase_account(db_session, user)
+        stripe.checkout.Session.expire.assert_called_once_with("cs_open")
+        assert db_session.query(User).filter(User.id == user_id).first() is None
+
 
 def test_the_trial_ending_email_states_the_amount_and_date(db_session, customer, stripe):
     from email_service import EmailResult

@@ -45,7 +45,7 @@
 > What only the CEO can do is in [`ceo-actions.md`](ceo-actions.md).
 
 ### Before launch
-- [ ] **Stripe live (Solo only).** Waits on the CEO. Steps: `ceo-actions.md`, "Stripe live". A rehearsal in test mode comes first, on a local copy: production refuses test keys.
+- [ ] **Stripe live (Solo only).** Waits on the CEO. Steps: `ceo-actions.md`, "Stripe live". The test-mode rehearsal passed on 2027-01-02.
 - [ ] **Terms and Privacy Policy.** The redline on branch `counsel-redline-863` merges only after counsel signs off. If counsel slips, launch under today's live Terms.
 - [ ] **Demand validation (Sprint 781).** Five to ten practising CPAs try the product on their own trial balance, unguided, and are asked the price question. No outside CPA has been asked yet. Do not build the service-invoice match, impairment screen, judgmental sampling or assertion-coverage worksheet until this reports.
 - [ ] **Council 2027-01-01, still open** (`reports/council-audit-2027-01-01.md`): a test with 20 users at once on the production image; counts of how many new sign-ups succeed, for every tool and without our own accounts; a sample trial balance to try on the upload page; a "Solo" tag on locked tools for Free users; links from the home page and `/demo` to the 18 guides; the home page saying that exports are on the paid plans.
