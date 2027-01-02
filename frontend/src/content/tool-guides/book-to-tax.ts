@@ -10,7 +10,7 @@ export const BOOK_TO_TAX_GUIDE: ToolGuide = {
   },
   whatItDoes: [
     'You enter the year\'s book pretax income and each difference between book and tax treatment — meals, fines, tax-exempt interest, depreciation and so on. Pick an item from the built-in list to set its type and direction, or enter your own. Paciolus adds and subtracts the items to reach taxable income, laid out as on Schedule M-1.',
-    'From the temporary differences and the federal rate you enter, it rolls the deferred tax asset and liability forward. It then computes current federal and state tax, total tax expense and the effective rate, and says whether the entity would file Schedule M-1 or M-3.',
+    'From the temporary differences and the federal and state rates you enter, it rolls the deferred tax asset and liability forward. It then computes current federal and state tax, total tax expense and the effective rate, and says whether the entity would file Schedule M-1 or M-3.',
   ],
   whyItMatters: {
     intro: 'A corporation\'s tax return starts from taxable income, not book income, and the return must show how one gets to the other. The financial statements must also carry an income tax provision that includes deferred taxes on temporary differences. The same list of book-tax differences drives both.',
@@ -28,7 +28,7 @@ export const BOOK_TO_TAX_GUIDE: ToolGuide = {
       'Each adjustment: a label, an amount, permanent or temporary, and add or subtract',
     ],
     optional: [
-      { column: 'State tax rate', usedFor: 'current state tax in the provision, which is deducted before federal tax' },
+      { column: 'State tax rate', usedFor: 'current state tax, which is deducted before federal tax, and the combined rate for deferred tax' },
       { column: 'Opening deferred tax asset and liability', usedFor: 'a roll-forward from last year\'s balances rather than from zero' },
       { column: 'An item from the built-in list', usedFor: 'its type and usual direction filled in for you; prepaid expenses can go either way, so you choose' },
     ],
@@ -41,7 +41,7 @@ export const BOOK_TO_TAX_GUIDE: ToolGuide = {
     'Schedule M-1 versus M-3': 'An entity with total assets of $10 million or more is labelled an M-3 filer, and a smaller one an M-1 filer.',
     'Taxable income bridge': 'Taxable income is book pretax income plus the additions and minus the subtractions, shown as permanent and temporary items.',
     'Permanent versus temporary catalog': 'A built-in list sorts common items into permanent differences, which never reverse, and temporary differences, which do; a listed item cannot be entered as the opposite type.',
-    'Deferred tax roll-forward': 'The net temporary differences times the federal rate give the year\'s deferred tax movement, which first reduces any deferred tax liability and then builds a deferred tax asset, or the reverse.',
+    'Deferred tax roll-forward': 'The net temporary differences times the combined rate, federal + state × (1 − federal), give the year\'s deferred tax movement, which first reduces any deferred tax liability and then builds a deferred tax asset, or the reverse.',
     'Current tax and effective rate': 'State tax is taxable income (never below zero) times the state rate. Federal tax is taxable income less that state tax, times the federal rate. Total tax expense adds the deferred movement, and the effective rate divides it by book pretax income.',
   },
   reading: {
@@ -68,13 +68,13 @@ export const BOOK_TO_TAX_GUIDE: ToolGuide = {
   nextSteps: [
     { title: 'Each adjustment', body: 'You may consider agreeing each amount to its source — the fixed asset tax register, the meals and entertainment accounts, the reserve roll-forwards — and confirming its type on the facts.' },
     { title: 'Items outside the built-in list', body: 'You may consider documenting why each custom item is permanent or temporary, since the tool takes your classification as given.' },
-    { title: 'Deferred tax balances', body: 'You may consider computing state deferred taxes, a valuation allowance assessment and any net operating loss effects separately, because the tool does not model them.' },
+    { title: 'Deferred tax balances', body: 'You may consider computing a valuation allowance assessment, any net operating loss effects, and differences between state and federal temporary differences separately, because the tool does not model them.' },
     { title: 'Audit of the provision', body: 'The auditor may consider comparing the draft with the entity\'s own provision and investigating differences in taxable income, rates and deferred balances.' },
   ],
   limits: [
     'It does not prepare or file a tax return, and it is not tax advice.',
     'It does not prepare Schedule M-3. It says when the entity is an M-3 filer and shows the bridge in the M-1 layout.',
-    'It does not model net operating loss carryforwards, credits, valuation allowances, uncertain tax positions or state deferred taxes.',
+    'It does not model net operating loss carryforwards, credits, valuation allowances, uncertain tax positions or temporary differences that differ between state and federal tax.',
     'It takes each adjustment and its classification as you enter them.',
     'It does not keep your inputs. They are processed in memory and not kept after analysis.',
   ],

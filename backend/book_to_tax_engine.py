@@ -40,6 +40,10 @@ NOL_CARRYFORWARD_SCOPE_NOTE = (
     "This tool has no input for net operating loss carryforwards from earlier years. In a profitable year "
     "after a loss, current tax is computed before any NOL deduction and may be overstated."
 )
+BEGINNING_BALANCE_RATE_NOTE = (
+    "Beginning deferred tax balances are used as entered. This year's movement includes state tax, so a beginning "
+    "balance measured at the federal rate alone is not on the same basis."
+)
 
 
 class DifferenceType(str, Enum):
@@ -388,6 +392,15 @@ class BookToTaxResult:
 # =============================================================================
 
 
+def deferred_tax_rate(federal: Decimal, state: Decimal) -> Decimal:
+    """Federal and state rate together, with state tax deductible for federal tax (IRC §164(a)(3)).
+
+    Temporary differences are measured at this rate, the one current tax bears. At the federal rate alone a
+    temporary difference, which only moves tax between years, would change the effective rate.
+    """
+    return federal + state * (1 - federal)
+
+
 def _quantise(value: Decimal) -> Decimal:
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
@@ -521,8 +534,8 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
     # A positive temporary adjustment (ADD to taxable income) means the
     # entity paid more tax this year; the expected reversal in future
     # years creates a deferred tax asset.
-    rate = config.federal_tax_rate
-    movement = _quantise(temporary_net * rate)
+    deferred_rate = deferred_tax_rate(config.federal_tax_rate, config.state_tax_rate)
+    movement = _quantise(temporary_net * deferred_rate)
 
     # Beginning balances roll forward; net the movement against the DTA
     # side (positive temporary) or the DTL side (negative temporary).
@@ -552,7 +565,7 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
         beginning_dta=_quantise(config.rollforward.beginning_dta),
         beginning_dtl=_quantise(config.rollforward.beginning_dtl),
         current_year_temporary_adjustments=_quantise(temporary_net),
-        tax_rate=rate,
+        tax_rate=deferred_rate,
         current_year_movement=movement,
         ending_dta=ending_dta,
         ending_dtl=ending_dtl,
@@ -563,7 +576,7 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
     # on taxable income before that deduction.
     current_state = _quantise(max(taxable_income, ZERO) * config.state_tax_rate)
     federal_base = _quantise(max(taxable_income - current_state, ZERO))
-    current_fed = _quantise(federal_base * rate)
+    current_fed = _quantise(federal_base * config.federal_tax_rate)
     # Deferred tax expense = change in DTL - change in DTA.
     change_dtl = ending_dtl - config.rollforward.beginning_dtl
     change_dta = ending_dta - config.rollforward.beginning_dta
@@ -577,6 +590,8 @@ def calculate_book_to_tax(config: BookToTaxConfig) -> BookToTaxResult:
 
     loss_year = taxable_income < ZERO
     limitations = ([LOSS_YEAR_LIMITATION] if loss_year else []) + [NOL_CARRYFORWARD_SCOPE_NOTE]
+    if config.state_tax_rate and (config.rollforward.beginning_dta or config.rollforward.beginning_dtl):
+        limitations.append(BEGINNING_BALANCE_RATE_NOTE)
     dividends_received = sum(
         (_signed(entry) for entry in config.adjustments if entry.code == DIVIDENDS_RECEIVED_CODE), ZERO
     )

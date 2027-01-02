@@ -38,6 +38,34 @@ from shared.engagement_lock import (
 )
 from shared.monetary import quantize_monetary
 from shared.parsing_helpers import safe_decimal
+from shared.plurals import counted, pick
+
+
+class EngagementNotReadyError(ValueError):
+    """The engagement cannot be completed yet. ``detail`` counts what is still open, for the page to word."""
+
+    def __init__(self, follow_ups: int, expectations: int, misstatements: int, reasons_missing: bool) -> None:
+        open_items = [
+            (follow_ups, "follow-up item", "not been reviewed"),
+            (expectations, "analytical expectation", "no result"),
+            (misstatements, "uncorrected misstatement", "no disposition"),
+        ]
+        sentences = [f"{counted(n, unit)} {pick(n, 'has', 'have')} {lacks}." for n, unit, lacks in open_items if n]
+        if reasons_missing:
+            sentences.append(
+                "Uncorrected misstatements add up to more than overall materiality, and none has a note with your reasons."
+            )
+        message = f"This engagement cannot be completed yet. {' '.join(sentences)}"
+        super().__init__(message)
+        self.detail = {
+            "code": "ENGAGEMENT_NOT_READY",
+            "message": message,
+            "follow_ups": follow_ups,
+            "expectations": expectations,
+            "misstatements": misstatements,
+            "reasons_missing": reasons_missing,
+        }
+
 
 # ---------------------------------------------------------------------------
 # In-memory TTL cache for convergence index and tool-run trend analytics.
@@ -279,62 +307,8 @@ class EngagementManager:
         if status is not None:
             validate_engagement_transition(engagement.status, status)
 
-            # Completion gate: all active follow-up items must be reviewed
             if status == EngagementStatus.COMPLETED:
-                unresolved = (
-                    self.db.query(FollowUpItem)
-                    .filter(
-                        FollowUpItem.engagement_id == engagement_id,
-                        FollowUpItem.disposition == FollowUpDisposition.NOT_REVIEWED,
-                        FollowUpItem.archived_at.is_(None),
-                    )
-                    .count()
-                )
-                if unresolved > 0:
-                    raise ValueError(
-                        f"Cannot complete engagement: {unresolved} follow-up item(s) "
-                        f"still have 'not_reviewed' disposition"
-                    )
-
-                # ISA 520: conditional gate — if any analytical
-                # expectations exist for this engagement, all must be evaluated
-                # (status != NOT_EVALUATED) before the engagement can complete.
-                # Engagements that did no analytical procedures are unaffected.
-                from analytical_expectations_manager import AnalyticalExpectationsManager
-
-                unevaluated = AnalyticalExpectationsManager(self.db).count_unevaluated(engagement_id)
-                if unevaluated > 0:
-                    raise ValueError(
-                        f"Cannot complete engagement: {unevaluated} analytical "
-                        f"expectation(s) remain unevaluated (ISA 520)"
-                    )
-
-                # ISA 450: SUM gate — if any uncorrected misstatements exist, all must have a
-                # non-NOT_YET_REVIEWED disposition. Additionally, if the aggregate is in the MATERIAL
-                # bucket, completion requires a documented override (any item with cpa_notes set serves as
-                # the override record; the auditor decides which row carries the rationale).
-                from uncorrected_misstatements_manager import (
-                    UncorrectedMisstatementsManager,
-                )
-
-                um_mgr = UncorrectedMisstatementsManager(self.db)
-                unreviewed_sum = um_mgr.count_unreviewed(engagement_id)
-                if unreviewed_sum > 0:
-                    raise ValueError(
-                        f"Cannot complete engagement: {unreviewed_sum} "
-                        f"uncorrected misstatement(s) still have "
-                        f"'not_yet_reviewed' disposition (ISA 450)"
-                    )
-
-                if um_mgr.has_material_aggregate(engagement_id, user_id) and not um_mgr.has_documented_override(
-                    engagement_id
-                ):
-                    raise ValueError(
-                        "Cannot complete engagement: SUM aggregate exceeds "
-                        "overall materiality (MATERIAL bucket) and no item "
-                        "carries cpa_notes documenting the override rationale "
-                        "(ISA 450 §11)"
-                    )
+                self._ensure_ready_to_complete(user_id, engagement_id)
 
                 engagement.completed_at = datetime.now(UTC)
                 engagement.completed_by = user_id
@@ -372,6 +346,32 @@ class EngagementManager:
         )
 
         return engagement
+
+    def _ensure_ready_to_complete(self, user_id: int, engagement_id: int) -> None:
+        """Raise :class:`EngagementNotReadyError` naming everything that is still open."""
+        from analytical_expectations_manager import AnalyticalExpectationsManager
+        from uncorrected_misstatements_manager import UncorrectedMisstatementsManager
+
+        follow_ups = (
+            self.db.query(FollowUpItem)
+            .filter(
+                FollowUpItem.engagement_id == engagement_id,
+                FollowUpItem.disposition == FollowUpDisposition.NOT_REVIEWED,
+                FollowUpItem.archived_at.is_(None),
+            )
+            .count()
+        )
+        # ISA 520: an engagement that recorded no expectations is unaffected.
+        expectations = AnalyticalExpectationsManager(self.db).count_unevaluated(engagement_id)
+        # ISA 450: every misstatement needs a disposition, and a material total needs a written reason
+        # (the auditor decides which misstatement carries it).
+        recorded = UncorrectedMisstatementsManager(self.db)
+        misstatements = recorded.count_unreviewed(engagement_id)
+        reasons_missing = recorded.has_material_aggregate(
+            engagement_id, user_id
+        ) and not recorded.has_documented_override(engagement_id)
+        if follow_ups or expectations or misstatements or reasons_missing:
+            raise EngagementNotReadyError(follow_ups, expectations, misstatements, reasons_missing)
 
     def complete_engagement(self, user_id: int, engagement_id: int) -> Optional[Engagement]:
         """Mark engagement as completed. Enforces completion gate."""

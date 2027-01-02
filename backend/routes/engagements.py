@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from auth import require_current_user
 from database import get_db
-from engagement_manager import EngagementManager
+from engagement_manager import EngagementManager, EngagementNotReadyError
 from engagement_model import EngagementStatus, InvalidEngagementTransitionError, MaterialityBasis
 from models import User
 from routes.engagements_analytics import router as analytics_router
@@ -266,6 +266,8 @@ def update_engagement(
         raise HTTPException(status_code=409, detail=str(e))
     except RecordNotFound as e:
         raise HTTPException(status_code=404, detail=str(e))
+    except EngagementNotReadyError as e:
+        raise HTTPException(status_code=400, detail=e.detail)
     except ValueError as e:
         raise HTTPException(
             status_code=400,

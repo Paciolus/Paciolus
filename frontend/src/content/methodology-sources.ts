@@ -1818,11 +1818,11 @@ export const METHODOLOGY_SOURCES: ToolMethodology[] = [
       },
       {
         test: 'Deferred tax roll-forward',
-        rule: 'Deferred tax movement = net temporary differences x the federal rate you enter. A positive movement first reduces any deferred tax liability, then builds a deferred tax asset; a negative movement does the reverse.',
+        rule: 'Deferred tax movement = net temporary differences x the combined rate, federal + state x (1 - federal), from the rates you enter. A positive movement first reduces any deferred tax liability, then builds a deferred tax asset; a negative movement does the reverse.',
         kind: 'convention',
         sources: ['ASC 740'],
         configurable: true,
-        note: 'Simplification: the state rate is not applied to deferred taxes and no valuation allowance is assessed.',
+        note: 'Simplification: state temporary differences are taken as equal to federal ones, and no valuation allowance is assessed.',
       },
       {
         test: 'Current tax and effective rate',
