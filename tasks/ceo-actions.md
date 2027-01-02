@@ -14,13 +14,10 @@
    nothing. Ask the price question. Ask one of them whether credits should leave the sampling population value.
 3. [ ] **Stripe rehearsal in test mode**, on a local copy (the live site refuses test keys): the steps are under "Stripe live".
    I can run it with you; it needs your Stripe test keys.
-4. [ ] **#484 (database migration):** decide on 2027-01-02.
-5. [ ] **Stripe live:** the section below. Point payouts at the business account the same day.
-6. [ ] **Launch posts and ten personal messages** (SC-4): one page with who, where and the text.
+4. [ ] **Stripe live:** the section below. Point payouts at the business account the same day.
+5. [ ] **Launch posts and ten personal messages** (SC-4): one page with who, where and the text.
 
 ## Small, any time
-- [ ] **Domain:** `paciolus.com` is registered until 2027-02-27. Confirm auto-renew and a valid card, or renew it now.
-- [ ] Homepage uptime monitor in Sentry (about $1 a month), or a free UptimeRobot one. The GitHub check can run hours late.
 - [ ] Confirm the CPA licence behind "CPA" on the About page is active.
 - [ ] Every Monday: `docs/runbooks/account-deletion.md`.
 - [ ] Free UptimeRobot monitor on `https://api.paciolus.com/health/deletion-job`.

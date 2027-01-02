@@ -1,8 +1,9 @@
 # Data Handling Architecture
 
-**Version:** 3.7 · **Effective:** 2027-01-01 · **Owner:** security@paciolus.com · **Classification:** Public
+**Version:** 3.8 · **Effective:** 2027-01-02 · **Owner:** security@paciolus.com · **Classification:** Public
 
-*(v3.7, 2027-01-01: the retention table says that deleting a client or an engagement entry archives it and that
+*(v3.8, 2027-01-02: ended admin-impersonation sessions are recorded in Neon, no longer in Render Key Value.
+v3.7, 2027-01-01: the retention table says that deleting a client or an engagement entry archives it and that
 deleting the account removes it, as the Deletion section already did. v3.6, 2026-12-31: the IP address and browser string kept with each session named, with how long they are kept;
 failed sign-ins are counted by IP address and user ID; the tool activity summary stated as the fixed fields it
 holds, and completing or reopening an engagement recorded. v3.5, 2026-12-24: the upload row limits stated per tool. v3.4, 2026-12-24: the currency rate table's
@@ -49,10 +50,10 @@ removed before they are sent.
 | **Tool Run Records** | Neon | Run status, score and the flagged account names (no amounts) for each tool run in an engagement |
 | **Engagement entries** (materiality, follow-ups, intercompany mappings, analytical expectations, uncorrected misstatements) | Neon | Until you delete the account. Deleting an entry archives it (see Deletion) |
 | **Upload allowance usage** (Free and lapsed plans) | Neon | One row per successful analysis: tool name and time, nothing from the file. Not affected by "Clear history"; deleted with the account |
-| **Sessions and security events** | Neon | Session tokens hashed, until expiry; security events (hashed IP) 365 days |
+| **Sessions and security events** | Neon | Session tokens hashed, until expiry; ended admin-impersonation sessions (token ID), until the token expires; security events (hashed IP) 365 days |
 | **IP address and browser string of each session** — the full address and the user-agent text your browser sends, recorded when you sign in so you can recognise and end your sessions | Neon | Deleted within about an hour of the session expiring: at most 7 days after you sign in, or 30 days with "Remember me", even if you sign out sooner. Deleted with the account |
 | **Shared report files** | Cloudflare R2 `paciolus-exports`, keyed by a hash of the share token | 24 h (Professional) / 48 h (Enterprise); the DB row is removed only after R2 confirms deletion |
-| **Rate-limit and security counters** — request counts by user or IP address, failed sign-ins by IP address and user ID, revoked admin-impersonation tokens | Render Key Value | Short-lived |
+| **Rate-limit and security counters** — request counts by user or IP address, failed sign-ins by IP address and user ID | Render Key Value | Short-lived |
 | **Database backups** — a daily copy of everything in Neon above | Cloudflare R2 `paciolus-backups` (a separate provider), written by a GitHub Actions job using a read-only database role | 30 daily and 3 monthly copies. A deleted account stays in older backups until they age out, within about 90 days |
 
 Exported PDFs, Excel and CSV files are generated on request and sent to the browser without being

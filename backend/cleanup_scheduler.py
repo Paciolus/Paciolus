@@ -61,6 +61,7 @@ _EXPECTED_INTERVALS: dict[str, timedelta] = {
     "refresh_tokens": timedelta(minutes=CLEANUP_REFRESH_TOKEN_INTERVAL_MINUTES),
     "verification_tokens": timedelta(minutes=CLEANUP_VERIFICATION_TOKEN_INTERVAL_MINUTES),
     "tool_sessions": timedelta(minutes=CLEANUP_TOOL_SESSION_INTERVAL_MINUTES),
+    "impersonation_revocations": timedelta(hours=1),
     "retention_cleanup": timedelta(hours=CLEANUP_RETENTION_INTERVAL_HOURS),
     "verify_database_tls": timedelta(hours=24),
     "expired_export_shares": timedelta(minutes=10),
@@ -406,6 +407,13 @@ def _job_tool_sessions() -> None:
     from tool_session_model import cleanup_expired_tool_sessions
 
     _run_cleanup_job("tool_sessions", cleanup_expired_tool_sessions)
+
+
+def _job_impersonation_revocations() -> None:
+    """Delete impersonation revocations whose token has expired."""
+    from shared.impersonation_revocation import cleanup_expired_impersonation_revocations
+
+    _run_cleanup_job("impersonation_revocations", cleanup_expired_impersonation_revocations)
 
 
 def _job_retention_cleanup() -> None:
@@ -1374,6 +1382,14 @@ def init_scheduler() -> None:
         "interval",
         minutes=CLEANUP_TOOL_SESSION_INTERVAL_MINUTES,
         id="cleanup_tool_sessions",
+        next_run_time=next(first_runs),
+        jitter=30,
+    )
+    _scheduler.add_job(
+        _job_impersonation_revocations,
+        "interval",
+        hours=1,
+        id="cleanup_impersonation_revocations",
         next_run_time=next(first_runs),
         jitter=30,
     )

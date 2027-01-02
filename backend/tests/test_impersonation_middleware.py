@@ -185,15 +185,16 @@ class TestImpersonationMiddleware:
         assert r.status_code == 200
 
     @pytest.mark.asyncio
-    async def test_revoked_imp_token_still_blocks_mutations(self):
+    async def test_revoked_imp_token_still_blocks_mutations(self, db_session):
         """Revoking a session must never grant it write access.
 
         Revoking the token must not turn "end the session" into "the session can now write". A revoked token
         is rejected outright by the auth dependency; the middleware keeps blocking it regardless.
         """
-        from shared.impersonation_revocation import _reset_for_tests, revoke
+        from datetime import UTC, datetime, timedelta
 
-        _reset_for_tests()
+        from shared.impersonation_revocation import revoke
+
         jti = "revoked-jti-abc"
         token = _encode(
             {
@@ -204,7 +205,8 @@ class TestImpersonationMiddleware:
                 "exp": int(time.time()) + 3600,
             }
         )
-        revoke(jti, ttl_seconds=3600)
+        revoke(db_session, jti, datetime.now(UTC) + timedelta(hours=1))
+        db_session.commit()
 
         middleware = _build_middleware()
         async with httpx.AsyncClient(
@@ -213,8 +215,6 @@ class TestImpersonationMiddleware:
         ) as client:
             r = await client.post("/anything", headers={"Authorization": f"Bearer {token}"})
         assert r.status_code == 403
-
-        _reset_for_tests()
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("scheme", ["bearer", "BEARER", "Bearer  "])

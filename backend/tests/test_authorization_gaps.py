@@ -28,7 +28,6 @@ from database import get_db
 from main import app
 from models import ToolActivity, UserTier
 from organization_model import Organization, OrganizationMember, OrgRole
-from shared.impersonation_revocation import _reset_for_tests
 from subscription_model import BillingInterval, Subscription, SubscriptionStatus
 
 
@@ -120,11 +119,9 @@ class TestBrandingWritesNeedAdmin:
 class TestPortalRefusesImpersonation:
     @pytest.fixture(autouse=True)
     def _clean(self, db_session):
-        _reset_for_tests()
         app.dependency_overrides[get_db] = lambda: db_session
         yield
         app.dependency_overrides.clear()
-        _reset_for_tests()
 
     @pytest.fixture
     def customer(self, db_session, make_user):
