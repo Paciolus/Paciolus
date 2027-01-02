@@ -50,6 +50,7 @@ export interface WorkspaceDataContextType {
   createEngagement: (data: EngagementCreateInput) => Promise<Engagement | null>;
   archiveEngagement: (id: number) => Promise<boolean>;
   reopenEngagement: UseEngagementReturn['reopenEngagement'];
+  completeEngagement: UseEngagementReturn['completeEngagement'];
   refreshEngagements: () => Promise<void>;
   getToolRuns: (id: number) => Promise<ToolRun[]>;
   getMateriality: (id: number) => Promise<MaterialityCascade | null>;
@@ -114,6 +115,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     createEngagement,
     archiveEngagement,
     reopenEngagement,
+    completeEngagement,
     getToolRuns,
     getMateriality,
     getConvergence,
@@ -144,13 +146,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     clients, clientsLoading, clientsTotalCount, clientsError, industries,
     createClient, updateClient, deleteClient, refreshClients,
     engagements, engagementsLoading, engagementsError,
-    fetchEngagements, createEngagement, archiveEngagement, reopenEngagement, refreshEngagements,
+    fetchEngagements, createEngagement, archiveEngagement, reopenEngagement, completeEngagement, refreshEngagements,
     getToolRuns, getMateriality, getConvergence, getToolRunTrends, downloadConvergenceCsv,
   }), [
     clients, clientsLoading, clientsTotalCount, clientsError, industries,
     createClient, updateClient, deleteClient, refreshClients,
     engagements, engagementsLoading, engagementsError,
-    fetchEngagements, createEngagement, archiveEngagement, reopenEngagement, refreshEngagements,
+    fetchEngagements, createEngagement, archiveEngagement, reopenEngagement, completeEngagement, refreshEngagements,
     getToolRuns, getMateriality, getConvergence, getToolRunTrends, downloadConvergenceCsv,
   ]);
 

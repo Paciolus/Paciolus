@@ -72,6 +72,67 @@ function bucketBoxClasses(bucket: MaterialityBucket): string {
   return 'bg-oatmeal-100 border-clay-700 text-clay-700';
 }
 
+/** The auditor's note on one misstatement: read, added or changed in place. */
+function MisstatementNote({ item, readOnly, onSave }: {
+  item: UncorrectedMisstatement;
+  readOnly: boolean;
+  onSave: (notes: string) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  if (draft === null) {
+    return (
+      <div className="w-full flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs font-sans text-content-secondary">
+        {item.cpa_notes && <p className="m-0 whitespace-pre-wrap break-words">Note: {item.cpa_notes}</p>}
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={() => { setFailed(false); setDraft(item.cpa_notes ?? ''); }}
+            className="underline underline-offset-2 hover:text-content-primary rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
+            aria-label={`${item.cpa_notes ? 'Edit' : 'Add'} note for misstatement ${item.id}`}
+          >
+            {item.cpa_notes ? 'Edit note' : 'Add note'}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const save = async () => {
+    setSaving(true);
+    const saved = await onSave(draft);
+    setSaving(false);
+    setFailed(!saved);
+    if (saved) setDraft(null);
+  };
+
+  return (
+    <div className="w-full">
+      <label className="block text-xs font-sans text-content-secondary mb-1" htmlFor={`note-${item.id}`}>
+        Note (your reasons for this disposition)
+      </label>
+      <textarea
+        id={`note-${item.id}`}
+        value={draft}
+        onChange={e => setDraft(e.target.value)}
+        rows={3}
+        className="w-full font-sans text-sm border border-oatmeal-400 rounded-xs px-2 py-1.5 focus:outline-none focus:border-obsidian-800"
+      />
+      {failed && <p role="alert" className="text-xs font-sans text-clay-700 mt-1">The note was not saved. Try again.</p>}
+      <div className="flex gap-2 mt-2">
+        <button type="button" onClick={save} disabled={saving} className="btn-primary px-3 py-1 text-xs">
+          {saving ? 'Saving…' : 'Save note'}
+        </button>
+        <button type="button" onClick={() => setDraft(null)} disabled={saving} className="btn-secondary px-3 py-1 text-xs">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function formatSigned(value: number): string {
   if (value === 0) return '$0.00';
   if (value < 0) return `(${formatCurrency(Math.abs(value))})`;
@@ -152,12 +213,12 @@ export function SumSchedulePanel({
               {schedule.bucket === 'material' && (
                 <p className="text-xs font-sans mt-2">
                   Aggregate exceeds overall materiality. ISA 450 requires the auditor to determine whether
-                  uncorrected misstatements are material. Paciolus asks for a documented disposition
-                  (override) before engagement completion.
+                  uncorrected misstatements are material. Paciolus asks for a note with your reasons
+                  on at least one of them before the engagement can be completed.
                 </p>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-3 text-right">
+            <div className="grid grid-cols-[auto_auto] gap-6 text-right shrink-0">
               <div>
                 <p className="text-xs font-sans">Net Income</p>
                 <p className="text-lg font-mono">
@@ -289,12 +350,11 @@ export function SumSchedulePanel({
                       </option>
                     ))}
                   </select>
-                  {item.cpa_notes && (
-                    <span className="text-[10px] font-sans text-content-secondary italic ml-2 truncate">
-                      Note: {item.cpa_notes.slice(0, 60)}
-                      {item.cpa_notes.length > 60 ? '…' : ''}
-                    </span>
-                  )}
+                  <MisstatementNote
+                    item={item}
+                    readOnly={readOnly}
+                    onSave={async notes => (await onUpdate(item.id, { cpa_notes: notes })) !== null}
+                  />
                 </div>
               </motion.div>
             ))}

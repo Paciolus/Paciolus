@@ -168,7 +168,8 @@ async def test_reopening_allows_changes_and_the_gate_runs_again(workspace, db_se
     assert (await ws.call("POST", f"{ws.base}/follow-up-items", json=FOLLOW_UP)).status_code == 201
     blocked = await ws.call("PUT", ws.base, json={"status": "completed"})
     assert blocked.status_code == 400
-    assert "1 follow-up item(s)" in blocked.json()["message"]
+    assert "1 follow-up item has not been reviewed" in blocked.json()["message"]
+    assert (blocked.json()["detail"]["code"], blocked.json()["detail"]["follow_ups"]) == ("ENGAGEMENT_NOT_READY", 1)
     events = [
         (e.tool_name, e.user_id, e.engagement_id) for e in db_session.query(ToolActivity).order_by(ToolActivity.id)
     ]
@@ -408,7 +409,7 @@ def test_completing_waits_for_a_change_in_progress_and_the_gate_sees_it(two_peop
         assert other.is_alive(), "completion did not wait for the change"
         mine.commit()
     other.join(timeout=20)
-    assert outcome == ["Cannot complete engagement: 1 follow-up item(s) still have 'not_reviewed' disposition"]
+    assert outcome == ["This engagement cannot be completed yet. 1 follow-up item has not been reviewed."]
 
 
 def test_taking_the_lock_changes_nothing(two_people):

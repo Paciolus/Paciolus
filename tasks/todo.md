@@ -241,10 +241,10 @@
 > - [ ] **SC-6 — founder paragraph for `/about`:** name, photo, background stated exactly, why you built it (you write it,
 >       engineering places it). The largest trust gap for a CPA uploading a client ledger.
 > - [ ] **QE-13 — Stripe Dashboard:** turn on successful-payment receipts and upcoming-renewal reminders.
-> - [ ] **QP-1 — grace period: DECIDED (CEO 2026-12-12), engineering sprint before Stripe live:** a failed renewal keeps
+> - [x] **QP-1 — grace period: DECIDED (CEO 2026-12-12), engineering sprint before Stripe live:** a failed renewal keeps
 >       the paid plan while Stripe retries (today `invoice.payment_failed` drops to Free at once,
 >       `billing/webhook_handler.py`); the plan ends only when Stripe gives up (subscription unpaid/canceled). Show an
->       in-app "update your card" banner meanwhile.
+>       in-app "update your card" banner meanwhile. **Done:** access during retries was already in place; banner in Sprint 1187.
 > - [~] **Business bank account (before Stripe live, Phase 4.1):** approved and opened 2026-12-07 (Mercury; details in the
 >       private books, not this repo). Left: point Stripe payouts at it, move the recurring vendor charges (Render, Neon, Vercel,
 >       Anthropic, OpenAI) to the business card, and tell a session so the private books record the account.
@@ -311,6 +311,13 @@
 - [x] The currency conversion section starts with a summary: accounts converted, accounts not converted by reason, rates used.
 - [x] W-2 and 1099 sign-off lines name Paciolus; the 1099-INT business-interest amounts are confirmed.
 - No finding, severity or score changes (recorded outputs differ only by the added text).
+
+### Sprint 1187: Complete an engagement from its page; a failed payment is shown in the app
+**Status:** COMPLETE 2027-01-01. **Source:** the gap found in Sprint 1185 (no way to complete an engagement in the app) and QP-1. **Agents:** none convened. **Complexity Score:** 3/10.
+- [x] "Complete engagement" on the engagement page, with a confirmation. When something is still open, the page lists everything at once in plain words.
+- [x] A note can be added to, or changed on, a recorded misstatement. Completion asks for one when misstatements are material in total, and the page had no way to add it afterwards.
+- [x] When a renewal payment fails, every signed-in page tells the person who can change the card. Paid access already continued during the retries.
+- [x] The two totals in the "Material" band no longer overlap.
 
 ### Pre-launch prompt queue (`tasks/prelaunch/`, added 2026-12-22)
 **Status:** IN PROGRESS: queue registered, orders 1–44 done (order 1 PR #501; the others on `prelaunch-queue`, not pushed). **Run order and rules:** [`prelaunch/MANIFEST.md`](prelaunch/MANIFEST.md) and

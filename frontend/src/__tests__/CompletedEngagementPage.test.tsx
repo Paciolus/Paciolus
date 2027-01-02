@@ -1,5 +1,5 @@
 /**
- * A completed engagement is read-only on its page until someone reopens it on purpose.
+ * An engagement is completed on purpose, and is then read-only on its page until someone reopens it.
  *
  * Renders the real page and panels over a fake server, so a change control that comes back shows here.
  */
@@ -9,6 +9,7 @@ import { apiGet } from '@/utils'
 import { render, screen, waitFor } from '@/test-utils'
 
 const mockReopen = jest.fn()
+const mockComplete = jest.fn()
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
@@ -27,6 +28,7 @@ jest.mock('@/contexts/WorkspaceContext', () => ({
     downloadConvergenceCsv: jest.fn(),
     archiveEngagement: jest.fn(),
     reopenEngagement: (...args: unknown[]) => mockReopen(...args),
+    completeEngagement: (...args: unknown[]) => mockComplete(...args),
   }),
 }))
 jest.mock('@/utils', () => ({ ...jest.requireActual('@/utils'), apiGet: jest.fn() }))
@@ -81,17 +83,17 @@ async function changeControls(user: ReturnType<typeof userEvent.setup>) {
   note(/Add Expectation|Remove|Capture/)
   await user.click(screen.getByRole('tab', { name: 'SUM' }))
   await screen.findByText('Cutoff')
-  note(/Add Misstatement|Remove/)
+  note(/Add Misstatement|Remove|Add note/)
   if (!(screen.getByLabelText('Disposition:') as HTMLSelectElement).disabled) found.push('Misstatement disposition')
   return found
 }
 
 const ALL_CONTROLS = [
   'Assign to me', 'Send', 'Delete Item', 'Follow-up disposition', 'Auditor Notes',
-  '+ Add Expectation', 'Remove', 'Capture', '+ Add Misstatement', 'Remove', 'Misstatement disposition',
+  '+ Add Expectation', 'Remove', 'Capture', '+ Add Misstatement', 'Remove', 'Add note', 'Misstatement disposition',
 ]
 
-beforeEach(() => mockReopen.mockReset())
+beforeEach(() => { mockReopen.mockReset(); mockComplete.mockReset() })
 
 it('an active engagement offers every change control', async () => {
   serve('active')
@@ -112,6 +114,37 @@ it.each(['completed', 'archived'])('a %s engagement offers no change control and
     status === 'completed' ? /completed on Feb 10, 2026.*cannot be changed until it is reopened/ : /archived/,
   )
   expect(await changeControls(user)).toEqual([])
+  expect(screen.queryByRole('button', { name: 'Complete engagement' })).not.toBeInTheDocument()
+})
+
+it('completes only after a confirmation, then offers no changes', async () => {
+  serve('active')
+  mockComplete.mockResolvedValue({ engagement: engagement('completed'), refusal: null })
+  const user = userEvent.setup()
+  render(<WorkspaceDetailPage />)
+  await user.click(await screen.findByRole('button', { name: 'Complete engagement' }))
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('You can reopen it later.')
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(mockComplete).not.toHaveBeenCalled()
+
+  await user.click(screen.getByRole('button', { name: 'Complete engagement' }))
+  await user.click(screen.getAllByRole('button', { name: 'Complete engagement' })[1]!)
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  expect(mockComplete).toHaveBeenCalledWith(7)
+  expect(screen.getByRole('status')).toHaveTextContent(/completed on Feb 10, 2026/)
+  expect(await changeControls(user)).toEqual([])
+})
+
+it('says what is still open when the engagement cannot be completed yet', async () => {
+  serve('active')
+  const refusal = 'This engagement cannot be completed yet. 2 follow-up items have not been reviewed.'
+  mockComplete.mockResolvedValue({ engagement: null, refusal })
+  const user = userEvent.setup()
+  render(<WorkspaceDetailPage />)
+  await user.click(await screen.findByRole('button', { name: 'Complete engagement' }))
+  await user.click(screen.getAllByRole('button', { name: 'Complete engagement' })[1]!)
+  expect(await screen.findByRole('alert')).toHaveTextContent(refusal)
+  expect(screen.getByText('Active')).toBeInTheDocument()
 })
 
 it('reopens only after a confirmation, then allows changes', async () => {

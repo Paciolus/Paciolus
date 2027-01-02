@@ -5,6 +5,7 @@
  * No auth, cache, or download concerns — those compose on top.
  */
 
+import { completionRefusal } from '@/utils/completionRefusal';
 import {
   API_URL,
   DEFAULT_REQUEST_TIMEOUT,
@@ -230,6 +231,8 @@ export function codedErrorMessage(detail: unknown): string | null {
   // Plan limits read as what they are, not "Access denied".
   const tierLimit = tierLimitNotice(detail);
   if (tierLimit) return tierLimit.message;
+  const notReady = completionRefusal(detail);
+  if (notReady) return notReady;
   if (detail && typeof detail === 'object' && 'code' in detail) {
     const code = (detail as { code: unknown }).code;
     if (typeof code === 'string' && Object.prototype.hasOwnProperty.call(SAFE_CODE_MESSAGES, code)) return SAFE_CODE_MESSAGES[code] ?? null;

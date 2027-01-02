@@ -56,7 +56,7 @@ class TestCompletionGate:
             corroboration_basis_text="Prior",
             corroboration_tags=["prior_period"],
         )
-        with pytest.raises(ValueError, match="ISA 520"):
+        with pytest.raises(ValueError, match="1 analytical expectation has no result"):
             EngagementManager(db_session).complete_engagement(user.id, eng.id)
 
     def test_completion_passes_when_all_expectations_evaluated(self, db_session, make_user, make_client):

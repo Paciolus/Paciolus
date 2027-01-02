@@ -43,6 +43,8 @@ export interface UseEngagementReturn {
   archiveEngagement: (id: number) => Promise<boolean>;
   /** Make a completed engagement active again. The server records who did it and when. */
   reopenEngagement: (id: number) => Promise<Engagement | null>;
+  /** Complete an active engagement, or say why the server refused (what is still open). */
+  completeEngagement: (id: number) => Promise<{ engagement: Engagement | null; refusal: string | null }>;
   getEngagement: (id: number) => Promise<Engagement | null>;
   getMateriality: (id: number) => Promise<MaterialityCascade | null>;
   getToolRuns: (id: number) => Promise<ToolRun[]>;
@@ -186,6 +188,19 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
     return true;
   }, [isAuthenticated, token]);
 
+  const completeEngagement = useCallback(async (id: number) => {
+    const failed = 'The engagement was not completed. Reload the page to see its current status, then try again.';
+    if (!isAuthenticated || !token) return { engagement: null, refusal: failed };
+
+    const { data: completed, error: apiError, ok } = await apiPut<Engagement>(
+      `/engagements/${id}`, token, { status: 'completed' },
+    );
+    if (!ok || !completed) return { engagement: null, refusal: apiError || failed };
+
+    setEngagements(prev => prev.map(e => e.id === id ? completed : e));
+    return { engagement: completed, refusal: null };
+  }, [isAuthenticated, token]);
+
   const reopenEngagement = useCallback(async (id: number): Promise<Engagement | null> => {
     if (!isAuthenticated || !token) return null;
 
@@ -318,6 +333,7 @@ export function useEngagement(options: UseEngagementOptions = {}): UseEngagement
     updateEngagement,
     archiveEngagement,
     reopenEngagement,
+    completeEngagement,
     getEngagement,
     getMateriality,
     getToolRuns,
