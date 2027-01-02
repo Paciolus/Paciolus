@@ -48,16 +48,16 @@ export const STATISTICAL_SAMPLING_GUIDE: ToolGuide = {
     'Random selection sample size': 'For random selection, the sample size you enter, or one computed with the MUS formula.',
     'Minimum population': 'Populations with fewer than 5 non-zero items are declined, with a suggestion to use other procedures.',
     'Misstatement and tainting': 'Each item\'s misstatement (recorded minus audited) and its tainting, the misstatement as a share of the recorded amount. Rows with no readable audited amount are counted as unassessed, not as errors.',
-    'MUS evaluation (upper error limit)': 'The upper error limit: basic precision, plus the projected misstatement, plus an allowance for sampling risk. PASS when it does not exceed tolerable misstatement.',
+    'MUS evaluation (upper error limit)': 'The upper error limit: basic precision, plus the projected misstatement, plus an allowance for sampling risk. It is compared with tolerable misstatement.',
     'Zero-error samples': 'A sample with no errors still reports basic precision, the sampling risk that remains.',
     'Overstatements and understatements': 'Overstatements and understatements are bounded separately and never netted against each other.',
-    'Random selection evaluation': 'For random selection, the misstatement is projected by ratio to the population (to the remainder, if the sample is stratified) and a precision allowance is added. PASS when the total does not exceed tolerable misstatement.',
+    'Random selection evaluation': 'For random selection, the misstatement is projected by ratio to the population (to the remainder, if the sample is stratified) and a precision allowance is added. The total is compared with tolerable misstatement.',
   },
   reading: {
     quick: [
       'Design: read the sample size, the sampling interval (MUS) and any high-value items selected in full.',
-      'Evaluate: compare the upper error limit with tolerable misstatement. PASS means neither the overstatement nor the understatement limit exceeds it.',
-      'PASS or FAIL is an input to your evaluation, not a conclusion on the population. Concluding is your judgment.',
+      'Evaluate: compare the upper error limit with tolerable misstatement. UEL ≤ TM means neither the overstatement nor the understatement limit exceeds it.',
+      'The comparison is an input to your evaluation, not a conclusion on the population. Concluding is your judgment.',
     ],
     sections: [
       {
@@ -68,15 +68,15 @@ export const STATISTICAL_SAMPLING_GUIDE: ToolGuide = {
         heading: 'The evaluation',
         body: 'Say how the sample was selected; for MUS, enter the sampling interval it was selected with. It is on the selection file and the design memo. The summary shows errors found, total misstatement, projected misstatement, basic precision and, for MUS, the incremental allowance. Together these make the upper error limit. When understatements are present, a separate limit is shown for them. For a stratified sample, a table shows what was tested, found and projected in each stratum. The error table lists each item\'s recorded and audited amounts, misstatement and tainting.',
         bands: [
-          { range: 'upper limit ≤ tolerable', label: 'PASS', meaning: 'Neither limit exceeds tolerable misstatement. Weigh the result with your other evidence.', tone: 'low' },
-          { range: 'upper limit > tolerable', label: 'FAIL', meaning: 'At least one limit exceeds tolerable misstatement. The auditor may consider expanding the sample or other procedures.', tone: 'high' },
+          { range: 'upper limit ≤ tolerable', label: 'UEL ≤ TM', meaning: 'Neither limit exceeds tolerable misstatement. Weigh the result with your other evidence.', tone: 'low' },
+          { range: 'upper limit > tolerable', label: 'UEL > TM', meaning: 'At least one limit exceeds tolerable misstatement. The auditor may consider expanding the sample or other procedures.', tone: 'high' },
         ],
         footnote: 'Comparing the upper error limit with tolerable misstatement follows ISA 530 and the AICPA guide. The label does not conclude on the population.',
       },
     ],
     caution: {
-      title: 'A PASS does not mean the population is free of misstatement.',
-      body: 'With no errors at all, the upper error limit still equals basic precision, the sampling risk that remains. And one large error in a small item can lead to a FAIL. What matters is the nature and cause of each error, and the other evidence you hold.',
+      title: 'UEL ≤ TM does not mean the population is free of misstatement.',
+      body: 'With no errors at all, the upper error limit still equals basic precision, the sampling risk that remains. And one large error in a small item can push the limit above tolerable misstatement. What matters is the nature and cause of each error, and the other evidence you hold.',
     },
   },
   nextSteps: [
@@ -87,7 +87,7 @@ export const STATISTICAL_SAMPLING_GUIDE: ToolGuide = {
   ],
   limits: [
     'It does not set confidence, tolerable misstatement or expected misstatement. Those are your judgments.',
-    'It does not conclude on the population. PASS or FAIL is an input to your evaluation.',
+    'It does not conclude on the population. The comparison is an input to your evaluation.',
     'It does not test the selected items. Obtaining evidence for each one is your work.',
     'The random-selection evaluation is a simplified ratio projection chosen by Paciolus, not the classical-variables method.',
     'It does not keep your file. Uploaded files are processed in memory and not kept after analysis.',

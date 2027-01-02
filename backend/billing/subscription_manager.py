@@ -322,6 +322,11 @@ def sync_subscription_from_stripe(
         # updated_at: it *is* the processing of a Stripe event, which is what the webhook ordering check is
         # meant to see.
         period_advanced = _period_advanced(sub.current_period_start, period_start)
+        if sub.stripe_subscription_id and sub.stripe_subscription_id != stripe_subscription.get("id"):
+            # A new subscription starts clean: the old one's failed payments must not cancel it.
+            from billing.dunning_engine import close_open_episode
+
+            close_open_episode(db, sub)
         sub.tier = tier
         sub.status = status
         sub.billing_interval = interval

@@ -115,6 +115,9 @@ export default function WorkspaceDetailPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('tools');
   const [confirmReopen, setConfirmReopen] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveFailed, setArchiveFailed] = useState(false);
   const [confirmComplete, setConfirmComplete] = useState(false);
   const [completing, setCompleting] = useState(false);
   const [completeRefusal, setCompleteRefusal] = useState<string | null>(null);
@@ -180,9 +183,15 @@ export default function WorkspaceDetailPage() {
 
   const handleArchive = useCallback(async () => {
     if (!engagement) return;
+    setArchiving(true);
+    setArchiveFailed(false);
     const success = await archiveEngagement(engagement.id);
+    setArchiving(false);
     if (success) {
       setEngagement(prev => prev ? { ...prev, status: 'archived' as const } : null);
+      setConfirmArchive(false);
+    } else {
+      setArchiveFailed(true);
     }
   }, [engagement, archiveEngagement]);
 
@@ -380,7 +389,7 @@ export default function WorkspaceDetailPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleArchive}
+                  onClick={() => { setArchiveFailed(false); setConfirmArchive(true); }}
                   className="inline-flex items-center gap-2 px-4 py-2 text-sm font-sans font-bold text-content-secondary hover:text-clay-700 border border-oatmeal-400 hover:border-clay-700 rounded-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -522,6 +531,36 @@ export default function WorkspaceDetailPage() {
         ))}
       </div>
 
+      {confirmArchive && (
+        <ModalShell
+          role="alertdialog"
+          labelledBy="archive-title"
+          describedBy="archive-description"
+          onClose={() => setConfirmArchive(false)}
+          panelClassName="max-w-md p-6"
+        >
+          <h3 id="archive-title" className="text-lg font-serif font-bold text-content-primary mb-3">
+            Archive this engagement?
+          </h3>
+          <p id="archive-description" className="text-sm font-sans text-content-secondary mb-4">
+            An archived engagement cannot be reopened. It can still be read and exported, not changed. If the work is
+            finished, use Complete engagement instead: that can be undone.
+          </p>
+          {archiveFailed && (
+            <p role="alert" className="text-sm font-sans text-clay-700 mb-4">
+              The engagement was not archived. Reload the page to see its current status, then try again.
+            </p>
+          )}
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setConfirmArchive(false)} disabled={archiving} className="btn-secondary flex-1">
+              Cancel
+            </button>
+            <button type="button" onClick={handleArchive} disabled={archiving} className="btn-primary flex-1 px-3 text-sm whitespace-nowrap">
+              {archiving ? 'Archiving…' : 'Archive permanently'}
+            </button>
+          </div>
+        </ModalShell>
+      )}
       {confirmComplete && (
         <ModalShell
           role="alertdialog"

@@ -60,7 +60,7 @@ function makeSchedule(
       projected_net_income: 0,
       projected_net_assets: 0,
     },
-    aggregate: { net_income: 0, net_assets: 0, driver: 0 },
+    aggregate: { net_income: 0, net_assets: 0, driver: 0, largest_item: 0 },
     materiality: { overall: 100000, performance: 75000, trivial: 5000 },
     bucket: 'clearly_trivial',
     unreviewed_count: 0,
@@ -126,7 +126,7 @@ describe('SumSchedulePanel', () => {
   it('shows MATERIAL warning when aggregate is in MATERIAL bucket', () => {
     const schedule = makeSchedule({
       bucket: 'material',
-      aggregate: { net_income: -200000, net_assets: -200000, driver: 200000 },
+      aggregate: { net_income: -200000, net_assets: -200000, driver: 200000, largest_item: 200000 },
     });
     render(<SumSchedulePanel {...defaultProps} schedule={schedule} />);
     expect(

@@ -195,4 +195,4 @@ def test_bare_register_links_do_not_promise_a_trial():
 def test_register_page_states_the_trial_only_with_a_plan():
     text = (REPO / "frontend/src/app/(auth)/register/page.tsx").read_text(encoding="utf-8")
     assert "planSelection\n                ? 'Seven-day trial." in text
-    assert "Free plan: TB Diagnostics and Flux — no card." in text
+    assert "Free plan: TB Diagnostics and Flux, results on screen — no card. Exports are on Solo." in text

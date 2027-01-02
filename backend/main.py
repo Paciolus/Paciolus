@@ -223,9 +223,8 @@ app = FastAPI(
 # before GZip compresses it. See shared/exact_json.py.
 app.add_middleware(ExactNumberMiddleware)
 
-# One heavy request (file analysis, comparison, export) per worker, admitted
-# before its body is read and held until its response is sent; the rest get 503 +
-# Retry-After at once. Inside CSRF, impersonation, rate limiting and the body-size limit,
+# One heavy request (file analysis, comparison, export) per worker, admitted once its
+# body has arrived and held until its response is sent; the rest get 503 + Retry-After. Inside CSRF, impersonation, rate limiting and the body-size limit,
 # so a request those refuse never takes the slot. See shared/heavy_admission.py.
 app.add_middleware(HeavyAdmissionMiddleware)
 

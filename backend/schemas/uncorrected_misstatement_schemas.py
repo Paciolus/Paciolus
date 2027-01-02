@@ -77,6 +77,7 @@ class SumScheduleAggregate(BaseModel):
     net_income: float
     net_assets: float
     driver: float
+    largest_item: float
 
 
 class SumScheduleMateriality(BaseModel):

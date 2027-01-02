@@ -750,8 +750,12 @@ def send_trial_ending_email(
     days_remaining: int,
     plan_name: str,
     portal_url: str,
+    price: str | None = None,
+    interval_word: str | None = None,
+    charge_date: str | None = None,
+    discounted: bool = False,
 ) -> EmailResult:
-    """3-day trial-ending notice.
+    """3-day trial-ending notice, with the amount and date of the first charge when Stripe's event gives them.
 
     Fired by the ``customer.subscription.trial_will_end`` Stripe webhook
     (which delivers 3 days before the trial converts). Reuses the dunning
@@ -762,19 +766,25 @@ def send_trial_ending_email(
     so the copy adapts if Stripe's notice window shifts.
     """
     day_word = "day" if days_remaining == 1 else "days"
+    charge = ""
+    if price and interval_word and charge_date:
+        less_promo = " less your promo discount" if discounted else ""
+        charge = (
+            f"The first charge is {price}{less_promo} on {charge_date}, then every {interval_word} until you cancel. "
+        )
     body = (
         f'<p style="color:#212121;font-size:15px;line-height:1.6">Heads up — your Paciolus free trial '
         f"ends in <strong>{days_remaining} {day_word}</strong>.</p>"
         f'<p style="color:#212121;font-size:15px;line-height:1.6">After the trial, your <strong>{plan_name}</strong> '
-        "subscription will activate automatically using the payment method on file. You don't need to do "
+        f"subscription will activate automatically using the payment method on file. {charge}You don't need to do "
         "anything to continue.</p>"
-        '<p style="color:#212121;font-size:15px;line-height:1.6">If you\'d like to change plans, update '
-        "your payment method, or cancel before the trial converts, you can manage everything in the billing portal.</p>"
+        '<p style="color:#212121;font-size:15px;line-height:1.6">You can update your payment method or '
+        "cancel before the trial converts in the billing portal.</p>"
     )
     plain = (
         f"Your Paciolus free trial ends in {days_remaining} {day_word}. "
-        f"Your {plan_name} subscription will activate automatically. "
-        f"Manage, change, or cancel at: {portal_url}"
+        f"Your {plan_name} subscription will activate automatically. {charge}"
+        f"Update your payment method or cancel at: {portal_url}"
     )
     return _send_dunning_email(
         to_email,

@@ -63,6 +63,8 @@ This is consistent with how ISA 450 and AU-C 450 frame the SUM — as a workpape
 | `≤ overall_materiality` | `APPROACHING_MATERIAL` |
 | `> overall_materiality` | `MATERIAL` |
 
+One item above overall materiality puts the schedule in `MATERIAL` whatever the aggregate is: ¶11 asks for misstatements to be evaluated individually and in aggregate, and two large items in opposite directions would otherwise cancel out.
+
 **"Approaching material" is the platform's UX bucket** between performance and overall materiality. ISA 450 itself does not name this band; we surface it because auditors typically watch the gap closely once misstatements pass performance materiality. The label is documented here so peer reviewers can verify the cascade math.
 
 ---

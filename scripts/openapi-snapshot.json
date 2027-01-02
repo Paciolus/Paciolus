@@ -30922,6 +30922,10 @@
             "title": "Driver",
             "type": "number"
           },
+          "largest_item": {
+            "title": "Largest Item",
+            "type": "number"
+          },
           "net_assets": {
             "title": "Net Assets",
             "type": "number"
@@ -30934,7 +30938,8 @@
         "required": [
           "net_income",
           "net_assets",
-          "driver"
+          "driver",
+          "largest_item"
         ],
         "title": "SumScheduleAggregate",
         "type": "object"
@@ -34571,6 +34576,7 @@
               "age_not_supplied",
               "form_941_quarters_incomplete",
               "hsa_coverage_not_supplied",
+              "roth_split_not_supplied",
               "form_941_field_not_supplied"
             ],
             "title": "Reason",

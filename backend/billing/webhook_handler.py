@@ -527,6 +527,19 @@ def handle_subscription_updated(db: Session, event_data: dict) -> None:
         )
         return
 
+    # A disputed plan stays suspended until the dispute closes, whatever else changes on it (the customer can
+    # still press "cancel at period end", which sends an "active" update).
+    if (
+        existing_sub
+        and existing_sub.status == SubscriptionStatus.PAUSED
+        and new_status in ("active", "trialing", "past_due")
+        and _has_open_dispute(db, user_id)
+    ):
+        existing_sub.cancel_at_period_end = bool(event_data.get("cancel_at_period_end", False))
+        db.flush()
+        logger.warning("customer.subscription.updated: user %d has an open dispute — still suspended", user_id)
+        return
+
     customer_id = event_data.get("customer")
 
     # Resolve tier from the base plan item (skip seat add-ons)
@@ -553,6 +566,10 @@ def handle_subscription_updated(db: Session, event_data: dict) -> None:
     sync_subscription_from_stripe(db, user_id, event_data, customer_id or "", tier)
     logger.info("customer.subscription.updated: synced user %d to tier %s", user_id, tier)
     _flag_sales_only_tier("customer.subscription.updated", user_id, tier)
+    if existing_sub is not None and new_status in ("active", "trialing"):
+        from billing.dunning_engine import handle_payment_recovered
+
+        handle_payment_recovered(db, existing_sub)
 
     # If subscription transitions to any non-entitled state, downgrade
     # past_due is not here — it keeps paid access during Stripe's retries.
@@ -680,8 +697,11 @@ def handle_subscription_deleted(db: Session, event_data: dict) -> None:
         return
 
     if sub:
+        from billing.dunning_engine import close_open_episode
+
         sub.status = SubscriptionStatus.CANCELED
         sub.cancel_at_period_end = False
+        close_open_episode(db, sub)
 
     # Downgrade owner to free tier
     user = db.query(User).filter(User.id == user_id).first()
@@ -707,6 +727,19 @@ def handle_subscription_deleted(db: Session, event_data: dict) -> None:
     )
 
 
+def _invoice_subscription_id(invoice: dict) -> str | None:
+    """The subscription an invoice bills, from either place Stripe's API versions put it."""
+    details = (invoice.get("parent") or {}).get("subscription_details") or {}
+    value = details.get("subscription") or invoice.get("subscription")
+    return _customer_id_of(value)
+
+
+def _bills_another_subscription(sub: Subscription, invoice: dict) -> bool:
+    """True when the invoice names a subscription other than the one stored for this customer."""
+    invoiced = _invoice_subscription_id(invoice)
+    return bool(invoiced and sub.stripe_subscription_id and invoiced != sub.stripe_subscription_id)
+
+
 def handle_invoice_payment_failed(db: Session, event_data: dict) -> None:
     """Handle invoice.payment_failed — payment issue.
 
@@ -718,6 +751,9 @@ def handle_invoice_payment_failed(db: Session, event_data: dict) -> None:
         return
 
     sub = db.query(Subscription).filter(Subscription.stripe_customer_id == customer_id).first()
+    if sub and (sub.status == SubscriptionStatus.CANCELED or _bills_another_subscription(sub, event_data)):
+        logger.warning("invoice.payment_failed: not for user %d's current plan — local state unchanged", sub.user_id)
+        return
     if sub:
         # PAST_DUE keeps paid access while Stripe retries (PAID_ACCESS_STATUSES). The dunning engine cancels
         # and drops the user to Free 7 days after the third failure, so there is no downgrade here.
@@ -746,7 +782,7 @@ def handle_invoice_payment_failed(db: Session, event_data: dict) -> None:
         )
 
 
-def _restore_plan_tier(db: Session, sub: Subscription, event: str) -> None:
+def restore_plan_tier(db: Session, sub: Subscription, event: str) -> None:
     """Give the subscription owner their plan tier back, and their org members' cached tiers."""
     from billing.subscription_manager import _refresh_org_member_tiers
 
@@ -768,12 +804,17 @@ def handle_invoice_paid(db: Session, event_data: dict) -> None:
         return
 
     sub = db.query(Subscription).filter(Subscription.stripe_customer_id == customer_id).first()
+    if sub and _bills_another_subscription(sub, event_data):
+        # A returning customer's first invoice can arrive before the checkout event that stores the new
+        # subscription; that event sets the plan.
+        logger.info("invoice.paid: not for user %d's stored subscription — local state unchanged", sub.user_id)
+        return
     if sub and sub.status == SubscriptionStatus.PAST_DUE:
         sub.status = SubscriptionStatus.ACTIVE
         # invoice.payment_failed set user.tier to FREE, so recovery gives the plan
         # back here. Stripe's customer.subscription.updated for the same recovery is often
         # skipped as stale (this write bumps updated_at), so it cannot be relied on.
-        _restore_plan_tier(db, sub, "invoice.paid")
+        restore_plan_tier(db, sub, "invoice.paid")
         db.flush()
         logger.info("invoice.paid: user %d recovered to active", sub.user_id)
 
@@ -791,32 +832,27 @@ def handle_invoice_paid(db: Session, event_data: dict) -> None:
         from billing.dunning_engine import handle_payment_recovered, invoice_amount_text
 
         handle_payment_recovered(db, sub, amount=invoice_amount_text(event_data, "amount_paid"))
+    elif sub and sub.status == SubscriptionStatus.ACTIVE:
+        # Another event for the same payment already made the plan active.
+        from billing.dunning_engine import handle_payment_recovered, invoice_amount_text
+
+        handle_payment_recovered(db, sub, amount=invoice_amount_text(event_data, "amount_paid"))
     elif sub and sub.status == SubscriptionStatus.CANCELED:
-        _alert_if_paid_after_dunning_cancel(db, sub, event_data)
+        _alert_if_paid_after_cancel(sub, event_data)
 
 
-def _alert_if_paid_after_dunning_cancel(db: Session, sub: Subscription, event_data: dict) -> None:
-    """A payment on a plan dunning already canceled needs a person.
+def _alert_if_paid_after_cancel(sub: Subscription, event_data: dict) -> None:
+    """A payment on a plan that is already canceled here needs a person.
 
     The customer was charged but is on Free; access is not restored automatically (the
     cancellation boundary holds), so a refund or a manual reinstatement is needed.
     """
-    from dunning_model import DunningEpisode, DunningResolution
-
-    canceled_by_dunning = (
-        db.query(DunningEpisode.id)
-        .filter(
-            DunningEpisode.subscription_id == sub.id,
-            DunningEpisode.resolution == DunningResolution.CANCELED,
-        )
-        .first()
-    )
-    if not canceled_by_dunning:
+    if event_data.get("amount_paid") == 0:
         return
     from billing.dunning_engine import report_billing_alert
 
     report_billing_alert(
-        f"invoice.paid for sub {sub.id} (user {sub.user_id}) after dunning canceled it "
+        f"invoice.paid for sub {sub.id} (user {sub.user_id}) after the plan was canceled "
         f"(invoice {event_data.get('id')}): customer charged while on Free; refund or reinstate by hand"
     )
 
@@ -869,11 +905,16 @@ def handle_subscription_trial_will_end(db: Session, event_data: dict) -> None:
 
         from email_service import send_trial_ending_email
 
+        details = _confirmation_details(event_data, sub.tier if sub and sub.tier else "") or {}
         result = send_trial_ending_email(
             to_email=user.email,
             days_remaining=days_remaining,
             plan_name=f"Paciolus {tier_label}",
             portal_url=portal_url,
+            price=details.get("price"),
+            interval_word=details.get("interval_word"),
+            charge_date=details.get("trial_end"),
+            discounted=bool(details.get("discounted")),
         )
         if not result.success:
             # ERROR so Sentry records it (params are scrubbed).
@@ -953,6 +994,12 @@ def handle_subscription_created(db: Session, event_data: dict) -> None:
     existing_sub = get_subscription(db, user_id)
     is_new = existing_sub is None or existing_sub.stripe_subscription_id != stripe_subscription_id
 
+    if not is_new:
+        # "created" is the oldest state a subscription has. One that is already stored came from a later
+        # event, so this payload (often "incomplete") must not overwrite it.
+        logger.info("customer.subscription.created: %s is already stored — unchanged", stripe_subscription_id)
+        return
+
     # Resolve tier from the base plan item
     items = event_data.get("items", {}).get("data", [])
     base_item = _find_base_plan_item(items)
@@ -1012,8 +1059,10 @@ def handle_invoice_payment_succeeded(db: Session, event_data: dict) -> None:
         return
 
     sub = db.query(Subscription).filter(Subscription.stripe_customer_id == customer_id).first()
-    if not sub:
+    if not sub or _bills_another_subscription(sub, event_data):
         return
+
+    from billing.dunning_engine import handle_payment_recovered, invoice_amount_text
 
     # Idempotent: if already active, nothing to do
     if sub.status == SubscriptionStatus.ACTIVE:
@@ -1046,6 +1095,7 @@ def handle_invoice_payment_succeeded(db: Session, event_data: dict) -> None:
             user_id=sub.user_id,
             tier=sub.tier,
         )
+        handle_payment_recovered(db, sub, amount=invoice_amount_text(event_data, "amount_paid"))
 
 
 def _customer_id_of(value: object) -> str | None:
@@ -1112,6 +1162,28 @@ def _resolve_dispute_customer_id(event_data: dict, event_type: str) -> str | Non
     return None
 
 
+def _has_open_dispute(db: Session, user_id: int) -> bool:
+    """True when the last dispute event recorded for the account is an opening."""
+    from subscription_model import BillingEvent
+
+    last = (
+        db.query(BillingEvent.event_type)
+        .filter(
+            BillingEvent.user_id == user_id,
+            BillingEvent.event_type.in_(
+                (
+                    BillingEventType.DISPUTE_CREATED,
+                    BillingEventType.DISPUTE_RESOLVED_WON,
+                    BillingEventType.DISPUTE_RESOLVED_LOST,
+                )
+            ),
+        )
+        .order_by(BillingEvent.id.desc())
+        .first()
+    )
+    return last is not None and last[0] == BillingEventType.DISPUTE_CREATED
+
+
 def handle_dispute_created(db: Session, event_data: dict) -> None:
     """Handle charge.dispute.created — payment dispute opened.
 
@@ -1128,8 +1200,9 @@ def handle_dispute_created(db: Session, event_data: dict) -> None:
         logger.warning("charge.dispute.created: no subscription for customer %s", customer_id)
         return
 
-    # Suspend access
-    sub.status = SubscriptionStatus.PAUSED
+    # Suspend access. A plan that has already ended stays canceled, so winning cannot bring it back.
+    if sub.status != SubscriptionStatus.CANCELED:
+        sub.status = SubscriptionStatus.PAUSED
 
     user = db.query(User).filter(User.id == sub.user_id).first()
     if user:
@@ -1182,15 +1255,12 @@ def handle_dispute_closed(db: Session, event_data: dict) -> None:
     from billing.analytics import record_billing_event
 
     if dispute_status == "won":
-        # Merchant won — restore access
-        sub.status = SubscriptionStatus.ACTIVE
-        if user and sub.tier:
-            try:
-                user.tier = UserTier(sub.tier)
-            except ValueError:
-                pass
+        # Merchant won — restore access, unless the plan ended in the meantime
+        if sub.status != SubscriptionStatus.CANCELED:
+            sub.status = SubscriptionStatus.ACTIVE
+            restore_plan_tier(db, sub, "charge.dispute.closed")
         db.flush()
-        logger.info("charge.dispute.closed: user %d restored — dispute %s won", sub.user_id, dispute_id)
+        logger.info("charge.dispute.closed: dispute %s won, user %d is %s", dispute_id, sub.user_id, sub.status.value)
         record_billing_event(
             db,
             BillingEventType.DISPUTE_RESOLVED_WON,
@@ -1199,8 +1269,14 @@ def handle_dispute_closed(db: Session, event_data: dict) -> None:
             metadata={"dispute_id": dispute_id},
         )
     elif dispute_status == "lost":
-        # Customer won — cancel subscription
+        # Customer won — cancel at Stripe first, or the card is charged again next period. Raising
+        # answers 500, so Stripe delivers the event again.
+        from billing.dunning_engine import cancel_at_stripe, close_open_episode
+
+        if not cancel_at_stripe(sub, why="Dispute lost"):
+            raise RuntimeError("Dispute lost: the subscription could not be canceled at Stripe")
         sub.status = SubscriptionStatus.CANCELED
+        close_open_episode(db, sub)
         if user:
             user.tier = UserTier.FREE
         _downgrade_org_members_to_free(db, sub.user_id)

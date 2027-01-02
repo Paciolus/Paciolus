@@ -335,14 +335,14 @@ class TestRequestsAsRecorded:
 
     def test_dunning_cancel_and_already_gone_subscription(self, wire, subscriber):
         """``resource_missing`` is read from the real error object, whose text changed in 17.2."""
-        from billing.dunning_engine import _cancel_at_stripe
+        from billing.dunning_engine import cancel_at_stripe
 
         _, sub = subscriber
         missing = {"error": {"type": "invalid_request_error", "code": "resource_missing", "message": "No such sub"}}
         wire.answers[("delete", SUB_PATH)] = (404, missing)
         wire.answers[("get", SUB_PATH)] = (404, missing)
         with patch("billing.dunning_engine.STRIPE_CANCEL_ON_EXPIRY", True):
-            assert _cancel_at_stripe(sub) is True
+            assert cancel_at_stripe(sub) is True
         assert [r["method"] for r in wire.requests] == ["delete", "get"]
 
     def test_purchase_checks_list_and_expire(self, wire, db_session, subscriber):

@@ -212,8 +212,7 @@ def export_book_to_tax_csv(
     writer.writerow(["", "Current-Year Temporary Net", number_cell(dt.current_year_temporary_adjustments)])
     writer.writerow(["", "Tax Rate (federal and state combined)", number_cell(dt.tax_rate)])
     writer.writerow(["", "Movement", number_cell(dt.current_year_movement)])
-    writer.writerow(["", "Ending DTA", number_cell(dt.ending_dta)])
-    writer.writerow(["", "Ending DTL", number_cell(dt.ending_dtl)])
+    writer.writerow(["", "Ending Net Deferred Tax Asset (Liability)", number_cell(dt.ending_dta - dt.ending_dtl)])
 
     writer.writerow([])
     writer.writerow(["Tax Provision"])

@@ -882,6 +882,11 @@ def _check_contribution_limit(
     )
 
 
+# First year the Roth requirement for higher earners' catch-up contributions applies (SECURE 2.0 §603, after the
+# two-year transition period in IRS Notice 2023-62).
+ROTH_CATCH_UP_FIRST_YEAR = 2026
+
+
 def _checks_not_run(
     employees: list[EmployeePayroll],
     config: W2ReconciliationConfig,
@@ -897,6 +902,8 @@ def _checks_not_run(
 
     ``age_not_supplied`` — an amount over the base limit could not be resolved
     because the employee has no age.
+
+    ``roth_split_not_supplied`` — the input cannot show whether a catch-up contribution was Roth.
 
     ``hsa_coverage_not_supplied`` — the employee has HSA contributions and no
     coverage tier, so there is no limit to compare them with.
@@ -927,6 +934,23 @@ def _checks_not_run(
                     f"HSA contribution limit not checked for {counted(len(no_coverage), 'employee')} with "
                     f"${total:,.2f} of contributions: the payroll file gives no HSA coverage for them. Enter "
                     f"self_only or family in the hsa_coverage column to run this check."
+                ),
+            }
+        )
+    over_base = [
+        e for e in employees if _inferred_plan_type(e) == "401k" and e.retirement_401k > config.limit_401k_elective
+    ]
+    if config.tax_year >= ROTH_CATCH_UP_FIRST_YEAR and over_base:
+        notices.append(
+            {
+                "check": "roth_catch_up",
+                "reason": "roth_split_not_supplied",
+                "employee_ids": sorted(e.employee_id for e in over_base),
+                "message": (
+                    f"Roth catch-up rule not checked for {counted(len(over_base), 'employee')} with 401(k) deferrals "
+                    f"above the base limit. From 2026, catch-up contributions of an employee whose prior-year Social "
+                    f"Security wages from the employer were above the indexed threshold must be Roth (IRC §414(v)(7)). "
+                    f"The payroll file does not separate Roth from pre-tax deferrals or give prior-year wages."
                 ),
             }
         )

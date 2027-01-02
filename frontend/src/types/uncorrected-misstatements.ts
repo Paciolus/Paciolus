@@ -82,6 +82,7 @@ export interface SumScheduleResponse {
     net_income: number;
     net_assets: number;
     driver: number;
+    largest_item: number;
   };
   materiality: {
     overall: number;

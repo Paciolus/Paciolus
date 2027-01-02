@@ -221,7 +221,7 @@ function RegisterPageInner() {
               {/* A bare /register lands on Free; only a plan CTA leads to a trial checkout. */}
               {planSelection
                 ? 'Seven-day trial. All eighteen tools. Uploaded files are not kept after analysis.'
-                : 'Free plan: TB Diagnostics and Flux — no card. Uploaded files are not kept after analysis.'}
+                : 'Free plan: TB Diagnostics and Flux, results on screen — no card. Exports are on Solo. Uploaded files are not kept after analysis.'}
             </p>
           </div>
 
