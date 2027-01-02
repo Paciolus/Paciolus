@@ -28,6 +28,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 import stripe
 
+# Imported before any test patches get_stripe: a first import inside the patch would keep the stand-in for good.
+import billing.subscription_manager  # noqa: F401
 from models import UserTier
 from subscription_model import BillingInterval
 

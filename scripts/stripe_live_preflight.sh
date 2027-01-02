@@ -29,7 +29,7 @@
 #   non-0 = at least one event failed; stderr lists the failure
 #
 # Lifecycle:
-# - This script is referenced from tasks/ceo-actions.md Phase 4.1.
+# - This script is referenced from tasks/ceo-actions.md, section "Stripe live".
 # - Update WEBHOOK_HANDLERS list when backend/billing/webhook_handler.py
 #   adds or removes event types.
 
@@ -89,4 +89,4 @@ fi
 
 echo "OK: all ${#EVENTS[@]} events accepted by $ENDPOINT"
 echo "Live-mode cutover is GREEN for the webhook handler. Proceed with the"
-echo "tasks/ceo-actions.md Phase 4.1 checklist."
+echo "tasks/ceo-actions.md, section Stripe live."
